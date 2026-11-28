@@ -121,6 +121,10 @@ libxcb.so.*
 libxcb-*.so.*
 libxkbcommon.so.*
 libxkbcommon-x11.so.*
+# Ubuntu's libXdmcp links libbsd, which links libmd. Nothing built here
+# needs them; they come with the system's X11 libraries wherever those do.
+libbsd.so.*
+libmd.so.*
 
 # Fonts. They must match the host's font configuration and FreeType.
 libfontconfig.so.*
