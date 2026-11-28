@@ -75,16 +75,42 @@ stdenvNoCC.mkDerivation {
     for helper in obs-ffmpeg-mux obs-nvenc-test; do
       cp ${obs-studio}/bin/.$helper-wrapped $out/bin/$helper
     done
+    # OBS 33 moved modules from lib/obs-plugins and share/obs/obs-plugins to
+    # lib/obs-modules/<group> and share/obs/obs-modules/<group>, where the
+    # group is `core` for OBS's own and `plugins` for third-party ones, which
+    # move over one by one. Take each module from whichever layout its package
+    # uses, and keep the old layout here, which the recorder searches.
+    shopt -s nullglob
+    copyModule() {
+      local package=$1 module=$2 bin data
+      for bin in $package/lib/obs-plugins/$module.so $package/lib/obs-modules/*/$module.so; do
+        [ -e $bin ] || continue
+        cp $bin $out/lib/obs-plugins/
+        for data in $package/share/obs/obs-plugins/$module $package/share/obs/obs-modules/*/$module; do
+          [ -e $data ] || continue
+          cp -r $data $out/share/obs/obs-plugins/
+        done
+        return
+      done
+      echo "OBS module $module not found in $package" >&2
+      return 1
+    }
     for module in ${lib.escapeShellArgs modules}; do
-      cp ${obs-studio}/lib/obs-plugins/$module.so $out/lib/obs-plugins/
-      if [ -d ${obs-studio}/share/obs/obs-plugins/$module ]; then
-        cp -r ${obs-studio}/share/obs/obs-plugins/$module $out/share/obs/obs-plugins/
-      fi
+      copyModule ${obs-studio} $module
     done
     for plugin in ${lib.escapeShellArgs plugins}; do
-      cp $plugin/lib/obs-plugins/*.so $out/lib/obs-plugins/
-      cp -r $plugin/share/obs/obs-plugins/. $out/share/obs/obs-plugins/
+      found=
+      for bin in $plugin/lib/obs-plugins/*.so $plugin/lib/obs-modules/*/*.so; do
+        module=$(basename $bin .so)
+        copyModule $plugin $module
+        found=1
+      done
+      if [ -z "$found" ]; then
+        echo "no OBS module found in $plugin" >&2
+        exit 1
+      fi
     done
+    shopt -u nullglob
     ln -s ${pipewire}/lib/libpipewire-0.3.so.0 $out/lib/
     cp -P ${lib.getLib util-linux}/lib/libuuid.so.1* ${libvpl}/lib/libvpl.so.2* $out/lib/
     chmod -R u+w $out
