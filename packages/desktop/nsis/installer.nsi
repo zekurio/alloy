@@ -143,7 +143,7 @@ Section
     RMDir /r "$INSTDIR\resources"
   ${EndIf}
   SetOutPath "$INSTDIR"
-  File /r "${APP_DIR}/*"
+  File /r "${APP_DIR}\*"
   WriteUninstaller "$INSTDIR\${UNINSTALLER}"
 
   ${If} $updated != 1
