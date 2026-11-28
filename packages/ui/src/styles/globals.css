@@ -833,35 +833,3 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
     opacity: 0;
   }
 }
-
-/* Desktop shell (frameless window): turn the app header into a
-   draggable title bar. Gated by `is-desktop-titlebar` on <html>, set only when
-   the desktop marker reports the custom chrome is active — a no-op in the
-   browser. */
-.is-desktop-titlebar [data-slot="app-header"] {
-  -webkit-app-region: drag;
-  /* Restated here so narrow desktop windows keep the desktop layout — this
-     rule outranks the <48rem mobile override above. */
-  grid-template-columns: var(--header-grid);
-  gap: 0.75rem;
-  /* The brand zone owns its left inset; the window controls sit flush against
-     the right edge inside the actions cluster. */
-  padding-left: 0;
-  padding-right: 0;
-}
-
-/* Everything interactive in the title bar must opt out of the drag region.
-   `button` covers the nav arrows, upload trigger, window
-   controls, and the header user-menu trigger; `a` covers the sign-in link. */
-.is-desktop-titlebar
-  [data-slot="app-header"]
-  :where(
-    button:not(:disabled),
-    a,
-    input,
-    [role="button"],
-    [data-slot="app-header-search"],
-    [data-slot="app-header-window-controls"]
-  ) {
-  -webkit-app-region: no-drag;
-}

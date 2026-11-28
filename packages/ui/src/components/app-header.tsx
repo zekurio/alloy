@@ -4,7 +4,7 @@ import { Kbd } from "@alloy/ui/components/kbd"
 import { useDocumentEvent } from "@alloy/ui/hooks/use-document-event"
 import { mergeRefs } from "@alloy/ui/lib/merge-refs"
 import { cn } from "@alloy/ui/lib/utils"
-import { Maximize2Icon, MinusIcon, SearchIcon, XIcon } from "lucide-react"
+import { SearchIcon, XIcon } from "lucide-react"
 import { useMemo, useRef, useState } from "react"
 import type { ComponentProps, ReactNode } from "react"
 
@@ -248,75 +248,4 @@ function AppHeaderActions({ className, ...props }: ComponentProps<"div">) {
   )
 }
 
-interface AppHeaderWindowControlsProps extends Omit<
-  ComponentProps<"div">,
-  "children"
-> {
-  onMinimize: () => void
-  onToggleMaximize: () => void
-  onClose: () => void
-}
-
-function AppHeaderWindowControls({
-  className,
-  onMinimize,
-  onToggleMaximize,
-  onClose,
-  ...props
-}: AppHeaderWindowControlsProps) {
-  return (
-    <div
-      data-slot="app-header-window-controls"
-      className={cn(
-        "flex h-full shrink-0 items-stretch justify-self-end",
-        className,
-      )}
-      {...props}
-    >
-      <WindowControlButton aria-label={t("Minimize")} onClick={onMinimize}>
-        <MinusIcon />
-      </WindowControlButton>
-      <WindowControlButton
-        aria-label={t("Maximize or restore")}
-        onClick={onToggleMaximize}
-      >
-        <Maximize2Icon />
-      </WindowControlButton>
-      <WindowControlButton aria-label={t("Close")} danger onClick={onClose}>
-        <XIcon />
-      </WindowControlButton>
-    </div>
-  )
-}
-
-function WindowControlButton({
-  className,
-  danger,
-  ...props
-}: ComponentProps<"button"> & { danger?: boolean }) {
-  return (
-    <button
-      type="button"
-      className={cn(
-        "grid h-full w-12 place-items-center text-foreground-muted",
-        "transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)]",
-        "hover:bg-surface-raised hover:text-foreground",
-        "focus-visible:bg-surface-raised focus-visible:text-foreground",
-        "focus-visible:ring-0 focus-visible:outline-none",
-        "[&_svg]:size-4",
-        danger &&
-          "hover:bg-danger hover:text-white focus-visible:bg-danger focus-visible:text-white",
-        className,
-      )}
-      {...props}
-    />
-  )
-}
-
-export {
-  AppHeader,
-  AppHeaderActions,
-  AppHeaderBrand,
-  AppHeaderSearch,
-  AppHeaderWindowControls,
-}
+export { AppHeader, AppHeaderActions, AppHeaderBrand, AppHeaderSearch }
