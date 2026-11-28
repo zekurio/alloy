@@ -22,6 +22,8 @@ Leave unrelated working-tree changes alone.
   `alloy`): it reimplements the web UI against the HTTP API and runs the
   `host` library, the capture runtime, in-process. `recorder` is the OBS
   sidecar (`alloy-agent`), and `update-signer` signs release installers.
+  `scripts` and `nsis` stage the recorder and its runtimes, build the app,
+  and package the Windows installer.
 - `scripts`: release tooling. `tools/oxlint`: custom lint rules. `nix`: package
   and NixOS module.
 

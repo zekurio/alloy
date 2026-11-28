@@ -255,7 +255,9 @@ On Windows, `scripts/libmpv.mjs` downloads the pinned libmpv build and makes
 its MSVC import library with Visual Studio's `lib.exe`. `app/build.rs` links
 it and copies the DLL where `cargo run` and `cargo test` find it. Windows
 builds link the C runtime statically (`.cargo/config.toml`), so `alloy.exe`
-and `alloy-agent.exe` need no Visual C++ redistributable.
+and `alloy-agent.exe` need no Visual C++ redistributable. The OBS runtime's
+own `obs.dll` and `obs-ffmpeg-mux.exe` still do, and the installer doesn't
+ship it.
 
 The TypeScript unit tests have been removed; E2E testing is not configured
 yet. A successful build does not validate recording or playback. For affected

@@ -1,12 +1,11 @@
-# Alloy desktop app (native)
+# Alloy desktop app
 
-`alloy-app` (binary `alloy`) is the native desktop client that is replacing
-the Electron shell in [`..`](../README.md). Instead of hosting the server's
-web app, it draws the same UI with [GPUI](https://www.gpui.rs) through
-gpui-kit, talks to the Alloy HTTP API directly, and runs the capture runtime
-from [`host`](../host) in-process. The recorder stays in its own process,
-`alloy-agent`. The Electron app remains the shipped desktop app until this one
-reaches parity.
+`alloy-app` (binary `alloy`) is the desktop client. Instead of hosting the
+server's web app, it draws the same UI with [GPUI](https://www.gpui.rs)
+through gpui-kit, talks to the Alloy HTTP API directly, and runs the capture
+runtime from [`host`](../host) in-process. The recorder stays in its own
+process, `alloy-agent`. See [`..`](../README.md) for building, packaging, and
+the recorder.
 
 ## Layout
 
@@ -43,9 +42,10 @@ reaches parity.
 - **The web app is the spec.** Each view reimplements a web component 1:1 at
   desktop width: structure, sizes, spacing, copy, states, and keyboard
   behavior. Doc comments name that component, for example
-  ``/// `GameDetailPageInner` ``. Where the web branches on the native
-  bridge, follow its desktop branch and call the host runtime. Mobile-only
-  variants are out of scope.
+  ``/// `GameDetailPageInner` ``. Desktop-only views (the capture settings
+  and local captures in the library and clip editor) have no web
+  counterpart; build them from the same primitives. Mobile-only variants
+  are out of scope.
 - **Sizes.** The window's rem is 16px, so gpui's spacing helpers match
   Tailwind's: `gap_4()` is `gap-4`. Text sizes come from `ui::TextScale`
   (`fs_2xs()` through `fs_3xl()`), which pins each size's line height the way
@@ -88,24 +88,25 @@ reaches parity.
 From the repository root, start a compatible Alloy server, then:
 
 ```sh
-nix develop -c cargo run -p alloy-app
+pnpm desktop:dev
 ```
 
-The dev shell provides Rust, libmpv, fontconfig, and the Wayland, X11, and
-Vulkan libraries GPUI opens. Without Nix, install the same libraries and
-`pkg-config`.
+It stages the recorder and its runtimes, then runs
+`cargo run -p alloy-app`. The dev shell provides Rust, libmpv, fontconfig,
+and the Wayland, X11, and Vulkan libraries GPUI opens. Without Nix, install
+the same libraries and `pkg-config`.
 
 The app finds the recorder in one of these places:
 
 1. `ALLOY_NATIVE_ROOT`, when set.
 2. `resources/` beside the executable, in installed builds.
-3. The Electron package's staged `packages/desktop/resources`, which
-   `pnpm desktop:dev` stages, during development.
+3. `packages/desktop/resources`, which `pnpm desktop:dev` stages, during
+   development.
 
-FFmpeg comes from `PATH` unless `ALLOY_FFMPEG` and `ALLOY_FFPROBE` point
-elsewhere.
+FFmpeg comes from `resources/ffmpeg`, else from `PATH`, unless
+`ALLOY_FFMPEG` and `ALLOY_FFPROBE` point elsewhere.
 
-The flake packages the app as `.#alloy-app`. See
+The flake packages the app as `.#alloy-desktop`. See
 [`nix/README.md`](../../../nix/README.md#alloy-desktop).
 
 Release builds check updates against the minisign public key in
@@ -114,9 +115,9 @@ stays off.
 
 ## Storage and security
 
-The app uses the Electron app's folders (see
-[Storage and logs](../README.md#storage-and-logs)), so an install keeps its
-settings, saved servers, and capture library when it switches.
+The app uses the former Electron app's folders (see
+[Storage and logs](../README.md#storage-and-logs)), so settings, saved
+servers, and the capture library carry over from it.
 
 Session tokens live in `sessions.json` in the data folder. On Unix only the
 user can read that file (mode 0600); on Windows the user profile protects

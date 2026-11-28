@@ -1,5 +1,4 @@
-# The desktop host's native work. The Electron main process reaches it
-# through the `alloy-desktop-native` addon.
+# The desktop app's capture runtime, which the app runs in-process.
 [package]
 name = "alloy-desktop"
 version.workspace = true

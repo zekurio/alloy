@@ -11,10 +11,15 @@ published as a container image (see [Container Images](#container-images)).
 GitHub Release assets are intentionally limited to the desktop app and
 auto-update files:
 
-- `Alloy-Desktop-...-setup.exe` and its `.blockmap`
+- `Alloy-Desktop-...-setup.exe`
 - the installer `.sig`
-- `latest.yml`, which the desktop app's updater reads
+- `alloy-update.yml`, which the desktop app's updater reads
 - `checksums.txt`
+
+Releases before the native app published `latest.yml` for the Electron app's
+updater. Releases no longer do, so Electron installs are not offered the
+native installer; users switch by uninstalling the Electron app and running
+the new installer.
 
 ## Cutting a Release
 
@@ -78,10 +83,9 @@ must always match:
 
 - `package.json`, which the server reports in `/api/server-info`, the web
   app shows, and the Nix packages and container image tag use
-- `packages/desktop/package.json`, the app version electron-builder stamps
-  into the installer and `latest.yml`, and the updater compares against
-- `Cargo.toml`, whose `[workspace.package]` version the `alloy-desktop`,
-  `alloy-desktop-native`, and `alloy-agent` crates inherit
+- `Cargo.toml`, whose `[workspace.package]` version the `alloy-app`,
+  `alloy-desktop`, and `alloy-agent` crates inherit. The installer and
+  `alloy-update.yml` carry it, and the updater compares against it.
 - `Cargo.lock`, which records those three crates' versions
 
 The update signer is release tooling, never shipped, and keeps its own
@@ -89,16 +93,17 @@ The update signer is release tooling, never shipped, and keeps its own
 
 ## Desktop Auto-Update
 
-The desktop app updates through electron-updater, which reads `latest.yml`
-from the latest GitHub release and downloads the NSIS installer it names.
-Before it installs one, the app checks the installer against the minisign
-signature the release adds to `latest.yml` (`alloySignature`), using the
-public keys compiled into the build. The signature's trusted comment names
-the installer file and the release version, and the app accepts it only for
-the file it downloaded and the version `latest.yml` offers, which must be
-newer than the running app. An installer that fails the check is deleted,
-and the app asks the user to reinstall from the releases page. A build
-without keys has automatic updates off; development builds never have them.
+The desktop app's updater reads `alloy-update.yml` from the latest GitHub
+release and downloads the NSIS installer it names, then runs it silently
+(`--updated /S --force-run`). Before it installs one, the app checks the
+installer against the minisign signature the release adds to
+`alloy-update.yml` (`alloySignature`), using the public keys compiled into
+the build. The signature's trusted comment names the installer file and the
+release version, and the app accepts it only for the file it downloaded and
+the version `alloy-update.yml` offers, which must be newer than the running
+app. An installer that fails the check is deleted, and the app asks the user
+to reinstall from the releases page. A build without keys has automatic
+updates off; development builds never have them.
 
 The keys live in the repository variable `ALLOY_UPDATER_PUBLIC_KEY` and the
 secrets `ALLOY_UPDATE_SIGNING_KEY` and `ALLOY_UPDATE_SIGNING_KEY_PASSWORD`.
@@ -110,15 +115,15 @@ copy of the private key and its password outside GitHub, which cannot show a
 secret again. The publish workflow:
 
 1. builds the installer in the `desktop` job with `ALLOY_UPDATER_PUBLIC_KEY`,
-   which compiles the keys into the app. This job runs npm code, so it gets
-   no secrets;
+   which compiles the keys into the app. This job builds the app's
+   dependencies, so it gets no secrets;
 2. signs the installer in the `sign` job, which builds only
    `packages/desktop/update-signer` from `Cargo.lock` and runs no npm code.
    The signer writes `<installer>.sig`, binds the signature to the installer's
    file name and the release version, and fails unless the key pair matches
    one of the keys in `ALLOY_UPDATER_PUBLIC_KEY`;
 3. runs `scripts/prepare-desktop-release.mjs` in the `sign` job, which adds
-   the signature to `latest.yml`.
+   the signature to `alloy-update.yml`.
 
 ### Update Keys
 
