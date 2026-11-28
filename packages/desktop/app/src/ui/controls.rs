@@ -573,6 +573,7 @@ impl<K: Clone + PartialEq + 'static> RenderOnce for Select<K> {
                         )
                         .checked(Some(&option.value) == value.as_ref())
                         .disabled(option.disabled)
+                        .option()
                     })),
                 )
             })

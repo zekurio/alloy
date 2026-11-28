@@ -20,6 +20,9 @@ pub enum MenuEntry {
         destructive: bool,
         checked: bool,
         disabled: bool,
+        /// Drawn as a `SelectItem`: foreground text, highlighted in the
+        /// accent.
+        option: bool,
         handler: Handler,
     },
     Separator,
@@ -39,6 +42,7 @@ impl MenuEntry {
             destructive: false,
             checked: false,
             disabled: false,
+            option: false,
             handler: Rc::new(handler),
         }
     }
@@ -67,6 +71,14 @@ impl MenuEntry {
     pub fn disabled(mut self, value: bool) -> Self {
         if let Self::Item { disabled, .. } = &mut self {
             *disabled = value;
+        }
+        self
+    }
+
+    /// Styles the item as a select option (`SelectItem`).
+    pub fn option(mut self) -> Self {
+        if let Self::Item { option, .. } = &mut self {
+            *option = true;
         }
         self
     }
@@ -173,11 +185,15 @@ impl RenderOnce for Menu {
                     destructive,
                     checked,
                     disabled,
+                    option,
                     handler,
                 } => {
                     let dismiss = self.on_dismiss.clone();
                     let (fg, icon_fg, hover_bg, hover_fg) = if destructive {
                         (p.danger, p.danger, p.danger_soft, p.danger)
+                    } else if option {
+                        // Its icon and check inherit the text color.
+                        (p.foreground, p.foreground, p.accent, p.accent_foreground)
                     } else {
                         (
                             p.foreground_muted,
@@ -207,16 +223,24 @@ impl RenderOnce for Menu {
                                 })
                         })
                         .when_some(icon_name, |this, name| {
-                            this.child(icon(&name).size(px(16.)).text_color(icon_fg))
+                            let glyph = icon(&name).size(px(16.));
+                            this.child(if option {
+                                glyph
+                            } else {
+                                glyph.text_color(icon_fg)
+                            })
                         })
                         .child(label)
                         .when(checked, |this| {
-                            this.child(
-                                div()
-                                    .absolute()
-                                    .right(px(8.))
-                                    .child(icon("check").size(px(16.)).text_color(p.accent)),
-                            )
+                            this.child(div().absolute().right(px(8.)).child(
+                                icon("check").size(px(16.)).map(|check| {
+                                    if option {
+                                        check
+                                    } else {
+                                        check.text_color(p.accent)
+                                    }
+                                }),
+                            ))
                         })
                         .into_any_element()
                 }

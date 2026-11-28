@@ -156,6 +156,7 @@ fn card(id: u64, toast: &Toast, cx: &App) -> impl IntoElement {
     };
     let close_hover_border = p.border_emphasis;
     let close_hover_fg = p.foreground;
+    let close_hover_bg = p.input;
     div()
         .id(("toast", id))
         .relative()
@@ -224,6 +225,7 @@ fn card(id: u64, toast: &Toast, cx: &App) -> impl IntoElement {
                 .hover(move |style| {
                     style
                         .border_color(close_hover_border)
+                        .bg(close_hover_bg)
                         .text_color(close_hover_fg)
                 })
                 .on_click(move |_, _, cx| dismiss(id, cx))

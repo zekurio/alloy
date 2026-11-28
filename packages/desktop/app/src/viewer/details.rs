@@ -48,6 +48,8 @@ pub(super) struct Details {
     downloads_revision: u64,
     pub(super) re_encoding: bool,
     reannouncing: bool,
+    /// The description hashtag under the pointer, underlined.
+    hovered_hashtag: Option<usize>,
 }
 
 #[derive(Default)]
@@ -788,30 +790,55 @@ impl ClipViewer {
         let p = cx.palette().clone();
         let tags = hashtags(text);
         let ranges: Vec<Range<usize>> = tags.iter().map(|(range, _)| range.clone()).collect();
-        let styled = StyledText::new(text.to_owned()).with_highlights(ranges.iter().map(|range| {
-            (
-                range.clone(),
-                HighlightStyle {
-                    color: Some(p.accent),
-                    ..HighlightStyle::default()
-                },
-            )
-        }));
+        let hovered = self.details.hovered_hashtag;
+        let styled = StyledText::new(text.to_owned()).with_highlights(
+            ranges.iter().enumerate().map(|(index, range)| {
+                (
+                    range.clone(),
+                    HighlightStyle {
+                        color: Some(p.accent),
+                        underline: (hovered == Some(index)).then(|| UnderlineStyle {
+                            thickness: px(1.),
+                            ..UnderlineStyle::default()
+                        }),
+                        ..HighlightStyle::default()
+                    },
+                )
+            }),
+        );
+        let hover_ranges = ranges.clone();
+        let hover_viewer = cx.entity().downgrade();
         let viewer = cx.entity().downgrade();
         div()
             .max_w(px(768.))
             .fs_sm()
             .line_height(px(13. * 1.625))
             .text_color(p.foreground_muted)
-            .child(InteractiveText::new("clip-description", styled).on_click(
-                ranges,
-                move |index, window, cx| {
-                    let tag = tags[index].1.clone();
-                    viewer
-                        .update(cx, |this, cx| this.go(Route::Tag { tag }, window, cx))
-                        .ok();
-                },
-            ))
+            .child(
+                InteractiveText::new("clip-description", styled)
+                    .on_click(ranges, move |index, window, cx| {
+                        let tag = tags[index].1.clone();
+                        viewer
+                            .update(cx, |this, cx| this.go(Route::Tag { tag }, window, cx))
+                            .ok();
+                    })
+                    // Underlines the hashtag under the pointer (`hover:underline`).
+                    .on_hover(move |char_index, _, _, cx| {
+                        let hashtag = char_index.and_then(|char_index| {
+                            hover_ranges
+                                .iter()
+                                .position(|range| range.contains(&char_index))
+                        });
+                        hover_viewer
+                            .update(cx, |this, cx| {
+                                if this.details.hovered_hashtag != hashtag {
+                                    this.details.hovered_hashtag = hashtag;
+                                    cx.notify();
+                                }
+                            })
+                            .ok();
+                    }),
+            )
     }
 
     /// `ClipTagsRow`: a chip per hashtag.

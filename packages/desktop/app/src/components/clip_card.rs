@@ -109,7 +109,15 @@ pub fn game_route(clip: &Clip) -> Option<Route> {
     })
 }
 
-fn game_label(clip: &Clip, color: Hsla, icon_color: Hsla, cx: &mut App) -> Option<AnyElement> {
+/// `GameLabel`: the game's icon and name, linking to its page. `hover_color`
+/// is the compact card's accent on hover.
+fn game_label(
+    clip: &Clip,
+    color: Hsla,
+    hover_color: Option<Hsla>,
+    icon_color: Hsla,
+    cx: &mut App,
+) -> Option<AnyElement> {
     let name: SharedString = clip.game_name()?.to_owned().into();
     let icon_url = clip
         .game_ref
@@ -126,7 +134,13 @@ fn game_label(clip: &Clip, color: Hsla, icon_color: Hsla, cx: &mut App) -> Optio
             .text_color(color)
             .when_some(route, |this, route| {
                 this.cursor_pointer()
-                    .hover(|style| style.underline())
+                    .hover(move |style| {
+                        let style = style.underline();
+                        match hover_color {
+                            Some(color) => style.text_color(color),
+                            None => style,
+                        }
+                    })
                     .on_click(move |_, window, cx| {
                         cx.stop_propagation();
                         navigate(route.clone(), window, cx)
@@ -136,6 +150,24 @@ fn game_label(clip: &Clip, color: Hsla, icon_color: Hsla, cx: &mut App) -> Optio
             .child(div().truncate().child(name))
             .into_any_element(),
     )
+}
+
+/// `AuthorLabel`: the author's name, linking to their profile.
+fn author_label(clip: &Clip, id: &str, color: Hsla) -> Stateful<Div> {
+    let route = author_route(clip);
+    div()
+        .id(SharedString::from(format!("{id}-{}", clip.id)))
+        .min_w_0()
+        .truncate()
+        .font_weight(FontWeight::MEDIUM)
+        .text_color(color)
+        .cursor_pointer()
+        .hover(|style| style.underline())
+        .on_click(move |_, window, cx| {
+            cx.stop_propagation();
+            navigate(route.clone(), window, cx)
+        })
+        .child(clip.author_name().to_owned())
 }
 
 fn stats(clip: &Clip) -> (SharedString, String) {
@@ -167,8 +199,7 @@ fn default_card(clip: &Clip, on_open: OpenClip, cx: &mut App) -> AnyElement {
     let thumb_clip = clip.clone();
     let title_clip = clip.clone();
     let author = author_route(clip);
-    let author_from_avatar = author.clone();
-    let game = game_label(clip, p.accent, p.foreground_faint, cx);
+    let game = game_label(clip, p.accent, None, p.foreground_faint, cx);
     div()
         .id(SharedString::from(format!("clip-{}", clip.id)))
         .flex()
@@ -195,9 +226,7 @@ fn default_card(clip: &Clip, on_open: OpenClip, cx: &mut App) -> AnyElement {
                         .id(SharedString::from(format!("avatar-{}", clip.id)))
                         .mt(px(2.))
                         .cursor_pointer()
-                        .on_click(move |_, window, cx| {
-                            navigate(author_from_avatar.clone(), window, cx)
-                        })
+                        .on_click(move |_, window, cx| navigate(author.clone(), window, cx))
                         .child(avatar(&clip.author_id, author_image.as_deref(), 36., cx)),
                 )
                 .child(
@@ -226,18 +255,7 @@ fn default_card(clip: &Clip, on_open: OpenClip, cx: &mut App) -> AnyElement {
                                 .gap(px(6.))
                                 .fs_base()
                                 .text_color(p.foreground_dim)
-                                .child(
-                                    div()
-                                        .id(SharedString::from(format!("author-{}", clip.id)))
-                                        .flex_none()
-                                        .truncate()
-                                        .cursor_pointer()
-                                        .hover(|style| style.underline())
-                                        .on_click(move |_, window, cx| {
-                                            navigate(author.clone(), window, cx)
-                                        })
-                                        .child(clip.author_name().to_owned()),
-                                )
+                                .child(author_label(clip, "author", p.foreground_muted).flex_none())
                                 .when_some(game, |this, game| {
                                     this.child(meta_separator(p.foreground_faint)).child(game)
                                 }),
@@ -272,7 +290,7 @@ fn gallery_card(clip: &Clip, on_open: OpenClip, cx: &mut App) -> AnyElement {
     let (views, posted) = stats(clip);
     let group: SharedString = format!("gallery-{}", clip.id).into();
     let open_clip = clip.clone();
-    let game = game_label(clip, white().opacity(0.85), white().opacity(0.7), cx);
+    let game = game_label(clip, white().opacity(0.85), None, white().opacity(0.7), cx);
     let author = author_route(clip);
     div()
         .id(SharedString::from(format!("clip-{}", clip.id)))
@@ -307,10 +325,12 @@ fn gallery_card(clip: &Clip, on_open: OpenClip, cx: &mut App) -> AnyElement {
                 .group_hover(group, |style| style.visible())
                 .child(
                     div()
+                        .id(SharedString::from(format!("gallery-title-{}", clip.id)))
                         .truncate()
                         .fs_sm()
                         .line_height(px(20.))
                         .font_weight(FontWeight::SEMIBOLD)
+                        .hover(|style| style.underline())
                         .child(clip.title.clone()),
                 )
                 .child(
@@ -332,7 +352,11 @@ fn gallery_card(clip: &Clip, on_open: OpenClip, cx: &mut App) -> AnyElement {
                                     navigate(author.clone(), window, cx)
                                 })
                                 .child(avatar(&clip.author_id, author_image.as_deref(), 20., cx))
-                                .child(div().truncate().child(clip.author_name().to_owned())),
+                                .child(author_label(
+                                    clip,
+                                    "gallery-author-name",
+                                    white().opacity(0.85),
+                                )),
                         )
                         .when_some(game, |this, game| {
                             this.child(meta_separator(white().opacity(0.5))).child(game)
@@ -364,21 +388,32 @@ fn compact_card(clip: &Clip, on_open: OpenClip, cx: &mut App) -> AnyElement {
         .as_deref()
         .and_then(|image| api.as_ref().map(|api| api.resolve(image)));
     let (views, posted) = stats(clip);
-    let open_clip = clip.clone();
-    let game = game_label(clip, p.foreground_muted, p.foreground_faint, cx);
+    let open_thumb = on_open.clone();
+    let open_title = on_open;
+    let thumb_clip = clip.clone();
+    let title_clip = clip.clone();
+    let author = author_route(clip);
+    let game = game_label(
+        clip,
+        p.foreground_muted,
+        Some(p.accent),
+        p.foreground_faint,
+        cx,
+    );
     div()
         .id(SharedString::from(format!("clip-{}", clip.id)))
         .flex()
         .gap_3()
         .min_w_0()
-        .cursor_pointer()
-        .on_click(move |_, window, cx| on_open(&open_clip, window, cx))
         .child(
             div()
+                .id(SharedString::from(format!("thumb-{}", clip.id)))
                 .relative()
                 .flex_none()
                 .w(px(112.))
                 .aspect_ratio(16. / 9.)
+                .cursor_pointer()
+                .on_click(move |_, window, cx| open_thumb(&thumb_clip, window, cx))
                 .child(clip_thumb(clip, ThumbWidth::W320, cx)),
         )
         .child(
@@ -390,11 +425,15 @@ fn compact_card(clip: &Clip, on_open: OpenClip, cx: &mut App) -> AnyElement {
                 .justify_between()
                 .child(
                     div()
+                        .id(SharedString::from(format!("title-{}", clip.id)))
                         .truncate()
                         .fs_sm()
                         .line_height(px(20.))
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(p.foreground)
+                        .cursor_pointer()
+                        .hover(|style| style.underline())
+                        .on_click(move |_, window, cx| open_title(&title_clip, window, cx))
                         .child(clip.title.clone()),
                 )
                 .child(
@@ -405,13 +444,15 @@ fn compact_card(clip: &Clip, on_open: OpenClip, cx: &mut App) -> AnyElement {
                         .gap(px(6.))
                         .fs_xs()
                         .line_height(px(20.))
-                        .child(avatar(&clip.author_id, author_image.as_deref(), 20., cx))
                         .child(
                             div()
-                                .truncate()
-                                .text_color(p.foreground_dim)
-                                .child(clip.author_name().to_owned()),
+                                .id(SharedString::from(format!("avatar-{}", clip.id)))
+                                .flex_none()
+                                .cursor_pointer()
+                                .on_click(move |_, window, cx| navigate(author.clone(), window, cx))
+                                .child(avatar(&clip.author_id, author_image.as_deref(), 20., cx)),
                         )
+                        .child(author_label(clip, "author", p.foreground_muted))
                         .when_some(game, |this, game| {
                             this.child(meta_separator(p.foreground_faint)).child(game)
                         }),

@@ -425,8 +425,10 @@ impl Header {
                 .unwrap_or_default()
         });
         let open = self.account_open.is_open();
+        let chevron_hover = p.foreground_dim;
         let trigger = div()
             .id("account-trigger")
+            .group("account-trigger")
             .flex()
             .flex_none()
             .items_center()
@@ -456,7 +458,18 @@ impl Header {
                     .font_weight(FontWeight::MEDIUM)
                     .child(name.clone()),
             )
-            .child(icon_sized("chevron-down", 16., p.foreground_faint));
+            // `hover:brightness-110`, which GPUI can't filter: the chevron
+            // lifts a step instead.
+            .child(
+                div()
+                    .flex()
+                    .flex_none()
+                    .text_color(p.foreground_faint)
+                    .group_hover("account-trigger", move |style| {
+                        style.text_color(chevron_hover)
+                    })
+                    .child(icon("chevron-down").size(px(16.))),
+            );
         let secondary = (handle != name.as_ref()).then(|| format!("@{handle}"));
         let profile_handle = handle.clone();
         let shell = self.shell.clone();
