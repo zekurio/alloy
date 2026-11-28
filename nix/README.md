@@ -29,6 +29,12 @@ module, the Linux desktop app with its own module, and the development shell.
   no graphics drivers; those come from the system. `nix flake check` doesn't
   build it; the `nix desktop` workflow builds it on every pull request unless
   Cachix already has that exact output.
+- `desktop-app.nix` builds `.#alloy-app`, the native desktop app that is
+  replacing the Electron one: the GPUI client and the recorder from one Cargo
+  build, the OBS runtime, FFmpeg, libmpv, and the same `dev.zekurio.alloy`
+  desktop entry and `alloy-desktop` command, so the two packages are
+  alternatives rather than companions. Like `alloy-desktop`, it ships no
+  graphics drivers, and `nix flake check` doesn't build it.
 - `electron.nix` fetches the Electron release `packages/desktop/package.json`
   pins, for the desktop package and the dev shell.
 - `desktop-module.nix` (`nixosModules.desktop`) defines
@@ -81,9 +87,18 @@ nix profile add github:zekurio/alloy#alloy-desktop --override-input nixpkgs nixp
 nix profile add github:zekurio/alloy#alloy-desktop
 ```
 
+The native app (`.#alloy-app`) installs the same way and takes the
+Electron app's place in the module. It keeps the Electron app's settings,
+saved servers, and capture library:
+
+```nix
+programs.alloy-desktop.package = inputs.alloy.packages.x86_64-linux.alloy-app;
+```
+
 What the package can't do on its own:
 
-- **Provide graphics drivers.** Electron and libobs load the system's, from
+- **Provide graphics drivers.** Electron, the native app's Vulkan renderer,
+  and libobs load the system's, from
   `/run/opengl-driver`, which NixOS sets up with `hardware.graphics`. The
   drivers need a glibc at least as new as the one they were built with, so a
   build from a nixpkgs older than the system's can't load them: Electron

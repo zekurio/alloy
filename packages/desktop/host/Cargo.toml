@@ -44,11 +44,13 @@ trash = "5"
 url = { workspace = true }
 uuid = { version = "1", features = ["v4"] }
 
-# The GlobalShortcuts portal binds the clip and screenshot shortcuts.
+# The GlobalShortcuts portal binds the clip and screenshot shortcuts. zbus
+# runs on async-io, which works from any executor; GPUI's Linux platform
+# requires that backend, and ashpd refuses to build with both.
 [target.'cfg(target_os = "linux")'.dependencies]
 ashpd = { version = "0.13", default-features = false, features = [
+  "async-io",
   "global_shortcuts",
-  "tokio",
 ] }
 
 [dev-dependencies]

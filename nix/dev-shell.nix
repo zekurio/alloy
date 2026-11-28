@@ -22,6 +22,17 @@
   clippy,
   pkg-config,
   alsa-lib,
+  fontconfig,
+  freetype,
+  libxkbcommon,
+  wayland,
+  vulkan-loader,
+  libxcb,
+  libx11,
+  libxcursor,
+  libxi,
+  libxrandr,
+  mpv-unwrapped,
 }:
 let
   pnpmPackage = import ./pnpm.nix { inherit pnpm_11; };
@@ -63,8 +74,28 @@ mkShell {
     alloy-postgres
   ];
 
-  # The recorder library the host links plays sounds through ALSA.
-  buildInputs = [ alsa-lib ];
+  # The recorder library the host links plays sounds through ALSA. The GPUI
+  # app links fontconfig and FreeType for text and libmpv for playback.
+  buildInputs = [
+    alsa-lib
+    fontconfig
+    freetype
+    libxkbcommon
+    libxcb
+    mpv-unwrapped
+  ];
+
+  # GPUI opens the Wayland, X11 and Vulkan libraries at runtime.
+  LD_LIBRARY_PATH = lib.makeLibraryPath [
+    wayland
+    libxkbcommon
+    vulkan-loader
+    libxcb
+    libx11
+    libxcursor
+    libxi
+    libxrandr
+  ];
 
   # The static part of the dev environment. `pnpm dev` passes all of it to
   # the server and web processes. Admin settings are intentionally NOT set

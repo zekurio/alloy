@@ -1,7 +1,9 @@
 # Alloy desktop
 
-The desktop app is an Electron shell around an Alloy server's web UI. Its
-native work is in Rust:
+The desktop app is an Electron shell around an Alloy server's web UI. A
+native replacement that draws the UI itself with GPUI is in progress in
+[`app/`](app/README.md); it shares `host/` and `recorder/` with the shell.
+The shell's native work is in Rust:
 
 - `src/main/`: the Electron main process. It owns the windows, the tray,
   single instance, autostart, updates, cookies, and the IPC bridge, and checks

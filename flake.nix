@@ -27,6 +27,7 @@
         inherit alloy-obs-runtime;
         inherit (alloy) pnpmDeps;
       };
+      alloy-app = pkgs.callPackage ./nix/desktop-app.nix { inherit alloy-obs-runtime; };
       dockerImage = pkgs.dockerTools.buildLayeredImage {
         name = "alloy";
         tag = alloy.version;
@@ -51,6 +52,7 @@
         default = alloy;
         inherit
           alloy
+          alloy-app
           alloy-desktop
           alloy-obs-runtime
           dockerImage

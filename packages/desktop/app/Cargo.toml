@@ -1,0 +1,58 @@
+# The Alloy desktop app: a native GPUI client for an Alloy server, with the
+# recorder, capture library, and downloads from `alloy-desktop` in-process.
+[package]
+name = "alloy-app"
+version.workspace = true
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "alloy"
+path = "src/main.rs"
+
+[dependencies]
+alloy-agent = { path = "../recorder" }
+alloy-desktop = { path = "../host" }
+anyhow = "1"
+blurhash = "0.2"
+dirs = "6"
+futures = "0.3"
+gpui-kit = "=0.11.0"
+image = { version = "0.25", default-features = false, features = [
+  "jpeg",
+  "png",
+  "webp",
+] }
+libmpv2 = "6"
+libmpv2-sys = "4"
+log = { version = "0.4", features = ["std"] }
+open = "5"
+reqwest = { workspace = true, features = ["json", "stream", "multipart"] }
+rust-embed = { version = "8", features = ["include-exclude"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+smallvec = "1"
+time = { workspace = true, features = [
+  "formatting",
+  "local-offset",
+  "macros",
+  "parsing",
+] }
+tokio = { workspace = true, features = [
+  "fs",
+  "io-util",
+  "macros",
+  "net",
+  "rt-multi-thread",
+  "sync",
+  "time",
+] }
+# The tray icon: Win32 on Windows, a StatusNotifierItem over D-Bus (zbus on
+# async-io, as ashpd uses) on Linux, without GTK.
+tray-icon = { version = "0.27", default-features = false, features = ["ksni"] }
+url = { workspace = true }
+uuid = { version = "1", features = ["v4"] }
+
+[target.'cfg(windows)'.dependencies]
+# The login item: the Run key and Task Manager's startup toggle.
+windows-registry = "0.6"

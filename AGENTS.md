@@ -21,7 +21,9 @@ Leave unrelated working-tree changes alone.
 - `packages/desktop`: Electron shell (`src/main`, `src/preload`, and the
   connect screen in `src/connect`), the Rust `host` library and the napi-rs
   `native` addon that loads it, the Rust `recorder` (OBS sidecar), and the
-  `update-signer` the release workflow signs installers with.
+  `update-signer` the release workflow signs installers with. `app` is the
+  native GPUI client replacing the Electron shell; it reimplements the web UI
+  against the HTTP API and runs `host` in-process.
 - `scripts`: release tooling. `tools/oxlint`: custom lint rules. `nix`: package
   and NixOS module.
 
