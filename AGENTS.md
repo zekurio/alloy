@@ -1,8 +1,8 @@
 # Alloy
 
-Alloy is a self-hosted Medal.tv alternative: a React web app, Hono server,
-and Electron desktop app whose native work is in Rust, with a Rust OBS
-recorder for Windows and Linux.
+Alloy is a self-hosted Medal.tv alternative: a React web app, a Hono server,
+and a native Rust desktop app built on GPUI, with a Rust OBS recorder for
+Windows and Linux.
 
 Use package READMEs for subsystem-specific setup and conventions.
 Refactor when it simplifies the requested change; preserve compatibility
@@ -14,16 +14,14 @@ Leave unrelated working-tree changes alone.
 - `packages/web`: React web app (Vite). `packages/ui`: shared components.
 - `packages/server`: Hono API server, media pipeline, storage, queues.
 - `packages/db`: Drizzle schema and migrations. `packages/api`: typed web API client.
-- `packages/contracts`: web/server contracts, plus native bridge contracts
-  under `@alloy/contracts/desktop`.
+- `packages/contracts`: web/server contracts and scalars.
 - `packages/env`: env parsing and `.env` loading. `packages/logging`: logger.
-  `packages/i18n`: English-keyed message catalogs.
-- `packages/desktop`: Electron shell (`src/main`, `src/preload`, and the
-  connect screen in `src/connect`), the Rust `host` library and the napi-rs
-  `native` addon that loads it, the Rust `recorder` (OBS sidecar), and the
-  `update-signer` the release workflow signs installers with. `app` is the
-  native GPUI client replacing the Electron shell; it reimplements the web UI
-  against the HTTP API and runs `host` in-process.
+  `packages/i18n`: English-keyed message catalogs, shared by the web and
+  desktop apps.
+- `packages/desktop`: the desktop app. `app` is the GPUI client (binary
+  `alloy`): it reimplements the web UI against the HTTP API and runs the
+  `host` library, the capture runtime, in-process. `recorder` is the OBS
+  sidecar (`alloy-agent`), and `update-signer` signs release installers.
 - `scripts`: release tooling. `tools/oxlint`: custom lint rules. `nix`: package
   and NixOS module.
 
@@ -48,27 +46,20 @@ Leave unrelated working-tree changes alone.
 
 ## Boundaries
 
-- Keep shared web/server contracts and scalars in `packages/contracts`. The
-  bridge contract IDs live in its `desktop-bridge-contract` module, which
-  imports nothing so the desktop preload can bundle it. Native bridge contracts
-  live in the `desktop-*` modules of `packages/contracts`, exported through
-  `@alloy/contracts/desktop` rather than the root entry point; the server does
-  not import them.
+- Keep shared web/server contracts and scalars in `packages/contracts`.
   Validate runtime inputs; use plain TypeScript types otherwise.
 - Keep OBS in the recorder process. Define sidecar wire types once in
   `packages/desktop/recorder/src/types.rs` and import them in the host.
-- Native commands must validate inputs and the calling window's selected origin.
-  The server-hosted web app reads the bridge from `window.alloyDesktop` and
-  accepts only its exact contract ID; make breaking bridge changes under a new ID.
-  Separate local connection permissions from remote window permissions, and ignore
-  unsupported native bridge contracts in browsers.
-- Use same-origin requests with HttpOnly cookies in the server window, not an
-  API proxy.
-  Derive native download targets from the selected server and a validated clip ID,
-  never a renderer-supplied origin.
-- Match desktop/server compatibility IDs exactly through `/api/server-info`.
-  HTTP contract 1 may change in place while desktop and server deploy together;
-  version breaking changes once independent deployments exist.
+- The desktop app mirrors the web UI: match its structure, copy, and states,
+  and use the web's English strings as i18n keys. After changing a catalog,
+  regenerate the desktop's copy with
+  `pnpm --filter @alloy/i18n exec tsx ../desktop/app/scripts/generate-catalogs.ts`.
+- Native operations must validate their inputs. Derive native download
+  targets from the selected server and a validated clip ID, never free text.
+- The desktop app requires the server's exact HTTP contract, read from
+  `/api/server-info`. HTTP contract 1 may change in place while desktop and
+  server deploy together; version breaking changes once independent
+  deployments exist.
 
 ## Pull requests
 
