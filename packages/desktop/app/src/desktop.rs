@@ -44,8 +44,11 @@ impl Desktop {
             .and_then(|desktop| desktop.runtime.clone())
     }
 
-    /// Starts the runtime in the background. Until it is up, desktop
-    /// features show as unavailable.
+    /// Opens the runtime in the background. Until it is open, desktop
+    /// features show as unavailable. The recorder then starts and the
+    /// shortcuts bind on their own, so a slow OBS start or a portal dialog
+    /// waiting on the user holds up neither the library nor the settings,
+    /// which follow both through events.
     pub fn init(paths: &AppPaths, cx: &mut App) {
         cx.set_global(Desktop::default());
         let (sender, receiver) = futures::channel::mpsc::unbounded::<Value>();
@@ -63,29 +66,30 @@ impl Desktop {
             clip: t("Save a clip").to_string(),
             screenshot: t("Take a screenshot").to_string(),
         };
-        let start = runtime::io(async move {
+        let open = runtime::io(async move {
             let runtime = DesktopRuntime::new(options, sink)
                 .await
                 .map_err(|error| anyhow!(error))?;
-            runtime.start().await;
-            let shortcuts = runtime
-                .start_shortcuts(APP_IDENTIFIER.to_owned(), descriptions)
-                .await;
-            let status = runtime.invoke("recording.getStatus", &[]).await.ok();
-            let settings = runtime.invoke("recording.getSettings", &[]).await.ok();
-            Ok((
-                runtime,
-                serde_json::to_value(shortcuts).ok(),
-                status,
-                settings,
-            ))
+            let (status, settings, shortcuts) = futures::join!(
+                runtime.invoke("recording.getStatus", &[]),
+                runtime.invoke("recording.getSettings", &[]),
+                runtime.invoke("recording.getShortcuts", &[]),
+            );
+            let starting = runtime.clone();
+            runtime::detach(async move {
+                futures::join!(
+                    starting.start(),
+                    starting.start_shortcuts(APP_IDENTIFIER.to_owned(), descriptions),
+                );
+            });
+            Ok((runtime, status.ok(), settings.ok(), shortcuts.ok()))
         });
         cx.spawn(async move |cx| {
-            let result = start.await;
+            let result = open.await;
             cx.update(|cx| {
                 let desktop = cx.global_mut::<Desktop>();
                 match result {
-                    Ok((runtime, shortcuts, status, settings)) => {
+                    Ok((runtime, status, settings, shortcuts)) => {
                         if let Some(origin) = desktop.selected.clone() {
                             let runtime = runtime.clone();
                             runtime::detach(async move {
@@ -98,12 +102,17 @@ impl Desktop {
                             runtime.trigger(action);
                         }
                         desktop.runtime = Some(runtime);
-                        desktop.shortcuts = shortcuts;
-                        desktop.status = status;
-                        desktop.settings = settings;
+                        // Events that arrived first are newer.
+                        desktop.status = desktop.status.take().or(status);
+                        desktop.settings = desktop.settings.take().or(settings);
+                        desktop.shortcuts = desktop.shortcuts.take().or(shortcuts);
                     }
                     Err(error) => {
                         log::warn!("The capture runtime did not start: {error:#}");
+                        if !desktop.pending_actions.is_empty() {
+                            log::warn!("Dropped the capture requested before it failed.");
+                            desktop.pending_actions.clear();
+                        }
                         desktop.error = Some(error.to_string());
                     }
                 }
@@ -135,7 +144,12 @@ impl Desktop {
             desktop.status = Some(status.clone());
         }
         match kind.as_str() {
-            "settings" => desktop.settings = event.get("settings").cloned(),
+            "settings" => {
+                desktop.settings = event.get("settings").cloned();
+                // A new capture folder is another library, so it is read
+                // again, as the web app does on every settings event.
+                desktop.library_revision += 1;
+            }
             "shortcuts" => desktop.shortcuts = event.get("state").cloned(),
             "audio-levels" => desktop.audio_levels = event.get("levels").cloned(),
             "error" => {
@@ -188,6 +202,8 @@ impl Desktop {
         })
     }
 
+    /// Saves a capture now, or once the runtime has opened. A runtime that
+    /// failed to open saves nothing.
     pub fn trigger(action: CaptureAction, cx: &mut App) {
         let desktop = cx.default_global::<Desktop>();
         match &desktop.runtime {
@@ -195,6 +211,9 @@ impl Desktop {
                 // `trigger` spawns on tokio, which this thread is not.
                 let _tokio = runtime::handle().enter();
                 runtime.trigger(action);
+            }
+            None if desktop.error.is_some() => {
+                log::warn!("Nothing was saved: the capture runtime did not start.");
             }
             None => desktop.pending_actions.push(action),
         }

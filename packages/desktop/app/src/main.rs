@@ -117,8 +117,11 @@ fn main() {
             });
             Desktop::init(&paths, cx);
             cx.on_app_quit(|cx| {
-                // Quitting from anywhere but the tray (the OS, a signal)
-                // still stops the recorder, within GPUI's quit timeout.
+                log::info!("Alloy desktop is quitting");
+                // A quit that did not stop the recorder first (the OS ending
+                // the session, a lost display) gets GPUI's short quit timeout
+                // for it. The agent finishes what that cuts short: it stops
+                // once its stdin closes with this process.
                 let shutdown = windows::needs_shutdown(cx).then(|| Desktop::shutdown(cx));
                 async move {
                     if let Some(shutdown) = shutdown {
@@ -127,6 +130,8 @@ fn main() {
                 }
             })
             .detach();
+            #[cfg(unix)]
+            quit_on_signals(cx);
             listen_for_launches(requests, cx);
             tray::start(cx);
             updater::init(cx);
@@ -138,6 +143,45 @@ fn main() {
                 windows::open_window(cx);
             }
         });
+}
+
+/// SIGTERM, SIGINT and SIGHUP (a logout, a service stop, Ctrl+C) quit as the
+/// tray's Quit does, so the recorder and media work stop cleanly. A second
+/// one while they stop ends the app at once.
+#[cfg(unix)]
+fn quit_on_signals(cx: &mut App) {
+    use futures::StreamExt;
+    use tokio::signal::unix::{SignalKind, signal};
+
+    let (sender, mut signals) = futures::channel::mpsc::unbounded();
+    for kind in [
+        SignalKind::terminate(),
+        SignalKind::interrupt(),
+        SignalKind::hangup(),
+    ] {
+        let sender = sender.clone();
+        runtime::detach(async move {
+            let mut stream = match signal(kind) {
+                Ok(stream) => stream,
+                Err(error) => {
+                    log::warn!("Could not listen for {kind:?}: {error}");
+                    return;
+                }
+            };
+            while stream.recv().await.is_some() && sender.unbounded_send(kind).is_ok() {}
+        });
+    }
+    cx.spawn(async move |cx| {
+        if let Some(kind) = signals.next().await {
+            log::info!("Quitting on {kind:?}");
+            cx.update(windows::request_quit);
+        }
+        if signals.next().await.is_some() {
+            log::logger().flush();
+            std::process::exit(1);
+        }
+    })
+    .detach();
 }
 
 /// A later launch: its capture runs without a window, anything else shows
