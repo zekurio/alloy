@@ -4,10 +4,10 @@ name: windows installer
 # `alloy-update.yml` as the `desktop-installer` artifact. desktop.yml calls it
 # for the test installer on pull requests, and publish.yml for the release,
 # which its `sign` job then signs. Both build the release profile and so share
-# one cargo cache: a cache saved on `dev` is the only one a pull request can
-# restore, so the release build is what keeps desktop CI from recompiling from
-# scratch. The packaging scripts use only Node's standard library, so no npm
-# package runs here.
+# one cargo cache. A pull request can restore only caches saved on `dev`, so
+# only runs on `dev` save it: desktop.yml on each push, and every release. The
+# packaging scripts use only Node's standard library, so no npm package runs
+# here.
 on:
   workflow_call:
     inputs:
@@ -51,6 +51,8 @@ jobs:
         with:
           workspaces: .
           shared-key: desktop
+          # A reusable workflow sees its caller's ref.
+          save-if: ${{ github.ref == 'refs/heads/dev' }}
 
       # The staging scripts pin OBS, FFmpeg, libmpv, and NSIS and decide what
       # lands in these folders, so their hash keys the cache.
@@ -67,12 +69,24 @@ jobs:
       - name: stage obs runtime
         run: node packages/desktop/scripts/install-obs-runtime.mjs
 
-      # Stages the recorder, FFmpeg, and libmpv, builds the app, and lays it
-      # out in release/unpacked.
+      # Builds the app and the recorder, stages them with FFmpeg and libmpv,
+      # and lays the app out in release/unpacked.
       - name: build app
         env:
           ALLOY_UPDATER_PUBLIC_KEY: ${{ inputs.updater-public-key }}
-        run: node packages/desktop/scripts/build-app.mjs
+        run: node packages/desktop/scripts/build-app.mjs --timings
+
+      - name: summarize build timings
+        if: ${{ !cancelled() && hashFiles('target/cargo-timings/cargo-timing.html') != '' }}
+        run: node packages/desktop/scripts/cargo-timings.mjs
+
+      - name: upload build timings
+        if: ${{ !cancelled() && hashFiles('target/cargo-timings/cargo-timing.html') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cargo-timings-installer
+          path: target/cargo-timings/cargo-timing.html
+          retention-days: 14
 
       # The installer ships no Visual C++ runtime, so Alloy's own executables
       # link it statically (.cargo/config.toml) and must not import it.

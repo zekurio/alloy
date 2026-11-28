@@ -16,10 +16,11 @@ chrono = { version = "0.4", default-features = false, features = [
 ] }
 fs2 = "0.4"
 futures-util = "0.3"
+# The OS random source, for login secrets.
+getrandom = "0.4"
 http = "1"
 log = { version = "0.4", features = ["std"] }
 minisign-verify = "0.3"
-rand = "0.10"
 reqwest = { workspace = true, features = ["json", "stream"] }
 rustls = { workspace = true }
 semver = "1"

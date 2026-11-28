@@ -184,7 +184,7 @@ need. The host hands the agent `resources/obs-runtime`, or
 system's OBS. The dev shell provides Rust and the libraries the app builds
 against and opens. Without Nix, install `pkg-config` and the development
 packages for ALSA, fontconfig, FreeType, xkbcommon, XCB, and libmpv; the
-`rust-linux` job in `.github/workflows/desktop.yml` lists Ubuntu's. On NixOS,
+`clippy-linux` job in `.github/workflows/desktop.yml` lists Ubuntu's. On NixOS,
 the app and the recorder load the system's graphics drivers, so both need a
 glibc at least as new as the system's: when the flake's nixpkgs is older,
 build them with your system's nixpkgs, or point `ALLOY_RECORDER_PATH` at an
@@ -234,11 +234,18 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --all-targets --locked
 ```
 
-`desktop:build` (`scripts/build-app.mjs`) stages the recorder, OBS, FFmpeg,
-and on Windows libmpv, builds `alloy` in release, and lays it out as
-installed: the executable, `libmpv-2.dll` beside it on Windows, and
+`desktop:build` (`scripts/build-app.mjs`) builds `alloy` and the recorder in
+release, stages them with OBS, FFmpeg, and on Windows libmpv, and lays the app
+out as installed: the executable, `libmpv-2.dll` beside it on Windows, and
 `resources/{agent,obs-runtime,ffmpeg}`. Set `ALLOY_UPDATER_PUBLIC_KEY` for a
 build that checks for updates.
+
+`pnpm desktop:build --timings` also writes cargo's timings report to
+`target/cargo-timings/cargo-timing.html`, which works for any cargo command
+given `--timings`. `node packages/desktop/scripts/cargo-timings.mjs [report]
+[--top N]` digests it: the total, the chain of crates that set the build's
+length, and the slowest crates. CI puts the digest in the job summary of the
+Windows test and installer builds and uploads the report.
 
 `desktop:dist:win:installer` then packs that folder with
 `nsis/installer.nsi` (`scripts/build-installer.mjs`, which fetches a pinned

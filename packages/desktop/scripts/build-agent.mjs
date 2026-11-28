@@ -19,6 +19,8 @@ const requireObsRuntime =
   process.argv.includes("--require-obs-runtime") ||
   process.env.ALLOY_REQUIRE_OBS_RUNTIME === "1"
 const release = process.argv.includes("--release")
+// build-app.mjs builds the agent with the app in one cargo run, then stages it.
+const build = !process.argv.includes("--no-build")
 const targetTriple = process.env.CARGO_BUILD_TARGET
 // Both platforms record with OBS. Windows bundles its OBS runtime beside the
 // agent; Linux uses the OBS in ALLOY_OBS_RUNTIME_DIR or the system's.
@@ -53,12 +55,14 @@ const cargoArgs = [
 if (release) cargoArgs.push("--release")
 if (targetTriple) cargoArgs.push("--target", targetTriple)
 
-const cargo = spawnSync("cargo", cargoArgs, { stdio: "inherit" })
-if (cargo.error) {
-  console.error(`Failed to run cargo: ${cargo.error.message}`)
-  process.exit(1)
+if (build) {
+  const cargo = spawnSync("cargo", cargoArgs, { stdio: "inherit" })
+  if (cargo.error) {
+    console.error(`Failed to run cargo: ${cargo.error.message}`)
+    process.exit(1)
+  }
+  if (cargo.status !== 0) process.exit(cargo.status ?? 1)
 }
-if (cargo.status !== 0) process.exit(cargo.status ?? 1)
 
 // The recorder is a member of the root Cargo workspace, so its artifacts land
 // in the workspace target directory unless CARGO_TARGET_DIR overrides it.

@@ -36,6 +36,7 @@ const recorder = spawnSync(
     resolve(packageDir, "scripts/build-agent.mjs"),
     ...(release ? ["--release"] : []),
     ...(release && windows ? ["--require-obs-runtime"] : []),
+    ...(process.argv.includes("--no-build") ? ["--no-build"] : []),
   ],
   { stdio: "inherit" },
 )

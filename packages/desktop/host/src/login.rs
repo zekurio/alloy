@@ -192,7 +192,7 @@ fn device_name() -> Option<String> {
 
 fn random_secret() -> String {
     let mut bytes = [0_u8; 32];
-    rand::fill(&mut bytes);
+    getrandom::fill(&mut bytes).expect("the OS has a random source");
     URL_SAFE_NO_PAD.encode(bytes)
 }
 

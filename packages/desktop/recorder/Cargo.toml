@@ -25,7 +25,12 @@ chrono = { version = "0.4", default-features = false, features = [
   "std",
 ] }
 libloading = "0.9"
-rodio = "0.23.0"
+# Plays the two bundled WAV notification sounds; the default decoders, input
+# recording, and dithering go unused.
+rodio = { version = "0.23.0", default-features = false, features = [
+  "playback",
+  "wav",
+] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 
