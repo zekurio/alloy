@@ -1,26 +1,64 @@
 import { spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { createReadStream, createWriteStream, mkdirSync } from "node:fs"
+import { get } from "node:https"
 import { join } from "node:path"
-import { Readable } from "node:stream"
 import { pipeline } from "node:stream/promises"
 
 // Download, verify, and unpack the pinned OBS, FFmpeg, libmpv, and NSIS
 // archives. Downloads stream to disk and hash in chunks, so a large archive
 // never sits in memory.
 
-/** Streams `url` to `destination`. `init` is passed to `fetch`. */
+const ATTEMPTS = 3
+
+/**
+ * Streams `url` to `destination`, following HTTPS redirects and retrying
+ * network errors and server errors. `init.headers` go with every request and
+ * `init.signal` aborts it. This uses node:https, not fetch: fetch's parser
+ * fails an assertion when a mirror closes the connection while the download
+ * waits on the disk, which SourceForge's mirrors do.
+ */
 export async function download(url, destination, init = {}) {
-  const response = await fetch(url, init)
-  if (!response.ok || !response.body) {
-    throw new Error(
-      `Download of ${url} failed: HTTP ${response.status} ${response.statusText}`,
-    )
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await downloadOnce(url, destination, init)
+    } catch (cause) {
+      if (attempt === ATTEMPTS || init.signal?.aborted || cause.permanent) {
+        throw cause
+      }
+      process.stderr.write(`${cause.message} Retrying...\n`)
+    }
   }
-  await pipeline(
-    Readable.fromWeb(response.body),
-    createWriteStream(destination),
-  )
+}
+
+async function downloadOnce(url, destination, { headers = {}, signal } = {}) {
+  let location = new URL(url)
+  for (let redirects = 0; redirects <= 10; redirects++) {
+    if (location.protocol !== "https:") {
+      throw Object.assign(new Error(`Download of ${url} left HTTPS.`), {
+        permanent: true,
+      })
+    }
+    const response = await new Promise((resolve, reject) => {
+      get(location, { headers, signal }, resolve).on("error", reject)
+    })
+    const status = response.statusCode ?? 0
+    if (status >= 300 && status < 400 && response.headers.location) {
+      response.resume()
+      location = new URL(response.headers.location, location)
+      continue
+    }
+    if (status !== 200) {
+      response.resume()
+      throw Object.assign(
+        new Error(`Download of ${url} failed: HTTP ${status}.`),
+        { permanent: status < 500 },
+      )
+    }
+    await pipeline(response, createWriteStream(destination))
+    return
+  }
+  throw new Error(`Download of ${url} redirected too often.`)
 }
 
 /** The file's SHA-256 as lowercase hex, or null when it does not exist. */
