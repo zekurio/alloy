@@ -1,4 +1,4 @@
-//! The tray icon (`tray.ts`). Left click shows the app, right click opens
+//! The tray icon. Left click shows the app, right click opens
 //! the menu. Closing the window keeps Alloy running here; Quit from the menu
 //! ends it.
 //!

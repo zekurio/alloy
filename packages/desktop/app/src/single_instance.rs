@@ -1,10 +1,10 @@
-//! One Alloy per user (`app.requestSingleInstanceLock` and `second-instance`).
+//! One Alloy per user.
 //! The first launch takes a lock in the data folder and listens on a local
 //! socket beside it, a named pipe on Windows. A later launch sends its request
 //! there and exits.
 //!
-//! The data folder holds the lock, as Electron's profile did, so a separate
-//! data folder (a portable or test setup) runs its own instance.
+//! The data folder holds the lock, so a separate data folder (a portable or
+//! test setup) runs its own instance.
 
 use std::path::Path;
 
@@ -31,8 +31,8 @@ impl Request {
         }
     }
 
-    /// A line from another launch. Anything else asks for the window, as an
-    /// unrecognized lock payload does in Electron.
+    /// A line from another launch. Anything but an action asks for the
+    /// window.
     fn decode(line: &str) -> Request {
         line.trim()
             .strip_prefix("action ")

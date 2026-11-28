@@ -1,6 +1,6 @@
-//! Where the app keeps its files. Matches the Electron shell's folders
-//! (`src/main/paths.ts`), so an install keeps its settings, saved servers,
-//! and capture library when it moves to this app.
+//! Where the app keeps its files. They are the former Electron app's
+//! folders, so an install keeps its settings, saved servers, and capture
+//! library when it moves to this app.
 
 use std::path::PathBuf;
 
@@ -63,7 +63,7 @@ impl AppPaths {
 
 /// The folder holding the recorder and its runtimes: `ALLOY_NATIVE_ROOT`
 /// when set, else `resources/` next to the executable (installed builds), else
-/// the Electron package's staged `resources/` (development builds).
+/// the package's staged `resources/` (development builds).
 fn native_root() -> PathBuf {
     if let Some(root) = std::env::var_os("ALLOY_NATIVE_ROOT") {
         return PathBuf::from(root);

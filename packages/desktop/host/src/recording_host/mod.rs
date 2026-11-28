@@ -1724,8 +1724,8 @@ async fn refresh_discord_detection_cache(path: &Path) -> Result<(), String> {
 }
 
 /// Runs blocking file work on a thread of its own. The host's async tasks
-/// read the agent's stdout and answer the native bridge, so none of them may
-/// wait on a disk.
+/// read the agent's stdout and answer the app, so none of them may wait on a
+/// disk.
 async fn off_worker<T, F>(run: F) -> Result<T, RecorderHostError>
 where
     T: Send + 'static,

@@ -1,5 +1,5 @@
 //! The clip and screenshot shortcuts where the recorder has no key hook. On
-//! Linux the desktop binds them through its GlobalShortcuts portal: the shell
+//! Linux the desktop binds them through its GlobalShortcuts portal: the app
 //! registers its app id with the portal, binds both shortcuts in a session on
 //! every start, and saves a capture when the portal reports one pressed. The
 //! desktop asks the user only for shortcuts it hasn't seen and owns the keys
@@ -29,7 +29,7 @@ const SESSION_ENDED: &str = "Your desktop stopped the shortcuts. Set them up aga
 const CONFIGURE_FAILED: &str = "Couldn't open your desktop's shortcut settings.";
 const NOT_BOUND: &str = "Set up the shortcuts first.";
 
-/// One shortcut the shell asks the desktop to bind.
+/// One shortcut the app asks the desktop to bind.
 #[derive(Clone)]
 pub struct ShortcutRequest {
     /// Stable across starts: the desktop keeps the user's keys by this id.

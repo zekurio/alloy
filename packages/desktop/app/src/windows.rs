@@ -1,4 +1,4 @@
-//! The main window's lifecycle (`windows.ts`, `requestQuit` in `index.ts`).
+//! The main window's lifecycle.
 //! Closing the window keeps Alloy running in the tray; the tray, a second
 //! launch, or the app itself brings it back. Quitting stops the recorder
 //! first.
@@ -34,7 +34,7 @@ pub fn show_active(cx: &mut App) {
     }
 }
 
-/// Shows the window with settings at the desktop section (`showSettings`).
+/// Shows the window with settings at the desktop section.
 /// An open dialog, settings included, stays as it is.
 pub fn show_settings(cx: &mut App) {
     show_active(cx);
@@ -174,7 +174,7 @@ pub fn restore_in_background(cx: &mut App) {
     .detach();
 }
 
-/// Stops the recorder and media work, then quits (`requestQuit`).
+/// Stops the recorder and media work, then quits.
 pub fn request_quit(cx: &mut App) {
     let lifecycle = cx.default_global::<Lifecycle>();
     if lifecycle.quitting {

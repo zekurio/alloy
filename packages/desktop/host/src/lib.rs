@@ -1,7 +1,7 @@
 //! The desktop host's native work: the recorder sidecar client, the capture
 //! library, server checks and browser sign-in, update signature checks, and
-//! the host log. The Electron main process loads it through the
-//! `alloy-desktop-native` addon; nothing here knows about windows.
+//! the host log. The desktop app runs it in-process; nothing here knows
+//! about windows.
 
 pub mod capture_library;
 pub mod global_shortcuts;

@@ -3,8 +3,8 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Deserializer, Serialize};
 
 /// The capture shapes the recorder defines. They cross the sidecar pipe, the
-/// manifest and the renderer bridge unchanged, so the library stores exactly
-/// what the recorder sent instead of a second copy that can drift.
+/// manifest and the app unchanged, so the library stores exactly what the
+/// recorder sent instead of a second copy that can drift.
 pub use alloy_recorder::types::{
     RecordingCapture as CaptureRecord, RecordingCaptureKind as CaptureKind,
     RecordingCapturePostProcess as PostProcess, RecordingCaptureSource as CaptureSource,

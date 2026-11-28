@@ -1,5 +1,5 @@
 //! The connect screen: enter a server, sign in through the browser, and
-//! pick from saved servers. Ports the Electron shell's `src/connect`.
+//! pick from saved servers.
 
 use std::sync::Arc;
 

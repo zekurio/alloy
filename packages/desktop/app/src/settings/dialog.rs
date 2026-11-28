@@ -77,8 +77,7 @@ pub fn relocalize(window: &mut Window, cx: &mut App) {
 
 /// The sections this user sees, in sidebar order (`useSettingsCategories`).
 /// The native app always has the desktop runtime's bridge, so the Desktop
-/// group always shows; its panels say when the runtime is unavailable, as
-/// they do in the Electron app.
+/// group always shows; its panels say when the runtime is unavailable.
 fn visible_sections(cx: &App) -> Vec<Section> {
     let admin = AppState::is_admin(cx);
     Section::ALL

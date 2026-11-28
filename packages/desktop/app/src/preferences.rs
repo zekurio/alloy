@@ -1,6 +1,6 @@
 //! Saved servers, window geometry, and the theme, kept in `preferences.json`
-//! in the data folder: the Electron shell's file, so both read the same saved
-//! servers. Keys this module does not know stay in the file when it is
+//! in the data folder: the former Electron app's file, so an install keeps its
+//! saved servers. Keys this module does not know stay in the file when it is
 //! rewritten.
 
 use std::fs;

@@ -1,11 +1,10 @@
-//! Launching Alloy at sign-in (`autostart.ts`, `DesktopAutostartSettings`).
+//! Launching Alloy at sign-in (`DesktopAutostartSettings`).
 //! The login item starts Alloy with `--autostart`, and such a start stays in
 //! the tray.
 //!
-//! As in Electron, only installed Windows builds register one: the `Alloy`
-//! value under `HKCU\…\CurrentVersion\Run`, which the NSIS uninstaller
-//! removes by that name, with Task Manager's startup toggle under
-//! `StartupApproved\Run`. A debug build would register itself, and Linux
+//! Only installed Windows builds register one: the `Alloy` value under
+//! `HKCU\…\CurrentVersion\Run`, which the NSIS uninstaller removes by that
+//! name, with Task Manager's startup toggle under `StartupApproved\Run`. A debug build would register itself, and Linux
 //! autostart comes with its packages, so both report it as unsupported.
 
 use std::io;
@@ -90,7 +89,7 @@ mod platform {
             let executable = std::env::current_exe()?;
             let command = format!("\"{}\" {AUTOSTART_ARGUMENT}", executable.display());
             os(run.set_string(NAME, command))?;
-            // Clears a disable from Task Manager, as Electron's `enabled` does.
+            // Clears a disable from Task Manager, so enabling it here wins.
             let approved = os(CURRENT_USER.create(APPROVED_KEY))?;
             let mut flags = [0_u8; 12];
             flags[0] = 2;
