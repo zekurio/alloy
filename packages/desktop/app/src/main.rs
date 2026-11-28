@@ -1,6 +1,10 @@
 //! Alloy's desktop app: a native GPUI client for an Alloy server, with the
 //! recorder and capture library from the `alloy-desktop` host crate.
 
+// Release builds open no console window on Windows; debug builds keep one for
+// their output.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 mod api;
 mod app;
 mod assets;

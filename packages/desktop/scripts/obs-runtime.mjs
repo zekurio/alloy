@@ -17,6 +17,9 @@ export const cacheDir = join(packageDir, ".cache")
 export const resourcesDir = join(packageDir, "resources")
 export const agentResourcesDir = join(resourcesDir, "agent")
 export const obsResourcesDir = join(resourcesDir, "obs-runtime")
+/** Installers and the staged app, which build-app.mjs lays out. */
+export const releaseDir = join(packageDir, "release")
+export const appDir = join(releaseDir, "unpacked")
 
 const obsHelperExecutables = [
   "obs-ffmpeg-mux.exe",
@@ -26,7 +29,7 @@ const obsHelperExecutables = [
 ]
 
 /** Creates a bundled resource folder with a placeholder file, so
- * electron-builder finds it even when nothing is staged there. */
+ * build-app.mjs finds it even when nothing is staged there. */
 export function ensureResourceDir(directory) {
   mkdirSync(directory, { recursive: true })
   writeFileSync(join(directory, ".gitkeep"), "")

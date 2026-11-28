@@ -1,34 +1,12 @@
 {
   "name": "@alloy/desktop",
-  "version": "0.1.3",
   "private": true,
-  "description": "Alloy desktop app",
+  "description": "Stages, builds, and packages the Alloy desktop app",
   "type": "module",
-  "main": "./out/main/index.cjs",
   "scripts": {
-    "dev": "node scripts/prepare-native.mjs && node scripts/build-addon.mjs && install-electron && electron-vite dev --watch",
+    "dev": "node scripts/prepare-native.mjs && cargo run --package alloy-app",
     "obs:install": "node scripts/install-obs-runtime.mjs",
-    "build:shell": "electron-vite build",
-    "build:app": "node scripts/prepare-native.mjs --release && node scripts/build-addon.mjs --release && pnpm build:shell",
-    "dist:win:installer": "pnpm build:app && electron-builder --win nsis --x64 --publish never",
-    "start": "install-electron && electron-vite preview",
-    "typecheck": "tsc --noEmit"
-  },
-  "devDependencies": {
-    "@alloy/contracts": "workspace:*",
-    "@alloy/i18n": "workspace:*",
-    "@alloy/ui": "workspace:*",
-    "@tailwindcss/vite": "4.3.3",
-    "@types/react": "19.3.0",
-    "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.1.2",
-    "electron": "44.9.3",
-    "electron-builder": "26.18.0",
-    "electron-updater": "6.8.11",
-    "electron-vite": "6.0.0",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "vite": "catalog:"
-  },
-  "desktopName": "dev.zekurio.alloy.desktop"
+    "build:app": "node scripts/build-app.mjs",
+    "dist:win:installer": "node scripts/build-app.mjs && node scripts/build-installer.mjs"
+  }
 }

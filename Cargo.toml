@@ -6,7 +6,6 @@ resolver = "3"
 members = [
   "packages/desktop/app",
   "packages/desktop/host",
-  "packages/desktop/native",
   "packages/desktop/recorder",
   "packages/desktop/update-signer",
 ]

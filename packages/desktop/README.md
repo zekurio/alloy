@@ -1,27 +1,19 @@
 # Alloy desktop
 
-The desktop app is an Electron shell around an Alloy server's web UI. A
-native replacement that draws the UI itself with GPUI is in progress in
-[`app/`](app/README.md); it shares `host/` and `recorder/` with the shell.
-The shell's native work is in Rust:
+The desktop app is a native client for an Alloy server, written in Rust:
 
-- `src/main/`: the Electron main process. It owns the windows, the tray,
-  single instance, autostart, updates, cookies, and the IPC bridge, and checks
-  every call against the calling window and its selected server.
-  `preferences.ts` keeps the saved servers and window sizes in
-  `preferences.json`.
-- `src/preload/`: `connect.ts` gives the bundled connect screen
-  (`src/connect/`) its commands; `server.ts` installs the native bridge for
-  the selected server's web app as `window.alloyDesktop`, bridge contract 2.
+- `app/` (`alloy-app`, binary `alloy`): the app, which draws the server's UI
+  with GPUI and talks to its HTTP API; see [`app/README.md`](app/README.md).
 - `host/` (`alloy-desktop`): the recorder client, the capture library and its
   loopback media server, downloads, server checks, browser sign-in,
   update signature checks, and the host log. It knows nothing
-  about windows; the shell passes it folders, dialog results, and cookies.
-- `native/` (`alloy-desktop-native`): the napi-rs addon that loads `host`
-  into the main process. `src/main/native.ts` declares its exports.
+  about windows; the app passes it folders and dialog results.
 - `recorder/`: the separate OBS recorder process, `alloy-agent`.
 - `update-signer/` (`alloy-update-signer`): release tooling that signs the
   installer for the update check; see `.github/RELEASING.md`.
+- `scripts/` and `nsis/`: stage the recorder and its runtimes, build the
+  app, and package the Windows installer. They use only Node's standard
+  library.
 
 Desktop capture records the selected display while game detection continues.
 Saved clips and screenshots use the detected game's metadata and folder, or
@@ -157,20 +149,19 @@ starts its tools through `work.rs`, never through its own `Command`:
 
 ## Run
 
-Requires Node 24, the pinned pnpm version, and Rust. The installer also needs
-Windows with the C++ build tools; recording works on Windows and on Linux (see
-[Linux](#linux)). Start a compatible Alloy server, then run from the
-repository root:
+Requires Node 24, the pinned pnpm version, and Rust, and on Windows the C++
+build tools (MSVC and the Windows SDK). Recording works on Windows and on
+Linux (see [Linux](#linux)). Start a compatible Alloy server, then run from
+the repository root:
 
 ```sh
-pnpm install
 pnpm desktop:obs:install --version 32.1.2   # Windows only
 pnpm desktop:dev
 ```
 
-`desktop:dev` builds the recorder, stages FFmpeg on Windows, builds the addon,
-downloads Electron if needed, and starts the shell with the connect screen
-served by Vite. Changes to the main process or preloads restart the app.
+`desktop:dev` builds the recorder, stages FFmpeg and libmpv on Windows, and
+starts a debug build of the app with `cargo run -p alloy-app`. Debug builds
+open a console window on Windows for their output; release builds don't.
 
 The installer checks the OBS ZIP against a SHA-256 pinned in
 `scripts/install-obs-runtime.mjs` (32.1.2 today), or against the digest GitHub
@@ -183,32 +174,28 @@ only on loopback; other servers require HTTPS.
 
 ### Linux
 
-The shell runs and records on Linux. The flake packages it as
-`.#alloy-desktop`, with a NixOS module for what a package can't set up; see
+The app runs and records on Linux. The flake packages it, with a NixOS
+module for what a package can't set up; see
 [`nix/README.md`](../../nix/README.md#alloy-desktop). See
 [Linux recorder](#linux-recorder) for the OBS runtime and the plugins games
 need. The host hands the agent `resources/obs-runtime`, or
 `ALLOY_OBS_RUNTIME_DIR` when set; without libobs there, the agent uses the
-system's OBS. The dev shell provides Rust, `pkg-config`, and ALSA for the addon. The
-Electron binary npm downloads does not run on NixOS, so the shell sets
-`ELECTRON_EXEC_PATH` to the pinned release built by
-[`nix/electron.nix`](../../nix/electron.nix). On NixOS, Electron and the
-recorder load the system's graphics drivers, so both need a glibc at least as
-new as the system's. When the flake's nixpkgs is older, Electron logs
-`MESA-LOADER ... GLIBC_2.xx not found` and renders in software, so point
-`ELECTRON_EXEC_PATH` at `nix/electron.nix` built with your system's nixpkgs
-(`nix build --impure --expr '(import <nixpkgs> { }).callPackage ./nix/electron.nix { }'`)
-and `ALLOY_RECORDER_PATH` at an agent built with it. Media
-tools come from `PATH` unless `ALLOY_FFMPEG` and `ALLOY_FFPROBE` point
-elsewhere. Folders follow XDG: data in
-`~/.local/share/dev.zekurio.alloy`, caches in `~/.cache/dev.zekurio.alloy`,
-the browser profile in `~/.config/dev.zekurio.alloy`.
+system's OBS. The dev shell provides Rust and the libraries the app builds
+against and opens. Without Nix, install `pkg-config` and the development
+packages for ALSA, fontconfig, FreeType, xkbcommon, XCB, and libmpv; the
+`rust-linux` job in `.github/workflows/desktop.yml` lists Ubuntu's. On NixOS,
+the app and the recorder load the system's graphics drivers, so both need a
+glibc at least as new as the system's: when the flake's nixpkgs is older,
+build them with your system's nixpkgs, or point `ALLOY_RECORDER_PATH` at an
+agent built with it. Media tools come from `PATH` unless `ALLOY_FFMPEG` and
+`ALLOY_FFPROBE` point elsewhere. Folders follow XDG: data and logs in
+`~/.local/share/dev.zekurio.alloy`, caches in `~/.cache/dev.zekurio.alloy`.
 
 ### Global shortcuts on Linux
 
 `host/src/global_shortcuts.rs` binds the clip and screenshot shortcuts through
 the desktop's GlobalShortcuts portal; the Windows recorder hooks the keys
-itself. At startup the shell passes the app id (`dev.zekurio.alloy`) and the
+itself. At startup the app passes the app id (`dev.zekurio.alloy`) and the
 translated descriptions. The host registers the id with
 `org.freedesktop.host.portal.Registry`, since the portal refuses an app
 without one and a terminal start has none, then creates a session and binds
@@ -239,20 +226,39 @@ the fallback.
 ## Build and check
 
 ```sh
-pnpm desktop:build              # stage natives and bundle into out/
-pnpm desktop:dist:win:installer # Windows: NSIS installer in release/
+pnpm desktop:build              # release app laid out in release/unpacked/
+pnpm desktop:dist:win:installer # Windows: the installer and alloy-update.yml in release/
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --all-targets --locked
 ```
 
-Builds bundle the recorder, OBS, FFmpeg, and the addon as extra resources;
-`electron-builder.yml` lists them, and `nsis/installer.nsh` removes the login
-item, the updater cache, temporary files, and `%LOCALAPPDATA%\dev.zekurio.alloy`
-on uninstall, but not on an update.
-`cargo test` runs the host's integration tests. The TypeScript unit tests have
-been removed; E2E testing is not configured yet. A successful build does not validate
-recording or playback. For affected flows, check on Windows:
+`desktop:build` (`scripts/build-app.mjs`) stages the recorder, OBS, FFmpeg,
+and on Windows libmpv, builds `alloy` in release, and lays it out as
+installed: the executable, `libmpv-2.dll` beside it on Windows, and
+`resources/{agent,obs-runtime,ffmpeg}`. Set `ALLOY_UPDATER_PUBLIC_KEY` for a
+build that checks for updates.
+
+`desktop:dist:win:installer` then packs that folder with
+`nsis/installer.nsi` (`scripts/build-installer.mjs`, which fetches a pinned
+NSIS on Windows and uses `makensis` from `PATH` elsewhere) and writes
+`alloy-update.yml`, the feed the updater reads; the release adds the
+installer's signature to it. The installer installs for the current user,
+without elevation. `/S` runs it silently, and the updater runs it as
+`--updated /S --force-run`, which leaves the shortcuts as they are and starts
+Alloy again. An open Alloy is closed first; an update waits for it to quit.
+Uninstalling removes the login item, the updater cache, temporary files, and
+`%LOCALAPPDATA%\dev.zekurio.alloy`, but not with `--updated`.
+
+On Windows, `scripts/libmpv.mjs` downloads the pinned libmpv build and makes
+its MSVC import library with Visual Studio's `lib.exe`. `app/build.rs` links
+it and copies the DLL where `cargo run` and `cargo test` find it. Windows
+builds link the C runtime statically (`.cargo/config.toml`), so `alloy.exe`
+and `alloy-agent.exe` need no Visual C++ redistributable.
+
+The TypeScript unit tests have been removed; E2E testing is not configured
+yet. A successful build does not validate recording or playback. For affected
+flows, check on Windows:
 
 - Login, cancellation, session refresh after restart, server switching, and
   incompatible-server rejection.
@@ -265,24 +271,19 @@ recording or playback. For affected flows, check on Windows:
   and downloads.
 - Installer setup, updates, and uninstall.
 
-For cookie changes, test HTTPS on a registrable domain and loopback. The shell
-sets the session cookie host-only at `/`, as the server does, so after login
-only a host-only `alloy_session` cookie should remain and survive restart,
-including a forced restart of Windows. Forgetting the server must clear its
-profile, and opening the connect screen from the login page must remove every
-session cookie, including stale path variants. Never log or screenshot token
-values.
+Never log or screenshot session tokens.
 
 ## Storage and logs
 
-- `%APPDATA%\dev.zekurio.alloy`: settings, saved servers, and capture manifest.
-- `%LOCALAPPDATA%\dev.zekurio.alloy`: caches, temporary media, the browser
-  profiles in `electron\`, and `logs\alloy-desktop.log`. Uninstalling removes
-  it; the roaming folder and recordings stay.
-- `%LOCALAPPDATA%\Programs\alloy`: the app.
+- `%APPDATA%\dev.zekurio.alloy`: settings, saved servers and their sessions,
+  and the capture manifest.
+- `%LOCALAPPDATA%\dev.zekurio.alloy`: caches, temporary media, and
+  `logs\alloy-desktop.log`. Uninstalling removes it; the roaming folder and
+  recordings stay.
+- `%LOCALAPPDATA%\Programs\Alloy Desktop`: the app.
 - `%USERPROFILE%\Videos\Alloy`: default recordings folder.
 - `%TEMP%\Alloy\replay`: default replay buffer.
 
 Open the host log through Settings > Desktop > App > Diagnostics > Open logs folder.
-It includes the shell's and the recorder's diagnostics, not browser console or
-server logs. Review before sharing.
+It includes the app's and the recorder's diagnostics, not server logs. Review
+before sharing.
