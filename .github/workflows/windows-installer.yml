@@ -1,12 +1,13 @@
 name: windows installer
 
-# Builds the Windows NSIS installer and uploads it, with its blockmap and
-# `latest.yml`, as the `desktop-installer` artifact. desktop.yml calls it for
-# the test installer on pull requests, and publish.yml for the release, which
-# its `sign` job then signs. Both build the release profile and so share one
-# cargo cache: a cache saved on `dev` is the only one a pull request can
+# Builds the native app and its NSIS installer, and uploads the installer with
+# `alloy-update.yml` as the `desktop-installer` artifact. desktop.yml calls it
+# for the test installer on pull requests, and publish.yml for the release,
+# which its `sign` job then signs. Both build the release profile and so share
+# one cargo cache: a cache saved on `dev` is the only one a pull request can
 # restore, so the release build is what keeps desktop CI from recompiling from
-# scratch.
+# scratch. The packaging scripts use only Node's standard library, so no npm
+# package runs here.
 on:
   workflow_call:
     inputs:
@@ -35,14 +36,10 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.ref }}
 
-      - name: set up pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-
       - name: set up node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-          cache: pnpm
 
       - name: set up rust
         uses: dtolnay/rust-toolchain@4be7066ada62dd38de10e7b70166bc74ed198c30 # stable
@@ -55,39 +52,42 @@ jobs:
           workspaces: .
           shared-key: desktop
 
-      - name: install dependencies
-        run: pnpm install --frozen-lockfile
-
-      # The staging scripts pin OBS and FFmpeg and decide what lands in the
-      # runtime folder, so their hash keys the cache. The addon script does
-      # not touch these folders.
+      # The staging scripts pin OBS, FFmpeg, libmpv, and NSIS and decide what
+      # lands in these folders, so their hash keys the cache.
       - name: cache native runtimes
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             packages/desktop/resources/obs-runtime
+            packages/desktop/resources/mpv
             packages/desktop/.cache/ffmpeg
-          key: windows-native-${{ hashFiles('packages/desktop/scripts/archive.mjs', 'packages/desktop/scripts/build-agent.mjs', 'packages/desktop/scripts/install-obs-runtime.mjs', 'packages/desktop/scripts/obs-runtime.mjs', 'packages/desktop/scripts/prepare-native.mjs') }}
+            packages/desktop/.cache/nsis
+          key: windows-native-${{ hashFiles('packages/desktop/scripts/archive.mjs', 'packages/desktop/scripts/build-agent.mjs', 'packages/desktop/scripts/build-installer.mjs', 'packages/desktop/scripts/install-obs-runtime.mjs', 'packages/desktop/scripts/libmpv.mjs', 'packages/desktop/scripts/obs-runtime.mjs', 'packages/desktop/scripts/prepare-native.mjs') }}
 
       - name: stage obs runtime
-        run: pnpm --filter @alloy/desktop obs:install
+        run: node packages/desktop/scripts/install-obs-runtime.mjs
 
-      # `dist:win:installer` stages the recorder, FFmpeg, and the addon itself
-      # before it packages, so this job repeats none of the staging steps.
-      - name: build installer
+      # Stages the recorder, FFmpeg, and libmpv, builds the app, and lays it
+      # out in release/unpacked.
+      - name: build app
         env:
           ALLOY_UPDATER_PUBLIC_KEY: ${{ inputs.updater-public-key }}
-        run: pnpm desktop:dist:win:installer
+        run: node packages/desktop/scripts/build-app.mjs
 
-      # Electron brings no Visual C++ runtime, so the addon must not import
-      # one: a machine without the redistributable could not start Alloy.
-      - name: check the addon needs no Visual C++ runtime
+      # The installer ships no Visual C++ runtime, so Alloy's own executables
+      # link it statically (.cargo/config.toml) and must not import it.
+      - name: check the app needs no Visual C++ runtime
         shell: pwsh
         run: |
-          $addon = "packages/desktop/resources/native/alloy-desktop.node"
-          if (Select-String -Path $addon -Pattern "VCRUNTIME140" -SimpleMatch -Quiet) {
-            throw "The desktop addon imports the Visual C++ runtime."
+          $app = "packages/desktop/release/unpacked"
+          foreach ($exe in "$app/alloy.exe", "$app/resources/agent/alloy-agent.exe") {
+            if (Select-String -Path $exe -Pattern "VCRUNTIME140" -SimpleMatch -Quiet) {
+              throw "$exe imports the Visual C++ runtime."
+            }
           }
+
+      - name: build installer
+        run: node packages/desktop/scripts/build-installer.mjs
 
       - name: upload installer
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -95,7 +95,6 @@ jobs:
           name: desktop-installer
           path: |
             packages/desktop/release/*-setup.exe
-            packages/desktop/release/*-setup.exe.blockmap
-            packages/desktop/release/latest.yml
+            packages/desktop/release/alloy-update.yml
           if-no-files-found: error
           retention-days: 14

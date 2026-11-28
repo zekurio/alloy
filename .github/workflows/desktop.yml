@@ -1,11 +1,11 @@
 name: desktop
 
-# Desktop CI: the native host and addon, the recorder, and the Electron
-# installer on Windows, and the Rust crates on Linux. JavaScript and TypeScript,
-# including the shell, is formatted, linted, typechecked, and built by `checks`
-# on ubuntu (no JS tests exist yet), so shared TS packages and docs do not start
-# a run. Files outside packages/desktop that the Rust tests or the installer
-# build read directly must be listed below.
+# Desktop CI: the app, its host library, and the recorder, checked and tested
+# on Windows and checked on Linux, and the Windows installer. JavaScript and
+# TypeScript is formatted, linted, and typechecked by `checks` on ubuntu, so
+# shared TS packages and docs do not start a run. Files outside
+# packages/desktop that the Rust build or the installer build read directly
+# must be listed below.
 on:
   pull_request:
     branches: [dev]
@@ -13,10 +13,8 @@ on:
       - "packages/desktop/**"
       - "Cargo.toml"
       - "Cargo.lock"
-      # The installer ships the logo.
-      - "public/logo.png"
-      # Electron and electron-builder are pinned here.
-      - "pnpm-lock.yaml"
+      # The static C runtime for Windows builds.
+      - ".cargo/config.toml"
       - ".github/workflows/desktop.yml"
       - ".github/workflows/windows-installer.yml"
       - "!**/*.md"
@@ -71,14 +69,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: set up pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-
       - name: set up node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-          cache: pnpm
 
       - name: set up rust
         uses: dtolnay/rust-toolchain@4be7066ada62dd38de10e7b70166bc74ed198c30 # stable
@@ -96,21 +90,20 @@ jobs:
           workspaces: .
           shared-key: desktop-check
 
-      - name: install dependencies
-        run: pnpm install --frozen-lockfile
-
-      # The staging scripts pin OBS and FFmpeg and decide what lands in the
-      # runtime folder, so their hash keys the cache. The addon script does
-      # not touch these folders.
+      # The installer job's entry. Only that job saves it: this one stages no
+      # NSIS, so an entry it saved would lack it.
       - name: cache native runtimes
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             packages/desktop/resources/obs-runtime
+            packages/desktop/resources/mpv
             packages/desktop/.cache/ffmpeg
-          key: windows-native-${{ hashFiles('packages/desktop/scripts/archive.mjs', 'packages/desktop/scripts/build-agent.mjs', 'packages/desktop/scripts/install-obs-runtime.mjs', 'packages/desktop/scripts/obs-runtime.mjs', 'packages/desktop/scripts/prepare-native.mjs') }}
+            packages/desktop/.cache/nsis
+          key: windows-native-${{ hashFiles('packages/desktop/scripts/archive.mjs', 'packages/desktop/scripts/build-agent.mjs', 'packages/desktop/scripts/build-installer.mjs', 'packages/desktop/scripts/install-obs-runtime.mjs', 'packages/desktop/scripts/libmpv.mjs', 'packages/desktop/scripts/obs-runtime.mjs', 'packages/desktop/scripts/prepare-native.mjs') }}
 
-      # Builds the recorder and stages the FFmpeg the tests run against.
+      # Builds the recorder and stages the FFmpeg the tests run against and
+      # the libmpv the app links (app/build.rs).
       - name: stage recorder and media tools
         run: node packages/desktop/scripts/prepare-native.mjs
 
@@ -128,9 +121,9 @@ jobs:
           cargo test --workspace --all-targets --locked
           exit $LASTEXITCODE
 
-  # The Linux recorder and the host's non-Windows paths are behind `cfg`, so
-  # the Windows job does not compile them. Clippy does, for the whole
-  # workspace. The tests are the host's and run on Windows.
+  # The Linux recorder and the non-Windows paths of the app and the host are
+  # behind `cfg`, so the Windows job does not compile them. Clippy does, for
+  # the whole workspace. The tests run on Windows.
   rust-linux:
     name: check rust on linux
     if: github.event_name != 'schedule'
@@ -155,11 +148,21 @@ jobs:
           workspaces: .
           shared-key: rust-check-linux
 
-      # ALSA for the notification sounds the recorder library plays.
+      # The libraries the app builds against, as nix/desktop-app.nix lists
+      # them: ALSA for the notification sounds, fontconfig and FreeType for
+      # text, xkbcommon and XCB for input and windows, and libmpv for
+      # playback.
       - name: install system libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libasound2-dev
+          sudo apt-get install -y --no-install-recommends \
+            libasound2-dev \
+            libfontconfig1-dev \
+            libfreetype-dev \
+            libmpv-dev \
+            libxcb1-dev \
+            libxkbcommon-dev \
+            libxkbcommon-x11-dev
 
       - name: check rust workspace
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
