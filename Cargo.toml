@@ -32,10 +32,11 @@ time = { version = "0.3", features = ["formatting", "parsing"] }
 tokio = "1"
 url = "2"
 
-# Release builds favor small, fast binaries: whole-program LTO with one codegen
-# unit removes unused code across crates, and symbols are stripped. Profiles
-# only apply from the workspace root, so members must not define their own.
+# Thin LTO optimizes across crates in parallel. Fat LTO with one codegen unit
+# made `alloy` 23% smaller, but linked it on one thread for 11 minutes: a clean
+# release build took 14 minutes on 16 cores instead of 4, and longer on 4-core
+# CI runners. Symbols are stripped. Profiles only apply from the workspace
+# root, so members must not define their own.
 [profile.release]
-codegen-units = 1
-lto = true
+lto = "thin"
 strip = "symbols"

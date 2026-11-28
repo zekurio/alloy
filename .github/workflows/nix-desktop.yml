@@ -21,10 +21,9 @@ jobs:
   nix-desktop:
     name: nix desktop package
     runs-on: ubuntu-latest
-    # The app's release build, linked with fat LTO in one codegen unit, takes
-    # over 20 minutes on 16 cores, and the runner has 4. Cachix only gets the
-    # output of a job that finishes.
-    timeout-minutes: 120
+    # A clean release build of the app takes about 4 minutes on 16 cores, and
+    # the runner has 4. Cachix only gets the output of a job that finishes.
+    timeout-minutes: 60
 
     steps:
       - name: checkout repository
