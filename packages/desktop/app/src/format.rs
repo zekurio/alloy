@@ -80,8 +80,11 @@ const MONTHS_DE: [&str; 12] = [
     "Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez.",
 ];
 
+/// `date` in the system time zone, at the offset in effect on that day, as
+/// `Intl` shows it. Today's offset would put a summer date near midnight on
+/// the day before.
 fn local(date: OffsetDateTime) -> OffsetDateTime {
-    match time::UtcOffset::current_local_offset() {
+    match time::UtcOffset::local_offset_at(date) {
         Ok(offset) => date.to_offset(offset),
         Err(_) => date,
     }

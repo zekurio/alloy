@@ -111,33 +111,34 @@ async fn fetch(api: Option<Api>, url: String) -> Result<Image> {
         .map(|value| value.split(';').next().unwrap_or("").trim().to_owned())
         .unwrap_or_default();
     let bytes = response.bytes().await?.to_vec();
-    let format = ImageFormat::from_mime_type(&mime)
-        .or_else(|| sniff(&bytes))
+    // The bytes decide, since CDNs label icons inconsistently; the header
+    // only matters for SVG, which has no signature.
+    let format = sniff(&bytes)
+        .or_else(|| from_mime_type(&mime))
         .ok_or_else(|| anyhow!("unknown image type {mime:?}"))?;
     Ok(Image::from_bytes(format, bytes))
 }
 
+/// The format of a raster image from its signature, for those GPUI decodes.
 fn sniff(bytes: &[u8]) -> Option<ImageFormat> {
-    match bytes {
-        [0xFF, 0xD8, ..] => Some(ImageFormat::Jpeg),
-        [0x89, b'P', b'N', b'G', ..] => Some(ImageFormat::Png),
-        [
-            b'R',
-            b'I',
-            b'F',
-            b'F',
-            _,
-            _,
-            _,
-            _,
-            b'W',
-            b'E',
-            b'B',
-            b'P',
-            ..,
-        ] => Some(ImageFormat::Webp),
-        [b'G', b'I', b'F', ..] => Some(ImageFormat::Gif),
-        _ => None,
+    Some(match image::guess_format(bytes).ok()? {
+        image::ImageFormat::Png => ImageFormat::Png,
+        image::ImageFormat::Jpeg => ImageFormat::Jpeg,
+        image::ImageFormat::WebP => ImageFormat::Webp,
+        image::ImageFormat::Gif => ImageFormat::Gif,
+        image::ImageFormat::Bmp => ImageFormat::Bmp,
+        image::ImageFormat::Tiff => ImageFormat::Tiff,
+        image::ImageFormat::Ico => ImageFormat::Ico,
+        image::ImageFormat::Pnm => ImageFormat::Pnm,
+        _ => return None,
+    })
+}
+
+/// GPUI knows one MIME type per format; icons also go by these.
+fn from_mime_type(mime: &str) -> Option<ImageFormat> {
+    match mime {
+        "image/x-icon" | "image/vnd.microsoft.icon" => Some(ImageFormat::Ico),
+        _ => ImageFormat::from_mime_type(mime),
     }
 }
 
