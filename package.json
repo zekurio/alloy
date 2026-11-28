@@ -12,6 +12,7 @@
     "desktop:obs:install": "pnpm --filter @alloy/desktop obs:install",
     "desktop:dev": "pnpm --filter @alloy/desktop dev",
     "desktop:build": "pnpm --filter @alloy/desktop build:app",
+    "desktop:dist:linux:recorder": "pnpm --filter @alloy/desktop dist:linux:recorder",
     "desktop:dist:win:installer": "pnpm --filter @alloy/desktop dist:win:installer",
     "start": "pnpm --filter @alloy/server start",
     "db:generate": "pnpm --filter @alloy/db db:generate",

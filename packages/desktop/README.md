@@ -53,8 +53,11 @@ a caller needs them.
 ### Linux recorder
 
 The agent loads libobs from `ALLOY_OBS_RUNTIME_DIR`, an installed prefix with
-`lib/libobs.so.0`, `lib/obs-plugins`, and `share/obs`, or from the system. It
-opens only the modules it needs, and only ones built with the libobs it
+`lib/libobs.so.0`, `lib/obs-plugins`, and `share/obs`, or from the system, and
+only loads the libobs major its bindings were written for (32 today): libobs
+has no stable ABI across majors, so another major counts as a failed candidate
+and the error names the version it found and the major it supports. It opens
+only the modules it needs, and only ones built with the libobs it
 loaded: from that prefix and beside its libobs, or, with the system's libobs,
 from beside it, `OBS_PLUGINS_PATH`, the system, or
 `~/.config/obs-studio/plugins`. `nix build .#alloy-obs-runtime`

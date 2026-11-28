@@ -1,0 +1,12 @@
+# OBS modules the agent opens, in platform_modules() from
+# packages/desktop/recorder/src/agent/obs/platform/linux.rs. Keep the two lists
+# in sync; the build installs these and the smoke test fails if any is missing.
+obs-ffmpeg
+obs-x264
+obs-outputs
+obs-nvenc
+obs-qsv11
+linux-capture
+linux-pipewire
+linux-vkcapture
+linux-pipewire-audio
