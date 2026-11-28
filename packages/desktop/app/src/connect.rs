@@ -163,7 +163,7 @@ pub(crate) async fn connect_flow(
             Err(error) => log::info!("Saved session not usable, signing in: {error}"),
         }
     }
-    let version = server.check_http().await?;
+    let version = server.check().await?;
     let login = alloy_desktop::login::BrowserLogin::prepare(&server).await?;
     open::that_detached(login.authorize_url.as_str()).map_err(|error| {
         log::warn!("Could not open the sign-in page: {error}");

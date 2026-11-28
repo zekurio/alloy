@@ -7,8 +7,6 @@ use url::{Host, Url};
 use crate::logging::logged;
 
 const HTTP_CONTRACT_1: u64 = 1;
-/// Equal to `DESKTOP_BRIDGE_CONTRACT` in `@alloy/contracts`.
-const BRIDGE_CONTRACT: u64 = 2;
 const MAX_JSON_BODY: usize = 64 * 1024;
 
 #[derive(Clone)]
@@ -37,25 +35,13 @@ impl Server {
         Ok(Self { origin, client })
     }
 
-    /// Check the exact HTTP and native bridge contracts before opening a
-    /// server-hosted webview. Returns the trimmed, non-empty server version.
+    /// Checks that the server speaks this app's exact HTTP contract and has
+    /// finished setup. Returns the trimmed, non-empty server version.
     pub async fn check(&self) -> Result<String, String> {
-        self.check_contracts(true).await
-    }
-
-    /// Check the HTTP contract alone, for the native app, which draws its
-    /// own UI against the API instead of hosting the web app and its bridge.
-    /// Returns the trimmed, non-empty server version.
-    pub async fn check_http(&self) -> Result<String, String> {
-        self.check_contracts(false).await
-    }
-
-    async fn check_contracts(&self, bridge: bool) -> Result<String, String> {
         let info: ServerInfo = self.get_json("/api/server-info").await?;
         if info.product != "alloy"
             || info.version.trim().is_empty()
             || !info.http_contracts.contains(&HTTP_CONTRACT_1)
-            || (bridge && !info.desktop_bridge_contracts.contains(&BRIDGE_CONTRACT))
         {
             return Err(
                 "This server and this app are on different Alloy versions. Update both, then connect again."
@@ -170,7 +156,6 @@ struct ServerInfo {
     version: String,
     product: String,
     http_contracts: Vec<u64>,
-    desktop_bridge_contracts: Vec<u64>,
 }
 
 #[derive(Deserialize)]

@@ -233,7 +233,7 @@ pub async fn open_connection(
     sessions: Arc<SessionStore>,
 ) -> Result<Connection, String> {
     let server = alloy_desktop::server::Server::new(url)?;
-    let version = server.check_http().await?;
+    let version = server.check().await?;
     let api = Api::new(server.origin.clone(), token).map_err(|error| error.to_string())?;
     persist_tokens(&api, sessions);
     connection_for(api, version).await
