@@ -92,10 +92,11 @@ libpipewire.
   devices always do, but a virtual sink made for testing needs it set.
 - GPUs are DRM render nodes; the selected one is the VAAPI device. OBS's
   NVENC and QSV encoders work as on Windows.
-- `ffmpeg_muxer` and `replay_buffer` start OBS's `obs-ffmpeg-mux` from the
-  agent's folder, so it has to be installed beside `alloy-agent`;
-  `build-agent.mjs` links it. Protocol output goes to a private copy of
-  stdout, since the helper prints to the stdout it inherits.
+- `ffmpeg_muxer` and `replay_buffer` start OBS's `obs-ffmpeg-mux`, and the
+  NVENC encoder its `obs-nvenc-test` probe, from the agent's folder, so both
+  have to be installed beside `alloy-agent`; `build-agent.mjs` links them.
+  Protocol output goes to a private copy of stdout, since the muxer prints to
+  the stdout it inherits.
 - The agent registers no hotkeys, since Wayland gives applications no global
   key hook. The host binds the shortcuts instead; see
   [Global shortcuts on Linux](#global-shortcuts-on-linux).
