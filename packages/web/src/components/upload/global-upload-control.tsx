@@ -1,30 +1,17 @@
 import { t } from "@alloy/i18n"
 import { FeedbackButton } from "@alloy/ui/components/feedback-button"
 import { PlusIcon, UploadIcon } from "lucide-react"
-import { Suspense, lazy, useRef } from "react"
+import { useRef } from "react"
 
-import { alloyDesktop } from "@/lib/desktop"
-
-import { useImportClipAction } from "./import-clip-action"
 import { ACCEPT_LIST } from "./new-clip-helpers"
 import { useWebUploadActionContext } from "./upload-flow-context"
-
-const loadImportClipDialog = async () => {
-  // Static import would pull this dialog into the eager header chunk.
-  const module = await import("./import-clip-dialog")
-  return { default: module.ImportClipDetailsDialog }
-}
-
-const ImportClipDetailsDialog = lazy(loadImportClipDialog)
 
 type GlobalUploadControlVariant = "center" | "mobile"
 
 /**
  * Global "Upload" entry point, mounted wherever the app exposes the upload
- * affordance. Branches on the desktop shell: the desktop app imports an
- * already-recorded file via the sidecar's staged-import flow, the browser
- * picks a file and hands it to the shared full-screen library editor flow.
- * Browser selection state lives above every trigger so the initiating button
+ * affordance. It picks a file and hands it to the shared full-screen editor
+ * flow. Selection state lives above every trigger so the initiating button
  * can unmount while the editor is open without discarding the selected file.
  */
 export function GlobalUploadControl({
@@ -32,13 +19,8 @@ export function GlobalUploadControl({
 }: {
   variant: GlobalUploadControlVariant
 }) {
-  const desktop = alloyDesktop()
-  const importAction = useImportClipAction(desktop)
   const webUploadAction = useWebUploadActionContext()
   const inputRef = useRef<HTMLInputElement>(null)
-  // Stays mounted after the first pick so the details dialog can animate
-  // closed instead of vanishing the moment the pick is committed or dropped.
-  const importDialogMounted = importAction.shown !== null
 
   const triggerClassName =
     variant === "mobile"
@@ -49,36 +31,6 @@ export function GlobalUploadControl({
     variant === "mobile" ? (
       <span className="sr-only">{t("Try again")}</span>
     ) : null
-
-  if (desktop) {
-    const pending = importAction.picking || importAction.committing
-    return (
-      <>
-        <FeedbackButton
-          type="button"
-          variant="primary"
-          size="sm"
-          disabled={pending}
-          state={pending ? "pending" : importAction.error ? "error" : "idle"}
-          errorLabel={compactErrorLabel}
-          className={triggerClassName}
-          title={importAction.error ?? triggerLabel}
-          onClick={() => {
-            // Warm the chunk; lazy() re-fetches on mount if this fails.
-            void loadImportClipDialog().catch(() => {})
-            void importAction.start()
-          }}
-        >
-          <UploadTriggerContent iconOnly={variant === "mobile"} />
-        </FeedbackButton>
-        {importDialogMounted ? (
-          <Suspense fallback={null}>
-            <ImportClipDetailsDialog action={importAction} />
-          </Suspense>
-        ) : null}
-      </>
-    )
-  }
 
   const pending = webUploadAction.picking || webUploadAction.publishing
   return (

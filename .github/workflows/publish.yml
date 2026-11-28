@@ -190,11 +190,11 @@ jobs:
             echo "ref=$ref"
           } >> "$GITHUB_OUTPUT"
 
-  # Builds the installer without the signing key: this job runs npm code and
-  # electron-builder, so it gets no secrets and only reads the repository.
-  # The update keys are compiled into the app, which checks every update
-  # against them. The `signing` job has already failed the release if they
-  # are not configured.
+  # Builds the installer without the signing key: this job runs the build
+  # scripts of every crate the app uses, so it gets no secrets and only reads
+  # the repository. The update keys are compiled into the app, which checks
+  # every update against them. The `signing` job has already failed the
+  # release if they are not configured.
   desktop:
     name: build windows desktop release
     needs: [preflight]
@@ -206,8 +206,8 @@ jobs:
       updater-public-key: ${{ vars.ALLOY_UPDATER_PUBLIC_KEY }}
 
   # Signs the installer apart from its build, so the signing key never shares
-  # a job with npm code: only the signer is built, from Cargo.lock, as in the
-  # `signing` check.
+  # a job with the app's dependencies: only the signer is built, from
+  # Cargo.lock, as in the `signing` check.
   sign:
     name: sign desktop release
     needs: [preflight, desktop]
@@ -263,9 +263,8 @@ jobs:
           name: desktop-release-assets
           path: |
             packages/desktop/release/*-setup.exe
-            packages/desktop/release/*-setup.exe.blockmap
             packages/desktop/release/*-setup.exe.sig
-            packages/desktop/release/latest.yml
+            packages/desktop/release/alloy-update.yml
           if-no-files-found: error
 
   image:
@@ -363,9 +362,8 @@ jobs:
           make_latest: true
           files: |
             release-assets/*-setup.exe
-            release-assets/*-setup.exe.blockmap
             release-assets/*-setup.exe.sig
-            release-assets/latest.yml
+            release-assets/alloy-update.yml
             release-assets/checksums.txt
           fail_on_unmatched_files: true
 

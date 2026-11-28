@@ -35,7 +35,6 @@ import {
 import { mobileSurfaceCloseButtonClassName } from "@/components/app/mobile-close-button"
 import { avatarTint } from "@/components/layout/account-menu"
 import { AdminConfigProvider } from "@/components/routes/settings/admin-config-context"
-import { DesktopRecordingProvider } from "@/components/routes/settings/desktop/desktop-recording-context"
 import { SettingsBuildInfo } from "@/components/routes/settings/settings-build-info"
 import {
   type SettingsCategory,
@@ -78,7 +77,7 @@ export function SettingsDialog(props: SettingsDialogProps) {
 
 /**
  * Fetches the code of every visible lazy panel once the browser is idle, so
- * opening settings, even straight onto a lazy section from the desktop tray,
+ * opening settings, even straight onto a lazy section by its address,
  * renders the panel without a loading fallback.
  */
 function usePreloadSettingsPanels(categories: SettingsCategory[]) {
@@ -183,17 +182,10 @@ function SettingsProviders({
   categories: SettingsCategory[]
   children: ReactNode
 }) {
-  const withAdmin = categories.some(
-    (category) => category.group === "admin",
-  ) ? (
+  return categories.some((category) => category.group === "admin") ? (
     <AdminConfigProvider>{children}</AdminConfigProvider>
   ) : (
     children
-  )
-  return categories.some((category) => category.group === "desktop") ? (
-    <DesktopRecordingProvider>{withAdmin}</DesktopRecordingProvider>
-  ) : (
-    withAdmin
   )
 }
 

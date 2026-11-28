@@ -20,16 +20,13 @@ import type { ReactNode } from "react"
 
 import { useAppSearchStore } from "@/components/search/app-search"
 import { SearchResultsPopover } from "@/components/search/search-results-popover"
-import { alloyWindowChrome } from "@/lib/desktop"
 
-import { DesktopWindowControls } from "./desktop-window-controls"
 import { UserMenu } from "./user-menu"
 
 export function HomeHeader() {
   const query = useAppSearchStore((state) => state.query)
   const { setQuery, clear, setOpen } = useAppSearchStore.getState()
   const inputRef = useRef<HTMLInputElement>(null)
-  const desktop = alloyWindowChrome()
 
   const onKeyDown = useCallback((event: KeyboardEvent) => {
     if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "k") {
@@ -95,9 +92,6 @@ export function HomeHeader() {
       </AppHeaderSearch>
       <AppHeaderActions className="h-full gap-1.5">
         <UserMenu />
-        {desktop ? (
-          <DesktopWindowControls chrome={desktop} className="ml-1" />
-        ) : null}
       </AppHeaderActions>
     </AppHeader>
   )

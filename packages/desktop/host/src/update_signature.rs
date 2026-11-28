@@ -22,7 +22,7 @@ pub enum UpdateSignatureError {
     Invalid,
 }
 
-/// The release the shell expects the downloaded installer to be.
+/// The release the app expects the downloaded installer to be.
 pub struct ExpectedUpdate<'a> {
     /// The version the release feed offers.
     pub version: &'a str,

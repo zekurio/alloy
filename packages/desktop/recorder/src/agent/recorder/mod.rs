@@ -324,13 +324,9 @@ impl Recorder {
         replay_scratch_folder: &PathBuf,
         obs_runtime_dir: Option<&PathBuf>,
     ) -> bool {
-        if self.output_folder.as_ref() != Some(output_folder)
-            || self.replay_scratch_folder.as_ref() != Some(replay_scratch_folder)
-            || self.obs_runtime_dir.as_ref() != obs_runtime_dir
-        {
-            return false;
-        }
-        true
+        self.output_folder.as_ref() == Some(output_folder)
+            && self.replay_scratch_folder.as_ref() == Some(replay_scratch_folder)
+            && self.obs_runtime_dir.as_ref() == obs_runtime_dir
     }
 
     /// Reconciles the live audio graph with the current settings. Sources that

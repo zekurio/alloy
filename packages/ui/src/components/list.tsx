@@ -16,7 +16,7 @@ function List({ className, ...props }: ComponentProps<"ul">) {
       className={cn(
         // shrink-0: clipping its corners would otherwise let a full flex
         // column squash the block instead of scrolling.
-        "divide-border border-border bg-surface-raised/40 flex shrink-0 flex-col divide-y overflow-hidden rounded-lg border",
+        "divide-border border-border bg-surface flex shrink-0 flex-col divide-y overflow-hidden rounded-lg border",
         className,
       )}
       {...props}

@@ -384,6 +384,7 @@ export const DESKTOP_MESSAGES = {
     "Der Alloy-Server hat einen Fehler gemeldet.",
   "The capture path is outside the configured output folders.":
     "Der Aufnahmepfad liegt außerhalb der konfigurierten Ausgabeordner.",
+  "The desktop recorder is not running.": "Der Desktop-Recorder läuft nicht.",
   "The file will be moved to your system trash.":
     "Die Datei wird in den Papierkorb deines Systems verschoben.",
   "The file will be moved to your system trash. The server clip will remain available.":

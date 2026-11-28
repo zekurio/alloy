@@ -5,7 +5,6 @@
   lib,
   mkShell,
   writeShellScriptBin,
-  callPackage,
   bash,
   nodejs_24,
   pnpm_11,
@@ -22,6 +21,17 @@
   clippy,
   pkg-config,
   alsa-lib,
+  fontconfig,
+  freetype,
+  libxkbcommon,
+  wayland,
+  vulkan-loader,
+  libxcb,
+  libx11,
+  libxcursor,
+  libxi,
+  libxrandr,
+  mpv-unwrapped,
 }:
 let
   pnpmPackage = import ./pnpm.nix { inherit pnpm_11; };
@@ -50,10 +60,9 @@ mkShell {
     nil
     # Rendition transcoding and poster extraction in the media pipeline.
     ffmpeg-headless
-    # The desktop host and its addon build here for the Electron shell; the
-    # Windows recorder and the installer build on Windows. CI formats with
-    # rustup's stable toolchain, which nixpkgs' current stable rustfmt tracks
-    # closely.
+    # The desktop app and its recorder build and run here; the installer
+    # builds on Windows. CI formats with rustup's stable toolchain, which
+    # nixpkgs' current stable rustfmt tracks closely.
     cargo
     rustc
     rustfmt
@@ -63,8 +72,28 @@ mkShell {
     alloy-postgres
   ];
 
-  # The recorder library the host links plays sounds through ALSA.
-  buildInputs = [ alsa-lib ];
+  # The recorder library the host links plays sounds through ALSA. The GPUI
+  # app links fontconfig and FreeType for text and libmpv for playback.
+  buildInputs = [
+    alsa-lib
+    fontconfig
+    freetype
+    libxkbcommon
+    libxcb
+    mpv-unwrapped
+  ];
+
+  # GPUI opens the Wayland, X11 and Vulkan libraries at runtime.
+  LD_LIBRARY_PATH = lib.makeLibraryPath [
+    wayland
+    libxkbcommon
+    vulkan-loader
+    libxcb
+    libx11
+    libxcursor
+    libxi
+    libxrandr
+  ];
 
   # The static part of the dev environment. `pnpm dev` passes all of it to
   # the server and web processes. Admin settings are intentionally NOT set
@@ -80,10 +109,6 @@ mkShell {
     # The PG* variables let psql and the pg_* tools connect without flags.
     PGUSER = "postgres";
     PGDATABASE = "alloy";
-    # The Electron binary npm downloads does not run on NixOS, so
-    # electron-vite starts the desktop shell on the pinned release built for
-    # Nix.
-    ELECTRON_EXEC_PATH = "${callPackage ./electron.nix { }}/bin/electron";
   };
 
   # Sets the paths that depend on the checkout, creates `.env`, and starts the

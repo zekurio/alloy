@@ -35,7 +35,7 @@ struct AccessState {
     selected_origin: Option<String>,
 }
 
-/// Loopback file server used by the web renderer for local media. The token
+/// Loopback file server the app's player reads local media from. The token
 /// is required on every route, and changes whenever the selected server origin
 /// changes. Routes accept capture IDs only; they never accept file paths.
 pub struct CaptureHttpServer {

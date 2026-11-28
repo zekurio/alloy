@@ -563,7 +563,7 @@ function ThemeSwatch({
                   "absolute bottom-1.5 left-1.5 grid size-5 place-items-center rounded-full shadow-sm",
                   shown
                     ? "bg-accent text-accent-foreground"
-                    : "bg-background/85 text-foreground",
+                    : "bg-background text-foreground",
                 )}
               >
                 {slot === "light" ? (

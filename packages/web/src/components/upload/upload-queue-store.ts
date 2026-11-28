@@ -15,9 +15,7 @@ import {
 } from "./new-clip-helpers"
 import type { PublishClipFn } from "./upload-flow-context"
 import {
-  clearLocalCaptureClipLink,
   deleteUploadClipBestEffort,
-  linkLocalCaptureToClip,
   markUploadFailedBestEffort,
   startUpload,
   type UploadAttempt,
@@ -118,9 +116,6 @@ export function createUploadQueueStore(
       if (isAbortError(cause)) {
         revokeUploadThumbUrl(entry.thumbUrl, "local upload thumbnail URL")
         removeActive(entry.localId)
-        if (entry.localCaptureId && entry.clipId) {
-          void clearLocalCaptureClipLink(entry.localCaptureId, entry.clipId)
-        }
         if (entry.serverClipCreated && entry.clipId) {
           void deleteUploadClipBestEffort(entry.clipId, "upload abort").then(
             (deleted) => {
@@ -133,8 +128,6 @@ export function createUploadQueueStore(
 
       if (entry.serverClipCreated && entry.clipId) {
         void markUploadFailedBestEffort(entry.clipId).finally(invalidateClips)
-      } else if (entry.localCaptureId && entry.clipId) {
-        void clearLocalCaptureClipLink(entry.localCaptureId, entry.clipId)
       }
       attempt.update({
         status: "error",
@@ -154,8 +147,6 @@ export function createUploadQueueStore(
         hue: stableHue(payload.title),
         bytesTotal: payload.sizeBytes,
         bytesLoaded: 0,
-        localCaptureId:
-          payload.localCaptureId ?? attempt.current().localCaptureId,
         status: "initiating",
       })
 
@@ -175,11 +166,7 @@ export function createUploadQueueStore(
       attempt: UploadAttempt,
       prepare: DeferredPublishPayload["prepare"],
     ) => {
-      const entry = attempt.current()
-      if (entry.localCaptureId && entry.clipId) {
-        void linkLocalCaptureToClip(entry.localCaptureId, entry.clipId)
-      }
-      const signal = entry.abort.signal
+      const signal = attempt.current().abort.signal
       void prepare(signal)
         .then((payload) => {
           signal.throwIfAborted()
@@ -196,9 +183,6 @@ export function createUploadQueueStore(
 
       revokeUploadThumbUrl(entry.thumbUrl, "local upload thumbnail URL")
       removeActive(localId)
-      if (entry.localCaptureId && entry.clipId) {
-        void clearLocalCaptureClipLink(entry.localCaptureId, entry.clipId)
-      }
       if (entry.serverClipCreated && entry.clipId) {
         void deleteUploadClipBestEffort(entry.clipId, "local cancel").then(
           (deleted) => {
@@ -378,7 +362,6 @@ function createActiveUpload(input: PublishClipInput): ActiveUpload {
   return {
     localId: `local-${Math.random().toString(36).slice(2)}`,
     clipId: deferred ? randomId() : undefined,
-    localCaptureId: input.localCaptureId,
     title: input.title,
     hue: stableHue(input.title),
     bytesTotal: input.sizeBytes,

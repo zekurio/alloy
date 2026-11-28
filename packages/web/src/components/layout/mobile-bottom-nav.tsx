@@ -26,7 +26,7 @@ export function MobileBottomNav({ session }: { session: boolean }) {
       aria-label={t("Primary")}
       className={cn(
         "fixed inset-x-0 bottom-0 z-40 md:hidden",
-        "alloy-blur border-border border-t",
+        "bg-background border-border border-t",
         "pb-[env(safe-area-inset-bottom)]",
       )}
     >

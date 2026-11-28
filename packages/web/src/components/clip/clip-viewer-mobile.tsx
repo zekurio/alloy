@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react"
 import type { CSSProperties, ReactNode } from "react"
 
 import { mobileOverlayCloseButtonClassName } from "@/components/app/mobile-close-button"
-import { DeleteServerBackedDialog } from "@/components/routes/library/library-delete-dialog"
+import { DeleteClipDialog } from "@/components/routes/library/library-delete-dialog"
 import { startBrowserDownload } from "@/lib/browser-download"
 import {
   readSessionStorageItem,
@@ -207,8 +207,6 @@ function MobileClipViewerBody({
                     sourceVersion={row.sourceVersion}
                     renditions={row.renditions}
                     durationMs={row.durationMs}
-                    trimStartMs={row.trimStartMs}
-                    trimEndMs={row.trimEndMs}
                     thumbnail={thumbnail}
                     thumbnailBlurHash={row.thumbBlurHash}
                     fallbackSeed={row.gameId ?? row.id}
@@ -315,8 +313,8 @@ function MobileClipViewerBody({
             <div
               aria-hidden
               className={cn(
-                "border-border bg-surface-raised/90 pointer-events-none absolute inset-x-0 top-[max(1rem,calc(env(safe-area-inset-top)+0.5rem))] z-30 mx-auto w-fit rounded-full border px-3 py-1.5",
-                "text-foreground-muted text-xs font-semibold tracking-wide shadow-md backdrop-blur-md",
+                "border-border bg-surface-raised pointer-events-none absolute inset-x-0 top-[max(1rem,calc(env(safe-area-inset-top)+0.5rem))] z-30 mx-auto w-fit rounded-full border px-3 py-1.5",
+                "text-foreground-muted text-xs font-semibold tracking-wide shadow-md",
                 "animate-in animation-duration-200 fade-in-0 slide-in-from-top-1",
               )}
             >
@@ -326,14 +324,12 @@ function MobileClipViewerBody({
         </div>
       </DialogViewportContent>
 
-      <DeleteServerBackedDialog
+      <DeleteClipDialog
         open={deleteFlow.open}
         onOpenChange={deleteFlow.setOpen}
         pending={deleteFlow.pending}
         error={deleteFlow.error}
-        localItem={deleteFlow.localItem}
         title={row.title}
-        noun="clip"
         onConfirm={deleteFlow.confirm}
       />
     </>

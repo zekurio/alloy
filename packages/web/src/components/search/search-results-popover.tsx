@@ -2,7 +2,6 @@ import type { ClipRow, GameListRow } from "@alloy/api"
 import { t } from "@alloy/i18n"
 import { useDocumentEvent } from "@alloy/ui/hooks/use-document-event"
 import { useWindowEvent } from "@alloy/ui/hooks/use-window-event"
-import { cssVariables } from "@alloy/ui/lib/css-properties"
 import { cn } from "@alloy/ui/lib/utils"
 import { useNavigate } from "@tanstack/react-router"
 import { FilmIcon, GamepadIcon, SearchIcon, UserIcon } from "lucide-react"
@@ -10,26 +9,17 @@ import { useCallback, useEffect, useId, useMemo, useRef } from "react"
 import type { RefObject } from "react"
 import { useShallow } from "zustand/react/shallow"
 
-import {
-  enrichLibraryItem,
-  useLibraryGameLookup,
-  useLibrarySnapshot,
-  type LibraryItemView,
-} from "@/components/routes/library/library-data"
 import { useActiveOption } from "@/hooks/use-active-option"
 import { useOpenClipDialog } from "@/lib/clip-navigation"
-import { alloyDesktop } from "@/lib/desktop"
 import { errorMessage } from "@/lib/error-message"
 import { type UserListRow, useSearchQuery } from "@/lib/search-api"
 
 import { useAppSearchStore, useDeferredSearchQuery } from "./app-search"
-import { searchLocalClips } from "./local-clip-search"
 import {
   ClipRowItem,
   EmptyBlock,
   GameRowItem,
   GroupLabel,
-  LocalClipRowItem,
   SearchLoadingBar,
   SearchResultsSkeleton,
   UserRowItem,
@@ -38,16 +28,7 @@ import {
 type FlatItem =
   | { kind: "game"; id: string; optionId: string; row: GameListRow }
   | { kind: "user"; id: string; optionId: string; row: UserListRow }
-  | { kind: "local-clip"; id: string; optionId: string; row: LibraryItemView }
-  | {
-      kind: "clip"
-      id: string
-      optionId: string
-      row: ClipRow
-      localFallback: LibraryItemView | null
-    }
-
-type ClipItem = Extract<FlatItem, { kind: "clip" | "local-clip" }>
+  | { kind: "clip"; id: string; optionId: string; row: ClipRow }
 
 function resultOptionId(listboxId: string, id: string): string {
   return `${listboxId}-option-${encodeURIComponent(id)}`
@@ -75,18 +56,6 @@ function useSearchPopoverState(
       openClipDialog(row.id, row.gameRef ? row.gameRef.slug : null)
     },
     [clear, closePopover, openClipDialog],
-  )
-
-  const commitLocalClip = useCallback(
-    (row: LibraryItemView) => {
-      closePopover()
-      clear()
-      void navigate({
-        to: "/library/$captureId",
-        params: { captureId: row.id },
-      })
-    },
-    [clear, closePopover, navigate],
   )
 
   const commitGame = useCallback(
@@ -138,7 +107,6 @@ function useSearchPopoverState(
       if (!item) return
       event.preventDefault()
       if (item.kind === "clip") commitClip(item.row)
-      else if (item.kind === "local-clip") commitLocalClip(item.row)
       else if (item.kind === "game") commitGame(item.row)
       else commitUser(item.row)
     }
@@ -166,7 +134,6 @@ function useSearchPopoverState(
     activeIndex,
     highlight,
     commitClip,
-    commitLocalClip,
     commitGame,
     commitUser,
     rootRef,
@@ -175,17 +142,10 @@ function useSearchPopoverState(
 
 function useFlatSearchResults(
   data: ReturnType<typeof useSearchQuery>["data"],
-  localClips: LibraryItemView[],
-  localFallbacks: Map<string, LibraryItemView>,
   listboxId: string,
 ): FlatItem[] {
-  return useMemo<FlatItem[]>(() => {
-    const serverClipIds = new Set((data?.clips ?? []).map((row) => row.id))
-    const localOnlyClips = localClips.filter((row) => {
-      return !row.uploadedClipId || !serverClipIds.has(row.uploadedClipId)
-    })
-
-    return [
+  return useMemo<FlatItem[]>(
+    () => [
       ...(data?.games ?? []).map<FlatItem>((row) => ({
         kind: "game",
         id: `game:${row.id}`,
@@ -203,49 +163,10 @@ function useFlatSearchResults(
         id: `clip:${row.id}`,
         optionId: resultOptionId(listboxId, `clip:${row.id}`),
         row,
-        localFallback: localFallbacks.get(row.id) ?? null,
       })),
-      ...localOnlyClips.map<FlatItem>((row) => ({
-        kind: "local-clip",
-        id: `local-clip:${row.id}`,
-        optionId: resultOptionId(listboxId, `local-clip:${row.id}`),
-        row,
-      })),
-    ]
-  }, [data, localClips, localFallbacks, listboxId])
-}
-
-function useLocalClipSearch(
-  query: string,
-  {
-    enabled,
-    limit,
-  }: {
-    enabled: boolean
-    limit: number
-  },
-) {
-  const desktop = enabled ? alloyDesktop() : null
-  const { snapshot, refreshing } = useLibrarySnapshot(desktop)
-  const gamesByName = useLibraryGameLookup(snapshot)
-  const fallbackByClipId = useMemo(() => {
-    const map = new Map<string, LibraryItemView>()
-    for (const item of snapshot?.items ?? []) {
-      if (!item.uploadedClipId) continue
-      map.set(item.uploadedClipId, enrichLibraryItem(item, gamesByName))
-    }
-    return map
-  }, [snapshot, gamesByName])
-  const localClips = useMemo(
-    () => searchLocalClips({ snapshot, gamesByName, query, limit }),
-    [snapshot, gamesByName, query, limit],
+    ],
+    [data, listboxId],
   )
-
-  return {
-    clips: localClips,
-    fallbackByClipId,
-    pending: enabled && desktop !== null && !snapshot && refreshing,
-  }
 }
 
 function useSearchInputA11y(
@@ -305,23 +226,13 @@ export function SearchResultsPopover() {
   const { data, isFetching, error } = useSearchQuery(deferredQuery, {
     enabled: open && deferredQuery.length > 0,
   })
-  const local = useLocalClipSearch(deferredQuery, {
-    enabled: open && deferredQuery.length > 0,
-    limit: 8,
-  })
 
-  const flat = useFlatSearchResults(
-    data,
-    local.clips,
-    local.fallbackByClipId,
-    listboxId,
-  )
+  const flat = useFlatSearchResults(data, listboxId)
 
   const {
     activeIndex,
     highlight,
     commitClip,
-    commitLocalClip,
     commitGame,
     commitUser,
     rootRef,
@@ -335,7 +246,7 @@ export function SearchResultsPopover() {
   // reached `deferredQuery` yet) and an in-flight request for the settled
   // query. Treating the gap as pending stops the popover flashing "No matches"
   // before the search has even started.
-  const pending = isFetching || local.pending || trimmedQuery !== deferredQuery
+  const pending = isFetching || trimmedQuery !== deferredQuery
 
   useSearchInputA11y(
     bridgeRef,
@@ -354,15 +265,9 @@ export function SearchResultsPopover() {
           role="presentation"
           className={cn(
             "absolute top-[calc(100%+0.5rem)] right-0 left-0 z-50",
-            "alloy-blur overflow-hidden rounded-md border",
+            "bg-popover text-popover-foreground border-border-strong overflow-hidden rounded-md border shadow-md",
             "animate-in animation-duration-100 fade-in-0 zoom-in-95",
           )}
-          style={cssVariables({
-            "--alloy-blur-opacity": "82%",
-            "--alloy-blur-blur": "28px",
-            "--alloy-blur-shadow":
-              "0 24px 60px -28px var(--floating-shadow-strong-color)",
-          })}
           onMouseDown={(event) => event.preventDefault()}
         >
           {pending ? <SearchLoadingBar /> : null}
@@ -375,7 +280,6 @@ export function SearchResultsPopover() {
             activeIndex={activeIndex}
             onHover={highlight}
             onCommitClip={commitClip}
-            onCommitLocalClip={commitLocalClip}
             onCommitGame={commitGame}
             onCommitUser={commitUser}
           />
@@ -394,7 +298,6 @@ type SearchResultsBodyProps = {
   activeIndex: number
   onHover: (index: number) => void
   onCommitClip: (row: ClipRow) => void
-  onCommitLocalClip: (row: LibraryItemView) => void
   onCommitGame: (row: GameListRow) => void
   onCommitUser: (row: UserListRow) => void
 }
@@ -408,7 +311,6 @@ function SearchResultsBody({
   activeIndex,
   onHover,
   onCommitClip,
-  onCommitLocalClip,
   onCommitGame,
   onCommitUser,
 }: SearchResultsBodyProps) {
@@ -449,7 +351,9 @@ function SearchResultsBody({
   const users = flat.filter(
     (i): i is Extract<FlatItem, { kind: "user" }> => i.kind === "user",
   )
-  const clips = flat.filter((i): i is ClipItem => isClipItem(i))
+  const clips = flat.filter(
+    (i): i is Extract<FlatItem, { kind: "clip" }> => i.kind === "clip",
+  )
   const firstUserIndex = games.length
   const firstClipIndex = games.length + users.length
 
@@ -514,24 +418,13 @@ function SearchResultsBody({
               const globalIdx = firstClipIndex + localIdx
               return (
                 <li key={item.id} role="presentation">
-                  {item.kind === "clip" ? (
-                    <ClipRowItem
-                      id={item.optionId}
-                      row={item.row}
-                      localFallback={item.localFallback}
-                      active={activeIndex === globalIdx}
-                      onHover={() => onHover(globalIdx)}
-                      onSelect={() => onCommitClip(item.row)}
-                    />
-                  ) : (
-                    <LocalClipRowItem
-                      id={item.optionId}
-                      row={item.row}
-                      active={activeIndex === globalIdx}
-                      onHover={() => onHover(globalIdx)}
-                      onSelect={() => onCommitLocalClip(item.row)}
-                    />
-                  )}
+                  <ClipRowItem
+                    id={item.optionId}
+                    row={item.row}
+                    active={activeIndex === globalIdx}
+                    onHover={() => onHover(globalIdx)}
+                    onSelect={() => onCommitClip(item.row)}
+                  />
                 </li>
               )
             })}
@@ -540,8 +433,4 @@ function SearchResultsBody({
       ) : null}
     </div>
   )
-}
-
-function isClipItem(item: FlatItem): item is ClipItem {
-  return item.kind === "clip" || item.kind === "local-clip"
 }

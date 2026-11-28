@@ -5,7 +5,7 @@ use std::time::{Duration, SystemTime};
 use alloy_desktop::capture_library::media::{
     capture_sources_present, discard_capture_sources, export, finalize_capture, probe_file,
 };
-use alloy_desktop::capture_library::poster::{ensure_poster, spawn_poster};
+use alloy_desktop::capture_library::poster::{POSTER_WAIT, ensure_poster, spawn_poster};
 use alloy_desktop::capture_library::protocol::CaptureHttpServer;
 use alloy_desktop::capture_library::store::{CaptureLibrary, CaptureLibraryConfig};
 use alloy_desktop::capture_library::types::{
@@ -35,6 +35,15 @@ fn library(temp: &TempDir) -> CaptureLibrary {
         Path::new("ffprobe"),
     ))
     .expect("library opens")
+}
+
+/// Polls `done` until it holds or well past the poster wait a completed
+/// download includes, which a slow FFmpeg on a busy runner can use up.
+async fn wait_for(mut done: impl FnMut() -> bool) {
+    let deadline = std::time::Instant::now() + POSTER_WAIT * 3;
+    while !done() && std::time::Instant::now() < deadline {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
 }
 
 fn capture(filename: &str, kind: CaptureKind) -> CaptureRecord {
@@ -919,21 +928,17 @@ async fn download_manager_uses_native_server_and_cookie_state() {
         initial.status,
         alloy_desktop::capture_library::DownloadStatus::Downloading
     );
-    let mut completed = None;
-    for _ in 0..200 {
-        if let Some(state) = manager.list().into_iter().find(|state| {
+    let completed_state = || {
+        manager.list().into_iter().find(|state| {
             state.clip_id == "clip-123"
                 && matches!(
                     state.status,
                     alloy_desktop::capture_library::DownloadStatus::Completed
                 )
-        }) {
-            completed = Some(state);
-            break;
-        }
-        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
-    }
-    let completed = completed.expect("download completed");
+        })
+    };
+    wait_for(|| completed_state().is_some()).await;
+    let completed = completed_state().expect("download completed");
     assert_eq!(completed.received_bytes, 3);
     assert!(completed.library_item_id.is_some());
     assert_eq!(library.snapshot().unwrap().total_count, 1);
@@ -1065,12 +1070,7 @@ async fn concurrent_downloads_with_one_title_keep_separate_files() {
             })
             .unwrap();
     }
-    for _ in 0..200 {
-        if library.snapshot().unwrap().total_count == 2 {
-            break;
-        }
-        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
-    }
+    wait_for(|| library.snapshot().unwrap().total_count == 2).await;
     let snapshot = library.snapshot().unwrap();
     assert_eq!(snapshot.total_count, 2);
     let mut sizes = snapshot
@@ -1176,16 +1176,13 @@ async fn downloads_store_the_media_version_from_the_etag() {
             })
             .unwrap();
     }
-    for _ in 0..200 {
-        if manager
+    wait_for(|| {
+        manager
             .list()
             .iter()
             .all(|state| state.library_item_id.is_some())
-        {
-            break;
-        }
-        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
-    }
+    })
+    .await;
     let states = manager.list();
     for (clip_id, _, expected) in &cases {
         let state = states

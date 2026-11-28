@@ -1,7 +1,6 @@
 import type { ClipRow } from "@alloy/api"
 import { t } from "@alloy/i18n"
 import { Chip } from "@alloy/ui/components/chip"
-import { ConfirmDeleteDialog } from "@alloy/ui/components/confirm-delete-dialog"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,27 +8,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@alloy/ui/components/dropdown-menu"
-import { useMutation } from "@tanstack/react-query"
-import {
-  ChevronDownIcon,
-  CloudIcon,
-  FolderOpenIcon,
-  MonitorIcon,
-  Trash2Icon,
-} from "lucide-react"
-import { useState } from "react"
-import type { ReactNode } from "react"
+import { ChevronDownIcon, CloudIcon, Trash2Icon } from "lucide-react"
 
-import {
-  ClipBrowserDownloadMenuItem,
-  ClipDownloadMenuItem,
-} from "@/components/clip/clip-download-button"
+import { ClipBrowserDownloadMenuItem } from "@/components/clip/clip-download-button"
 import { ClipMetadataSection } from "@/components/clip/clip-metadata-editor"
-import { clientLogger } from "@/lib/client-log"
-import { alloyDesktop, type RecordingLibraryItem } from "@/lib/desktop"
 import { formatBytes } from "@/lib/storage-format"
-
-import { deleteLocalLibraryCopy } from "./library-local-actions"
 
 type LocationDeleteAction = {
   disabled: boolean
@@ -39,184 +22,54 @@ type LocationDeleteAction = {
   onSelect: () => void
 }
 
-export function LocalFileLocation({
-  item,
-  deleting,
-  onRequestDelete,
-}: {
-  item: RecordingLibraryItem
-  deleting: boolean
-  onRequestDelete: () => void
-}) {
-  return (
-    <ClipMetadataSection label={t("File Location")}>
-      <LocationMenu
-        label={t("On Device")}
-        icon={<MonitorIcon />}
-        sizeBytes={item.sizeBytes}
-        localItem={item}
-        allowRemoveLocal={false}
-        deleteAction={{
-          disabled: deleting,
-          label: t("Delete capture"),
-          pending: deleting,
-          pendingLabel: t("Deleting..."),
-          onSelect: onRequestDelete,
-        }}
-      />
-    </ClipMetadataSection>
-  )
-}
-
 export function ClipFileLocation({
   row,
-  localItem,
   deleteAction = null,
 }: {
   row: ClipRow
-  localItem: RecordingLibraryItem | null
   deleteAction?: LocationDeleteAction | null
 }) {
-  const desktop = alloyDesktop()
-  const downloadAction = desktop ? (
-    localItem ? null : (
-      <ClipDownloadMenuItem row={row} />
-    )
-  ) : (
-    <ClipBrowserDownloadMenuItem row={row} />
-  )
+  const sizeBytes = row.sourceSizeBytes
+  const hasSize = sizeBytes !== null && sizeBytes > 0
 
   return (
     <ClipMetadataSection label={t("File Location")}>
-      <LocationMenu
-        label={localItem ? t("Server + Device") : t("On Server")}
-        icon={localItem ? <MonitorIcon /> : <CloudIcon />}
-        sizeBytes={row.sourceSizeBytes}
-        localItem={localItem}
-        allowRemoveLocal
-        downloadAction={downloadAction}
-        deleteAction={deleteAction}
-      />
-    </ClipMetadataSection>
-  )
-}
-
-function LocationMenu({
-  label,
-  icon,
-  sizeBytes,
-  localItem,
-  allowRemoveLocal = true,
-  downloadAction = null,
-  deleteAction = null,
-}: {
-  label: string
-  icon: ReactNode
-  sizeBytes: number | null
-  localItem: RecordingLibraryItem | null
-  allowRemoveLocal?: boolean
-  downloadAction?: ReactNode
-  deleteAction?: LocationDeleteAction | null
-}) {
-  const [removeDialogOpen, setRemoveDialogOpen] = useState(false)
-  const removeLocal = useMutation({
-    mutationFn: deleteLocalLibraryCopy,
-    onSuccess: () => setRemoveDialogOpen(false),
-    onError: (cause) =>
-      clientLogger.warn("[library] Failed to remove local clip copy.", cause),
-  })
-  const removingLocal = removeLocal.isPending
-  const hasSize = sizeBytes !== null && sizeBytes !== undefined && sizeBytes > 0
-
-  const revealLocal = () => {
-    if (!localItem) return
-    void alloyDesktop()?.recording.revealLibraryCapture(localItem.id)
-  }
-
-  return (
-    <div className="flex flex-col items-start gap-1.5">
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={<Chip className="max-w-full justify-start" />}
-        >
-          {icon}
-          <span className="min-w-0 truncate">{label}</span>
-          {hasSize ? (
-            <span className="text-foreground-faint font-normal">
-              {"("}
-              {formatBytes(sizeBytes)}
-              {")"}
-            </span>
-          ) : null}
-          <ChevronDownIcon className="text-foreground-faint" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="min-w-56">
-          {localItem ? (
-            <>
-              <DropdownMenuItem onClick={revealLocal}>
-                <FolderOpenIcon />
-                {t("Reveal in folder")}
-              </DropdownMenuItem>
-              {allowRemoveLocal ? (
+      <div className="flex flex-col items-start gap-1.5">
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={<Chip className="max-w-full justify-start" />}
+          >
+            <CloudIcon />
+            <span className="min-w-0 truncate">{t("On Server")}</span>
+            {hasSize ? (
+              <span className="text-foreground-faint font-normal">
+                {"("}
+                {formatBytes(sizeBytes)}
+                {")"}
+              </span>
+            ) : null}
+            <ChevronDownIcon className="text-foreground-faint" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="min-w-56">
+            <ClipBrowserDownloadMenuItem row={row} />
+            {deleteAction ? (
+              <>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem
                   variant="destructive"
-                  disabled={removingLocal}
-                  onClick={() => setRemoveDialogOpen(true)}
+                  disabled={deleteAction.disabled}
+                  onClick={deleteAction.onSelect}
                 >
                   <Trash2Icon />
-                  {removingLocal ? t("Removing...") : t("Remove local copy")}
+                  {deleteAction.pending
+                    ? deleteAction.pendingLabel
+                    : deleteAction.label}
                 </DropdownMenuItem>
-              ) : null}
-            </>
-          ) : downloadAction ? (
-            downloadAction
-          ) : (
-            <DropdownMenuItem disabled>
-              <CloudIcon />
-              {t("Server only")}
-            </DropdownMenuItem>
-          )}
-          {localItem && downloadAction ? (
-            <>
-              <DropdownMenuSeparator />
-              {downloadAction}
-            </>
-          ) : null}
-          {deleteAction ? (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                variant="destructive"
-                disabled={deleteAction.disabled}
-                onClick={deleteAction.onSelect}
-              >
-                <Trash2Icon />
-                {deleteAction.pending
-                  ? deleteAction.pendingLabel
-                  : deleteAction.label}
-              </DropdownMenuItem>
-            </>
-          ) : null}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <ConfirmDeleteDialog
-        open={removeDialogOpen}
-        onOpenChange={(open) => {
-          setRemoveDialogOpen(open)
-          if (!open) removeLocal.reset()
-        }}
-        title={t("Remove the local copy?")}
-        description={t(
-          "The file will be moved to your system trash. The server clip will remain available.",
-        )}
-        confirmLabel={t("Remove local copy")}
-        pendingLabel={t("Removing...")}
-        pending={removingLocal}
-        error={removeLocal.error ? t("Couldn't remove the local copy") : null}
-        onConfirm={() => {
-          if (localItem) removeLocal.mutate(localItem)
-        }}
-      />
-    </div>
+              </>
+            ) : null}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </ClipMetadataSection>
   )
 }

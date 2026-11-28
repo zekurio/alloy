@@ -23,10 +23,7 @@
       pkgs = import nixpkgs { inherit system; };
       alloy = pkgs.callPackage ./nix/package.nix { };
       alloy-obs-runtime = pkgs.callPackage ./nix/obs-runtime.nix { };
-      alloy-desktop = pkgs.callPackage ./nix/desktop.nix {
-        inherit alloy-obs-runtime;
-        inherit (alloy) pnpmDeps;
-      };
+      alloy-desktop = pkgs.callPackage ./nix/desktop.nix { inherit alloy-obs-runtime; };
       dockerImage = pkgs.dockerTools.buildLayeredImage {
         name = "alloy";
         tag = alloy.version;
@@ -60,6 +57,14 @@
       checks.${system} = {
         default = alloy;
         nixos-module-security = import ./nix/module-security-test.nix {
+          inherit
+            nixpkgs
+            pkgs
+            self
+            system
+            ;
+        };
+        nixos-module-desktop = import ./nix/desktop-module-test.nix {
           inherit
             nixpkgs
             pkgs

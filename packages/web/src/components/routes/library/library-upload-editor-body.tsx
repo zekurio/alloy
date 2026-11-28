@@ -33,14 +33,25 @@ import {
 import { ClipMetadataEditor } from "@/components/clip/clip-metadata-editor"
 import { DEFAULT_SCREENSHOT_EDIT } from "@/components/media/screenshot-edit"
 import { ScreenshotEditor } from "@/components/media/screenshot-editor"
-import { stripExtension } from "@/components/upload/new-clip-helpers"
-import type { WebUploadMetadata } from "@/components/upload/web-upload-action"
+import {
+  type SelectedFile,
+  stripExtension,
+} from "@/components/upload/new-clip-helpers"
+import type {
+  WebUploadAction,
+  WebUploadMetadata,
+} from "@/components/upload/web-upload-action"
 import { VideoPlayer } from "@/components/video/video-player"
 import { CLIP_DESCRIPTION_MAX, formatTags } from "@/lib/clip-fields"
 import { useMediaWaveform } from "@/lib/media-waveform"
 
-import type { UploadEditorBodyProps } from "./library-editor-body"
 import { clipMetadataEditorFields } from "./library-editor-metadata"
+
+type UploadEditorBodyProps = {
+  uploadAction: WebUploadAction
+  selected: SelectedFile
+  previewUrl: string
+}
 
 export function UploadEditorBody({
   uploadAction,
@@ -124,7 +135,6 @@ export function UploadEditorBody({
         </section>
 
         <Card
-          tone="surface"
           role="complementary"
           className="min-w-0 gap-5 self-stretch overflow-visible p-4 lg:min-h-0 lg:overflow-y-auto"
         >

@@ -7,8 +7,7 @@ const cardVariants = cva(
   {
     variants: {
       tone: {
-        default: "border-border bg-surface-raised/40",
-        surface: "border-border bg-surface/60",
+        default: "border-border bg-surface",
         destructive: "border-destructive/40 bg-danger-soft",
       },
     },

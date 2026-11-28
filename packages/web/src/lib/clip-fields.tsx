@@ -29,15 +29,15 @@ export function nullableClipDescription(value: string): string | null {
 }
 
 /**
- * Parse a free-form hashtag string ("#ace #ranked"), as persisted by the
- * desktop capture store, into the canonical tag list. Splits on
- * whitespace/commas then sanitizes/dedupes via the shared normalizer.
+ * Parse a free-form hashtag string ("#ace #ranked") into the canonical tag
+ * list. Splits on whitespace/commas then sanitizes/dedupes via the shared
+ * normalizer.
  */
 export function parseTagString(value: string): string[] {
   return normalizeTags(value.split(/[\s,]+/))
 }
 
-/** Join a tag list back into the space-separated string the store persists. */
+/** Join a tag list back into a space-separated hashtag string. */
 export function formatTags(tags: string[]): string {
   return tags.join(" ")
 }

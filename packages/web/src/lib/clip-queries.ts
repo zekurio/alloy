@@ -19,7 +19,6 @@ import {
   cancelClipCaches,
   invalidateClipCaches,
   patchClipInCaches,
-  removeClipDetailFromCache,
   removeClipFromCaches,
   restoreClips,
   snapshotClips,
@@ -29,7 +28,7 @@ import { useUploadQueueStream } from "./clip-queue-stream"
 import { errorMessage } from "./error-message"
 import { invalidateStorageUsage } from "./user-queries"
 
-export { invalidateClipCaches, removeClipDetailFromCache }
+export { invalidateClipCaches }
 export { clipKeys }
 
 interface ClipDetailQueryOptions {
@@ -326,28 +325,18 @@ export function useSetClipPosterMutation() {
 export function useDeleteClipMutation() {
   const qc = useQueryClient()
 
-  return useMutation<
-    void,
-    Error,
-    {
-      clipId: string
-      removeDetail?: boolean
-      deferInvalidation?: boolean
-    },
-    ClipsSnapshot
-  >({
+  return useMutation<void, Error, { clipId: string }, ClipsSnapshot>({
     mutationFn: ({ clipId }) => api.clips.delete(clipId),
-    onMutate: async ({ clipId, removeDetail = true }) => {
+    onMutate: async ({ clipId }) => {
       await cancelClipCaches(qc)
       const snap = snapshotClips(qc)
-      removeClipFromCaches(qc, clipId, { removeDetail })
+      removeClipFromCaches(qc, clipId)
       return snap
     },
     onError: (_err, _vars, context) => {
       if (context) restoreClips(qc, context)
     },
-    onSettled: (_data, _error, variables) => {
-      if (variables.deferInvalidation) return
+    onSettled: () => {
       invalidateClipCaches(qc)
     },
   })

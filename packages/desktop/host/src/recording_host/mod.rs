@@ -854,6 +854,13 @@ async fn ensure_session(inner: &Arc<Inner>) -> Result<Arc<Session>, RecorderHost
     let session = match Session::spawn(inner).await {
         Ok(session) => session,
         Err(error) => {
+            // A missing agent is a setup problem, not a failure of a running one.
+            let backend = if matches!(error, RecorderHostError::MissingExecutable(_)) {
+                RecordingBackendState::Missing
+            } else {
+                RecordingBackendState::Error
+            };
+            set_stopped_status(inner, backend, error.to_string()).await;
             record_start_failure(inner, error.to_string()).await;
             return Err(error);
         }
@@ -907,7 +914,7 @@ async fn ensure_session(inner: &Arc<Inner>) -> Result<Arc<Session>, RecorderHost
         session.stop().await;
         let error = RecorderHostError::Protocol(message.clone());
         if removed {
-            set_error_status(inner, message).await;
+            set_stopped_status(inner, RecordingBackendState::Error, message).await;
             record_start_failure(inner, error.to_string()).await;
             schedule_respawn(inner);
         }
@@ -1150,8 +1157,9 @@ async fn handle_event(inner: &Arc<Inner>, event: RecordingEvent) {
             return;
         }
     }
+    // The event itself carries its status to the app.
     if let Some(status) = event_status(&event) {
-        apply_status_inner(inner, status.clone()).await;
+        *inner.status.write().await = status.clone();
     }
     let _ = inner.events.send(event);
 }
@@ -1189,8 +1197,19 @@ fn captures_match(left: &RecordingCapture, right: &RecordingCapture) -> bool {
         || (!left.filename.is_empty() && left.filename == right.filename)
 }
 
+/// Takes a status from an answer, a heartbeat or the host itself. Only the
+/// agent's events reach the app on their own, so a change goes out as a
+/// `Status` event: the configure that starts an agent reports its encoders
+/// and devices this way.
 async fn apply_status_inner(inner: &Arc<Inner>, status: RecordingStatus) {
-    *inner.status.write().await = status;
+    {
+        let mut current = inner.status.write().await;
+        if *current == status {
+            return;
+        }
+        current.clone_from(&status);
+    }
+    let _ = inner.events.send(RecordingEvent::Status { status });
 }
 
 async fn heartbeat(session: Arc<Session>, inner: Weak<Inner>) {
@@ -1249,10 +1268,8 @@ async fn process_exited(inner: &Arc<Inner>, session_id: u64, message: String) {
         return;
     }
     *inner.applied_settings.lock().await = None;
-    set_error_status(inner, message.clone()).await;
+    set_stopped_status(inner, RecordingBackendState::Error, message.clone()).await;
     record_start_failure(inner, message).await;
-    let status = inner.status.read().await.clone();
-    let _ = inner.events.send(RecordingEvent::Status { status });
     schedule_respawn(inner);
 }
 
@@ -1306,15 +1323,16 @@ fn schedule_respawn(inner: &Arc<Inner>) {
     });
 }
 
-async fn set_error_status(inner: &Arc<Inner>, message: String) {
+/// Reports that no agent is running, and why, so the settings say it.
+async fn set_stopped_status(inner: &Arc<Inner>, backend: RecordingBackendState, message: String) {
     let mut status = inner.status.read().await.clone();
-    status.backend = RecordingBackendState::Error;
+    status.backend = backend;
     status.replay_active = false;
     status.active_game = None;
     status.active_game_detail = None;
     status.active_display = None;
     status.message = Some(message);
-    *inner.status.write().await = status;
+    apply_status_inner(inner, status).await;
 }
 
 async fn remember_capture_inner(
@@ -1706,8 +1724,8 @@ async fn refresh_discord_detection_cache(path: &Path) -> Result<(), String> {
 }
 
 /// Runs blocking file work on a thread of its own. The host's async tasks
-/// read the agent's stdout and answer the native bridge, so none of them may
-/// wait on a disk.
+/// read the agent's stdout and answer the app, so none of them may wait on a
+/// disk.
 async fn off_worker<T, F>(run: F) -> Result<T, RecorderHostError>
 where
     T: Send + 'static,

@@ -90,20 +90,12 @@ export function patchClipInCaches(
   )
 }
 
-export function removeClipFromCaches(
-  qc: QueryClient,
-  clipId: string,
-  { removeDetail = true }: { removeDetail?: boolean } = {},
-) {
+export function removeClipFromCaches(qc: QueryClient, clipId: string) {
   qc.setQueriesData<ClipRow[] | undefined>(
     { queryKey: clipKeys.lists() },
     (old) => old?.filter((row) => row.id !== clipId),
   )
   updatePagedClips(qc, (items) => items.filter((row) => row.id !== clipId))
-  if (removeDetail) removeClipDetailFromCache(qc, clipId)
-}
-
-export function removeClipDetailFromCache(qc: QueryClient, clipId: string) {
   qc.removeQueries({ queryKey: clipKeys.detail(clipId), exact: true })
 }
 

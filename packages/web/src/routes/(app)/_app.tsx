@@ -13,7 +13,6 @@ import {
   memo,
   Suspense,
   useCallback,
-  useEffect,
   useLayoutEffect,
   useRef,
 } from "react"
@@ -37,7 +36,6 @@ import { useWebUploadActionContext } from "@/components/upload/upload-flow-conte
 import { UploadFlowProvider } from "@/components/upload/upload-flow-controls"
 import { type AppSearch, parseAppSearch } from "@/lib/app-search"
 import { useOpenClipDialog } from "@/lib/clip-navigation"
-import { alloyDesktop } from "@/lib/desktop"
 import { useSuspenseSession } from "@/lib/session-suspense"
 import {
   SETTINGS_OVERVIEW,
@@ -45,7 +43,6 @@ import {
   settingsOverPage,
   settingsPageFromSplat,
 } from "@/lib/settings-location"
-import { useOpenSettings } from "@/lib/use-open-settings"
 
 const LibraryEditorPage = lazy(loadLibraryEditorPage)
 
@@ -61,7 +58,6 @@ function AppLayout() {
   const session = useSuspenseSession()
   const navigate = useNavigate()
   const openClipDialog = useOpenClipDialog()
-  const openDesktopSettings = useOpenSettings("desktop")
   // Settings opened over a page keeps its page in the history state; a
   // settings address visited as such names it in the path.
   const settingsOverPageId = useRouterState({
@@ -78,14 +74,6 @@ function AppLayout() {
   const settingsFromOverview = useRouterState({
     select: (state) => state.location.state.settingsFromOverview === true,
   })
-
-  useEffect(() => {
-    if (!session) return
-    return alloyDesktop()?.onOpenSettings(() => {
-      // Keep an already-open section and its unsaved edits intact.
-      if (!settings) openDesktopSettings()
-    })
-  }, [session, settings, openDesktopSettings])
 
   const handleCloseClipModal = () => {
     void navigate({

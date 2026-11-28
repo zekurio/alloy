@@ -1,6 +1,7 @@
 // Fails when a literal English key passed to t(), tp(), translate() or
-// message() in packages/*/src has no entry in a non-English catalog. Keys
-// built at runtime (server errors, settings metadata) are not covered.
+// message() in packages/*/src, or to t(), tf() or tp() in the native desktop
+// app, has no entry in a non-English catalog. Keys built at runtime (server
+// errors, settings metadata) are not covered.
 import { globSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 
@@ -21,6 +22,18 @@ const CALLS = [
   ),
 ]
 
+// The native desktop app's t(), tf() and tp() (packages/desktop/app/src/i18n.rs),
+// whose keys are the same English strings. Rust literals are double-quoted;
+// tp()'s count may be any expression, such as `items.len() as u64`.
+const RUST_STRING = String.raw`("(?:[^"\\\n]|\\.)*")`
+const RUST_CALLS = [
+  new RegExp(String.raw`(?<![\w.])tf?\(\s*${RUST_STRING}`, "g"),
+  new RegExp(
+    String.raw`(?<![\w.])tp\([^";]*?,\s*${RUST_STRING}(?:\s*,\s*${RUST_STRING})?`,
+    "g",
+  ),
+]
+
 const unquote = (literal: string) =>
   literal
     .slice(1, -1)
@@ -30,13 +43,20 @@ const unquote = (literal: string) =>
 
 /** English key -> first file that uses it. */
 const keys = new Map<string, string>()
-const files = globSync("packages/*/src/**/*.{ts,tsx}", {
-  cwd: root,
-  exclude: ["packages/i18n/**"],
-})
-for (const file of files.sort()) {
+const sources = [
+  ...globSync("packages/*/src/**/*.{ts,tsx}", {
+    cwd: root,
+    exclude: ["packages/i18n/**"],
+  }).map((file) => ({ file, calls: CALLS })),
+  ...globSync("packages/desktop/app/src/**/*.rs", { cwd: root }).map(
+    (file) => ({ file, calls: RUST_CALLS }),
+  ),
+]
+for (const { file, calls } of sources.sort((a, b) =>
+  a.file.localeCompare(b.file),
+)) {
   const source = readFileSync(join(root, file), "utf8")
-  for (const call of CALLS) {
+  for (const call of calls) {
     for (const match of source.matchAll(call)) {
       for (const literal of match.slice(1)) {
         if (literal && !keys.has(unquote(literal))) {

@@ -12,12 +12,14 @@ import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
 import { download, expandArchive, fileSha256 } from "./archive.mjs"
+import { stageLibmpv } from "./libmpv.mjs"
 
 const packageDir = fileURLToPath(new URL("..", import.meta.url))
 const resourcesDir = join(packageDir, "resources", "ffmpeg")
 const version = "8.1.2"
 const archiveName = `ffmpeg-${version}-essentials_build.zip`
-// Published by the build provider at the matching .zip.sha256 URL.
+// gyan.dev's build, from its GitHub releases (GyanD/codexffmpeg), which keep
+// old versions. GitHub publishes this digest for the asset.
 const checksum =
   "db580001caa24ac104c8cb856cd113a87b0a443f7bdf47d8c12b1d740584a2ec"
 
@@ -34,18 +36,22 @@ const recorder = spawnSync(
     resolve(packageDir, "scripts/build-agent.mjs"),
     ...(release ? ["--release"] : []),
     ...(release && windows ? ["--require-obs-runtime"] : []),
+    ...(process.argv.includes("--no-build") ? ["--no-build"] : []),
   ],
   { stdio: "inherit" },
 )
 if (recorder.error) throw recorder.error
 if (recorder.status !== 0) process.exit(recorder.status ?? 1)
 
-// Linux uses the system's FFmpeg; packages put it on the app's PATH. Its OBS
-// comes from ALLOY_OBS_RUNTIME_DIR or the system, not from staging.
+// Linux uses the system's FFmpeg and libmpv; packages put FFmpeg on the app's
+// PATH. Its OBS comes from ALLOY_OBS_RUNTIME_DIR or the system, not from
+// staging.
 if (!windows) {
   await mkdir(resourcesDir, { recursive: true })
   process.exit(0)
 }
+
+await stageLibmpv()
 
 const marker = join(resourcesDir, ".build-checksum")
 const staged = await Promise.all([
@@ -65,7 +71,7 @@ await mkdir(cacheDir, { recursive: true })
 
 if ((await fileSha256(archive)) !== checksum) {
   await download(
-    `https://www.gyan.dev/ffmpeg/builds/packages/${archiveName}`,
+    `https://github.com/GyanD/codexffmpeg/releases/download/${version}/${archiveName}`,
     archive,
     { signal: AbortSignal.timeout(300_000) },
   )

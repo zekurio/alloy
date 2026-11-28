@@ -33,9 +33,10 @@ pnpm dev
 ```
 
 `pnpm dev` pushes the Drizzle schema and starts the API server plus the Vite
-web app. `pnpm dev:all` also starts the Electron desktop shell, which builds
-its Rust addon first, so it needs a Rust toolchain. The recorder sidecar
-(`packages/desktop/recorder`) records on Windows and Linux.
+web app. `pnpm dev:all` also starts the native desktop app (see
+[`packages/desktop`](../packages/desktop/README.md#run)), which needs a Rust
+toolchain. The recorder sidecar (`packages/desktop/recorder`) records on
+Windows and Linux.
 
 Never use npm, yarn, or Bun in this repo.
 

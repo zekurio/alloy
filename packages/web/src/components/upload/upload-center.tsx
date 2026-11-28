@@ -83,13 +83,9 @@ export function UploadCenter() {
         align="end"
         side="top"
         sideOffset={0}
-        className="alloy-blur max-h-[calc(100dvh-var(--header-h)-var(--app-content-padding)-var(--app-content-padding))] w-[420px] max-w-[calc(100vw-var(--sidebar-rail)-var(--app-content-padding)-var(--app-content-padding))] gap-0 overflow-hidden border p-0 ring-0"
+        className="max-h-[calc(100dvh-var(--header-h)-var(--app-content-padding)-var(--app-content-padding))] w-[420px] max-w-[calc(100vw-var(--sidebar-rail)-var(--app-content-padding)-var(--app-content-padding))] gap-0 overflow-hidden border p-0 ring-0"
         style={cssVariables({
           transformOrigin: "bottom right",
-          "--alloy-blur-opacity": "78%",
-          "--alloy-blur-blur": "32px",
-          "--alloy-blur-shadow":
-            "0 30px 80px -32px var(--floating-shadow-strong-color)",
         })}
       >
         <PopoverHeader>

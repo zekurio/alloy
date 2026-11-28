@@ -309,11 +309,7 @@ pub(super) unsafe fn is_capturable_application_window(hwnd: HWND) -> bool {
     }
 
     let ex_style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
-    if ex_style & WS_EX_TOOLWINDOW != 0 && ex_style & WS_EX_APPWINDOW == 0 {
-        return false;
-    }
-
-    true
+    ex_style & WS_EX_TOOLWINDOW == 0 || ex_style & WS_EX_APPWINDOW != 0
 }
 
 pub(super) fn looks_like_audio_application(

@@ -16,11 +16,10 @@ use crate::server::{Server, read_body};
 
 const MAX_TOKEN_BODY: usize = 64 * 1024;
 
-/// The token from a desktop sign-in. The shell writes it into the selected
-/// server window's cookie store as a host-only `alloy_session` cookie, the
-/// same cookie the server sets itself, and never hands it to a renderer.
-/// Sessions do not rotate, so a copy stays valid until the session is signed
-/// out or expires.
+/// The token from a desktop sign-in: the value of the `alloy_session` cookie
+/// the server sets itself. The app keeps it for that server alone and sends
+/// it only there. Sessions do not rotate, so a copy stays valid until the
+/// session is signed out or expires.
 pub struct SessionToken {
     token: String,
     cookie_expires_at: OffsetDateTime,
@@ -193,7 +192,7 @@ fn device_name() -> Option<String> {
 
 fn random_secret() -> String {
     let mut bytes = [0_u8; 32];
-    rand::fill(&mut bytes);
+    getrandom::fill(&mut bytes).expect("the OS has a random source");
     URL_SAFE_NO_PAD.encode(bytes)
 }
 

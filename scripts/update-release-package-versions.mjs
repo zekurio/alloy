@@ -16,12 +16,10 @@ const jsonVersion = /^( {2}"version": )"[^"]*"/m
 const edits = [
   // The server and the web app report this version, and Nix packages it.
   ["package.json", jsonVersion],
-  // The app version electron-builder stamps into the installer and
-  // electron-updater compares against.
-  ["packages/desktop/package.json", jsonVersion],
-  // The crates the app ships inherit it, and Cargo.lock records each one.
+  // The crates the app ships inherit it, and Cargo.lock records each one. The
+  // installer is stamped with it, and the app's updater compares against it.
   ["Cargo.toml", /^(\[workspace\.package\]\nversion = )"[^"]*"/m],
-  ...["alloy-agent", "alloy-desktop", "alloy-desktop-native"].map((name) => [
+  ...["alloy-agent", "alloy-app", "alloy-desktop"].map((name) => [
     "Cargo.lock",
     new RegExp(`^(name = "${name}"\\nversion = )"[^"]*"`, "m"),
   ]),

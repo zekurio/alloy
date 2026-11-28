@@ -39,7 +39,7 @@ export function ClipActionsMenu({
       <DropdownMenuTrigger render={trigger} />
       <DropdownMenuContent
         align="end"
-        className="alloy-blur w-max max-w-[calc(100dvw-2rem)] min-w-56"
+        className="w-max max-w-[calc(100dvw-2rem)] min-w-56"
       >
         {downloadAction}
         {canManage && downloadAction ? <DropdownMenuSeparator /> : null}

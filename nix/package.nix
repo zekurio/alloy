@@ -15,7 +15,7 @@
     inherit lib;
     root = ../.;
   },
-  pnpmDepsHash ? "sha256-O6n4+eSNHyCPdZGmSWUUG8U16u/DWeqc6OhxkxR2oOc=",
+  pnpmDepsHash ? "sha256-pULcgclbTX3ZfESEuPyS3RIYGJEmPipx2XyGB8jP+Js=",
 }:
 
 let

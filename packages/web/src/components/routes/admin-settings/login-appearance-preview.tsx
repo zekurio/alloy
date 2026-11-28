@@ -53,7 +53,7 @@ function AuthPreviewContent({
   config: PublicAuthConfig
 }) {
   return (
-    <AuthPageFrame splash={config.loginSplash} fill desktopChrome={false}>
+    <AuthPageFrame splash={config.loginSplash} fill>
       {mode === "login" ? (
         <LoginForm config={config} passkeySupported />
       ) : (

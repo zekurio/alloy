@@ -28,9 +28,9 @@ export function sameTrimRange(
 }
 
 /**
- * The single-range trim state machine shared by the local capture editor and
- * the uploaded clip editor: one kept source range, the playhead in source
- * time, and playback that loops within the trimmed range.
+ * The single-range trim state machine shared by the upload editor and the
+ * uploaded clip editor: one kept source range, the playhead in source time,
+ * and playback that loops within the trimmed range.
  */
 export function useTrimPlayback({
   initialDurationMs,

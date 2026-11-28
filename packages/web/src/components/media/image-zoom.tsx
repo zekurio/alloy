@@ -53,7 +53,7 @@ export function ImageZoomControls({
       className={cn(
         "flex shrink-0 items-center gap-1",
         floating &&
-          "rounded-full border border-white/15 bg-black/55 px-2 py-1 text-white shadow-lg backdrop-blur-md",
+          "rounded-full border border-white/15 bg-black px-2 py-1 text-white shadow-lg",
       )}
     >
       <Button

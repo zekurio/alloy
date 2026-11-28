@@ -229,6 +229,7 @@ export const MEDIA_MESSAGES = {
   "Show the whole clip": "Ganzen Clip anzeigen",
   "Show {count} more": "{count} weitere anzeigen",
   "Sign in to see recommendations": "Melde dich an, um Empfehlungen zu sehen",
+  "Sign in to upload.": "Melde dich an, um hochzuladen.",
   Square: "Quadratisch",
   "Square app tile": "Quadratische App-Kachel",
   Started: "Gestartet",

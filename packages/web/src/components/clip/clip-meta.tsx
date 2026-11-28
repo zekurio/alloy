@@ -271,7 +271,7 @@ function ClipVisibilityBadge({
   return (
     <span
       className={cn(
-        "text-foreground-muted inline-flex h-5 shrink-0 items-center gap-1.5 rounded-sm bg-white/[0.06] px-1.5 text-xs leading-none font-semibold",
+        "text-foreground-muted inline-flex h-5 shrink-0 items-center gap-1.5 rounded-sm bg-surface-raised px-1.5 text-xs leading-none font-semibold",
         className,
       )}
       title={display.label}

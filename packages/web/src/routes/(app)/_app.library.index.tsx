@@ -6,7 +6,6 @@ import { userClipsInfiniteQueryOptions } from "@/lib/clip-queries"
 import {
   librarySort,
   libraryMedia,
-  librarySource,
   parseLibrarySearch,
 } from "@/lib/library-search"
 
@@ -26,11 +25,5 @@ export const Route = createFileRoute("/(app)/_app/library/")({
 
 function LibraryIndexPage() {
   const search = Route.useSearch()
-  return (
-    <LibraryPage
-      sort={librarySort(search)}
-      source={librarySource(search)}
-      media={libraryMedia(search)}
-    />
-  )
+  return <LibraryPage sort={librarySort(search)} media={libraryMedia(search)} />
 }

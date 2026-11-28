@@ -22,18 +22,19 @@ module, the Linux desktop app with its own module, and the development shell.
   When the recorder opens another module, add it to the runtime's list. Build
   it from the same nixpkgs as the system, since libobs loads the system's
   graphics drivers.
-- `desktop.nix` builds `.#alloy-desktop`, an Electron app: the recorder and
-  the Node-API addon from one Cargo build (`alloy-desktop-rust`), the Electron
-  bundles from the server package's pnpm dependencies (`alloy-desktop-shell`),
-  the OBS runtime, FFmpeg, and the `dev.zekurio.alloy` desktop entry. It ships
-  no graphics drivers; those come from the system. `nix flake check` doesn't
-  build it; the `nix desktop` workflow builds it on every pull request unless
-  Cachix already has that exact output.
-- `electron.nix` fetches the Electron release `packages/desktop/package.json`
-  pins, for the desktop package and the dev shell.
+- `desktop.nix` builds `.#alloy-desktop`, the native desktop app: the GPUI
+  client and the recorder sidecar from one Cargo build, with libmpv for
+  playback and the `dev.zekurio.alloy` desktop entry. The app finds the
+  recorder, the OBS runtime, and FFmpeg in `resources/` beside its executable,
+  like an installed Windows build: `agent/` holds `alloy-agent` and OBS's
+  helpers, which OBS starts from the agent's folder. It ships no graphics
+  drivers; those come from the system. `nix flake check` doesn't build it;
+  the `nix desktop` workflow builds it on every pull request unless Cachix
+  already has that exact output.
 - `desktop-module.nix` (`nixosModules.desktop`) defines
   `programs.alloy-desktop`, which builds the app from the system's nixpkgs
-  and sets up game capture.
+  and sets up game capture. `desktop-module-test.nix` evaluates it, which
+  `nix flake check` runs without building the app.
 - `module.nix` defines `services.alloy-server`, including PostgreSQL,
   storage, credentials, and systemd hardening.
 - `module-security-test.nix` checks production-mode and HTTPS enforcement,
@@ -64,8 +65,8 @@ obs-vkcapture's Vulkan layer and `OBS_VKCAPTURE=1` for games:
 }
 ```
 
-Building it needs a nixpkgs from 26.05 on, which has `pnpm_11`. On older
-channels, use the flake's own build:
+Building it needs a nixpkgs from 26.05 on, for Rust 1.92. On older channels,
+use the flake's own build:
 
 ```nix
 programs.alloy-desktop.package = inputs.alloy.packages.x86_64-linux.alloy-desktop;
@@ -81,13 +82,17 @@ nix profile add github:zekurio/alloy#alloy-desktop --override-input nixpkgs nixp
 nix profile add github:zekurio/alloy#alloy-desktop
 ```
 
+The package used to be the Electron app. The native app keeps its name,
+`alloy-desktop` command, desktop entry, and data folders, so updating keeps
+the settings, saved servers, and capture library.
+
 What the package can't do on its own:
 
-- **Provide graphics drivers.** Electron and libobs load the system's, from
-  `/run/opengl-driver`, which NixOS sets up with `hardware.graphics`. The
-  drivers need a glibc at least as new as the one they were built with, so a
-  build from a nixpkgs older than the system's can't load them: Electron
-  renders in software and OBS can't open an EGL display. Build from the
+- **Provide graphics drivers.** The app's renderer, libmpv, and libobs load
+  the system's, from `/run/opengl-driver`, which NixOS sets up with
+  `hardware.graphics`. The drivers need a glibc at least as new as the one
+  they were built with, so a build from a nixpkgs older than the system's
+  can't load them; OBS then can't open an EGL display. Build from the
   system's nixpkgs, with the module or `--override-input nixpkgs nixpkgs`. On
   other distributions, point the app at drivers from the same nixpkgs, for
   example through nixGL or a `/run/opengl-driver` you set up.
@@ -123,10 +128,6 @@ dependency store changes, regenerate `pnpmDepsHash` in `package.nix`:
 2. Run `nix build .#alloy --print-build-logs` on an x86_64-linux builder.
 3. Copy the reported `got: sha256-...` hash into `pnpmDepsHash`.
 4. Rebuild with the real hash and run `nix flake check`.
-
-When the Electron pin in `packages/desktop/package.json` changes,
-`nix build .#alloy-desktop` fails with the new release's hash; copy its
-`got: sha256-...` into `electron.nix`.
 
 Pinning pnpm does not pin nixpkgs' fetcher implementation, so a nixpkgs update
 still needs a package build.

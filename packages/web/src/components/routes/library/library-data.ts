@@ -1,250 +1,42 @@
-import type { ClipRow, GameNameLookupResult, GameRow } from "@alloy/api"
+import type { ClipRow } from "@alloy/api"
 import { t } from "@alloy/i18n"
-import {
-  type QueryClient,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query"
-import { useCallback, useEffect, useMemo } from "react"
 
-import {
-  type AlloyDesktop,
-  onLibraryCapturesChanged,
-  type RecordingLibraryGroup,
-  type RecordingLibraryItem,
-  type RecordingLibrarySnapshot,
-} from "@/lib/desktop"
-import { errorMessage } from "@/lib/error-message"
-import { useGameNameLookupQuery } from "@/lib/game-queries"
-
-export type LibraryItemView = RecordingLibraryItem & {
-  displayGame: GameRow | null
-  displayGameIconUrl: string | null
-  displayGameName: string
-  gameSlug: string | null
-}
-
-export interface LibrarySnapshotState {
-  snapshot: RecordingLibrarySnapshot | null
-  error: string | null
-  refreshing: boolean
-  refresh: () => Promise<void>
-}
-
-const librarySnapshotKey = ["desktop", "library-snapshot"] as const
-
-function invalidateLibrarySnapshot(queryClient: QueryClient): void {
-  void queryClient.invalidateQueries({ queryKey: librarySnapshotKey })
-}
-
-export async function refreshLibrarySnapshotCache(
-  queryClient: QueryClient,
-  desktop: AlloyDesktop | null,
-): Promise<RecordingLibrarySnapshot | null> {
-  if (!desktop) return null
-  await queryClient.cancelQueries({ queryKey: librarySnapshotKey })
-  const snapshot = await desktop.recording.getLibrary()
-  queryClient.setQueryData(librarySnapshotKey, snapshot)
-  return snapshot
-}
-
-function librarySnapshotErrorMessage(cause: unknown): string | null {
-  if (!cause) return null
-  return errorMessage(cause, t("Could not scan local clips."))
-}
-
-/**
- * Loads the desktop capture library and keeps it fresh: refreshes when the
- * recorder reports a new capture or a settings change. Shared by the library
- * grid and the capture editor route so both render from the same scan shape.
- * Outside Alloy Desktop (`desktop` null) it stays empty without erroring.
- */
-export function useLibrarySnapshot(
-  desktop: AlloyDesktop | null,
-): LibrarySnapshotState {
-  const queryClient = useQueryClient()
-  const { data, error, isFetching, refetch } = useQuery({
-    queryKey: librarySnapshotKey,
-    queryFn: async () => {
-      if (!desktop) throw new Error("Desktop library is unavailable.")
-      return desktop.recording.getLibrary()
-    },
-    enabled: desktop !== null,
-  })
-  const snapshot = desktop ? (data ?? null) : null
-  const errorMessage = librarySnapshotErrorMessage(error)
-  const blockingError = snapshot ? null : errorMessage
-  const refresh = useCallback(async () => {
-    if (!desktop) return
-    await refetch()
-  }, [desktop, refetch])
-
-  useEffect(() => {
-    if (!desktop) return
-    return desktop.recording.onEvent((event) => {
-      const completedDownload =
-        event.type === "library-download" &&
-        event.download.status === "completed"
-      if (
-        event.type === "capture-ready" ||
-        event.type === "settings" ||
-        completedDownload
-      ) {
-        window.setTimeout(() => {
-          invalidateLibrarySnapshot(queryClient)
-        }, 250)
-      }
-    })
-  }, [desktop, queryClient])
-
-  useEffect(() => {
-    if (!desktop) return
-    return onLibraryCapturesChanged(({ deletedCaptureId }) => {
-      if (deletedCaptureId) {
-        queryClient.setQueryData<RecordingLibrarySnapshot>(
-          librarySnapshotKey,
-          (current) =>
-            current
-              ? {
-                  ...current,
-                  items: current.items.filter(
-                    (item) => item.id !== deletedCaptureId,
-                  ),
-                }
-              : current,
-        )
-      }
-      invalidateLibrarySnapshot(queryClient)
-    })
-  }, [desktop, queryClient])
-
-  return {
-    snapshot,
-    error: desktop ? blockingError : null,
-    refreshing: isFetching,
-    refresh,
-  }
-}
-
-/**
- * Resolves the snapshot's game labels against the server's indexed games. Only
- * fully confident matches (confidence === 1) are surfaced — an ambiguous name
- * renders as the raw label instead of a wrong game.
- */
-export function useLibraryGameLookup(
-  snapshot: RecordingLibrarySnapshot | null,
-): Map<string, GameNameLookupResult> {
-  const sourceNames = useMemo(() => {
-    if (!snapshot) return []
-    const names = new Set<string>()
-    for (const group of snapshot.groups) {
-      if (group.kind === "game") names.add(group.label)
-    }
-    for (const item of snapshot.items) {
-      if (item.gameName) names.add(item.gameName)
-    }
-    return [...names]
-  }, [snapshot])
-  const gameLookup = useGameNameLookupQuery(sourceNames, {
-    enabled: sourceNames.length > 0,
-  })
-  return useMemo(
-    () => gameLookupByName(gameLookup.data?.results ?? []),
-    [gameLookup.data],
-  )
-}
-
-export function enrichLibraryItem(
-  item: RecordingLibraryItem,
-  gamesByName: Map<string, GameNameLookupResult>,
-): LibraryItemView {
-  const lookupName = item.gameName ?? item.groupLabel
-  const match =
-    item.source === "display" && !item.gameName
-      ? null
-      : gamesByName.get(gameNameKey(lookupName))
-  const game = match?.confidence === 1 ? match.game : null
-  const displayGameName =
-    game?.name ??
-    item.gameName ??
-    (item.source === "display" ? "" : item.groupLabel)
-  const steamgriddbIconUrl = game?.iconUrl ?? game?.logoUrl ?? null
-  return {
-    ...item,
-    displayGame: game,
-    // When a local game label resolves cleanly, use the server's canonical
-    // steamgriddb art so local and uploaded library rows stay visually consistent.
-    // The capture-provided icon remains the fallback for unresolved games.
-    displayGameIconUrl: steamgriddbIconUrl ?? item.gameIconUrl,
-    displayGameName,
-    gameSlug: game?.slug ?? null,
-  }
-}
-
-/** Sentinel filter key for captures and server rows that carry no game. */
+/** Sentinel filter key for clips that carry no game. */
 const LIBRARY_NO_GAME_GROUP_KEY = "::no-game"
 
-/** A source chip in the library filter bar, merging local and uploaded clips. */
+/** A game chip in the library filter bar. */
 export interface LibraryGroupView {
   key: string
   label: string
   kind: "game" | "no-game"
   iconUrl: string | null
-  /** Local capture group keys this chip covers (for filtering snapshot items). */
-  localKeys: string[]
-  /** Normalised game name for matching server rows; null for no-game rows. */
+  /** Normalised game name for matching clips; null for the no-game chip. */
   nameKey: string | null
   totalCount: number
 }
 
 /**
- * Builds the filter-bar source chips. Local capture groups and uploaded clips
- * are merged by game name so a server clip counts toward its actual game (e.g.
- * "Brotato") instead of a generic uploaded bucket. Local desktop captures and
- * server rows with no game share the no-game chip, so syncing does not move a
- * capture between different source categories.
- *
- * `collapsedCounts` holds, per local group key, how many captures collapsed
- * into their uploaded clip — those count toward the clip's game chip instead,
- * so they're subtracted here (a chip left at zero disappears).
+ * Builds the filter-bar game chips from the uploaded clips, keyed by game
+ * name, with every clip that has no game under one no-game chip.
  */
-export function buildLibraryGroups(
-  localGroups: RecordingLibraryGroup[],
-  uploaded: ClipRow[],
-  collapsedCounts?: Map<string, number>,
-): LibraryGroupView[] {
+export function buildLibraryGroups(uploaded: ClipRow[]): LibraryGroupView[] {
   const map = new Map<string, LibraryGroupView>()
-
-  for (const group of localGroups) {
-    const totalCount = group.totalCount - (collapsedCounts?.get(group.key) ?? 0)
-    if (totalCount <= 0) continue
-    if (group.kind === "desktop") {
-      addNoGameGroup(map, totalCount, group.key)
-      continue
-    }
-    const nameKey = gameNameKey(group.label)
-    const existing = map.get(nameKey)
-    if (existing) {
-      existing.localKeys.push(group.key)
-      existing.totalCount += totalCount
-      existing.iconUrl ??= group.iconUrl
-    } else {
-      map.set(nameKey, {
-        key: nameKey,
-        label: group.label,
-        kind: "game",
-        iconUrl: group.iconUrl,
-        localKeys: [group.key],
-        nameKey,
-        totalCount,
-      })
-    }
-  }
 
   for (const row of uploaded) {
     const gameName = row.gameRef?.name ?? row.game
     if (!gameName) {
-      addNoGameGroup(map, 1)
+      const existing = map.get(LIBRARY_NO_GAME_GROUP_KEY)
+      if (existing) existing.totalCount += 1
+      else {
+        map.set(LIBRARY_NO_GAME_GROUP_KEY, {
+          key: LIBRARY_NO_GAME_GROUP_KEY,
+          label: t("No game"),
+          kind: "no-game",
+          iconUrl: null,
+          nameKey: null,
+          totalCount: 1,
+        })
+      }
       continue
     }
     const nameKey = gameNameKey(gameName)
@@ -259,7 +51,6 @@ export function buildLibraryGroups(
         label: gameName,
         kind: "game",
         iconUrl,
-        localKeys: [],
         nameKey,
         totalCount: 1,
       })
@@ -272,59 +63,6 @@ export function buildLibraryGroups(
     if (b.kind === "no-game") return -1
     return b.totalCount - a.totalCount
   })
-}
-
-function addNoGameGroup(
-  map: Map<string, LibraryGroupView>,
-  totalCount: number,
-  localKey?: string,
-): void {
-  const existing = map.get(LIBRARY_NO_GAME_GROUP_KEY)
-  if (existing) {
-    existing.totalCount += totalCount
-    if (localKey) existing.localKeys.push(localKey)
-    return
-  }
-
-  map.set(LIBRARY_NO_GAME_GROUP_KEY, {
-    key: LIBRARY_NO_GAME_GROUP_KEY,
-    label: t("No game"),
-    kind: "no-game",
-    iconUrl: null,
-    localKeys: localKey ? [localKey] : [],
-    nameKey: null,
-    totalCount,
-  })
-}
-
-export function enrichLibraryGroup(
-  group: RecordingLibraryGroup,
-  gamesByName: Map<string, GameNameLookupResult>,
-): RecordingLibraryGroup {
-  if (group.kind !== "game") return group
-  const match = gamesByName.get(gameNameKey(group.label))
-  const game = match?.confidence === 1 ? match.game : null
-  const steamgriddbIconUrl = game?.iconUrl ?? game?.logoUrl ?? null
-  return {
-    ...group,
-    // Prefer the resolved server identity over a detector/folder label. This
-    // keeps local "VALORANT" captures in the same canonical "Valorant" group
-    // as uploaded clips while the original folder key continues to filter the
-    // on-disk snapshot.
-    label: game?.name ?? group.label,
-    iconUrl: steamgriddbIconUrl ?? group.iconUrl,
-  }
-}
-
-function gameLookupByName(
-  results: GameNameLookupResult[],
-): Map<string, GameNameLookupResult> {
-  const map = new Map<string, GameNameLookupResult>()
-  for (const result of results) {
-    map.set(gameNameKey(result.name), result)
-    if (result.game) map.set(gameNameKey(result.game.name), result)
-  }
-  return map
 }
 
 export function gameNameKey(name: string): string {

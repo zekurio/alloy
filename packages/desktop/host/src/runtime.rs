@@ -1,9 +1,9 @@
 //! The capture runtime: the recorder sidecar, the capture library with its
-//! loopback media server, and clip downloads. The shell owns the windows and
+//! loopback media server, and clip downloads. The app owns the windows and
 //! decides which server is selected; it hands this runtime the folders to use
-//! and a sink for the events the selected server window receives. Native
-//! dialogs, cookies, and the file manager stay in the shell, which passes
-//! their results to the methods below.
+//! and a sink for the events its views follow. Native dialogs, the session,
+//! and the file manager stay in the app, which passes their results to the
+//! methods below.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -48,7 +48,7 @@ impl CaptureAction {
     }
 }
 
-/// Folders the shell resolves for this platform and install.
+/// Folders the app resolves for this platform and install.
 pub struct RuntimeOptions {
     /// Roaming app data: settings, the capture manifest, notification sounds.
     pub data_dir: PathBuf,
@@ -63,7 +63,7 @@ pub struct RuntimeOptions {
     pub native_root: PathBuf,
 }
 
-/// Receives the events for the selected server window.
+/// Receives the runtime's events, for the app's views.
 pub type EventSink = Arc<dyn Fn(Value) + Send + Sync>;
 
 /// What the desktop shows for each global shortcut, in the user's language.
@@ -85,8 +85,7 @@ pub struct DesktopRuntime {
     /// on it, so a download or a new capture folder never pairs with a
     /// server that is no longer selected.
     selection_lock: Mutex<()>,
-    /// The server whose window may use the library. Changes only under
-    /// `selection_lock`.
+    /// The server the library serves. Changes only under `selection_lock`.
     selected: std::sync::RwLock<Option<Url>>,
     events: EventSink,
     config: CaptureLibraryConfig,
@@ -168,7 +167,7 @@ impl DesktopRuntime {
         // An unreachable capture folder (unplugged drive, offline share) must
         // not block startup: the user could not reach the settings UI to change
         // it. Use the default folder for this session and report it once the
-        // web app can show the error. The setting itself stays untouched.
+        // app can show the error. The setting itself stays untouched.
         let mut startup_error = None;
         let library = match Self::open_library(config.clone()).await {
             Ok(library) => library,
@@ -184,7 +183,7 @@ impl DesktopRuntime {
                 Self::open_library(config.clone()).await?
             }
         };
-        // The web app reaches the library only once this returns, so no
+        // The app reaches the library only once this returns, so no
         // export is being written into the cache yet.
         let started_at = SystemTime::now();
         library.library.sweep_cache_leftovers();
@@ -491,8 +490,8 @@ impl DesktopRuntime {
     }
 
     /// Reopens the current media library and recorder after an update install
-    /// fails after the normal shutdown step. `origin` is the server whose
-    /// window is still open; `shutdown` cleared the selection.
+    /// fails after the normal shutdown step. `origin` is the server the app
+    /// still has selected; `shutdown` cleared the selection.
     pub async fn resume_after_failed_update(
         self: &Arc<Self>,
         origin: Option<Url>,
@@ -501,8 +500,8 @@ impl DesktopRuntime {
         if let Ok(mut selected) = self.selected.write() {
             selected.clone_from(&origin);
         }
-        // `shutdown` ended the shortcuts session. The window keeps running
-        // even if a step below fails, so the shortcuts come back first.
+        // `shutdown` ended the shortcuts session. The app keeps running even
+        // if a step below fails, so the shortcuts come back first.
         self.shortcuts.resume();
         let settings = self.recorder.get_settings().await;
         let output = if settings.output_folder.is_empty() {
@@ -537,9 +536,9 @@ impl DesktopRuntime {
         );
     }
 
-    /// Selects the server whose window may use the library, or none. Pending
-    /// downloads for the previous server are cancelled, and media URLs handed
-    /// to it stop working.
+    /// Selects the server the library serves, or none. Pending downloads for
+    /// the previous server are cancelled, and media URLs handed to it stop
+    /// working.
     pub async fn select_server(&self, origin: Option<Url>) -> Result<(), String> {
         let _selection = self.selection_lock.lock().await;
         self.select_server_locked(origin).await
@@ -641,9 +640,9 @@ impl DesktopRuntime {
         Ok(settings)
     }
 
-    /// Runs a `recording.*` operation of the bridge with the renderer's
-    /// arguments. Operations that need a native dialog, the window's cookies,
-    /// or the file manager run in the shell, which calls the methods below.
+    /// Runs a `recording.*` operation of the bridge with the app's arguments.
+    /// Operations that need a native dialog, the session, or the file manager
+    /// run in the app, which calls the methods below.
     pub async fn invoke(
         self: &Arc<Self>,
         operation: &str,
@@ -655,7 +654,7 @@ impl DesktopRuntime {
             "recording.setSettings" => {
                 let settings: RecordingSettings = arg(args, 0)?;
                 // Only the folder picker (`set_output_folder`) chooses a new
-                // capture folder; the web app may keep the current one or
+                // capture folder; a settings save may keep the current one or
                 // reset it to the default.
                 let current = self.recorder.get_settings().await;
                 if !settings.output_folder.is_empty()
@@ -707,8 +706,8 @@ impl DesktopRuntime {
                 export.media_url = match media_url {
                     Ok(media_url) => media_url,
                     Err(cause) => {
-                        // The renderer never learns this id, so it cannot
-                        // give back the lease the render was handed out on.
+                        // The app never learns this id, so it cannot give
+                        // back the lease the render was handed out on.
                         if !export.whole_capture {
                             let _ = library.library.release_export(&export.id).await;
                         }
@@ -842,9 +841,9 @@ impl DesktopRuntime {
         to_value(&settings.output_folder)
     }
 
-    /// Starts downloading a clip from `origin`, the server the shell has
-    /// selected, never one the renderer names. `cookie` is that server's
-    /// session cookie header from the selected window's profile.
+    /// Starts downloading a clip from `origin`, the server the app has
+    /// selected, never one a request names. `cookie` is that server's
+    /// session cookie header.
     pub async fn download_clip(
         &self,
         origin: Url,

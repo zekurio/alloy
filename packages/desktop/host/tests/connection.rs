@@ -116,12 +116,12 @@ async fn respond(mut stream: TcpStream, info: Value, received: Arc<Mutex<Option<
 }
 
 #[tokio::test]
-async fn selected_server_must_advertise_the_exact_bridge_contract() {
+async fn selected_server_must_advertise_the_exact_http_contract() {
     let compatible = mock_server(server_info()).await;
     compatible.server.check().await.unwrap();
 
     let mut info = server_info();
-    info["desktopBridgeContracts"] = json!([1]);
+    info["httpContracts"] = json!([2]);
     let incompatible = mock_server(info).await;
     assert!(incompatible.server.check().await.is_err());
 }

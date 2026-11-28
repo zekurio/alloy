@@ -36,24 +36,13 @@ export interface PublishPayload {
   sizeBytes: number
   /**
    * Kept source range in the uploaded file's timeline; the server derives
-   * the cut at ingest. Absent when the whole file is kept. Desktop publishes
-   * set it when the host exported a stream copy wider than the selection.
+   * the cut at ingest. Absent when the whole file is kept.
    */
   trimStartMs?: number
   trimEndMs?: number
   mentionedUserIds: string[]
   /** Bare, canonical hashtags for the clip. */
   tags: string[]
-  /**
-   * Desktop library capture this upload was published from; links the local
-   * capture to the server clip once the upload finalizes.
-   */
-  localCaptureId?: string
-  /**
-   * Range of the local capture that this upload contains. Server source time
-   * zero maps to `startMs` in the local file.
-   */
-  localClipSource?: { startMs: number; durationMs: number }
 }
 
 export interface DeferredPublishPayload {
@@ -62,7 +51,6 @@ export interface DeferredPublishPayload {
   sizeBytes: number
   thumbUrl: string | null
   thumbBlurHash: string | null
-  localCaptureId?: string
   prepare: (signal: AbortSignal) => Promise<PublishPayload>
 }
 

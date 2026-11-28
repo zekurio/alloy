@@ -21,6 +21,8 @@ jobs:
   nix-desktop:
     name: nix desktop package
     runs-on: ubuntu-latest
+    # A clean release build of the app takes about 4 minutes on 16 cores, and
+    # the runner has 4. Cachix only gets the output of a job that finishes.
     timeout-minutes: 60
 
     steps:

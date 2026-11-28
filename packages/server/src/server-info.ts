@@ -10,8 +10,8 @@ import { configStore } from "./config/store"
 
 /**
  * Public, unauthenticated server metadata for desktop compatibility.
- * The application version is useful for diagnostics only. The desktop host
- * decides compatibility from the two contract lists.
+ * The application version is useful for diagnostics only. Desktop clients
+ * decide compatibility from the contract lists.
  */
 export function buildServerInfo(): ServerInfo {
   return {

@@ -1,25 +1,31 @@
 name: desktop
 
-# Desktop CI: the native host and addon, the recorder, and the Electron
-# installer on Windows, and the Rust crates on Linux. JavaScript and TypeScript,
-# including the shell, is formatted, linted, typechecked, and built by `checks`
-# on ubuntu (no JS tests exist yet), so shared TS packages and docs do not start
-# a run. Files outside packages/desktop that the Rust tests or the installer
-# build read directly must be listed below.
+# Desktop CI: the app, its host library, and the recorder. Formatting, clippy,
+# the tests, and the installer are separate jobs that run side by side, so a
+# lint failure reports in minutes instead of behind a Windows build.
+# JavaScript and TypeScript is formatted, linted, and typechecked by `checks`
+# on ubuntu, so shared TS packages and docs do not start a run. Files outside
+# packages/desktop that the Rust build or the installer build read directly
+# must be listed below.
 on:
   pull_request:
     branches: [dev]
-    paths:
+    paths: &paths
       - "packages/desktop/**"
       - "Cargo.toml"
       - "Cargo.lock"
-      # The installer ships the logo.
-      - "public/logo.png"
-      # Electron and electron-builder are pinned here.
-      - "pnpm-lock.yaml"
+      # The static C runtime for Windows builds.
+      - ".cargo/config.toml"
       - ".github/workflows/desktop.yml"
       - ".github/workflows/windows-installer.yml"
       - "!**/*.md"
+  # A pull request can only restore caches saved on its base branch or on its
+  # own merge ref. The jobs save their caches only here on `dev`, so every
+  # pull request starts from the latest `dev` build, and pull request runs do
+  # not evict those entries from the repository's 10 GB of cache.
+  push:
+    branches: [dev]
+    paths: *paths
   schedule:
     - cron: "23 4 * * 1"
   workflow_dispatch:
@@ -29,9 +35,20 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A cancelled `dev` run would save no caches.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  # Line tables keep backtraces readable in test failures. Full debug info
+  # roughly doubles the target folder the caches carry, and slows Windows
+  # linking, for variables no one inspects in CI.
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
 
 jobs:
+  # The weekly cron exists for this job: an advisory published upstream fails
+  # it without any code change. Vulnerabilities fail the job; informational
+  # advisories remain warnings.
   audit:
     name: cargo dependency audit
     runs-on: ubuntu-latest
@@ -43,99 +60,90 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: set up rust
-        uses: dtolnay/rust-toolchain@4be7066ada62dd38de10e7b70166bc74ed198c30 # stable
-        with:
-          toolchain: stable
-
+      # A prebuilt binary, instead of compiling cargo-audit on every run.
       - name: install cargo audit
-        run: cargo install cargo-audit --locked --version 0.22.2
+        uses: taiki-e/install-action@682ce6c3c696a4cd5168a05f98e51aa02b877941 # v2.89.1
+        with:
+          tool: cargo-audit@0.22.2
 
-      # Report in CI on every trigger, without creating issues or separate checks.
-      # Vulnerabilities fail the job; informational advisories remain warnings.
       - name: audit dependencies
         run: cargo audit --file Cargo.lock
 
-  # Lint and test are split from packaging: the two jobs compile different
-  # profiles, and a lint failure should not wait behind the release link and
-  # the NSIS installer. The weekly cron exists for the rustsec audit; both
-  # Windows jobs skip it since code did not change.
-  rust:
-    name: check rust workspace
+  fmt:
+    name: rustfmt
     if: github.event_name != 'schedule'
-    runs-on: windows-latest
-    timeout-minutes: 90
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
     steps:
       - name: checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: set up pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-
-      - name: set up node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - name: set up rust
+        uses: dtolnay/rust-toolchain@4be7066ada62dd38de10e7b70166bc74ed198c30 # stable
         with:
-          node-version: 24
-          cache: pnpm
+          toolchain: stable
+          components: rustfmt
+
+      - name: check formatting
+        run: cargo fmt --all --check
+
+  # The Linux recorder and the non-Windows paths of the app and the host are
+  # behind `cfg`, so clippy runs once per platform.
+  clippy-linux:
+    name: clippy (linux)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: set up rust
         uses: dtolnay/rust-toolchain@4be7066ada62dd38de10e7b70166bc74ed198c30 # stable
         with:
           toolchain: stable
-          components: clippy, rustfmt
+          components: clippy
 
-      # Keyed by compiled profile, not by job: the two Windows jobs save
-      # different artifacts and would race for one entry, dropping whichever
-      # profile lost. A pull request restores only caches saved on `dev` or on
-      # its own merge ref, so this debug cache is what its later runs reuse.
+      # One entry per job: jobs that compile different artifacts would race
+      # for a shared entry, and the loser's work would be dropped.
       - name: cache cargo artifacts
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           workspaces: .
-          shared-key: desktop-check
+          shared-key: clippy-linux
+          save-if: ${{ github.ref == 'refs/heads/dev' }}
 
-      - name: install dependencies
-        run: pnpm install --frozen-lockfile
-
-      # The staging scripts pin OBS and FFmpeg and decide what lands in the
-      # runtime folder, so their hash keys the cache. The addon script does
-      # not touch these folders.
-      - name: cache native runtimes
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            packages/desktop/resources/obs-runtime
-            packages/desktop/.cache/ffmpeg
-          key: windows-native-${{ hashFiles('packages/desktop/scripts/archive.mjs', 'packages/desktop/scripts/build-agent.mjs', 'packages/desktop/scripts/install-obs-runtime.mjs', 'packages/desktop/scripts/obs-runtime.mjs', 'packages/desktop/scripts/prepare-native.mjs') }}
-
-      # Builds the recorder and stages the FFmpeg the tests run against.
-      - name: stage recorder and media tools
-        run: node packages/desktop/scripts/prepare-native.mjs
-
-      # One workspace-wide pass: every crate shares the dependency graph, so
-      # clippy and the tests compile each dependency once.
-      - name: check rust workspace
+      # The libraries the app builds against, as nix/desktop.nix lists them:
+      # ALSA for the notification sounds, fontconfig and FreeType for text,
+      # xkbcommon and XCB for input and windows, and libmpv for playback.
+      - name: install system libraries
         run: |
-          cargo fmt --all --check
-          cargo clippy --workspace --all-targets --locked -- -D warnings
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libasound2-dev \
+            libfontconfig1-dev \
+            libfreetype-dev \
+            libmpv-dev \
+            libxcb1-dev \
+            libxkbcommon-dev \
+            libxkbcommon-x11-dev
 
-      - name: test rust workspace
-        shell: pwsh
-        run: |
-          $env:PATH = "${{ github.workspace }}/packages/desktop/resources/ffmpeg;$env:PATH"
-          cargo test --workspace --all-targets --locked
-          exit $LASTEXITCODE
+      - name: run clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
-  # The Linux recorder and the host's non-Windows paths are behind `cfg`, so
-  # the Windows job does not compile them. Clippy does, for the whole
-  # workspace. The tests are the host's and run on Windows.
-  rust-linux:
-    name: check rust on linux
+  # Clippy only checks, so it needs no staged libmpv: app/build.rs warns
+  # without it and nothing links.
+  clippy-windows:
+    name: clippy (windows)
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    runs-on: windows-latest
+    timeout-minutes: 60
 
     steps:
       - name: checkout repository
@@ -153,16 +161,82 @@ jobs:
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           workspaces: .
-          shared-key: rust-check-linux
+          shared-key: clippy-windows
+          save-if: ${{ github.ref == 'refs/heads/dev' }}
 
-      # ALSA for the notification sounds the recorder library plays.
-      - name: install system libraries
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libasound2-dev
-
-      - name: check rust workspace
+      - name: run clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+  # The tests run on Windows, the platform the installer ships for.
+  test-windows:
+    name: test (windows)
+    if: github.event_name != 'schedule'
+    runs-on: windows-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: set up node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: set up rust
+        uses: dtolnay/rust-toolchain@4be7066ada62dd38de10e7b70166bc74ed198c30 # stable
+        with:
+          toolchain: stable
+
+      - name: cache cargo artifacts
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: .
+          shared-key: test-windows
+          save-if: ${{ github.ref == 'refs/heads/dev' }}
+
+      # The installer job's entry. Only that job saves it: this one stages no
+      # NSIS, so an entry it saved would lack it.
+      - name: cache native runtimes
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            packages/desktop/resources/obs-runtime
+            packages/desktop/resources/mpv
+            packages/desktop/.cache/ffmpeg
+            packages/desktop/.cache/nsis
+          key: windows-native-${{ hashFiles('packages/desktop/scripts/archive.mjs', 'packages/desktop/scripts/build-agent.mjs', 'packages/desktop/scripts/build-installer.mjs', 'packages/desktop/scripts/install-obs-runtime.mjs', 'packages/desktop/scripts/libmpv.mjs', 'packages/desktop/scripts/obs-runtime.mjs', 'packages/desktop/scripts/prepare-native.mjs') }}
+
+      # Builds the recorder and stages the FFmpeg the tests run against and
+      # the libmpv the app links (app/build.rs).
+      - name: stage recorder and media tools
+        run: node packages/desktop/scripts/prepare-native.mjs
+
+      # Compiling apart from running puts the build's timings in the job
+      # summary, separate from how long the tests take.
+      - name: build tests
+        run: cargo test --workspace --all-targets --locked --no-run --timings
+
+      - name: run tests
+        shell: pwsh
+        run: |
+          $env:PATH = "${{ github.workspace }}/packages/desktop/resources/ffmpeg;$env:PATH"
+          cargo test --workspace --all-targets --locked
+          exit $LASTEXITCODE
+
+      - name: summarize build timings
+        if: ${{ !cancelled() && hashFiles('target/cargo-timings/cargo-timing.html') != '' }}
+        run: node packages/desktop/scripts/cargo-timings.mjs
+
+      - name: upload build timings
+        if: ${{ !cancelled() && hashFiles('target/cargo-timings/cargo-timing.html') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cargo-timings-test-windows
+          path: target/cargo-timings/cargo-timing.html
+          retention-days: 14
 
   # The same build as the release's, without the update keys, so the test
   # installer has automatic updates off.

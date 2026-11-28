@@ -1,3 +1,4 @@
+import type { ClipRow } from "@alloy/api"
 import { t } from "@alloy/i18n"
 import { Button } from "@alloy/ui/components/button"
 import { cn } from "@alloy/ui/lib/utils"
@@ -6,41 +7,20 @@ import { useNavigate, useSearch } from "@tanstack/react-router"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import { useCallback, useEffect, useEffectEvent, useMemo } from "react"
 
-import { compareLibraryItemNewestFirst } from "@/components/clip/use-local-clip-playback"
 import { useSession } from "@/lib/auth-client"
 import {
   flattenUserClipPages,
   userClipsInfiniteQueryOptions,
   warmClipDetailCache,
 } from "@/lib/clip-queries"
-import { alloyDesktop } from "@/lib/desktop"
 import {
   libraryMedia,
   librarySort,
-  librarySource,
   type LibrarySearch,
   parseLibrarySearch,
 } from "@/lib/library-search"
 
-import {
-  enrichLibraryItem,
-  useLibraryGameLookup,
-  useLibrarySnapshot,
-} from "./library-data"
-import {
-  buildLibraryEntries,
-  isPlacedByLoadedUploads,
-  type LibraryEntry,
-} from "./library-entries"
-
-export type NavigableLibraryEntry = Extract<
-  LibraryEntry,
-  { type: "local" | "cloud" }
->
-
-export type CurrentLibraryEntry =
-  | { type: "local"; id: string }
-  | { type: "cloud"; id: string }
+import { filterLibraryClips } from "./library-entries"
 
 /**
  * The library grid's filters, carried into the editor routes through the URL
@@ -51,10 +31,8 @@ export function useLibrarySearch(): LibrarySearch {
   return useMemo(() => parseLibrarySearch(search), [search])
 }
 
-export function useLibraryEntryNavigation(current: CurrentLibraryEntry) {
-  const desktop = alloyDesktop()
-  const { snapshot, error, refreshing, refresh } = useLibrarySnapshot(desktop)
-  const gamesByName = useLibraryGameLookup(snapshot)
+/** The clips before and after `clipId` in the grid it was opened from. */
+export function useLibraryEntryNavigation(clipId: string) {
   const { data: session } = useSession()
   const search = useLibrarySearch()
   const media = libraryMedia(search)
@@ -67,44 +45,18 @@ export function useLibraryEntryNavigation(current: CurrentLibraryEntry) {
     () => flattenUserClipPages(uploadedQuery.data?.pages),
     [uploadedQuery.data],
   )
-  const uploadedComplete = !uploadedQuery.hasNextPage
-  // Mirrors the library page: without the desktop API there are no local
-  // captures, so a stray ?source= must not empty the list.
-  const source = desktop ? librarySource(search) : "all"
 
-  const entries = useMemo(() => {
-    // Editor navigation walks the same filtered, ordered list as the grid the
-    // item was opened from, so it never crosses into a hidden media kind.
-    return buildLibraryEntries({
-      snapshot,
-      gamesByName,
-      uploaded,
-      uploadedComplete,
-      active: null,
-      media,
-      source,
-      query: "",
-      sort,
-    }).filter(isNavigableEntry)
-  }, [snapshot, gamesByName, uploaded, uploadedComplete, media, source, sort])
-  const index = entries.findIndex((entry) =>
-    entryMatchesCurrent(entry, current),
+  // Editor navigation walks the same filtered, ordered list as the grid the
+  // clip was opened from, so it never crosses into a hidden media kind.
+  const entries = useMemo(
+    () => filterLibraryClips(uploaded, { active: null, media, query: "" }),
+    [uploaded, media],
   )
-  // A current item that is already loaded but hidden by the grid's filters
+  const index = entries.findIndex((row) => row.id === clipId)
+  // A current clip that is already loaded but hidden by the grid's filters
   // has no neighbours to reach, so the remaining pages are not walked for it.
-  // A capture is only loaded once the pages place it, the same check the grid
-  // uses to hold it back.
-  const currentLoaded = useMemo(() => {
-    if (current.type === "cloud") {
-      return uploaded.some((row) => row.id === current.id)
-    }
-    const item = snapshot?.items.find(
-      (candidate) => candidate.id === current.id,
-    )
-    if (!item) return false
-    return isPlacedByLoadedUploads(item, uploaded, uploadedComplete, sort)
-  }, [current, uploaded, uploadedComplete, sort, snapshot])
-  // Load the next page when the current item is the last loaded entry (so
+  const currentLoaded = uploaded.some((row) => row.id === clipId)
+  // Load the next page when the current clip is the last loaded entry (so
   // "next" can reach past it) or isn't loaded yet (opened from a deep link).
   const {
     fetchNextPage,
@@ -120,78 +72,12 @@ export function useLibraryEntryNavigation(current: CurrentLibraryEntry) {
   useEffect(() => {
     if (needsNextPage) void fetchNextPage()
   }, [needsNextPage, fetchNextPage])
-  const directLocalItem =
-    current.type === "local"
-      ? (snapshot?.items.find((item) => item.id === current.id) ?? null)
-      : null
-  const directLocalEntry = directLocalItem
-    ? ({
-        type: "local",
-        key: `local:${directLocalItem.id}`,
-        listedAt: directLocalItem.createdAt,
-        status: "local",
-        item: enrichLibraryItem(directLocalItem, gamesByName),
-      } satisfies NavigableLibraryEntry)
-    : null
-  const linkedCloudEntry =
-    current.type === "local" && directLocalItem?.uploadedClipId
-      ? (entries.find(
-          (entry) =>
-            entry.type === "cloud" &&
-            entry.row.id === directLocalItem.uploadedClipId,
-        ) ?? null)
-      : null
-  const currentEntry =
-    current.type === "local" && linkedCloudEntry
-      ? linkedCloudEntry
-      : current.type === "local" && directLocalEntry
-        ? directLocalEntry
-        : index >= 0
-          ? entries[index]
-          : null
-  const linkedLocalItem =
-    current.type === "cloud"
-      ? ((snapshot?.items ?? [])
-          .filter((item) => item.uploadedClipId === current.id)
-          .sort(compareLibraryItemNewestFirst)[0] ?? null)
-      : null
-  const localItem =
-    current.type === "local"
-      ? directLocalItem
-      : currentEntry?.type === "cloud"
-        ? (currentEntry.localItem ?? linkedLocalItem)
-        : linkedLocalItem
 
   return {
-    entries,
-    currentEntry,
     prevEntry: index > 0 ? entries[index - 1] : null,
     nextEntry:
       index >= 0 && index < entries.length - 1 ? entries[index + 1] : null,
-    localItem,
-    snapshot,
-    error,
-    refreshing,
-    refresh,
   }
-}
-
-function isNavigableEntry(entry: LibraryEntry): entry is NavigableLibraryEntry {
-  return entry.type === "local" || entry.type === "cloud"
-}
-
-function entryMatchesCurrent(
-  entry: NavigableLibraryEntry,
-  current: CurrentLibraryEntry,
-): boolean {
-  switch (current.type) {
-    case "local":
-      if (entry.type === "local") return entry.item.id === current.id
-      return entry.localItems.some((item) => item.id === current.id)
-    case "cloud":
-      return entry.type === "cloud" && entry.row.id === current.id
-  }
-  return false
 }
 
 export function useNavigateToLibraryEntry() {
@@ -200,7 +86,7 @@ export function useNavigateToLibraryEntry() {
   const search = useLibrarySearch()
   return useCallback(
     (
-      entry: NavigableLibraryEntry,
+      row: ClipRow,
       {
         replace = true,
         ignoreBlocker = false,
@@ -210,24 +96,14 @@ export function useNavigateToLibraryEntry() {
         ignoreBlocker?: boolean
       } = {},
     ) => {
-      if (entry.type === "local") {
-        void navigate({
-          to: "/library/$captureId",
-          params: { captureId: entry.item.id },
-          search,
-          replace,
-          ignoreBlocker,
-        })
-      } else if (entry.type === "cloud") {
-        warmClipDetailCache(queryClient, entry.row)
-        void navigate({
-          to: "/library/clips/$clipId",
-          params: { clipId: entry.row.id },
-          search,
-          replace,
-          ignoreBlocker,
-        })
-      }
+      warmClipDetailCache(queryClient, row)
+      void navigate({
+        to: "/library/clips/$clipId",
+        params: { clipId: row.id },
+        search,
+        replace,
+        ignoreBlocker,
+      })
     },
     [navigate, queryClient, search],
   )
@@ -238,7 +114,7 @@ export function LibraryEntryNavButton({
   target,
 }: {
   side: "left" | "right"
-  target: NavigableLibraryEntry | null
+  target: ClipRow | null
 }) {
   const navigateToEntry = useNavigateToLibraryEntry()
   if (!target) return null
@@ -270,8 +146,8 @@ export function useLibraryEditorShortcuts({
   onDelete,
   togglePlayback,
 }: {
-  prevEntry: NavigableLibraryEntry | null
-  nextEntry: NavigableLibraryEntry | null
+  prevEntry: ClipRow | null
+  nextEntry: ClipRow | null
   /**
    * Leaving shortcuts are ignored while true, so a stray key doesn't open the
    * unsaved-edits prompt.

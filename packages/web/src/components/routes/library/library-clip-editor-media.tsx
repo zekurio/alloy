@@ -5,7 +5,6 @@ import {
   clipThumbnailUrl,
   clipWaveformFileUrl,
 } from "@alloy/api"
-import { contentTypeForFile } from "@alloy/contracts/desktop"
 import { t } from "@alloy/i18n"
 import { Card } from "@alloy/ui/components/card"
 import { FeedbackButton } from "@alloy/ui/components/feedback-button"
@@ -14,7 +13,6 @@ import { Spinner } from "@alloy/ui/components/spinner"
 import { useImageLoaded } from "@alloy/ui/hooks/use-image-loaded"
 import { cn } from "@alloy/ui/lib/utils"
 import { ImageIcon } from "lucide-react"
-import { useMemo, useState } from "react"
 import type { ComponentProps } from "react"
 
 import {
@@ -24,7 +22,6 @@ import {
 import { TrimTransportControls } from "@/components/clip-editor/transport-controls"
 import { TrimBar } from "@/components/clip-editor/trim-bar"
 import { useTrimPlayback } from "@/components/clip-editor/use-trim-playback"
-import { useLocalClipPlayback } from "@/components/clip/use-local-clip-playback"
 import {
   encodeStageLabel,
   QueueProgressBar,
@@ -36,27 +33,13 @@ import {
   VolumeControl,
 } from "@/components/video/video-player"
 import { useSetClipPosterMutation } from "@/lib/clip-queries"
-import type { RecordingLibraryItem } from "@/lib/desktop"
-import {
-  localClipSource,
-  mediaWindowSeconds,
-  versionedLocalMediaUrl,
-} from "@/lib/local-clip-media"
-import { canPlayContainer, canPlaySource } from "@/lib/media-capability"
+import { canPlaySource } from "@/lib/media-capability"
 import { useMediaWaveform } from "@/lib/media-waveform"
 import { useActionFeedback } from "@/lib/use-action-feedback"
 
-import {
-  LibraryEntryNavButton,
-  type NavigableLibraryEntry,
-} from "./library-entry-navigation"
-import type { LibraryHandoffPoster } from "./library-handoff-poster"
+import { LibraryEntryNavButton } from "./library-entry-navigation"
 
-export function useClipEditorMedia(
-  row: ClipRow,
-  processing: boolean,
-  localItem: RecordingLibraryItem | null,
-) {
+export function useClipEditorMedia(row: ClipRow, processing: boolean) {
   // Version the stream URL by the published source bytes only — deriving it
   // from thumb/status fields would reload the <video> mid-playback whenever a
   // background detail refetch lands.
@@ -84,51 +67,16 @@ export function useClipEditorMedia(
           playableRendition.version,
         )
       : null
-  const linkedLocalItems = useLocalClipPlayback(row.id).items
-  const localSource = localClipSource(linkedLocalItems, row)
-  // Until the clip is ready, a linked file without a source window previews
-  // whole.
-  const localMediaItem = localSource?.item ?? (processing ? localItem : null)
-  const localMediaSrc = localMediaItem
-    ? versionedLocalMediaUrl(localMediaItem)
-    : null
-  // Only a ready clip has a server preview to prefer over a local file whose
-  // container the WebView cannot play, or that failed to decode.
-  const [failedLocalSrc, setFailedLocalSrc] = useState<string | null>(null)
-  const localPlaybackSrc =
-    localMediaItem &&
-    (processing ||
-      (localMediaSrc !== failedLocalSrc &&
-        canPlayContainer(contentTypeForFile(localMediaItem.fileName))))
-      ? localMediaSrc
-      : null
-  // Other sources keep the player's own error state.
-  const onPlaybackError =
-    !processing && localPlaybackSrc && previewSrc
-      ? () => setFailedLocalSrc(localPlaybackSrc)
-      : undefined
-  // The preview timeline spans the uncut source: a local source window stands
-  // in for its length until the server has probed it, and a whole local file
-  // is as long as the file.
-  const durationHintMs = localSource
-    ? (row.sourceDurationMs ??
-      localSource.window.endMs - localSource.window.startMs)
-    : (localMediaItem?.durationMs ?? row.sourceDurationMs ?? row.durationMs)
-  const serverWaveformSrc = row.waveformVersion
-    ? clipWaveformFileUrl(row.id, window.location.origin, row.waveformVersion)
-    : null
-  const waveformSrc = localMediaSrc ?? (processing ? null : serverWaveformSrc)
+  // The preview timeline spans the uncut source.
+  const durationHintMs = row.sourceDurationMs ?? row.durationMs
+  const waveformSrc =
+    processing || !row.waveformVersion
+      ? null
+      : clipWaveformFileUrl(row.id, window.location.origin, row.waveformVersion)
   const waveform = useMediaWaveform(
     row.mediaKind === "image" ? null : waveformSrc,
-    localMediaItem
-      ? localSource
-        ? `desktop-clip:${localMediaItem.id}:${localMediaItem.modifiedAt}:${localMediaItem.sizeBytes}:${localSource.window.startMs}:${localSource.window.endMs}`
-        : `desktop:${localMediaItem.id}:${localMediaItem.modifiedAt}:${localMediaItem.sizeBytes}:${localMediaItem.mediaUrl}`
-      : waveformSrc
-        ? `clip:${row.id}:${waveformSrc}`
-        : null,
+    waveformSrc ? `clip:${row.id}:${waveformSrc}` : null,
     durationHintMs ?? 0,
-    localSource?.window,
   )
   const serverPoster = row.thumbKey
     ? clipThumbnailUrl(
@@ -137,53 +85,31 @@ export function useClipEditorMedia(
         row.thumbVersion ?? undefined,
       )
     : undefined
-  // While the server still owes us a thumbnail, the upload queue may hold an
-  // existing local library poster for the pending card.
+  // While the server still owes us a thumbnail, the upload queue may hold a
+  // local poster for the pending card.
   const uploadQueue = useUploadQueue().queue
   const queueEntry = processing
-    ? uploadQueue.find((item) => item.kind === "upload" && item.id === row.id)
+    ? uploadQueue.find((item) => item.id === row.id)
     : undefined
   const queuePoster =
     queueEntry?.thumbUrl ?? queueEntry?.thumbFallbackUrl ?? undefined
-  const poster = serverPoster ?? localItem?.thumbnailUrl ?? queuePoster
-  const posterBlurHash = row.thumbBlurHash ?? localItem?.thumbBlurHash ?? null
-  const fallbackSeed = row.gameId ?? localItem?.groupLabel ?? row.id
-  const playbackSrc = localPlaybackSrc ?? (processing ? null : previewSrc)
-  const playbackRange =
-    localPlaybackSrc && localSource
-      ? mediaWindowSeconds(localSource.window)
-      : undefined
+  const poster = serverPoster ?? queuePoster
+  const posterBlurHash = row.thumbBlurHash
+  const fallbackSeed = row.gameId ?? row.id
+  const playbackSrc = processing ? null : previewSrc
   const previewUnavailable =
     !processing &&
     Boolean(row.sourceContentType || row.renditions.length > 0) &&
     playbackSrc === null
-  const aspectRatio = mediaAspectRatio(
-    row.width ?? localItem?.width,
-    row.height ?? localItem?.height,
-  )
-  const handoffPoster = useMemo<LibraryHandoffPoster>(
-    () => ({
-      src: poster,
-      blurHash: posterBlurHash,
-      fallbackSeed,
-    }),
-    [fallbackSeed, poster, posterBlurHash],
-  )
 
   return {
-    aspectRatio,
+    aspectRatio: mediaAspectRatio(row.width, row.height),
     waveform,
-    handoffPoster,
-    mediaVersion:
-      localPlaybackSrc && localMediaItem
-        ? `${mediaVersion}:local:${localMediaItem.modifiedAt}:${localMediaItem.sizeBytes}`
-        : mediaVersion,
+    mediaVersion,
     durationHint:
       durationHintMs !== null && durationHintMs > 0
         ? durationHintMs / 1000
         : undefined,
-    onPlaybackError,
-    playbackRange,
     playbackSrc,
     poster,
     posterBlurHash,
@@ -242,7 +168,6 @@ export function ClipEditorVideo({
   return (
     <VideoPlayer
       src={media.playbackSrc}
-      playbackRange={media.playbackRange}
       durationHint={media.durationHint}
       sourceIdentity={`${row.id}:${media.mediaVersion}:${media.playbackSrc}`}
       poster={media.poster}
@@ -255,7 +180,6 @@ export function ClipEditorVideo({
       onPlayingChange={playback.setPlaying}
       onFrameReady={onFrameReady}
       onEnded={playback.handleEnded}
-      onPlaybackError={media.onPlaybackError}
       {...chrome}
     />
   )
@@ -275,8 +199,8 @@ export function ClipEditorStage({
   playback: ClipEditorPlaybackState
   processing: boolean
   canManage: boolean
-  prevEntry: NavigableLibraryEntry | null
-  nextEntry: NavigableLibraryEntry | null
+  prevEntry: ClipRow | null
+  nextEntry: ClipRow | null
 }) {
   const playerVolume = useExternalVideoVolume(playback.playerRef)
   return (
@@ -465,7 +389,7 @@ export function ClipProcessingNotice({
   // ready, so the notice only ever hits 100 once playback is committed.
   const progress = Math.max(0, Math.min(100, Math.floor(row.encodeProgress)))
   return (
-    <Card tone="surface" className="flex-row items-center gap-3 p-3">
+    <Card className="flex-row items-center gap-3 p-3">
       <Spinner className="size-4 shrink-0" />
       <div className="min-w-0 flex-1">
         <p className="text-foreground text-sm font-medium">

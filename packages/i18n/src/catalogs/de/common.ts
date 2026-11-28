@@ -61,6 +61,7 @@ export const COMMON_MESSAGES = {
   "Saving…": "Wird gespeichert…",
   Search: "Suchen",
   "Search results": "Suchergebnisse",
+  "Select…": "Auswählen…",
   "Sending...": "Wird gesendet...",
   "Sharing…": "Wird geteilt…",
   Show: "Anzeigen",

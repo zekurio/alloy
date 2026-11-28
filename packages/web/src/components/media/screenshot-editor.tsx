@@ -445,7 +445,7 @@ export function ScreenshotEditor({
                     />
                   ))}
                   {hasCrop ? (
-                    <span className="absolute bottom-2 left-1/2 max-w-[calc(100%-1rem)] -translate-x-1/2 truncate rounded-sm border border-white/10 bg-black/75 px-2 py-1 font-mono text-[10px] leading-none text-white/90 tabular-nums shadow-sm backdrop-blur-sm">
+                    <span className="absolute bottom-2 left-1/2 max-w-[calc(100%-1rem)] -translate-x-1/2 truncate rounded-sm border border-white/10 bg-black px-2 py-1 font-mono text-[10px] leading-none text-white/90 tabular-nums shadow-sm">
                       {outputWidth} × {outputHeight}
                     </span>
                   ) : null}
@@ -571,7 +571,7 @@ export function ScreenshotEditor({
             >
               <SelectValue>{ratioLabel(aspectRatio)}</SelectValue>
             </SelectTrigger>
-            <SelectContent align="end" className="alloy-blur">
+            <SelectContent align="end">
               {ASPECT_RATIOS.map((option) => (
                 <SelectItem key={option} value={option}>
                   {ratioLabel(option)}

@@ -122,7 +122,7 @@ impl MediaWork {
     }
 
     /// Cancels every running and future tool. The work is not reusable after
-    /// this; the shell opens a new library when it needs one.
+    /// this; the runtime opens a new library when it needs one.
     pub(crate) fn cancel(&self) {
         self.cancel.cancel();
     }

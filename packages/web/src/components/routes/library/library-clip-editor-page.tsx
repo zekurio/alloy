@@ -4,7 +4,7 @@ import { AppMain } from "@alloy/ui/components/app-shell"
 import { Card } from "@alloy/ui/components/card"
 import { LoadingState } from "@alloy/ui/components/loading-state"
 import { useMediaQuery } from "@alloy/ui/hooks/use-media-query"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { VideoOffIcon } from "lucide-react"
 import { useCallback, useState } from "react"
@@ -19,14 +19,11 @@ import { ClipPlayer } from "@/components/clip/clip-player"
 import { useClipAccess } from "@/components/clip/use-clip-access"
 import { EmptyState } from "@/components/feedback/empty-state"
 import {
-  invalidateClipCaches,
-  removeClipDetailFromCache,
   seedClipDetailInCache,
   useClipQuery,
   useDeleteClipMutation,
   useTrimClipMutation,
 } from "@/lib/clip-queries"
-import type { RecordingLibraryItem } from "@/lib/desktop"
 import { errorMessage } from "@/lib/error-message"
 
 import {
@@ -38,33 +35,26 @@ import {
   useClipEditorMedia,
 } from "./library-clip-editor-media"
 import { MobileClipEditor } from "./library-clip-editor-mobile"
-import { DeleteServerBackedDialog } from "./library-delete-dialog"
+import { DeleteClipDialog } from "./library-delete-dialog"
 import {
   BackToLibraryButton,
   LibraryEditorLeaveGuard,
 } from "./library-editor-shared"
 import {
-  type NavigableLibraryEntry,
   useLibraryEditorShortcuts,
   useLibraryEntryNavigation,
   useLibrarySearch,
   useNavigateToLibraryEntry,
 } from "./library-entry-navigation"
 import {
-  type LibraryHandoffPoster,
-  setLibraryHandoffPoster,
-} from "./library-handoff-poster"
-import { finishLocalClipDelete } from "./library-local-actions"
-import {
   LibraryScreenshotEditor,
   useLibraryScreenshotEdit,
 } from "./library-screenshot-editor"
 
 /**
- * Edit view for an already-uploaded clip: the same stage-and-trimmer layout
- * as the local capture editor on the left, and a details
- * sheet on the right. Saving the trim cuts the clip's media on the server
- * and reprocesses it in place.
+ * Edit view for an uploaded clip: the stage and trimmer on the left, and a
+ * details sheet on the right. Saving the trim cuts the clip's media on the
+ * server and reprocesses it in place.
  */
 export function LibraryClipEditorPage({ clipId }: { clipId: string }) {
   const query = useClipQuery(clipId, { keepPreviousData: false })
@@ -122,18 +112,14 @@ function ClipEditorBody({
   // Matches the app shell's mobile breakpoint (the bottom nav takes over
   // below md), so the touch editor and the mobile chrome appear together.
   const desktopLayout = useMediaQuery("(min-width: 768px)")
-  const navigation = useLibraryEntryNavigation({ type: "cloud", id: row.id })
-  const { localItem, prevEntry, nextEntry } = navigation
+  const { prevEntry, nextEntry } = useLibraryEntryNavigation(row.id)
   const { canManage, isOwner } = useClipAccess(row.authorId)
   const canTrim = isOwner && !processing && row.mediaKind !== "image"
   const screenshot = useLibraryScreenshotEdit({
     row,
     disabled: !isOwner || processing || row.mediaKind !== "image",
   })
-  // Until the clip is ready, the stage previews the linked local file, and a
-  // link that records no uploaded range plays that file whole. Persisted trim
-  // bounds are in the server source's timeline, so applying them to the whole
-  // file would seek the preview past its real start.
+  // Persisted trim bounds are in the ready server source's timeline.
   const initialTrim =
     !mediaPending && row.trimStartMs !== null && row.trimEndMs !== null
       ? { startMs: row.trimStartMs, endMs: row.trimEndMs }
@@ -159,15 +145,9 @@ function ClipEditorBody({
   const canSaveTrim =
     canTrim && trimChanged && rangeMs >= MIN_TRIM_MS && !trimMutation.isPending
   // A ready clip keeps its committed server media during a background
-  // re-encode. Only an unpublished clip falls back to the local capture.
-  const media = useClipEditorMedia(row, mediaPending, localItem)
-  const deleteFlow = useServerBackedClipDelete({
-    row,
-    localItem,
-    prevEntry,
-    nextEntry,
-    handoffPoster: media.handoffPoster,
-  })
+  // re-encode.
+  const media = useClipEditorMedia(row, mediaPending)
+  const deleteFlow = useClipDelete({ row, prevEntry, nextEntry })
 
   const metadata = useClipRowMetadataDraft(row)
   const mediaDirty =
@@ -204,7 +184,6 @@ function ClipEditorBody({
   }
 
   const details = {
-    localItem,
     canManage,
     onRequestDelete: deleteFlow.openDialog,
     deleting: deleteFlow.pending,
@@ -259,7 +238,6 @@ function ClipEditorBody({
           )}
 
           <Card
-            tone="surface"
             role="complementary"
             className="min-w-0 self-stretch lg:min-h-0"
           >
@@ -281,12 +259,11 @@ function ClipEditorBody({
         />
       )}
 
-      <DeleteServerBackedDialog
+      <DeleteClipDialog
         open={deleteFlow.open}
         onOpenChange={deleteFlow.setOpen}
         pending={deleteFlow.pending}
         error={deleteFlow.error}
-        localItem={localItem}
         title={row.title}
         onConfirm={deleteFlow.confirm}
       />
@@ -295,112 +272,59 @@ function ClipEditorBody({
   )
 }
 
-function useServerBackedClipDelete({
+function useClipDelete({
   row,
-  localItem,
   prevEntry,
   nextEntry,
-  handoffPoster,
 }: {
   row: ClipRow
-  localItem: RecordingLibraryItem | null
-  prevEntry: NavigableLibraryEntry | null
-  nextEntry: NavigableLibraryEntry | null
-  handoffPoster: LibraryHandoffPoster
+  prevEntry: ClipRow | null
+  nextEntry: ClipRow | null
 }) {
   const navigate = useNavigate()
   const navigateToEntry = useNavigateToLibraryEntry()
   const librarySearch = useLibrarySearch()
   const queryClient = useQueryClient()
   const deleteMutation = useDeleteClipMutation()
-  // The local copy is cleaned up once the server delete lands.
-  const localDeleteMutation = useMutation({
-    mutationFn: finishLocalClipDelete,
-    networkMode: "always",
-  })
   const [open, setOpen] = useState(false)
-  const pending = deleteMutation.isPending || localDeleteMutation.isPending
 
-  const finishDelete = useCallback(
-    async ({
-      keptLocalItem,
-    }: {
-      keptLocalItem: RecordingLibraryItem | null
-    }) => {
-      setOpen(false)
-      if (keptLocalItem) {
-        setLibraryHandoffPoster(keptLocalItem.id, handoffPoster)
-        await navigate({
-          to: "/library/$captureId",
-          params: { captureId: keptLocalItem.id },
-          search: librarySearch,
-          replace: true,
-          ignoreBlocker: true,
-        })
-        removeClipDetailFromCache(queryClient, row.id)
-        invalidateClipCaches(queryClient)
-        return
-      }
-
-      const fallback = nextEntry ?? prevEntry
-      if (fallback) {
-        if (fallback.type === "cloud") {
-          seedClipDetailInCache(queryClient, fallback.row)
-        }
-        navigateToEntry(fallback, { ignoreBlocker: true })
-      } else {
-        void navigate({
-          to: "/library",
-          search: librarySearch,
-          replace: true,
-          ignoreBlocker: true,
-        })
-      }
-    },
-    [
-      handoffPoster,
-      librarySearch,
-      navigate,
-      navigateToEntry,
-      nextEntry,
-      prevEntry,
-      queryClient,
-      row.id,
-    ],
-  )
-
-  const confirm = useCallback(
-    (deleteLocal: boolean) => {
-      const keepLocalCopy = Boolean(localItem && !deleteLocal)
-      deleteMutation.mutate(
-        {
-          clipId: row.id,
-          removeDetail: !keepLocalCopy,
-          deferInvalidation: keepLocalCopy,
+  const confirm = useCallback(() => {
+    deleteMutation.mutate(
+      { clipId: row.id },
+      {
+        onSuccess: () => {
+          setOpen(false)
+          const fallback = nextEntry ?? prevEntry
+          if (fallback) {
+            seedClipDetailInCache(queryClient, fallback)
+            navigateToEntry(fallback, { ignoreBlocker: true })
+          } else {
+            void navigate({
+              to: "/library",
+              search: librarySearch,
+              replace: true,
+              ignoreBlocker: true,
+            })
+          }
         },
-        {
-          onSuccess: async () => {
-            const keptLocalItem = localItem && !deleteLocal ? localItem : null
-            if (localItem) {
-              await localDeleteMutation.mutateAsync({
-                deleteLocal,
-                localItem,
-                serverId: row.id,
-              })
-            }
-            await finishDelete({ keptLocalItem })
-          },
-        },
-      )
-    },
-    [deleteMutation, finishDelete, localDeleteMutation, localItem, row.id],
-  )
+      },
+    )
+  }, [
+    deleteMutation,
+    librarySearch,
+    navigate,
+    navigateToEntry,
+    nextEntry,
+    prevEntry,
+    queryClient,
+    row.id,
+  ])
 
   return {
     open,
     setOpen,
     openDialog: useCallback(() => setOpen(true), []),
-    pending,
+    pending: deleteMutation.isPending,
     error: deleteMutation.error
       ? errorMessage(deleteMutation.error, t("Couldn't delete clip"))
       : null,

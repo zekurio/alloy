@@ -28,14 +28,14 @@ const MAX_TITLE_LENGTH: usize = 256;
 const MAX_DESCRIPTION_LENGTH: usize = 20_000;
 const MAX_TAGS_LENGTH: usize = 4_000;
 const MAX_MENTIONS: usize = 100;
-/// A picked file the renderer neither committed nor discarded within this
-/// time is forgotten. Staging only records the path, so this bounds memory,
+/// A picked file the app neither committed nor discarded within this time
+/// is forgotten. Staging only records the path, so this bounds memory,
 /// not disk.
 const MAX_STAGED_IMPORT_AGE: Duration = Duration::from_secs(24 * 60 * 60);
-/// How long an export render is protected for the renderer that asked for
-/// it. The renderer fetches the render right away and releases it, so a
-/// lease this old belongs to a renderer that reloaded or crashed first; a
-/// newer render of the same capture may then replace it.
+/// How long an export render is protected for the view that asked for it.
+/// The view reads the render right away and releases it, so a lease this old
+/// belongs to a view that closed first; a newer render of the same capture
+/// may then replace it.
 const EXPORT_LEASE_TTL: Duration = Duration::from_secs(15 * 60);
 const BLURHASH_ALPHABET: &str =
     "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz#$%*+,-.:;=?@[]^_{|}~";
@@ -94,8 +94,8 @@ struct LibraryInner {
     config: CaptureLibraryConfig,
     manifest_lock: Arc<Mutex<()>>,
     staged: Mutex<HashMap<String, StagedInternal>>,
-    /// Export renders the renderer has asked for and not yet released, by
-    /// export id.
+    /// Export renders the app has asked for and not yet released, by export
+    /// id.
     exports: Mutex<HashMap<String, ExportLease>>,
     work: MediaWork,
     poster_failures: PosterFailures,
@@ -118,8 +118,8 @@ struct StagedInternal {
     staged_at: Instant,
 }
 
-/// Who still needs an export render. The renderer takes a lease when it
-/// asks for the render and releases it once it has read the file; the last
+/// Who still needs an export render. The app takes a lease when it asks
+/// for the render and releases it once it has read the file; the last
 /// release deletes the render.
 #[derive(Debug)]
 struct ExportLease {
@@ -129,9 +129,8 @@ struct ExportLease {
 }
 
 impl ExportLease {
-    /// Whether the render must be kept for a renderer that is still reading
-    /// it. A renderer that reloads or crashes never releases, so leases
-    /// expire.
+    /// Whether the render must be kept for a view that is still reading it.
+    /// A view that closes first never releases, so leases expire.
     fn protects(&self) -> bool {
         self.holders > 0 && self.since.elapsed() < EXPORT_LEASE_TTL
     }
@@ -157,8 +156,8 @@ impl CaptureLibrary {
         Ok(library)
     }
 
-    /// Empties the cache of the export renders earlier sessions left. A
-    /// renderer reads a render right after asking for it, so no render
+    /// Empties the cache of the export renders earlier sessions left. The
+    /// app reads a render right after asking for it, so no render
     /// outlives the session that made it. The host runs this once at startup,
     /// before the library serves anything, so nothing it removes is in use.
     pub fn sweep_cache_leftovers(&self) {
@@ -308,7 +307,7 @@ impl CaptureLibrary {
     /// thread. Manifest reads and writes, library scans and file moves all
     /// block, and they take the manifest lock, so async callers go through
     /// here rather than running them on the workers that also serve the
-    /// loopback media routes and the native bridge.
+    /// loopback media routes and the app's calls.
     pub async fn off_worker<T, F>(&self, run: F) -> Result<T>
     where
         T: Send + 'static,
@@ -325,7 +324,7 @@ impl CaptureLibrary {
     }
 
     /// Requests cancellation of all ffmpeg and ffprobe work for this library.
-    /// A library is not reusable after this call; the shell creates a new one
+    /// A library is not reusable after this call; the runtime opens a new one
     /// when it changes the output folder or starts a new session.
     pub fn cancel_media(&self) {
         self.inner.work.cancel();
@@ -378,9 +377,9 @@ impl CaptureLibrary {
     }
 
     /// Keeps only the named render among a capture's exports, or none, plus
-    /// any render a renderer still holds a lease on. Every export is
+    /// any render a view still holds a lease on. Every export is
     /// reproducible from the capture, so this bounds the cache to one render
-    /// per capture when a renderer goes away without releasing. Cleanup only:
+    /// per capture when a view goes away without releasing. Cleanup only:
     /// a render it cannot remove stays until the next startup.
     pub(crate) fn replace_exports(&self, capture_id: &str, keep: Option<&str>) {
         let keep = keep
@@ -410,13 +409,13 @@ impl CaptureLibrary {
         }
     }
 
-    /// Records that a renderer is about to read the render `export_id` of
+    /// Records that a view is about to read the render `export_id` of
     /// `capture_id`. Each lease is matched by one [`release_export`].
     ///
     /// [`release_export`]: Self::release_export
     pub(crate) fn lease_export(&self, capture_id: &str, export_id: &str) {
         let mut leases = self.export_leases();
-        // Leases a renderer never released expire here rather than pile up
+        // Leases a view never released expire here rather than pile up
         // for the session. A late release of one is a no-op, and its render
         // goes with the next export of the capture or at startup.
         leases.retain(|_, lease| lease.protects());
@@ -432,7 +431,7 @@ impl CaptureLibrary {
     }
 
     /// Gives back one lease on a render. The last release deletes the
-    /// render: the renderer holds the bytes it uploads, so nothing reads the
+    /// render: the app holds the bytes it uploads, so nothing reads the
     /// file again. Ids without a lease, such as a whole-capture export, are
     /// ignored. The capture's exports folder
     /// stays, since a concurrent export may be about to write into it; the
@@ -1066,8 +1065,8 @@ impl CaptureLibrary {
         Ok(value)
     }
 
-    /// Drops picks the renderer abandoned, such as a popover closed while
-    /// the native picker was still open.
+    /// Drops picks the app abandoned, such as a dialog closed while the
+    /// native picker was still open.
     fn forget_stale_staged(&self) {
         self.inner
             .staged
@@ -1726,8 +1725,8 @@ pub(crate) fn is_capture_id(value: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-')
 }
 
-/// Mirrors `isBlurHash` in `@alloy/contracts`: a renderer must never be handed
-/// a hash it cannot decode.
+/// Mirrors `isBlurHash` in `@alloy/contracts`: the app must never be handed a
+/// hash it cannot decode.
 fn is_blur_hash(value: &str) -> bool {
     let Some(size_flag) = value
         .chars()

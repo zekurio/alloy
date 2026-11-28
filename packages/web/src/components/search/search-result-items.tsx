@@ -4,7 +4,7 @@ import {
   clipThumbnailUrl,
   type GameListRow,
 } from "@alloy/api"
-import { t, tp } from "@alloy/i18n"
+import { tp } from "@alloy/i18n"
 import { GameIcon } from "@alloy/ui/components/game-icon"
 import { MediaPlaceholder } from "@alloy/ui/components/media-placeholder"
 import { Skeleton } from "@alloy/ui/components/skeleton"
@@ -17,13 +17,9 @@ import { cn } from "@alloy/ui/lib/utils"
 import type { ReactNode } from "react"
 
 import { clipGameLabel } from "@/lib/clip-format"
-import { formatRelativeTime } from "@/lib/date-format"
-import { formatMediaDurationMs } from "@/lib/media-time"
 import { formatCount } from "@/lib/number-format"
 import type { UserListRow } from "@/lib/search-api"
 import { TintedAvatar, userChipData } from "@/lib/user-display"
-
-import type { LibraryItemView } from "../routes/library/library-data"
 
 export function GroupLabel({
   icon,
@@ -86,7 +82,6 @@ function SearchMediaThumb({
   seed,
   blurHash,
   src,
-  fallbackSrc,
   className,
   viewportClassName = CLIP_MEDIA_VIEWPORT_CLASS,
   imageClassName = CLIP_MEDIA_CLASS,
@@ -94,19 +89,12 @@ function SearchMediaThumb({
   seed: string | number
   blurHash?: string | null
   src?: string | null
-  fallbackSrc?: string | null
   className?: string
   viewportClassName?: string
   imageClassName?: string
 }) {
-  const primary = useImageLoaded(src)
-  const fallback = useImageLoaded(fallbackSrc)
-  const activeSrc =
-    src && primary.status !== "error"
-      ? src
-      : fallbackSrc && fallback.status !== "error"
-        ? fallbackSrc
-        : null
+  const image = useImageLoaded(src)
+  const activeSrc = src && image.status !== "error" ? src : null
 
   return (
     <div
@@ -123,7 +111,7 @@ function SearchMediaThumb({
           alt=""
           loading="lazy"
           className={imageClassName}
-          onError={activeSrc === src ? primary.markError : fallback.markError}
+          onError={image.markError}
         />
       ) : null}
     </div>
@@ -157,14 +145,12 @@ function SearchItemText({
 export function ClipRowItem({
   id,
   row,
-  localFallback,
   active,
   onHover,
   onSelect,
 }: {
   id: string
   row: ClipRow
-  localFallback?: Pick<LibraryItemView, "thumbnailUrl" | "thumbBlurHash"> | null
   active: boolean
   onHover: () => void
   onSelect: () => void
@@ -185,14 +171,12 @@ export function ClipRowItem({
     displayName: row.authorDisplayName,
     image: row.authorImage,
   })
-  const blurHash = row.thumbBlurHash ?? localFallback?.thumbBlurHash ?? null
   return (
     <RowButton id={id} active={active} onHover={onHover} onSelect={onSelect}>
       <SearchMediaThumb
         seed={row.gameId ?? row.id}
-        blurHash={blurHash}
+        blurHash={row.thumbBlurHash}
         src={thumb}
-        fallbackSrc={localFallback?.thumbnailUrl}
         className="w-16"
       />
       <SearchItemText title={row.title} active={active}>
@@ -216,50 +200,6 @@ export function ClipRowItem({
           <span>
             {formatCount(row.viewCount)} {tp(row.viewCount, "view", "views")}
           </span>
-        </div>
-      </SearchItemText>
-    </RowButton>
-  )
-}
-
-export function LocalClipRowItem({
-  id,
-  row,
-  active,
-  onHover,
-  onSelect,
-}: {
-  id: string
-  row: LibraryItemView
-  active: boolean
-  onHover: () => void
-  onSelect: () => void
-}) {
-  const label = row.displayGameName || row.groupLabel || t("Local capture")
-  const details = [
-    row.durationMs && row.durationMs > 0
-      ? formatMediaDurationMs(row.durationMs)
-      : null,
-    formatRelativeTime(row.createdAt),
-  ].filter((value): value is string => Boolean(value))
-
-  return (
-    <RowButton id={id} active={active} onHover={onHover} onSelect={onSelect}>
-      <SearchMediaThumb
-        seed={row.displayGameName || row.groupLabel || row.id}
-        blurHash={row.thumbBlurHash}
-        src={row.thumbnailUrl}
-        className="w-16"
-      />
-      <SearchItemText title={row.title} active={active}>
-        <div className="text-foreground-muted flex items-center gap-2 truncate text-xs font-semibold">
-          <span className="flex min-w-0 items-center gap-1">
-            <GameIcon src={row.displayGameIconUrl} name={label} size="sm" />
-            <span className="truncate">{label}</span>
-          </span>
-          {details.map((detail, index) => (
-            <span key={`${detail}:${index}`}>{detail}</span>
-          ))}
         </div>
       </SearchItemText>
     </RowButton>

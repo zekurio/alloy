@@ -19,6 +19,8 @@ const requireObsRuntime =
   process.argv.includes("--require-obs-runtime") ||
   process.env.ALLOY_REQUIRE_OBS_RUNTIME === "1"
 const release = process.argv.includes("--release")
+// build-app.mjs builds the agent with the app in one cargo run, then stages it.
+const build = !process.argv.includes("--no-build")
 const targetTriple = process.env.CARGO_BUILD_TARGET
 // Both platforms record with OBS. Windows bundles its OBS runtime beside the
 // agent; Linux uses the OBS in ALLOY_OBS_RUNTIME_DIR or the system's.
@@ -53,12 +55,14 @@ const cargoArgs = [
 if (release) cargoArgs.push("--release")
 if (targetTriple) cargoArgs.push("--target", targetTriple)
 
-const cargo = spawnSync("cargo", cargoArgs, { stdio: "inherit" })
-if (cargo.error) {
-  console.error(`Failed to run cargo: ${cargo.error.message}`)
-  process.exit(1)
+if (build) {
+  const cargo = spawnSync("cargo", cargoArgs, { stdio: "inherit" })
+  if (cargo.error) {
+    console.error(`Failed to run cargo: ${cargo.error.message}`)
+    process.exit(1)
+  }
+  if (cargo.status !== 0) process.exit(cargo.status ?? 1)
 }
-if (cargo.status !== 0) process.exit(cargo.status ?? 1)
 
 // The recorder is a member of the root Cargo workspace, so its artifacts land
 // in the workspace target directory unless CARGO_TARGET_DIR overrides it.
@@ -84,33 +88,38 @@ if (windows) {
   pruneObsRuntime()
 } else {
   ensureResourceDir(obsResourcesDir)
-  linkObsMuxHelper()
+  linkObsHelpers()
 }
 
-/** OBS starts its muxer helper from the running executable's folder, so the
- * Linux agent needs `obs-ffmpeg-mux` beside it. Links the one from
- * ALLOY_OBS_RUNTIME_DIR, else the first on PATH. */
-function linkObsMuxHelper() {
-  const helper = "obs-ffmpeg-mux"
-  const candidates = [
+/** OBS starts its helpers from the running executable's folder, so the Linux
+ * agent needs them beside it: the muxer, and the probe that tells whether
+ * NVENC works. Links each from ALLOY_OBS_RUNTIME_DIR, else the first on PATH.
+ * (Windows copies them from the OBS runtime with stageObsHelpers.) */
+function linkObsHelpers() {
+  const directories = [
     ...(process.env.ALLOY_OBS_RUNTIME_DIR
-      ? [join(process.env.ALLOY_OBS_RUNTIME_DIR, "bin", helper)]
+      ? [join(process.env.ALLOY_OBS_RUNTIME_DIR, "bin")]
       : []),
-    ...(process.env.PATH ?? "")
-      .split(delimiter)
-      .filter(Boolean)
-      .map((directory) => join(directory, helper)),
+    ...(process.env.PATH ?? "").split(delimiter).filter(Boolean),
   ]
-  const source = candidates.find((candidate) => existsSync(candidate))
-  const destination = join(agentResourcesDir, helper)
-  rmSync(destination, { force: true })
-  if (!source) {
-    console.warn(
-      `${helper} was not found; set ALLOY_OBS_RUNTIME_DIR so the agent can save replays.`,
-    )
-    return
+  const helpers = {
+    "obs-ffmpeg-mux": "save replays",
+    "obs-nvenc-test": "encode with NVENC",
   }
-  symlinkSync(source, destination)
+  for (const [helper, purpose] of Object.entries(helpers)) {
+    const source = directories
+      .map((directory) => join(directory, helper))
+      .find((candidate) => existsSync(candidate))
+    const destination = join(agentResourcesDir, helper)
+    rmSync(destination, { force: true })
+    if (source) {
+      symlinkSync(source, destination)
+    } else {
+      console.warn(
+        `${helper} was not found; set ALLOY_OBS_RUNTIME_DIR so the agent can ${purpose}.`,
+      )
+    }
+  }
 }
 
 function resolveObsRuntimeSource() {
