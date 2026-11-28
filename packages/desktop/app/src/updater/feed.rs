@@ -1,5 +1,5 @@
-//! The release feed electron-updater's GitHub provider reads: the latest
-//! release's tag, its `latest.yml`, and the installer that file names.
+//! The release feed: the latest release's tag, its `alloy-update.yml`, and
+//! the installer that file names.
 
 use std::path::Path;
 
@@ -10,6 +10,10 @@ use tokio::io::AsyncWriteExt;
 use url::Url;
 
 const RELEASES: &str = "https://github.com/zekurio/alloy/releases";
+/// The release asset that describes the update. Electron installs read
+/// `latest.yml`, which releases no longer publish, so they are not offered the
+/// native installer.
+const FEED: &str = "alloy-update.yml";
 
 /// A release newer than the running app.
 #[derive(Clone, Debug)]
@@ -36,7 +40,7 @@ pub fn client() -> Result<reqwest::Client> {
         .build()?)
 }
 
-/// Where `latest.yml` and the installer live. Debug builds can point it at
+/// Where the feed and the installer live. Debug builds can point it at
 /// another folder with `ALLOY_DEV_UPDATE_FEED`.
 async fn release_folder(client: &reqwest::Client) -> Result<Url> {
     #[cfg(debug_assertions)]
@@ -70,18 +74,22 @@ async fn release_folder(client: &reqwest::Client) -> Result<Url> {
 pub async fn latest(client: &reqwest::Client, current: &str) -> Result<Option<Release>> {
     let folder = release_folder(client).await?;
     let text = client
-        .get(folder.join("latest.yml")?)
+        .get(folder.join(FEED)?)
         .send()
         .await?
         .error_for_status()?
         .text()
         .await?;
     let info = UpdateInfo::parse(&text);
-    let version = info.version.context("latest.yml names no version")?;
-    let file = info.path.context("latest.yml names no installer")?;
+    let version = info
+        .version
+        .with_context(|| format!("{FEED} names no version"))?;
+    let file = info
+        .path
+        .with_context(|| format!("{FEED} names no installer"))?;
     // The file name ends up in a local path and in the signature check.
     if file.is_empty() || file.contains(['/', '\\']) || file.starts_with('.') {
-        bail!("latest.yml names an invalid installer: {file:?}");
+        bail!("{FEED} names an invalid installer: {file:?}");
     }
     if !is_newer(&version, current) {
         return Ok(None);
@@ -128,8 +136,8 @@ pub async fn download(
     Ok(())
 }
 
-/// The fields of `latest.yml` the app reads: top-level `key: value` lines,
-/// which electron-builder writes plainly or single-quoted.
+/// The fields of the feed the app reads: top-level `key: value` lines,
+/// written plainly or single-quoted.
 #[derive(Default)]
 struct UpdateInfo {
     version: Option<String>,
@@ -141,7 +149,7 @@ impl UpdateInfo {
     fn parse(text: &str) -> Self {
         let mut info = Self::default();
         for line in text.lines() {
-            // Nested keys (the `files` list) are indented.
+            // Only top-level keys count; nested ones are indented.
             if line.starts_with([' ', '\t', '-']) {
                 continue;
             }

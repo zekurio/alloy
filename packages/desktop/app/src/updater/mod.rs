@@ -1,10 +1,10 @@
-//! Desktop updates (`updater.ts`): release checks against the latest GitHub
-//! release's `latest.yml`, the installer download, its minisign signature
-//! check, and the restart into the installer. The pill in the rail and the
-//! row in Settings › Desktop › App (`ui`) drive it.
+//! Desktop updates: release checks against the latest GitHub release's
+//! `alloy-update.yml`, the installer download, its minisign signature check,
+//! and the restart into the installer. The pill in the rail and the row in
+//! Settings › Desktop › App (`ui`) drive it.
 //!
-//! As in Electron, only Windows release builds with a release key update
-//! themselves; elsewhere the UI says updates are unavailable in this build.
+//! Only Windows release builds with a release key update themselves;
+//! elsewhere the UI says updates are unavailable in this build.
 
 #[cfg(debug_assertions)]
 mod dev;
@@ -99,7 +99,7 @@ fn public_keys() -> Option<String> {
         .map(str::to_owned)
 }
 
-/// Windows release builds with a release key, like packaged Electron builds.
+/// Windows release builds with a release key.
 fn supported(keys: &Option<String>) -> bool {
     #[cfg(debug_assertions)]
     if keys.is_some() && dev::feed().is_some() {
@@ -262,7 +262,7 @@ enum DownloadFailure {
     Unverified(String),
 }
 
-/// The installer's folder. On Windows it is electron-updater's cache, which
+/// The installer's folder. On Windows it is the updater cache, which
 /// the uninstaller removes.
 fn download_dir(cx: &App) -> PathBuf {
     if cfg!(windows)
@@ -470,9 +470,8 @@ pub fn restart_to_install(cx: &mut App) -> Task<Result<(), SharedString>> {
     })
 }
 
-/// NSIS, silently, as electron-updater runs it: `--updated` keeps the app
-/// data the uninstall step would remove, and `--force-run` starts Alloy
-/// again afterwards.
+/// NSIS, silently: `--updated` keeps the shortcuts as the user left them,
+/// and `--force-run` starts Alloy again afterwards.
 #[cfg(windows)]
 fn launch_installer(path: &Path) -> std::io::Result<()> {
     use std::os::windows::process::CommandExt;
