@@ -6,7 +6,6 @@ import {
 import { stableHue } from "@alloy/contracts"
 import { t } from "@alloy/i18n"
 
-import type { RecordingLibraryDownload } from "@/lib/desktop"
 import { formatBytes } from "@/lib/storage-format"
 
 import type { DeferredPublishPayload, PublishPayload } from "./new-clip-helpers"
@@ -16,7 +15,6 @@ import type { QueueItem, QueueItemStatus } from "./upload-queue-types"
 export interface ActiveUpload {
   localId: string
   clipId?: string
-  localCaptureId?: string
   serverClipCreated?: boolean
   title: string
   hue: number
@@ -97,9 +95,7 @@ export function localToQueueItem(
   }
   return {
     id: e.clipId ?? e.localId,
-    localCaptureId: e.localCaptureId,
     title: e.title,
-    kind: "upload",
     phase: "upload",
     status,
     progress,
@@ -112,71 +108,6 @@ export function localToQueueItem(
     thumbBlurHash: e.thumbBlurHash,
     onCancel: handlers.onCancel,
     onRetry: handlers.onRetry,
-  }
-}
-
-interface DownloadHandlers {
-  onCancel: () => void
-  /** Reveals the saved file in the OS file manager. */
-  onOpen?: () => void
-  onDismiss?: () => void
-}
-
-/** A clip being persisted into the local capture library (desktop only). */
-export function downloadToQueueItem(
-  download: RecordingLibraryDownload,
-  handlers: DownloadHandlers,
-): QueueItem {
-  let status: QueueItemStatus
-  let label: string
-  let detail = ""
-  let progress = 0
-  let showProgress = false
-  let indeterminate = false
-  switch (download.status) {
-    case "downloading":
-      status = "downloading"
-      label = t("Downloading")
-      showProgress = true
-      if (download.totalBytes && download.totalBytes > 0) {
-        progress = Math.min(
-          100,
-          Math.floor((download.receivedBytes / download.totalBytes) * 100),
-        )
-        detail = `${formatBytes(download.receivedBytes)} / ${formatBytes(download.totalBytes)}`
-      } else {
-        indeterminate = true
-        detail = formatBytes(download.receivedBytes)
-      }
-      break
-    case "completed":
-      status = "downloaded"
-      progress = 100
-      label = t("Saved to library")
-      break
-    case "failed":
-      status = "failed"
-      label = t("Failed")
-      detail = download.error ?? t("Download failed")
-      break
-  }
-  return {
-    id: `download:${download.clipId}`,
-    title: download.title,
-    kind: "download",
-    phase: "download",
-    status,
-    progress,
-    showProgress,
-    indeterminate,
-    label,
-    detail,
-    hue: stableHue(download.clipId),
-    thumbUrl: clipThumbnailUrl(download.clipId, window.location.origin),
-    thumbSrcSet: clipThumbnailSrcSet(download.clipId, window.location.origin),
-    onCancel: handlers.onCancel,
-    onOpen: handlers.onOpen,
-    onDismiss: handlers.onDismiss,
   }
 }
 
@@ -275,7 +206,6 @@ export function serverToQueueItem(
   return {
     id: row.id,
     title: row.title,
-    kind: "upload",
     phase: row.encodeActive ? "processing" : "upload",
     status,
     progress,

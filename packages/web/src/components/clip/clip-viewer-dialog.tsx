@@ -16,7 +16,7 @@ import { ChevronLeftIcon, ChevronRightIcon, XIcon } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { mediaAspectRatio } from "@/components/clip-editor/media-stage"
-import { DeleteServerBackedDialog } from "@/components/routes/library/library-delete-dialog"
+import { DeleteClipDialog } from "@/components/routes/library/library-delete-dialog"
 import { ownsKeyboardInput } from "@/components/video/video-keyboard"
 import {
   clipDetailQueryOptions,
@@ -310,8 +310,6 @@ function ClipViewerDialogBody({
               sourceVersion={row.sourceVersion}
               renditions={row.renditions}
               durationMs={row.durationMs}
-              trimStartMs={row.trimStartMs}
-              trimEndMs={row.trimEndMs}
               thumbnail={thumbnail}
               thumbnailBlurHash={row.thumbBlurHash}
               fallbackSeed={row.gameId ?? row.id}
@@ -354,14 +352,12 @@ function ClipViewerDialogBody({
           }
         />
       </div>
-      <DeleteServerBackedDialog
+      <DeleteClipDialog
         open={deleteFlow.open}
         onOpenChange={deleteFlow.setOpen}
         pending={deleteFlow.pending}
         error={deleteFlow.error}
-        localItem={deleteFlow.localItem}
         title={row.title}
-        noun="clip"
         onConfirm={deleteFlow.confirm}
       />
     </DialogViewportContent>

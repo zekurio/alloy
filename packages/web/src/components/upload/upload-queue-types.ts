@@ -3,23 +3,18 @@ export type QueueItemStatus =
   | "uploading"
   | "queued"
   | "published"
-  | "downloading"
-  | "downloaded"
   | "failed"
 
 /** Terminal, successful states. */
 export function isCompletedQueueStatus(status: QueueItemStatus): boolean {
-  return status === "published" || status === "downloaded"
+  return status === "published"
 }
 
 export interface QueueItem {
   id: string
-  localCaptureId?: string
   title: string
-  /** Which transport this row belongs to. */
-  kind: "upload" | "download"
   /** Coarse phase for the upload center's aggregate label. */
-  phase?: "upload" | "processing" | "download"
+  phase?: "upload" | "processing"
   status: QueueItemStatus
   /** 0-100. `queued` items should pass 0. */
   progress: number

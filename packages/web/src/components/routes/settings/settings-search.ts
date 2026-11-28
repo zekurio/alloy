@@ -1,6 +1,6 @@
 import { getRuntimeLocale, message, translate, type Locale } from "@alloy/i18n"
 
-export type SettingsGroup = "account" | "desktop" | "admin"
+export type SettingsGroup = "account" | "admin"
 
 interface SettingsKeyword {
   label: string
@@ -159,102 +159,6 @@ const CATEGORIES = [
       alias("quota", message("Storage quota (GiB)")),
       alias("export data", message("Download clips")),
       alias("data", message("Clips")),
-    ],
-  },
-  {
-    id: "desktop",
-    group: "desktop",
-    label: message("Capture"),
-    title: message("Capture"),
-    description: message(
-      "Game detection, hotkeys, sounds, and where clips are saved.",
-    ),
-    options: [
-      message("Recording"),
-      message("Game detection"),
-      message("Always record"),
-      message("Never record"),
-      message("Hotkeys"),
-      message("Clip shortcut"),
-      message("Screenshot shortcut"),
-      message("Replay buffer"),
-      message("Notification sounds"),
-      message("Sound effect"),
-      message("Capture folder"),
-      message("Disk usage"),
-      message("Storage"),
-    ],
-    aliases: [
-      alias("desktop app", message("Recording")),
-      alias("save hotkey", message("Clip shortcut")),
-      alias("long recordings", message("Recording")),
-      alias("desktop capture", message("Recording")),
-      alias("manual overrides", message("Game detection")),
-      alias("free space", message("Disk usage")),
-      alias("clips folder", message("Capture folder")),
-    ],
-  },
-  {
-    id: "desktop/quality",
-    group: "desktop",
-    label: message("Quality"),
-    title: message("Quality"),
-    description: message("Resolution, frame rate, encoder, and replay buffer."),
-    options: [
-      message("Quality preset"),
-      message("Resolution"),
-      message("Frame rate"),
-      message("Bitrate"),
-      message("Video encoder"),
-      message("Codec"),
-      message("GPU"),
-      message("Replay buffer"),
-      message("Buffer storage"),
-    ],
-    aliases: [alias("fps", message("Frame rate"))],
-  },
-  {
-    id: "desktop/audio",
-    group: "desktop",
-    label: message("Audio"),
-    title: message("Audio"),
-    description: message(
-      "Devices, microphones, application streams, and volumes.",
-    ),
-    options: [
-      message("Microphone"),
-      message("Volume"),
-      message("Audio source"),
-      message("Output devices"),
-      message("Input devices"),
-      message("Speakers"),
-      message("Applications"),
-    ],
-    aliases: [],
-  },
-  {
-    id: "desktop/app",
-    group: "desktop",
-    label: message("App"),
-    title: message("App"),
-    description: message(
-      "Manage servers, startup behavior, and desktop updates.",
-    ),
-    options: [
-      message("Servers"),
-      message("Switch server"),
-      message("Startup & updates"),
-      message("Start Alloy when you sign in"),
-      message("Updates"),
-      message("Desktop logs"),
-    ],
-    aliases: [
-      alias("desktop servers", message("Servers")),
-      alias("autostart", message("Start Alloy when you sign in")),
-      alias("startup", message("Start Alloy when you sign in")),
-      alias("launch at login", message("Start Alloy when you sign in")),
-      alias("start with windows", message("Start Alloy when you sign in")),
-      alias("saved servers", message("Servers")),
     ],
   },
   {

@@ -24,13 +24,10 @@ import {
   PaintbrushIcon,
   type LucideIcon,
   PaletteIcon,
-  ServerIcon,
   ShieldUserIcon,
   SlidersHorizontalIcon,
   UserIcon,
   UsersIcon,
-  VideoIcon,
-  Volume2Icon,
   WebhookIcon,
 } from "lucide-react"
 import { lazy, useMemo, useState } from "react"
@@ -57,7 +54,6 @@ import {
 } from "@/components/routes/settings/settings-search"
 import { ThemeSettings } from "@/components/routes/settings/theme-settings"
 import { useIsAdmin, useRequireAuthStrict } from "@/lib/auth-hooks"
-import { alloyDesktop } from "@/lib/desktop"
 import { useSuspenseAuthConfig } from "@/lib/session-suspense"
 
 export type { SettingsGroup } from "@/components/routes/settings/settings-search"
@@ -74,7 +70,6 @@ export interface SettingsCategory extends SettingsSearchCategory {
 
 export const SETTINGS_GROUPS: { id: SettingsGroup; label: string }[] = [
   { id: "account", label: t("Settings") },
-  { id: "desktop", label: t("Desktop") },
   { id: "admin", label: t("Administration") },
 ]
 
@@ -117,22 +112,6 @@ function lazyPanel<TModule>(
 const loadAdminPanels = () =>
   import("@/components/routes/settings/admin-tab-content")
 
-const DesktopCapturePanel = lazyPanel(
-  () => import("@/components/routes/settings/desktop/desktop-capture-settings"),
-  (module) => module.DesktopCapturePanel,
-)
-const DesktopQualitySettings = lazyPanel(
-  () => import("@/components/routes/settings/desktop/desktop-quality-settings"),
-  (module) => module.DesktopQualitySettings,
-)
-const DesktopAudioSettings = lazyPanel(
-  () => import("@/components/routes/settings/desktop/desktop-audio-settings"),
-  (module) => module.DesktopAudioSettings,
-)
-const DesktopAppPanel = lazyPanel(
-  () => import("@/components/routes/settings/desktop/desktop-server-settings"),
-  (module) => module.DesktopAppPanel,
-)
 const AdminAppearancePanel = lazyPanel(
   loadAdminPanels,
   (module) => module.AdminAppearancePanel,
@@ -278,13 +257,6 @@ const CATEGORY_PANELS = {
   appearance: { icon: PaletteIcon, Panel: AppearancePanel },
   general: { icon: LanguagesIcon, Panel: GeneralPanel },
   storage: { icon: DatabaseIcon, Panel: StoragePanel },
-  desktop: { icon: VideoIcon, Panel: DesktopCapturePanel },
-  "desktop/quality": {
-    icon: SlidersHorizontalIcon,
-    Panel: DesktopQualitySettings,
-  },
-  "desktop/audio": { icon: Volume2Icon, Panel: DesktopAudioSettings },
-  "desktop/app": { icon: ServerIcon, Panel: DesktopAppPanel },
   "admin/branding": { icon: PaintbrushIcon, Panel: AdminAppearancePanel },
   "admin/authentication": { icon: KeyRoundIcon, Panel: AdminAuthPanel },
   "admin/upload-limits": {
@@ -307,14 +279,11 @@ const ALL_CATEGORIES: SettingsCategory[] = settingsSearchCategories().map(
 /** Visible categories for the current user, in nav order. */
 export function useSettingsCategories(): SettingsCategory[] {
   const isAdmin = useIsAdmin()
-  const hasDesktop = alloyDesktop() !== null
   return useMemo(
     () =>
-      ALL_CATEGORIES.filter((category) => {
-        if (category.group === "admin") return isAdmin
-        if (category.group === "desktop") return hasDesktop
-        return true
-      }),
-    [hasDesktop, isAdmin],
+      ALL_CATEGORIES.filter(
+        (category) => category.group !== "admin" || isAdmin,
+      ),
+    [isAdmin],
   )
 }

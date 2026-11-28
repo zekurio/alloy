@@ -1,15 +1,10 @@
 import { t } from "@alloy/i18n"
 import { cn } from "@alloy/ui/lib/utils"
 
-import { alloyDesktop } from "@/lib/desktop"
-import { useDesktopUpdateState } from "@/lib/desktop-updates"
-
 import { version as webVersion } from "../../../../../../package.json"
 
-/** Keep the loaded web build distinct from the independently updated host. */
+/** The version of the loaded web build. */
 export function SettingsBuildInfo({ className }: { className?: string }) {
-  const { currentVersion } = useDesktopUpdateState()
-
   return (
     <div
       className={cn(
@@ -17,9 +12,6 @@ export function SettingsBuildInfo({ className }: { className?: string }) {
         className,
       )}
     >
-      {alloyDesktop() && currentVersion ? (
-        <p>{t("Alloy Desktop {version}", { version: currentVersion })}</p>
-      ) : null}
       <p>{t("Alloy Web {version}", { version: webVersion })}</p>
     </div>
   )

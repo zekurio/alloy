@@ -5,24 +5,15 @@ import { Link } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 
 import { LoginBackdrop } from "@/components/auth/login-backdrop"
-import { DesktopWindowControls } from "@/components/layout/desktop-window-controls"
-import { alloyWindowChrome } from "@/lib/desktop"
 
 type AuthPageFrameProps = {
   splash: PublicLoginSplashConfig
   children: ReactNode
   fill?: boolean
-  desktopChrome?: boolean
 }
 
-export function AuthPageFrame({
-  splash,
-  children,
-  fill,
-  desktopChrome = true,
-}: AuthPageFrameProps) {
+export function AuthPageFrame({ splash, children, fill }: AuthPageFrameProps) {
   const heightClass = fill ? "h-full min-h-full" : "h-dvh min-h-dvh"
-  const desktop = desktopChrome ? alloyWindowChrome() : null
   return (
     <div
       className={cn(
@@ -36,26 +27,10 @@ export function AuthPageFrame({
         darkenOpacity={splash.darkenOpacity}
       />
 
-      <header
-        data-slot={desktop ? "app-header" : undefined}
-        className={cn(
-          "absolute top-8 left-6 z-10 flex items-center sm:left-10",
-          desktop && "top-0 right-0 left-0 h-[var(--header-h)] px-4 sm:left-0",
-        )}
-      >
-        <Link
-          to="/"
-          data-slot={desktop ? "app-header-brand" : undefined}
-          className={cn("inline-flex items-center", desktop && "h-full pl-3")}
-        >
+      <header className="absolute top-8 left-6 z-10 flex items-center sm:left-10">
+        <Link to="/" className="inline-flex items-center">
           <AlloyLogo showText size={36} />
         </Link>
-        {desktop ? (
-          <DesktopWindowControls
-            chrome={desktop}
-            className="absolute top-0 right-0 h-[var(--header-h)]"
-          />
-        ) : null}
       </header>
 
       <div className="relative h-full overflow-y-auto">

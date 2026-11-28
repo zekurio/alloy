@@ -32,10 +32,7 @@ import {
   EditorVolumeControl,
   SetPosterButton,
 } from "./library-clip-editor-media"
-import {
-  LibraryEntryNavButton,
-  type NavigableLibraryEntry,
-} from "./library-entry-navigation"
+import { LibraryEntryNavButton } from "./library-entry-navigation"
 
 interface MobileClipEditorProps {
   row: ClipRow
@@ -47,8 +44,8 @@ interface MobileClipEditorProps {
   canTrim: boolean
   /** Persisted trim bounds; the trim view reverts to these on cancel. */
   initialTrim: TrimRange | undefined
-  prevEntry: NavigableLibraryEntry | null
-  nextEntry: NavigableLibraryEntry | null
+  prevEntry: ClipRow | null
+  nextEntry: ClipRow | null
   details: Omit<
     Parameters<typeof ClipEditorDetails>[0],
     "row" | "onSaveMedia"
@@ -221,7 +218,6 @@ function MobileTrimControls({
     media.previewUnavailable ? null : media.playbackSrc,
     `clip:${row.id}:${media.mediaVersion}:${media.playbackSrc}`,
     playback.durationMs,
-    (media.playbackRange?.start ?? 0) * 1000,
   )
   return (
     <div className="flex w-full flex-col gap-3 px-4">

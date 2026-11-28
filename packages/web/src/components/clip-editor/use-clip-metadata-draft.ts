@@ -8,10 +8,10 @@ import {
   normalizeClipTitle,
 } from "@/lib/clip-fields"
 
-// The four clip editors (desktop publish, server clip dialog, web upload, and
-// the metadata sheet) all drive the same title/description/game/mentions/tags
-// form. Tags are canonical `string[]` here to match ClipMetadataEditor; callers
-// that persist the desktop store's space-separated string convert at the edge.
+// The clip editors (server clip dialog, web upload, and the metadata sheet)
+// all drive the same title/description/game/mentions/tags form. Tags are
+// canonical `string[]` here to match ClipMetadataEditor; callers that keep a
+// space-separated string convert at the edge.
 export interface ClipMetadataDraftValues {
   title: string
   description: string
@@ -21,8 +21,8 @@ export interface ClipMetadataDraftValues {
 }
 
 // Only the fields needed to tell a draft apart from what's saved. Callers whose
-// saved snapshot lives elsewhere (desktop store, query cache) pass it here so
-// dirty tracking follows the real source of truth without a shadow copy.
+// saved snapshot lives elsewhere (the query cache) pass it here so dirty
+// tracking follows the real source of truth without a shadow copy.
 export interface ClipMetadataBaseline {
   title: string
   description: string

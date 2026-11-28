@@ -7,7 +7,6 @@ import {
   type EncodeStage,
 } from "@alloy/api"
 import { compareRenditions } from "@alloy/contracts"
-import { contentTypeForFile } from "@alloy/contracts/desktop"
 import { t } from "@alloy/i18n"
 import { Button } from "@alloy/ui/components/button"
 import { MediaPlaceholder } from "@alloy/ui/components/media-placeholder"
@@ -28,17 +27,9 @@ import {
   type RenditionSource,
 } from "@/components/video/video-media-engine"
 import { VideoPlayer } from "@/components/video/video-player"
-import {
-  localClipPublishedCopy,
-  versionedLocalMediaUrl,
-} from "@/lib/local-clip-media"
-import { canPlayContainer } from "@/lib/media-capability"
-
-import { useLocalClipPlayback } from "./use-local-clip-playback"
 
 // Rendition names are resolution tiers ("1080p60"), so "source" never collides.
 const SOURCE_QUALITY_ID = "source"
-const LOCAL_QUALITY_ID = "local"
 
 interface ClipPlayerProps {
   /** Real clip id: drives the stream URL and the default poster. */
@@ -52,8 +43,6 @@ interface ClipPlayerProps {
   /** Committed quality tiers, highest first. Empty while none are prepared. */
   renditions?: ClipRenditionRef[]
   durationMs?: number | null
-  trimStartMs?: number | null
-  trimEndMs?: number | null
   thumbnail?: string | null
   thumbnailBlurHash?: string | null
   fallbackSeed?: string | number
@@ -190,8 +179,6 @@ function VideoClipPlayer({
   sourceVersion,
   renditions = [],
   durationMs = null,
-  trimStartMs = null,
-  trimEndMs = null,
   thumbnail,
   thumbnailBlurHash,
   fallbackSeed,
@@ -229,13 +216,13 @@ function VideoClipPlayer({
   // opts that clip out of stall-based downgrades.
   const [selection, setSelection] = useState({
     clipId,
-    name: LOCAL_QUALITY_ID,
+    name: SOURCE_QUALITY_ID,
     pinned: false,
   })
   const scopedSelection =
     selection.clipId === clipId
       ? selection
-      : { clipId, name: LOCAL_QUALITY_ID, pinned: false }
+      : { clipId, name: SOURCE_QUALITY_ID, pinned: false }
   const selectedQualityId = scopedSelection.name
   const qualityPinned = scopedSelection.pinned
   const pinQuality = useCallback(
@@ -247,16 +234,12 @@ function VideoClipPlayer({
     [clipId],
   )
 
-  const localPlayback = useLocalClipPlayback(clipId)
   const remotelyPlayable = Boolean(playbackContentType || renditions.length > 0)
 
-  // A local file is eligible only when its whole content is the clip's
-  // published media. Otherwise the server's media wins; the player never
-  // simulates a trim by hiding a window within the original capture.
   // Renditions follow the admin ladder's order, which both the quality menu
   // and stall fallback (one step down the list) rely on.
-  const sources = useMemo((): RenditionSource[] => {
-    const remoteSources = [
+  const sources = useMemo(
+    (): RenditionSource[] => [
       {
         name: SOURCE_QUALITY_ID,
         url: clipSourceFileUrl(
@@ -278,42 +261,9 @@ function VideoClipPlayer({
         codecs: rendition.codecs,
         contentType: "video/mp4",
       })),
-    ]
-
-    if (!remotelyPlayable) return remoteSources
-    if (!localPlayback.settled) return remoteSources
-    const localItem = localClipPublishedCopy(
-      localPlayback.items.filter((item) =>
-        canPlayContainer(contentTypeForFile(item.fileName)),
-      ),
-      {
-        id: clipId,
-        sourceVersion: sourceVersion ?? null,
-        trimStartMs,
-        trimEndMs,
-      },
-    )
-    if (!localItem) return remoteSources
-    return [
-      {
-        name: LOCAL_QUALITY_ID,
-        url: versionedLocalMediaUrl(localItem),
-        codecs: null,
-        contentType: contentTypeForFile(localItem.fileName),
-      },
-      ...remoteSources,
-    ]
-  }, [
-    clipId,
-    localPlayback,
-    playbackContentType,
-    remotelyPlayable,
-    renditions,
-    sourceCodecs,
-    sourceVersion,
-    trimEndMs,
-    trimStartMs,
-  ])
+    ],
+    [clipId, playbackContentType, renditions, sourceCodecs, sourceVersion],
+  )
 
   const renditionPlayback = useMemo(
     (): RenditionPlayback => ({
@@ -332,9 +282,6 @@ function VideoClipPlayer({
 
   const qualityOptions = useMemo(() => {
     return playable.map((source) => {
-      if (source.name === LOCAL_QUALITY_ID) {
-        return { id: source.name, label: t("Local") }
-      }
       if (source.name === SOURCE_QUALITY_ID) {
         return { id: source.name, label: t("Source") }
       }
@@ -366,9 +313,8 @@ function VideoClipPlayer({
 
   const aspectRatio = aspectRatioProp ?? DEFAULT_ASPECT_RATIO
   const firstSource = sources[0]
-  const waitingForLocalPlayback = remotelyPlayable && !localPlayback.settled
 
-  if (!remotelyPlayable || waitingForLocalPlayback) {
+  if (!remotelyPlayable) {
     const unavailable = !remotelyPlayable && status === "failed"
     return (
       <div

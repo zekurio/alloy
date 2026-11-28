@@ -1,19 +1,12 @@
 import type { PublicAuthConfig } from "@alloy/api"
 import { t } from "@alloy/i18n"
-import { Button } from "@alloy/ui/components/button"
-import { Spinner } from "@alloy/ui/components/spinner"
-import { toast } from "@alloy/ui/lib/toast"
-import { useMutation } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { LogInIcon } from "lucide-react"
 import { type ReactNode, useEffect, useState } from "react"
 
 import { SignInReactivationPrompt } from "@/components/account/reactivate-account-prompt"
 import { canSignUp } from "@/lib/auth-access"
 import { authClient } from "@/lib/auth-client"
 import { useSignedOut } from "@/lib/auth-hooks"
-import { alloyDesktop } from "@/lib/desktop"
-import { errorMessage } from "@/lib/error-message"
 import { passkeysSupported } from "@/lib/passkey-support"
 
 import { OAuthSignIn } from "./oauth-sign-in"
@@ -24,8 +17,6 @@ type LoginPageInnerProps = {
   redirectTo?: string
   reactivate?: boolean
 }
-
-const DESKTOP_LOGIN_ERROR_TOAST_ID = "desktop-login-error"
 
 /**
  * Presentational sign-in card body. Renders the configured sign-in methods.
@@ -116,19 +107,14 @@ export function LoginPageInner({
   const canRender = useSignedOut()
   const [reactivationRequired, setReactivationRequired] = useState(reactivate)
   const passkeySupported = passkeysSupported()
-  const desktop = alloyDesktop()
 
   useEffect(() => {
-    if (!desktop && config.passkeyEnabled && passkeySupported) {
+    if (config.passkeyEnabled && passkeySupported) {
       authClient.signIn.preloadPasskey()
     }
-  }, [config.passkeyEnabled, desktop, passkeySupported])
+  }, [config.passkeyEnabled, passkeySupported])
 
   if (!canRender) return null
-
-  if (desktop && !redirectTo) {
-    return <DesktopLoginPage desktop={desktop} />
-  }
 
   return (
     <>
@@ -143,50 +129,6 @@ export function LoginPageInner({
         redirectTo={redirectTo}
         onDismiss={() => setReactivationRequired(false)}
       />
-    </>
-  )
-}
-
-function DesktopLoginPage({
-  desktop,
-}: {
-  desktop: NonNullable<ReturnType<typeof alloyDesktop>>
-}) {
-  const connect = useMutation({
-    mutationFn: () => desktop.openConnect(),
-    // A local bridge call: the browser's offline flag must not pause it.
-    networkMode: "always",
-    onMutate: () => toast.dismiss(DESKTOP_LOGIN_ERROR_TOAST_ID),
-    onError: (cause) =>
-      toast.error(errorMessage(cause, t("Could not reach server.")), {
-        id: DESKTOP_LOGIN_ERROR_TOAST_ID,
-      }),
-  })
-  const pending = connect.isPending
-
-  return (
-    <>
-      <div className="mb-8 space-y-1.5">
-        <h2 className="text-foreground text-2xl font-semibold tracking-[-0.02em]">
-          {t("Signed out")}
-        </h2>
-        <p className="text-foreground-muted text-sm">
-          {t("Open the connection screen to sign in with your browser.")}
-        </p>
-      </div>
-      <Button
-        type="button"
-        variant="secondary"
-        size="lg"
-        className="w-full gap-3"
-        disabled={pending}
-        onClick={() => {
-          if (!pending) connect.mutate()
-        }}
-      >
-        {pending ? <Spinner /> : <LogInIcon className="size-4" />}
-        {t("Sign in")}
-      </Button>
     </>
   )
 }

@@ -1,7 +1,6 @@
 import { t } from "@alloy/i18n"
 import {
   AppSidebar,
-  AppSidebarGroup,
   AppSidebarItem,
   AppSidebarItemTooltip,
   AppSidebarNav,
@@ -17,14 +16,11 @@ import {
 import { Suspense } from "react"
 import type { ComponentProps, ReactNode } from "react"
 
-import { DesktopRecordingStatus } from "./desktop-recording-status"
-import { DesktopUpdatePill } from "./desktop-update-pill"
 import { useNavFlags } from "./use-nav-flags"
 
 /**
  * Permanent icon-only navigation rail. Labels live in tooltips; the user menu
- * moved to the header, so the rail only carries navigation plus the
- * account activity alongside device-local status controls.
+ * moved to the header, so the rail only carries navigation.
  */
 export function HomeSidebar() {
   return (
@@ -35,10 +31,6 @@ export function HomeSidebar() {
             <SidebarNav />
           </Suspense>
         </AppSidebarNav>
-        <AppSidebarGroup className="mt-auto">
-          <DesktopRecordingStatus />
-          <DesktopUpdatePill />
-        </AppSidebarGroup>
       </TooltipProvider>
     </AppSidebar>
   )

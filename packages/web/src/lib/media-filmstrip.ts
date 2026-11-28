@@ -35,23 +35,20 @@ const filmstripCache = new Map<string, FilmstripFrame[]>()
 /**
  * Loads a strip of video frames for a trimmer. Each frame is the key frame
  * nearest an even sample point, so the strip costs one decoded packet per
- * frame instead of decoding the source. `offsetMs` is where the player's
- * timeline starts inside the media, for sources that play a window of a file.
- * Browsers without WebCodecs end in `error` and keep an empty strip.
+ * frame instead of decoding the source. Browsers without WebCodecs end in
+ * `error` and keep an empty strip.
  */
 export function useMediaFilmstrip(
   mediaUrl: string | null,
   cacheKey: string | null,
   durationMs: number,
-  offsetMs = 0,
 ): MediaFilmstripState {
-  // Whole milliseconds, so a sub-millisecond refinement of either can't
-  // restart a load whose key it wouldn't change.
+  // Whole milliseconds, so a sub-millisecond refinement can't restart a load
+  // whose key it wouldn't change.
   const sourceDurationMs = Math.round(durationMs)
-  const sourceOffsetMs = Math.round(offsetMs)
   const key =
     mediaUrl && cacheKey && sourceDurationMs > 0
-      ? `${cacheKey}:${sourceDurationMs}:${sourceOffsetMs}`
+      ? `${cacheKey}:${sourceDurationMs}`
       : null
   const [state, setState] = useState<{
     key: string | null
@@ -69,7 +66,6 @@ export function useMediaFilmstrip(
     void loadFilmstrip(
       mediaUrl,
       sourceDurationMs,
-      sourceOffsetMs,
       controller.signal,
       (frame) => {
         frames.push(frame)
@@ -100,7 +96,7 @@ export function useMediaFilmstrip(
       },
     )
     return () => controller.abort()
-  }, [key, mediaUrl, sourceDurationMs, sourceOffsetMs])
+  }, [key, mediaUrl, sourceDurationMs])
 
   return state.key === key ? state.filmstrip : initialFilmstrip(key)
 }
@@ -126,7 +122,6 @@ function cacheFilmstrip(key: string, frames: FilmstripFrame[]) {
 async function loadFilmstrip(
   mediaUrl: string,
   durationMs: number,
-  offsetMs: number,
   signal: AbortSignal,
   onFrame: (frame: FilmstripFrame) => void,
 ): Promise<void> {
@@ -158,11 +153,10 @@ async function loadFilmstrip(
       throw new Error("Video track can't be decoded for a filmstrip")
     }
     const packets = new EncodedPacketSink(track)
-    const offsetSeconds = offsetMs / 1000
     const stepSeconds = durationMs / 1000 / FRAME_COUNT
     const keyTimes = new Set<number>()
     for (let index = 0; index < FRAME_COUNT; index++) {
-      const target = offsetSeconds + (index + 0.5) * stepSeconds
+      const target = (index + 0.5) * stepSeconds
       const packet = await packets.getKeyPacket(target, { metadataOnly: true })
       keyTimes.add(packet?.timestamp ?? target)
     }
@@ -173,7 +167,7 @@ async function loadFilmstrip(
       if (signal.aborted) return
       if (!wrapped) continue
       onFrame({
-        timeMs: Math.max(0, (wrapped.timestamp - offsetSeconds) * 1000),
+        timeMs: Math.max(0, wrapped.timestamp * 1000),
         url: await canvasDataUrl(wrapped.canvas),
       })
     }

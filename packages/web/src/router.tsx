@@ -34,8 +34,7 @@ export function getRouter() {
   })
 
   // Once the server drops the session, clear signed-in caches and rerun the
-  // route guards. Protected routes then redirect to a bare /login, which the
-  // desktop app shows as its sign-in screen.
+  // route guards, so protected routes redirect to /login.
   setSessionEndedHandler(async () => {
     resetClientState()
     await router.invalidate()

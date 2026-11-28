@@ -45,6 +45,5 @@ function summaryLabel(active: QueueItem[], failedCount: number): string {
   if (active.some((item) => item.phase === "processing")) {
     return t("Processing…")
   }
-  if (active.some((item) => item.phase === "download")) return t("Downloading")
   return t("Uploading…")
 }

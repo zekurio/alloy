@@ -23,7 +23,6 @@ import { Route as authAuthSignUpRouteImport } from './routes/(auth)/_auth.sign-u
 import { Route as appAppGamesIndexRouteImport } from './routes/(app)/_app.games.index'
 import { Route as appAppGamesGameIdRouteImport } from './routes/(app)/_app.games.$gameId'
 import { Route as appAppLibraryIndexRouteImport } from './routes/(app)/_app.library.index'
-import { Route as appAppLibraryCaptureIdRouteImport } from './routes/(app)/_app.library.$captureId'
 import { Route as appAppSettingsSplatRouteImport } from './routes/(app)/_app.settings.$'
 import { Route as appAppTagsTagRouteImport } from './routes/(app)/_app.tags.$tag'
 import { Route as appAppUUsernameRouteImport } from './routes/(app)/_app.u.$username'
@@ -103,11 +102,6 @@ const appAppLibraryIndexRoute = appAppLibraryIndexRouteImport.update({
   path: '/library/',
   getParentRoute: () => appAppRoute,
 } as any)
-const appAppLibraryCaptureIdRoute = appAppLibraryCaptureIdRouteImport.update({
-  id: '/library/$captureId',
-  path: '/library/$captureId',
-  getParentRoute: () => appAppRoute,
-} as any)
 const appAppSettingsSplatRoute = appAppSettingsSplatRouteImport.update({
   id: '/settings/$',
   path: '/settings/$',
@@ -174,7 +168,6 @@ export interface FileRoutesByFullPath {
   '/sign-up': typeof authAuthSignUpRoute
   '/': typeof appAppIndexRoute
   '/games/$gameId': typeof appAppGamesGameIdRouteWithChildren
-  '/library/$captureId': typeof appAppLibraryCaptureIdRoute
   '/settings/$': typeof appAppSettingsSplatRoute
   '/tags/$tag': typeof appAppTagsTagRoute
   '/u/$username': typeof appAppUUsernameRouteWithChildren
@@ -198,7 +191,6 @@ export interface FileRoutesByTo {
   '/sign-up': typeof authAuthSignUpRoute
   '/': typeof appAppIndexRoute
   '/games/$gameId': typeof appAppGamesGameIdRouteWithChildren
-  '/library/$captureId': typeof appAppLibraryCaptureIdRoute
   '/settings/$': typeof appAppSettingsSplatRoute
   '/tags/$tag': typeof appAppTagsTagRoute
   '/desktop/authorize': typeof authAuthDesktopAuthorizeRoute
@@ -225,7 +217,6 @@ export interface FileRoutesById {
   '/(auth)/_auth/sign-up': typeof authAuthSignUpRoute
   '/(app)/_app/': typeof appAppIndexRoute
   '/(app)/_app/games/$gameId': typeof appAppGamesGameIdRouteWithChildren
-  '/(app)/_app/library/$captureId': typeof appAppLibraryCaptureIdRoute
   '/(app)/_app/settings/$': typeof appAppSettingsSplatRoute
   '/(app)/_app/tags/$tag': typeof appAppTagsTagRoute
   '/(app)/_app/u/$username': typeof appAppUUsernameRouteWithChildren
@@ -252,7 +243,6 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/'
     | '/games/$gameId'
-    | '/library/$captureId'
     | '/settings/$'
     | '/tags/$tag'
     | '/u/$username'
@@ -276,7 +266,6 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/'
     | '/games/$gameId'
-    | '/library/$captureId'
     | '/settings/$'
     | '/tags/$tag'
     | '/desktop/authorize'
@@ -302,7 +291,6 @@ export interface FileRouteTypes {
     | '/(auth)/_auth/sign-up'
     | '/(app)/_app/'
     | '/(app)/_app/games/$gameId'
-    | '/(app)/_app/library/$captureId'
     | '/(app)/_app/settings/$'
     | '/(app)/_app/tags/$tag'
     | '/(app)/_app/u/$username'
@@ -421,13 +409,6 @@ declare module '@tanstack/react-router' {
       path: '/library'
       fullPath: '/library/'
       preLoaderRoute: typeof appAppLibraryIndexRouteImport
-      parentRoute: typeof appAppRoute
-    }
-    '/(app)/_app/library/$captureId': {
-      id: '/(app)/_app/library/$captureId'
-      path: '/library/$captureId'
-      fullPath: '/library/$captureId'
-      preLoaderRoute: typeof appAppLibraryCaptureIdRouteImport
       parentRoute: typeof appAppRoute
     }
     '/(app)/_app/settings/$': {
@@ -550,7 +531,6 @@ interface appAppRouteChildren {
   appAppGamesRoute: typeof appAppGamesRouteWithChildren
   appAppScreenshotsRoute: typeof appAppScreenshotsRoute
   appAppIndexRoute: typeof appAppIndexRoute
-  appAppLibraryCaptureIdRoute: typeof appAppLibraryCaptureIdRoute
   appAppSettingsSplatRoute: typeof appAppSettingsSplatRoute
   appAppTagsTagRoute: typeof appAppTagsTagRoute
   appAppUUsernameRoute: typeof appAppUUsernameRouteWithChildren
@@ -562,7 +542,6 @@ const appAppRouteChildren: appAppRouteChildren = {
   appAppGamesRoute: appAppGamesRouteWithChildren,
   appAppScreenshotsRoute: appAppScreenshotsRoute,
   appAppIndexRoute: appAppIndexRoute,
-  appAppLibraryCaptureIdRoute: appAppLibraryCaptureIdRoute,
   appAppSettingsSplatRoute: appAppSettingsSplatRoute,
   appAppTagsTagRoute: appAppTagsTagRoute,
   appAppUUsernameRoute: appAppUUsernameRouteWithChildren,

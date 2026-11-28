@@ -25,12 +25,6 @@ export interface MediaWaveformState extends MediaWaveformData {
   error: unknown | null
 }
 
-/** Range in the media file that maps to waveform time zero and duration. */
-export interface MediaWaveformRange {
-  startMs: number
-  endMs: number
-}
-
 const EMPTY_WAVEFORM_DATA: MediaWaveformData = {
   peaks: new Float32Array(),
   durationMs: 0,
@@ -39,27 +33,20 @@ const EMPTY_WAVEFORM_DATA: MediaWaveformData = {
 
 /**
  * Loads a waveform for an editor source. A cache key should include the
- * capture or source version when a URL can be reused for changed bytes.
+ * source version when a URL can be reused for changed bytes.
  * Decoding stops when the last editor using it leaves.
  */
 export function useMediaWaveform(
   mediaUrl: string | null,
   cacheKey = mediaUrl,
   durationHintMs = 0,
-  range?: MediaWaveformRange,
 ): MediaWaveformState {
   const durationMs = finiteDurationMs(durationHintMs)
-  const normalizedRange = normalizeWaveformRange(range)
   const query = useQuery({
-    queryKey: [
-      "media-waveform",
-      cacheKey,
-      durationMs,
-      waveformRangeKey(normalizedRange),
-    ],
+    queryKey: ["media-waveform", cacheKey, durationMs],
     queryFn: ({ signal }) =>
       mediaUrl
-        ? loadMediaWaveform(mediaUrl, durationMs, signal, normalizedRange)
+        ? loadMediaWaveform(mediaUrl, durationMs, signal)
         : EMPTY_WAVEFORM_DATA,
     enabled: Boolean(mediaUrl && cacheKey),
     staleTime: Infinity,
@@ -67,7 +54,7 @@ export function useMediaWaveform(
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
-    // Sources are local captures and blob previews, so decode while offline.
+    // Blob previews decode while offline too.
     networkMode: "always",
   })
 
@@ -99,7 +86,6 @@ async function loadMediaWaveform(
   mediaUrl: string,
   durationHintMs: number,
   signal: AbortSignal,
-  range: MediaWaveformRange | undefined,
 ): Promise<MediaWaveformData> {
   const { ALL_FORMATS, AudioBufferSink, Input, UrlSource } =
     await import("mediabunny")
@@ -130,23 +116,21 @@ async function loadMediaWaveform(
     const hintedDuration = durationHintMs / 1000
     const audioTrack = await input.getPrimaryAudioTrack()
     if (!audioTrack) {
-      const bounds = waveformBounds(range, hintedDuration, metadataDuration)
       return {
         ...EMPTY_WAVEFORM_DATA,
-        durationMs: bounds.durationSeconds * 1000,
+        durationMs:
+          sourceDurationSeconds(hintedDuration, metadataDuration) * 1000,
       }
     }
 
     const endTimestamp = await audioTrack.computeDuration({
       skipLiveWait: true,
     })
-    const bounds = waveformBounds(
-      range,
+    const durationSeconds = sourceDurationSeconds(
       hintedDuration,
       metadataDuration,
       endTimestamp,
     )
-    const durationSeconds = bounds.durationSeconds
     if (!(durationSeconds > 0) || !Number.isFinite(durationSeconds)) {
       return { ...EMPTY_WAVEFORM_DATA, durationMs: 0, hasAudio: true }
     }
@@ -160,19 +144,16 @@ async function loadMediaWaveform(
       Math.floor(bucketFrames / SAMPLE_POINTS_PER_PEAK),
     )
 
-    for await (const wrapped of sink.buffers(
-      bounds.startSeconds,
-      bounds.endSeconds,
-      { skipLiveWait: true },
-    )) {
+    for await (const wrapped of sink.buffers(0, durationSeconds, {
+      skipLiveWait: true,
+    })) {
       const buffer = wrapped.buffer
       const channelData = Array.from(
         { length: buffer.numberOfChannels },
         (_, channel) => buffer.getChannelData(channel),
       )
       for (let frame = 0; frame < buffer.length; frame += stride) {
-        const sourceSeconds =
-          wrapped.timestamp - bounds.startSeconds + frame / buffer.sampleRate
+        const sourceSeconds = wrapped.timestamp + frame / buffer.sampleRate
         const bucket = Math.floor(
           (sourceSeconds / durationSeconds) * PEAK_COUNT,
         )
@@ -229,20 +210,10 @@ export function boundedMediaRetryDelay(attempt: number): number | null {
   return attempt < 3 ? 0.25 * 2 ** Math.max(0, attempt - 1) : null
 }
 
-const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"])
-
-/**
- * Server clips need the session cookie, including on a loopback dev server
- * that is the page's own origin. The desktop capture server is a different
- * loopback origin: it authenticates with a URL token and answers CORS without
- * `Access-Control-Allow-Credentials`, so a credentialed fetch to it is rejected
- * by the browser and the waveform never loads.
- */
+/** Server clips need the session cookie; blob previews take no credentials. */
 export function mediaRequestCredentials(mediaUrl: string): RequestCredentials {
-  const url = new URL(mediaUrl, window.location.href)
-  if (url.protocol !== "http:" && url.protocol !== "https:") return "omit"
-  if (url.origin === window.location.origin) return "include"
-  return LOOPBACK_HOSTS.has(url.hostname) ? "omit" : "include"
+  const { protocol } = new URL(mediaUrl, window.location.href)
+  return protocol === "http:" || protocol === "https:" ? "include" : "omit"
 }
 
 function sourceDurationSeconds(...durations: Array<number | null>): number {
@@ -252,37 +223,6 @@ function sourceDurationSeconds(...durations: Array<number | null>): number {
       duration !== null && Number.isFinite(duration) ? duration : 0,
     ),
   )
-}
-
-function waveformBounds(
-  range: MediaWaveformRange | undefined,
-  ...durations: Array<number | null>
-) {
-  const sourceDuration = sourceDurationSeconds(...durations)
-  const startSeconds = range ? range.startMs / 1_000 : 0
-  const requestedEnd = range ? range.endMs / 1_000 : sourceDuration
-  const endSeconds =
-    sourceDuration > 0 ? Math.min(requestedEnd, sourceDuration) : requestedEnd
-  return {
-    startSeconds,
-    endSeconds,
-    durationSeconds: Math.max(0, endSeconds - startSeconds),
-  }
-}
-
-function normalizeWaveformRange(
-  range: MediaWaveformRange | undefined,
-): MediaWaveformRange | undefined {
-  if (!range) return undefined
-  if (!Number.isFinite(range.startMs) || !Number.isFinite(range.endMs)) {
-    return undefined
-  }
-  const startMs = Math.max(0, range.startMs)
-  return range.endMs > startMs ? { startMs, endMs: range.endMs } : undefined
-}
-
-function waveformRangeKey(range: MediaWaveformRange | undefined): string {
-  return range ? `${range.startMs}-${range.endMs}` : "full"
 }
 
 function finiteDurationMs(durationMs: number): number {

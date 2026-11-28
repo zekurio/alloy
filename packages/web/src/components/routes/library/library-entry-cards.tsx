@@ -1,8 +1,7 @@
 import { type ClipRow } from "@alloy/api"
-import { contentTypeForFile } from "@alloy/contracts/desktop"
 import { t } from "@alloy/i18n"
 import { ClipCard } from "@alloy/ui/components/clip-card"
-import { GlobeIcon, Link2Icon, LockIcon, MonitorIcon } from "lucide-react"
+import { GlobeIcon, Link2Icon, LockIcon } from "lucide-react"
 import { useMemo } from "react"
 import type { ComponentType } from "react"
 
@@ -10,75 +9,10 @@ import type { QueueItem } from "@/components/upload/upload-queue-types"
 import { gameHref } from "@/lib/app-paths"
 import { toClipCardData } from "@/lib/clip-format"
 import { formatRelativeTime } from "@/lib/date-format"
-import type { RecordingLibraryItem } from "@/lib/desktop"
-import {
-  localClipPublishedCopy,
-  versionedLocalMediaUrl,
-} from "@/lib/local-clip-media"
-import { canPlayContainer } from "@/lib/media-capability"
 
 import { useClipCardGameLink } from "../../clip/clip-card-links"
-import { type LibraryItemView } from "./library-data"
 
-export function LibraryCaptureCard({
-  item,
-  transfer,
-  onOpen,
-}: {
-  item: LibraryItemView
-  transfer?: QueueItem
-  onOpen: () => void
-}) {
-  const source: LibrarySource = "local"
-  const renderGameLink = useClipCardGameLink(item.gameSlug)
-  const gameUrl = item.gameSlug ? gameHref(item.gameSlug) : null
-  const cardThumbnail =
-    transfer?.thumbUrl ??
-    transfer?.thumbFallbackUrl ??
-    item.thumbnailUrl ??
-    undefined
-  const cardThumbnailBlurHash = transfer?.thumbBlurHash ?? item.thumbBlurHash
-
-  return (
-    <ClipCard
-      title={item.title}
-      titleContent={<LibraryCardTitle title={item.title} />}
-      author=""
-      game={item.displayGameName}
-      gameIcon={item.displayGameIconUrl}
-      gameHref={gameUrl}
-      renderGameLink={renderGameLink}
-      views="0"
-      viewCount={0}
-      thumbnail={cardThumbnail}
-      thumbnailSrcSet={
-        cardThumbnail === transfer?.thumbUrl
-          ? (transfer?.thumbSrcSet ?? undefined)
-          : undefined
-      }
-      thumbnailBlurHash={cardThumbnailBlurHash}
-      fallbackSeed={`${item.groupLabel}:${item.id}`}
-      streamUrl={
-        item.kind === "screenshot" ? undefined : versionedLocalMediaUrl(item)
-      }
-      streamRange={
-        item.trimStartMs !== null && item.trimEndMs !== null
-          ? {
-              start: item.trimStartMs / 1_000,
-              end: item.trimEndMs / 1_000,
-            }
-          : undefined
-      }
-      thumbnailLabel={t("Edit {title}", { title: item.title })}
-      onThumbnailClick={onOpen}
-      metaContent={
-        <LibraryCardMeta source={source} createdAt={item.createdAt} />
-      }
-    />
-  )
-}
-
-type LibrarySource = "local" | "link-disabled" | "link-only" | "on-profile"
+type LibrarySource = "link-disabled" | "link-only" | "on-profile"
 
 /** How visible a published clip is, mirroring the privacy picker icons. */
 function librarySourceForPrivacy(privacy: ClipRow["privacy"]): LibrarySource {
@@ -88,7 +22,6 @@ function librarySourceForPrivacy(privacy: ClipRow["privacy"]): LibrarySource {
 }
 
 const SOURCE_META = {
-  local: { icon: MonitorIcon, label: t("Local") },
   "link-disabled": { icon: LockIcon, label: t("Private") },
   "link-only": { icon: Link2Icon, label: t("Unlisted") },
   "on-profile": { icon: GlobeIcon, label: t("Public") },
@@ -139,40 +72,23 @@ function LibraryCardMeta({
 /** Grid card for a clip that already lives on the server. */
 export function UploadedClipCard({
   row,
-  localItems,
-  localItem,
   transfer,
   onOpen,
   onIntent,
 }: {
   row: ClipRow
-  /** Every local file linked to the clip; the hover preview picks from these. */
-  localItems: readonly RecordingLibraryItem[]
-  localItem?: RecordingLibraryItem | null
   transfer?: QueueItem
   onOpen: () => void
   onIntent?: () => void
 }) {
   const card = useMemo(() => toClipCardData(row), [row])
   const source = librarySourceForPrivacy(row.privacy)
-  const effectiveTransfer = transfer
-  const localThumbnail = localItem?.thumbnailUrl ?? undefined
-  const localThumbnailBlurHash = localItem?.thumbBlurHash ?? null
   const thumbnail =
-    effectiveTransfer?.thumbUrl ??
-    effectiveTransfer?.thumbFallbackUrl ??
-    card.thumbnail
-  const thumbnailBlurHash =
-    effectiveTransfer?.thumbBlurHash ?? card.thumbnailBlurHash
+    transfer?.thumbUrl ?? transfer?.thumbFallbackUrl ?? card.thumbnail
+  const thumbnailBlurHash = transfer?.thumbBlurHash ?? card.thumbnailBlurHash
   const gameId = card.gameRef?.slug ?? null
   const renderGameLink = useClipCardGameLink(gameId)
   const gameUrl = gameId ? gameHref(gameId) : null
-  const localPreviewItem = localClipPublishedCopy(
-    localItems.filter((item) =>
-      canPlayContainer(contentTypeForFile(item.fileName)),
-    ),
-    row,
-  )
   return (
     <ClipCard
       title={card.title}
@@ -186,21 +102,15 @@ export function UploadedClipCard({
       viewCount={card.viewCount}
       thumbnail={thumbnail}
       thumbnailSrcSet={
-        thumbnail === effectiveTransfer?.thumbUrl
-          ? (effectiveTransfer?.thumbSrcSet ?? undefined)
+        thumbnail === transfer?.thumbUrl
+          ? (transfer?.thumbSrcSet ?? undefined)
           : thumbnail === card.thumbnail
             ? card.thumbnailSrcSet
             : undefined
       }
-      thumbnailFallback={localThumbnail}
       thumbnailBlurHash={thumbnailBlurHash}
-      thumbnailFallbackBlurHash={localThumbnailBlurHash}
       fallbackSeed={card.fallbackSeed}
-      streamUrl={
-        localPreviewItem
-          ? versionedLocalMediaUrl(localPreviewItem)
-          : card.streamUrl
-      }
+      streamUrl={card.streamUrl}
       thumbnailLabel={t("Edit {title}", { title: card.title })}
       onThumbnailClick={onOpen}
       onThumbnailIntent={onIntent}

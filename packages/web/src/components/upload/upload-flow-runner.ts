@@ -2,7 +2,6 @@ import { uploadClipSource } from "@alloy/api"
 
 import { api } from "@/lib/api"
 import { clientLogger } from "@/lib/client-log"
-import { alloyDesktop, notifyLibraryCapturesChanged } from "@/lib/desktop"
 import { randomId } from "@/lib/random-id"
 
 import type { PublishPayload } from "./new-clip-helpers"
@@ -79,13 +78,6 @@ export async function startUpload(
   attempt.current().abort.signal.throwIfAborted()
   attempt.update({ status: "uploading" })
   void invalidateClips()
-  if (payload.localCaptureId) {
-    void linkLocalCaptureToClip(
-      payload.localCaptureId,
-      clipId,
-      payload.localClipSource,
-    )
-  }
 
   return {
     clipId,
@@ -113,47 +105,4 @@ async function completeUpload(
 
   await api.clips.finalize(clipId)
   void invalidateClips()
-}
-
-export async function linkLocalCaptureToClip(
-  captureId: string,
-  clipId: string,
-  source?: { startMs: number; durationMs: number },
-): Promise<void> {
-  const desktop = alloyDesktop()
-  if (!desktop) return
-  try {
-    await desktop.recording.updateLibraryCapture({
-      id: captureId,
-      uploadedClipId: clipId,
-      uploadedClipSourceStartMs: source?.startMs ?? null,
-      uploadedClipSourceDurationMs: source?.durationMs ?? null,
-    })
-    notifyLibraryCapturesChanged()
-  } catch (cause) {
-    clientLogger.warn(
-      `[upload] Failed to link capture ${captureId} to clip ${clipId}.`,
-      cause,
-    )
-  }
-}
-
-export async function clearLocalCaptureClipLink(
-  captureId: string,
-  clipId: string,
-): Promise<void> {
-  const desktop = alloyDesktop()
-  if (!desktop) return
-  try {
-    await desktop.recording.updateLibraryCapture({
-      id: captureId,
-      uploadedClipId: null,
-    })
-    notifyLibraryCapturesChanged()
-  } catch (cause) {
-    clientLogger.warn(
-      `[upload] Failed to clear capture ${captureId} link to clip ${clipId}.`,
-      cause,
-    )
-  }
 }

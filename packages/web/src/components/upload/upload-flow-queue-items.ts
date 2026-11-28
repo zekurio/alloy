@@ -3,14 +3,11 @@ import { t } from "@alloy/i18n"
 import { useMemo } from "react"
 
 import { absoluteClipHref } from "@/lib/app-paths"
-import { removeClipDownload, useClipDownloads } from "@/lib/clip-downloads"
 import { copyTextToClipboard } from "@/lib/clipboard"
-import { alloyDesktop } from "@/lib/desktop"
 
 import {
   type ActiveUpload,
   canRetryActiveUpload,
-  downloadToQueueItem,
   localToQueueItem,
   serverToQueueItem,
 } from "./upload-queue-mapping"
@@ -31,7 +28,6 @@ export function useUploadQueueItems(
   serverQueue: QueueClip[],
   handlers: QueueItemHandlers,
 ): QueueItem[] {
-  const downloads = useClipDownloads()
   const localItems = useLocalQueueItems(active, handlers)
   const serverItems = useServerQueueItems(
     serverQueue,
@@ -39,10 +35,9 @@ export function useUploadQueueItems(
     retainedThumbs,
     handlers,
   )
-  const downloadItems = useDownloadQueueItems(downloads)
   return useMemo(
-    () => [...downloadItems, ...localItems, ...serverItems],
-    [downloadItems, localItems, serverItems],
+    () => [...localItems, ...serverItems],
+    [localItems, serverItems],
   )
 }
 
@@ -119,30 +114,6 @@ function useServerQueueItems(
     handlers.releaseRetainedThumb,
     handlers.dismiss,
   ])
-}
-
-function useDownloadQueueItems(downloads: ReturnType<typeof useClipDownloads>) {
-  return useMemo(
-    () =>
-      downloads.map((download) => {
-        const libraryItemId = download.libraryItemId
-        return downloadToQueueItem(download, {
-          onCancel: () => removeClipDownload(download.clipId),
-          onOpen: libraryItemId
-            ? () => {
-                void alloyDesktop()?.recording.revealLibraryCapture(
-                  libraryItemId,
-                )
-              }
-            : undefined,
-          onDismiss:
-            download.status !== "downloading"
-              ? () => removeClipDownload(download.clipId)
-              : undefined,
-        })
-      }),
-    [downloads],
-  )
 }
 
 async function copyClipLink(row: QueueClip): Promise<void> {

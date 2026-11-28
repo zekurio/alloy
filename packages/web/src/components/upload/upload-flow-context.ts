@@ -51,8 +51,8 @@ export function useUploadQueueStore(): UploadQueueStore {
 }
 
 /**
- * The app-wide queue: this page's local uploads, the server's queue (kept in
- * the query cache by the stream UploadFlow opens) and desktop downloads.
+ * The app-wide queue: this page's local uploads and the server's queue (kept
+ * in the query cache by the stream UploadFlow opens).
  */
 export function useUploadQueue(): UploadQueueState {
   const store = useUploadQueueStore()

@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react"
 import type { CSSProperties, ReactNode } from "react"
 
 import { mobileOverlayCloseButtonClassName } from "@/components/app/mobile-close-button"
-import { DeleteServerBackedDialog } from "@/components/routes/library/library-delete-dialog"
+import { DeleteClipDialog } from "@/components/routes/library/library-delete-dialog"
 import { startBrowserDownload } from "@/lib/browser-download"
 import {
   readSessionStorageItem,
@@ -207,8 +207,6 @@ function MobileClipViewerBody({
                     sourceVersion={row.sourceVersion}
                     renditions={row.renditions}
                     durationMs={row.durationMs}
-                    trimStartMs={row.trimStartMs}
-                    trimEndMs={row.trimEndMs}
                     thumbnail={thumbnail}
                     thumbnailBlurHash={row.thumbBlurHash}
                     fallbackSeed={row.gameId ?? row.id}
@@ -326,14 +324,12 @@ function MobileClipViewerBody({
         </div>
       </DialogViewportContent>
 
-      <DeleteServerBackedDialog
+      <DeleteClipDialog
         open={deleteFlow.open}
         onOpenChange={deleteFlow.setOpen}
         pending={deleteFlow.pending}
         error={deleteFlow.error}
-        localItem={deleteFlow.localItem}
         title={row.title}
-        noun="clip"
         onConfirm={deleteFlow.confirm}
       />
     </>

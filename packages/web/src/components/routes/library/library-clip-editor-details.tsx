@@ -30,7 +30,6 @@ import { ClipMetadataEditor } from "@/components/clip/clip-metadata-editor"
 import { absoluteClipHref } from "@/lib/app-paths"
 import { useUpdateClipMutation } from "@/lib/clip-queries"
 import { copyTextToClipboard } from "@/lib/clipboard"
-import { type RecordingLibraryItem } from "@/lib/desktop"
 import { useActionFeedback } from "@/lib/use-action-feedback"
 
 import {
@@ -91,7 +90,6 @@ const VISIBILITY_ACTIONS = {
 /** Shared by the tabs container and the details form it hosts. */
 interface ClipDetailsProps {
   row: ClipRow
-  localItem: RecordingLibraryItem | null
   canManage: boolean
   onRequestDelete: () => void
   deleting: boolean
@@ -151,7 +149,6 @@ export function useClipRowMetadataDraft(row: ClipRow): ClipMetadataDraft {
 /** Metadata sheet: the dialog editor's fields and dirty tracking, inline. */
 export function ClipEditorDetails({
   row,
-  localItem,
   canManage,
   onRequestDelete,
   deleting,
@@ -307,7 +304,6 @@ export function ClipEditorDetails({
 
       <ClipFileLocation
         row={row}
-        localItem={localItem}
         deleteAction={
           canManage
             ? {

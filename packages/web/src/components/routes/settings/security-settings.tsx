@@ -1,9 +1,6 @@
 import type { PublicAuthConfig } from "@alloy/api"
 import { t } from "@alloy/i18n"
-import { Button } from "@alloy/ui/components/button"
-import { Callout } from "@alloy/ui/components/callout"
 import { useQuery } from "@tanstack/react-query"
-import { ExternalLinkIcon } from "lucide-react"
 
 import { LoadErrorCallout } from "@/components/routes/load-error"
 import {
@@ -16,19 +13,15 @@ import {
   linkedAccountsQueryOptions,
   passkeysQueryOptions,
 } from "@/lib/auth-query-keys"
-import { alloyDesktop } from "@/lib/desktop"
 import { errorMessage } from "@/lib/error-message"
 import { useSuspenseAuthConfig } from "@/lib/session-suspense"
 
-function useSecurityData(config: PublicAuthConfig, enabled: boolean) {
-  const accountsQuery = useQuery({
-    ...linkedAccountsQueryOptions(),
-    enabled,
-  })
+function useSecurityData(config: PublicAuthConfig) {
+  const accountsQuery = useQuery(linkedAccountsQueryOptions())
 
   const passkeysQuery = useQuery({
     ...passkeysQueryOptions(),
-    enabled: enabled && config.passkeyEnabled,
+    enabled: config.passkeyEnabled,
   })
 
   return {
@@ -60,10 +53,8 @@ function useSecurityData(config: PublicAuthConfig, enabled: boolean) {
 
 export function SecuritySettings() {
   const config = useSuspenseAuthConfig()
-  const desktop = alloyDesktop()
-  const security = useSecurityData(config, desktop === null)
+  const security = useSecurityData(config)
 
-  if (desktop) return <DesktopSecuritySettings />
   if (security.loading) return null
 
   if (!security.accounts) {
@@ -109,37 +100,5 @@ export function SecuritySettings() {
         />
       )}
     </>
-  )
-}
-
-function DesktopSecuritySettings() {
-  const securityUrl = new URL(
-    "/settings/account",
-    window.location.origin,
-  ).toString()
-
-  return (
-    <Callout>
-      <ExternalLinkIcon />
-      <div className="flex flex-1 items-center justify-between gap-3">
-        <div>
-          <p className="font-medium">
-            {t("Manage sign-in methods in a browser")}
-          </p>
-          <p className="text-foreground-muted mt-1 text-xs">
-            {t(
-              "Passkeys and linked accounts stay tied to your server's web address.",
-            )}
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          render={<a href={securityUrl} target="_blank" rel="noreferrer" />}
-        >
-          {t("Open security settings")}
-        </Button>
-      </div>
-    </Callout>
   )
 }
