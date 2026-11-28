@@ -33,7 +33,8 @@ module, the Linux desktop app with its own module, and the development shell.
   already has that exact output.
 - `desktop-module.nix` (`nixosModules.desktop`) defines
   `programs.alloy-desktop`, which builds the app from the system's nixpkgs
-  and sets up game capture.
+  and sets up game capture. `desktop-module-test.nix` evaluates it, which
+  `nix flake check` runs without building the app.
 - `module.nix` defines `services.alloy-server`, including PostgreSQL,
   storage, credentials, and systemd hardening.
 - `module-security-test.nix` checks production-mode and HTTPS enforcement,

@@ -64,6 +64,14 @@
             system
             ;
         };
+        nixos-module-desktop = import ./nix/desktop-module-test.nix {
+          inherit
+            nixpkgs
+            pkgs
+            self
+            system
+            ;
+        };
       };
 
       devShells.${system}.default = pkgs.callPackage ./nix/dev-shell.nix { };
