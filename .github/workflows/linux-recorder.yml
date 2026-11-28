@@ -1,0 +1,123 @@
+name: linux recorder
+
+# Builds the recorder's portable OBS runtime on Ubuntu 24.04, packages it with
+# alloy-agent, smoke-tests the result, and uploads the tarball. This is the
+# no-Nix Linux build: the runtime is built from the pins in
+# packages/desktop/scripts/linux/pins.conf instead of copied out of nixpkgs.
+#
+# The full desktop tarball (the GPUI app, libmpv, FFmpeg CLI, and installer) is
+# a later step; this workflow covers only the recorder and its OBS runtime.
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "packages/desktop/recorder/**"
+      - "packages/desktop/scripts/linux/**"
+      - "packages/desktop/scripts/obs-runtime.mjs"
+      - "packages/desktop/scripts/stage-linux-recorder.mjs"
+      - "packages/desktop/scripts/smoke-test-linux-recorder.mjs"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/linux-recorder.yml"
+      - "!**/*.md"
+  # A manual run on dev also populates the runtime cache that pull requests
+  # restore; a pull request's own cache is scoped to its merge ref.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  recorder:
+    name: build and smoke test
+    # The runtime links the runner's glibc 2.39 and the recorder is built for
+    # the same Ubuntu 24.04 userspace. 64-bit only: the 32-bit vkcapture layer
+    # is a separate game-side install, not part of this recorder runtime.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: set up node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: set up rust
+        uses: dtolnay/rust-toolchain@4be7066ada62dd38de10e7b70166bc74ed198c30 # stable
+        with:
+          toolchain: stable
+
+      - name: cache cargo artifacts
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: .
+          shared-key: linux-recorder
+          save-if: ${{ github.ref == 'refs/heads/dev' }}
+
+      # The apt step is separate from the build so it can be reviewed and
+      # skipped in a pre-provisioned image. It includes Xvfb and Mesa's
+      # software renderer for the live smoke test.
+      - name: install build dependencies
+        run: bash packages/desktop/scripts/linux/install-build-deps.sh
+
+      # The runtime is a pure function of the pinned sources and the scripts
+      # that assemble it, so their hash keys the cache. The FFmpeg build is
+      # part of the prefix, and its pin is in pins.conf. Pull request runs save
+      # a cache scoped to their merge ref; a workflow_dispatch run on dev
+      # saves the entry those pull requests restore.
+      - name: cache portable OBS runtime
+        id: obs-runtime-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: packages/desktop/.cache/linux-obs-runtime
+          key: linux-obs-runtime-${{ hashFiles('packages/desktop/scripts/linux/pins.conf', 'packages/desktop/scripts/linux/build-obs-runtime.sh', 'packages/desktop/scripts/linux/install-build-deps.sh', 'packages/desktop/scripts/linux/runtime-modules.txt', 'packages/desktop/scripts/linux/exclusions.txt', 'packages/desktop/scripts/linux/obs-plugins-only.patch') }}
+
+      # A hit whose marker is missing is a partial save from an interrupted
+      # job; rebuild rather than trust it.
+      - name: build portable OBS runtime
+        if: steps.obs-runtime-cache.outputs.cache-hit != 'true' || hashFiles('packages/desktop/.cache/linux-obs-runtime/.alloy-runtime-complete') == ''
+        run: |
+          packages/desktop/scripts/linux/build-obs-runtime.sh \
+            packages/desktop/.cache/linux-obs-runtime \
+            "$RUNNER_TEMP/alloy-obs-build"
+
+      # A restored cache could be stale or truncated; the build writes this
+      # marker only after the runtime, its bundled libraries, and its manifest
+      # are complete.
+      - name: verify runtime prefix
+        run: |
+          test -f packages/desktop/.cache/linux-obs-runtime/.alloy-runtime-complete
+          test -f packages/desktop/.cache/linux-obs-runtime/lib/libobs.so.0
+          du -sh packages/desktop/.cache/linux-obs-runtime
+
+      - name: stage recorder
+        run: |
+          node packages/desktop/scripts/stage-linux-recorder.mjs \
+            --obs-runtime packages/desktop/.cache/linux-obs-runtime
+
+      # libobs opens libobs-opengl and needs an X display even for its encoder
+      # probe. Xvfb with Mesa's llvmpipe gives it one without a GPU. The script
+      # starts the staged agent, configures it, and requires the software
+      # H.264 encoder and a ready libobs backend.
+      - name: smoke test recorder
+        run: node packages/desktop/scripts/smoke-test-linux-recorder.mjs
+
+      - name: upload recorder tarball
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: alloy-recorder-linux-x86_64
+          path: packages/desktop/release/alloy-recorder-*-linux-x86_64.tar.zst
+          if-no-files-found: error
+          retention-days: 14

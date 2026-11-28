@@ -1,0 +1,150 @@
+# Shared libraries the portable recorder runtime must NOT bundle, because they
+# have to come from the host's desktop and graphics stack. The build script
+# reads this list when it resolves the runtime's shared-library closure, and
+# smoke-test-linux-recorder.mjs fails if a bundled file matches it.
+#
+# Entries are shell-style globs matched against the library basename. Start
+# from the AppImage project's excludelist and extend it with the groups the
+# recorder needs. Do not add a library here unless every desktop the recorder
+# supports can be expected to provide the exact soname.
+
+# glibc, the loader, and its NSS modules. The agent, libobs, and the graphics
+# drivers must share the host's glibc.
+ld-linux*.so.*
+linux-vdso.so.1
+libanl.so.*
+libBrokenLocale.so.*
+libc.so.*
+libcrypt.so.*
+libdl.so.*
+libm.so.*
+libmvec.so.*
+libnss_*.so.*
+libpthread.so.*
+libresolv.so.*
+librt.so.*
+libthread_db.so.*
+libutil.so.*
+
+# The C++ and GCC runtimes. They are ABI-coupled to the host's compiler
+# runtime and must match the process that loads the drivers.
+libatomic.so.*
+libgcc_s.so.*
+libgomp.so.*
+libstdc++.so.*
+
+# OpenGL, EGL, GLX, and the libglvnd dispatch. These are the graphics driver's
+# own entry points; a bundled copy breaks on proprietary drivers.
+libEGL.so.*
+libEGL_mesa.so.*
+libGL.so.*
+libGLESv2.so.*
+libGLX.so.*
+libGLX_mesa.so.*
+libGLdispatch.so.*
+libOpenGL.so.*
+libglapi.so.*
+
+# Mesa's memory and DRM helpers.
+libdrm.so.*
+libdrm_*.so.*
+libgbm.so.*
+libxshmfence.so.*
+
+# Vulkan loader and installed ICDs. The game's loader and the recorder's
+# capture plugin must use the same loader, and the ICDs are the driver's.
+libvulkan.so.*
+libvulkan_*.so
+
+# VA-API and VDPAU entry points. The drivers behind them are the GPU driver.
+libva*.so.*
+libvdpau*.so.*
+
+# GPU compute driver entry points, when an FFmpeg or OBS build links them
+# instead of loading them lazily.
+libcuda.so.*
+libnvidia-*.so.*
+libOpenCL.so.*
+
+# PipeWire, PulseAudio, ALSA, and JACK. These are session services: their
+# protocol and plugin ABI must match the running sound server, and two copies
+# in one process cannot work.
+libpipewire-0.3.so.*
+libspa-*.so.*
+libpulse*.so.*
+libpulsecommon-*.so
+libasound.so.*
+libjack.so.*
+
+# GLib, GObject, GIO, and D-Bus. The agent opens GLib by name for the
+# screen-sharing portal's main loop; a second copy loaded from the runtime
+# prefix would give the process two GLib states and break the portal.
+libglib-2.0.so.*
+libgobject-2.0.so.*
+libgio-2.0.so.*
+libgmodule-2.0.so.*
+libgthread-2.0.so.*
+libdbus-1.so.*
+
+# Base-system services that Gio and the loader stack link. They are part of
+# the desktop and must match it; bundling them would drag in the rest of the
+# GLib dependency tree.
+libblkid.so.*
+libcap.so.*
+libffi.so.*
+libmount.so.*
+libpcre2-8.so.*
+libselinux.so.*
+libsystemd.so.*
+libudev.so.*
+
+# Wayland, X11, and XCB. Window-system libraries are ABI-tied to the
+# compositor and the X server, and Mesa explicitly warns against bundling
+# libwayland-client.
+libwayland-*.so.*
+libX11.so.*
+libX11-xcb.so.*
+libXau.so.*
+libXdmcp.so.*
+libXext.so.*
+libXfixes.so.*
+libXrandr.so.*
+libXinerama.so.*
+libXcomposite.so.*
+libXcursor.so.*
+libXi.so.*
+libXrender.so.*
+libXss.so.*
+libXtst.so.*
+libXxf86vm.so.*
+libxcb.so.*
+libxcb-*.so.*
+libxkbcommon.so.*
+libxkbcommon-x11.so.*
+# Ubuntu's libXdmcp links libbsd, which links libmd. Nothing built here
+# needs them; they come with the system's X11 libraries wherever those do.
+libbsd.so.*
+libmd.so.*
+
+# Fonts. They must match the host's font configuration and FreeType.
+libfontconfig.so.*
+libfreetype.so.*
+libharfbuzz.so.*
+libfribidi.so.*
+
+# Compression libraries the desktop already provides.
+libbz2.so.*
+liblz4.so.*
+liblzma.so.*
+libz.so.*
+libzstd.so.*
+
+# The remaining AppImage base-system entries the recorder can meet.
+libcom_err.so.*
+libexpat.so.*
+libgmp.so.*
+libgpg-error.so.*
+libICE.so.*
+libSM.so.*
+libusb-1.0.so.*
+libuuid.so.*

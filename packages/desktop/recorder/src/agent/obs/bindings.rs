@@ -21,6 +21,12 @@ use super::{
     screenshot::ScreenshotBindings,
 };
 
+/// The libobs major version these hand-written bindings describe. libobs has
+/// no stable ABI across majors, so a library with another major is rejected
+/// rather than used. Keep in step with `pinnedVersion` in
+/// `packages/desktop/scripts/install-obs-runtime.mjs`.
+pub(in crate::agent) const SUPPORTED_LIBOBS_MAJOR: u32 = 32;
+
 pub(in crate::agent) const VIDEO_FORMAT_NV12: i32 = 2;
 pub(in crate::agent) const VIDEO_CS_DEFAULT: i32 = 0;
 pub(in crate::agent) const VIDEO_RANGE_DEFAULT: i32 = 0;
@@ -266,6 +272,7 @@ impl LibObs {
     }
 
     unsafe fn from_library(library: Library, candidate: &Path) -> Result<Self, String> {
+        Self::ensure_supported_version(&library)?;
         super::logging::install(&library)?;
         let obs_startup: unsafe extern "C" fn(*const c_char, *const c_char, *const c_char) -> bool =
             load_symbol(&library, b"obs_startup\0")?;
@@ -363,6 +370,31 @@ impl LibObs {
             #[cfg(target_os = "linux")]
             display: std::sync::Mutex::new(None),
         })
+    }
+
+    /// Rejects a libobs whose ABI these hand-written bindings do not describe.
+    /// Both version functions work before `obs_startup`, and a library without
+    /// `obs_get_version` is equally unsupported.
+    unsafe fn ensure_supported_version(library: &Library) -> Result<(), String> {
+        let get_version: Option<unsafe extern "C" fn() -> u32> =
+            load_optional_symbol(library, b"obs_get_version\0");
+        let Some(get_version) = get_version else {
+            return Err(format!(
+                "libobs does not report its version; this recorder requires libobs \
+                 {SUPPORTED_LIBOBS_MAJOR}.x."
+            ));
+        };
+        // SAFETY: `obs_get_version` only reads the library's compiled-in
+        // version, `LIBOBS_API_VER`.
+        let version = get_version();
+        if version >> 24 != SUPPORTED_LIBOBS_MAJOR {
+            return Err(format!(
+                "libobs {} is not supported; this recorder requires libobs \
+                 {SUPPORTED_LIBOBS_MAJOR}.x.",
+                version_text(library, version)
+            ));
+        }
+        Ok(())
     }
 
     /// Starts OBS and loads its modules. An encoder probe passes
@@ -716,6 +748,29 @@ impl LibObs {
         };
         output_flags(id.as_ptr()) != 0
     }
+}
+
+/// The loaded libobs's own version text, or its encoded version when the
+/// library has no version string.
+unsafe fn version_text(library: &Library, version: u32) -> String {
+    let get_version_string: Option<unsafe extern "C" fn() -> *const c_char> =
+        load_optional_symbol(library, b"obs_get_version_string\0");
+    if let Some(get_version_string) = get_version_string {
+        // SAFETY: the version string is static in libobs, which stays loaded.
+        let text = get_version_string();
+        if !text.is_null() {
+            let text = CStr::from_ptr(text).to_string_lossy();
+            if !text.is_empty() {
+                return text.into_owned();
+            }
+        }
+    }
+    format!(
+        "{}.{}.{}",
+        version >> 24,
+        (version >> 16) & 0xff,
+        version & 0xffff
+    )
 }
 
 /// Converts a runtime string for libobs; `what` names it in the error.

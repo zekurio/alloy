@@ -7,6 +7,7 @@
     "dev": "node scripts/prepare-native.mjs && cargo run --package alloy-app",
     "obs:install": "node scripts/install-obs-runtime.mjs",
     "build:app": "node scripts/build-app.mjs",
+    "dist:linux:recorder": "node scripts/stage-linux-recorder.mjs",
     "dist:win:installer": "node scripts/build-app.mjs && node scripts/build-installer.mjs"
   }
 }
