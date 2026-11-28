@@ -5,7 +5,6 @@
   lib,
   mkShell,
   writeShellScriptBin,
-  callPackage,
   bash,
   nodejs_24,
   pnpm_11,
@@ -61,10 +60,9 @@ mkShell {
     nil
     # Rendition transcoding and poster extraction in the media pipeline.
     ffmpeg-headless
-    # The desktop host and its addon build here for the Electron shell; the
-    # Windows recorder and the installer build on Windows. CI formats with
-    # rustup's stable toolchain, which nixpkgs' current stable rustfmt tracks
-    # closely.
+    # The desktop app and its recorder build and run here; the installer
+    # builds on Windows. CI formats with rustup's stable toolchain, which
+    # nixpkgs' current stable rustfmt tracks closely.
     cargo
     rustc
     rustfmt
@@ -111,10 +109,6 @@ mkShell {
     # The PG* variables let psql and the pg_* tools connect without flags.
     PGUSER = "postgres";
     PGDATABASE = "alloy";
-    # The Electron binary npm downloads does not run on NixOS, so
-    # electron-vite starts the desktop shell on the pinned release built for
-    # Nix.
-    ELECTRON_EXEC_PATH = "${callPackage ./electron.nix { }}/bin/electron";
   };
 
   # Sets the paths that depend on the checkout, creates `.env`, and starts the

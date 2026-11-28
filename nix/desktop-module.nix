@@ -10,15 +10,11 @@
 let
   cfg = config.programs.alloy-desktop;
 
-  # Built from the system's nixpkgs rather than the flake's: Electron and
-  # libobs load the system's graphics drivers, which need a glibc at least as
-  # new as the one they were built with. The pnpm dependencies still come
-  # from the flake, whose fetcher their hash is checked against.
+  # Built from the system's nixpkgs rather than the flake's: the app's
+  # renderer, libmpv and libobs load the system's graphics drivers, which
+  # need a glibc at least as new as the one they were built with.
   alloy-obs-runtime = pkgs.callPackage "${self}/nix/obs-runtime.nix" { };
-  defaultPackage = pkgs.callPackage "${self}/nix/desktop.nix" {
-    inherit alloy-obs-runtime;
-    inherit (self.packages.${pkgs.stdenv.hostPlatform.system}.alloy) pnpmDeps;
-  };
+  defaultPackage = pkgs.callPackage "${self}/nix/desktop.nix" { inherit alloy-obs-runtime; };
 in
 {
   options.programs.alloy-desktop = {
@@ -29,8 +25,9 @@ in
       default = defaultPackage;
       defaultText = lib.literalMD "`alloy-desktop` built from the system's nixpkgs";
       description = ''
-        The Alloy desktop package. The default needs a nixpkgs from 26.05 on;
-        with older ones, use the flake's `packages.''${system}.alloy-desktop`.
+        The Alloy desktop package. The default needs a nixpkgs from 26.05 on,
+        for Rust 1.92; with older ones, use the flake's
+        `packages.''${system}.alloy-desktop`.
       '';
     };
 
