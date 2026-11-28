@@ -605,7 +605,6 @@ impl ClipViewer {
                     cx.notify();
                 }),
             )
-            .blur()
             .min_width(224.)
             .entries(entries)
         });
@@ -927,7 +926,7 @@ fn privacy_badge(privacy: Privacy, cx: &App) -> Div {
         .h(px(20.))
         .px(px(6.))
         .rounded(px(RADIUS_SM))
-        .bg(white().opacity(0.06))
+        .bg(p.surface_raised)
         .fs_xs()
         .line_height(px(12.))
         .font_weight(FontWeight::SEMIBOLD)

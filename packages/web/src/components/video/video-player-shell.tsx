@@ -269,7 +269,7 @@ export function LoadOverlay({
   if (status.kind === "error") {
     return (
       <div className="text-foreground-muted pointer-events-none absolute inset-0 grid place-items-center text-center text-xs">
-        <span className="border-border-strong bg-surface-raised/95 text-foreground max-w-[80%] rounded-xl border px-3 py-2 shadow-md backdrop-blur-sm">
+        <span className="border-border-strong bg-surface-raised text-foreground max-w-[80%] rounded-xl border px-3 py-2 shadow-md">
           {status.message}
         </span>
       </div>
@@ -279,7 +279,7 @@ export function LoadOverlay({
   if (loadingLabel) {
     return (
       <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center bg-black/10 text-center text-xs text-white">
-        <span className="flex items-center gap-2 rounded-full border border-white/15 bg-black/70 px-3 py-2 shadow-lg backdrop-blur-md">
+        <span className="flex items-center gap-2 rounded-full border border-white/15 bg-black px-3 py-2 shadow-lg">
           <Spinner className="size-4" />
           <span>{loadingLabel}</span>
         </span>

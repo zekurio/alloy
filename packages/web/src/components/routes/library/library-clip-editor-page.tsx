@@ -238,7 +238,6 @@ function ClipEditorBody({
           )}
 
           <Card
-            tone="surface"
             role="complementary"
             className="min-w-0 self-stretch lg:min-h-0"
           >

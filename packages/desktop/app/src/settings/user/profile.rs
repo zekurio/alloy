@@ -446,7 +446,6 @@ impl ProfilePanel {
                             })
                             .ok();
                     })
-                    .blur()
                     .min_width(176.)
                     .align(MenuAlign::Start)
                     .offset(0.)

@@ -253,7 +253,7 @@ impl ImportClipDialog {
             .rounded(px(RADIUS_LG))
             .border_1()
             .border_color(p.border)
-            .bg(p.surface_raised.opacity(0.4))
+            .bg(p.surface)
             .child(
                 // `FileTypeChip`.
                 div()

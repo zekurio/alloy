@@ -226,7 +226,7 @@ function LadderHeader() {
   return (
     <div
       className={cn(
-        "bg-muted/30 text-foreground-muted hidden gap-3 px-3 py-2 text-xs font-medium @[49rem]:grid",
+        "bg-muted text-foreground-muted hidden gap-3 px-3 py-2 text-xs font-medium @[49rem]:grid",
         LADDER_TABLE_CLASS,
       )}
     >

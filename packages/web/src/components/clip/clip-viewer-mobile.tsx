@@ -313,8 +313,8 @@ function MobileClipViewerBody({
             <div
               aria-hidden
               className={cn(
-                "border-border bg-surface-raised/90 pointer-events-none absolute inset-x-0 top-[max(1rem,calc(env(safe-area-inset-top)+0.5rem))] z-30 mx-auto w-fit rounded-full border px-3 py-1.5",
-                "text-foreground-muted text-xs font-semibold tracking-wide shadow-md backdrop-blur-md",
+                "border-border bg-surface-raised pointer-events-none absolute inset-x-0 top-[max(1rem,calc(env(safe-area-inset-top)+0.5rem))] z-30 mx-auto w-fit rounded-full border px-3 py-1.5",
+                "text-foreground-muted text-xs font-semibold tracking-wide shadow-md",
                 "animate-in animation-duration-200 fade-in-0 slide-in-from-top-1",
               )}
             >

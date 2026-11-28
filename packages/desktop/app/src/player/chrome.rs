@@ -304,7 +304,7 @@ impl VideoPlayer {
                     .rounded_full()
                     .border_1()
                     .border_color(white().opacity(0.15))
-                    .bg(hsla(220. / 360., 0.12, 0.06, 0.6))
+                    .bg(hsla(220. / 360., 0.12, 0.06, 1.))
                     .shadow(vec![BoxShadow {
                         color: black().opacity(0.72),
                         offset: point(px(0.), px(18.)),

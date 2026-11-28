@@ -927,7 +927,7 @@ impl RenderOnce for VolumeControl {
                     .rounded_full()
                     .border_1()
                     .border_color(white().opacity(0.15))
-                    .bg(hsla(220. / 360., 0.1, 0.06, 0.6))
+                    .bg(hsla(220. / 360., 0.1, 0.06, 1.))
                     .cursor_pointer()
                     .map(|this| {
                         if dragging {

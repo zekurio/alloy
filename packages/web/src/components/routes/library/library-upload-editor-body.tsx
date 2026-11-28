@@ -135,7 +135,6 @@ export function UploadEditorBody({
         </section>
 
         <Card
-          tone="surface"
           role="complementary"
           className="min-w-0 gap-5 self-stretch overflow-visible p-4 lg:min-h-0 lg:overflow-y-auto"
         >

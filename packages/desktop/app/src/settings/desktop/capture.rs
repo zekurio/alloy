@@ -163,7 +163,7 @@ impl DesktopCapturePanel {
                     .rounded(px(RADIUS_MD))
                     .border_1()
                     .border_color(p.border)
-                    .bg(p.surface_raised.opacity(0.4))
+                    .bg(p.surface)
                     .fs_xs()
                     .text_color(if replay {
                         p.foreground_muted

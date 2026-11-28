@@ -62,11 +62,7 @@ export function SortDropdown<K extends string>({
         <DropdownMenuContent
           align="end"
           sideOffset={6}
-          className={cn(
-            "alloy-blur border-white/8",
-            "w-max! min-w-48! md:min-w-40!",
-            contentClassName,
-          )}
+          className={cn("w-max! min-w-48! md:min-w-40!", contentClassName)}
         >
           {options.map((opt) => (
             <DropdownMenuItem

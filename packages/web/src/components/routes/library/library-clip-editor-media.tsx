@@ -389,7 +389,7 @@ export function ClipProcessingNotice({
   // ready, so the notice only ever hits 100 once playback is committed.
   const progress = Math.max(0, Math.min(100, Math.floor(row.encodeProgress)))
   return (
-    <Card tone="surface" className="flex-row items-center gap-3 p-3">
+    <Card className="flex-row items-center gap-3 p-3">
       <Spinner className="size-4 shrink-0" />
       <div className="min-w-0 flex-1">
         <p className="text-foreground text-sm font-medium">

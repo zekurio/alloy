@@ -2,7 +2,6 @@ import type { ClipRow, GameListRow } from "@alloy/api"
 import { t } from "@alloy/i18n"
 import { useDocumentEvent } from "@alloy/ui/hooks/use-document-event"
 import { useWindowEvent } from "@alloy/ui/hooks/use-window-event"
-import { cssVariables } from "@alloy/ui/lib/css-properties"
 import { cn } from "@alloy/ui/lib/utils"
 import { useNavigate } from "@tanstack/react-router"
 import { FilmIcon, GamepadIcon, SearchIcon, UserIcon } from "lucide-react"
@@ -266,15 +265,9 @@ export function SearchResultsPopover() {
           role="presentation"
           className={cn(
             "absolute top-[calc(100%+0.5rem)] right-0 left-0 z-50",
-            "alloy-blur overflow-hidden rounded-md border",
+            "bg-popover text-popover-foreground border-border-strong overflow-hidden rounded-md border shadow-md",
             "animate-in animation-duration-100 fade-in-0 zoom-in-95",
           )}
-          style={cssVariables({
-            "--alloy-blur-opacity": "82%",
-            "--alloy-blur-blur": "28px",
-            "--alloy-blur-shadow":
-              "0 24px 60px -28px var(--floating-shadow-strong-color)",
-          })}
           onMouseDown={(event) => event.preventDefault()}
         >
           {pending ? <SearchLoadingBar /> : null}

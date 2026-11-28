@@ -259,7 +259,7 @@ pub fn list(rows: impl IntoIterator<Item = AnyElement>, cx: &App) -> Div {
         .rounded(px(RADIUS_LG))
         .border_1()
         .border_color(border)
-        .bg(p.surface_raised.opacity(0.4))
+        .bg(p.surface)
         .children(rows.into_iter().enumerate().map(move |(index, row)| {
             div()
                 .when(index > 0, |this| this.border_t_1().border_color(border))
@@ -288,7 +288,7 @@ pub fn card(cx: &App) -> Div {
         .rounded(px(RADIUS_LG))
         .border_1()
         .border_color(p.border)
-        .bg(p.surface_raised.opacity(0.4))
+        .bg(p.surface)
         .text_color(p.foreground)
 }
 

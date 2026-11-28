@@ -159,7 +159,6 @@ pub fn sort_menu<K: Copy + PartialEq + 'static>(
         .when(open, |this| {
             this.child(
                 Menu::new(SharedString::from(format!("{id}-menu")), on_dismiss)
-                    .blur()
                     .min_width(160.)
                     .offset(6.)
                     .entries(options.iter().map(|option| {

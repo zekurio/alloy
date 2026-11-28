@@ -701,7 +701,7 @@ impl AdminTranscodingPanel {
             .gap_3()
             .px_3()
             .py_2()
-            .bg(p.surface_raised.opacity(0.3))
+            .bg(p.surface_raised)
             .text_color(p.foreground_muted)
             .fs_xs()
             .medium()

@@ -696,7 +696,7 @@ fn swatch(
     let (chip_bg, chip_fg) = if shown {
         (p.accent, p.accent_foreground)
     } else {
-        (p.background.opacity(0.85), p.foreground)
+        (p.background, p.foreground)
     };
     let bands = [
         (color_of(&colors.background), 0.),

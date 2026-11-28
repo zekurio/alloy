@@ -187,8 +187,6 @@
   --shadow-sm: 0 1px 0 0 oklch(0 0 0 / 0.4);
   --shadow-md: 0 4px 12px -2px oklch(0 0 0 / 0.5);
   --shadow-lg: 0 16px 40px -8px oklch(0 0 0 / 0.6);
-  --floating-shadow-color: rgb(0 0 0 / 0.55);
-  --floating-shadow-strong-color: rgb(0 0 0 / 0.78);
 
   /* Layout dims */
   /* Rail width = 6px inset + 40px hit target + 5px inset + 1px border. */
@@ -292,8 +290,6 @@
   --shadow-sm: 0 1px 0 0 oklch(0 0 0 / 0.06);
   --shadow-md: 0 4px 12px -2px oklch(0 0 0 / 0.1);
   --shadow-lg: 0 16px 40px -8px oklch(0 0 0 / 0.14);
-  --floating-shadow-color: rgb(0 0 0 / 0.1);
-  --floating-shadow-strong-color: rgb(0 0 0 / 0.14);
 
   /* Deepen the lavender accent so it stays legible on white surfaces. */
   --primary: #5d4f96;
@@ -369,45 +365,6 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
 }
 
 @layer utilities {
-  /* Shared blurred surface for floating chrome (popovers, menus, the video
-     player bar). The intent is *depth*, not transparency: a strong backdrop
-     blur softens whatever is behind, but the fill stays mostly opaque so
-     text always reads cleanly. No sheen, no saturation/brightness pumps —
-     we deliberately don't try to mimic Apple's liquid-glass refraction.
-     Per-surface tokens (--alloy-blur-bg, --alloy-blur-blur, ...) let
-     callers retune any of these without redefining the whole stack. */
-  .alloy-blur {
-    --alloy-blur-hue: var(--popover);
-    --alloy-blur-opacity: 88%;
-    --alloy-blur-blur: 24px;
-    --alloy-blur-bg: color-mix(
-      in oklab,
-      var(--alloy-blur-hue) var(--alloy-blur-opacity),
-      transparent
-    );
-    --alloy-blur-border: rgb(255 255 255 / 0.08);
-    --alloy-blur-shadow: 0 18px 48px -24px var(--floating-shadow-color);
-    background-color: var(--alloy-blur-bg);
-    border-color: var(--alloy-blur-border);
-    /* Popover and menu primitives add a later shadow-md utility. The surface
-       token must win when this shared blur treatment is explicitly applied. */
-    box-shadow: var(--alloy-blur-shadow) !important;
-    -webkit-backdrop-filter: blur(var(--alloy-blur-blur));
-    backdrop-filter: blur(var(--alloy-blur-blur));
-  }
-
-  /* Browsers without backdrop-filter get a near-opaque tint over the
-     underlying surface — readable instead of muddy. */
-  @supports not (backdrop-filter: blur(1px)) {
-    .alloy-blur {
-      background-color: color-mix(
-        in oklab,
-        var(--alloy-blur-hue) 96%,
-        var(--background)
-      );
-    }
-  }
-
   [data-slot="drawer-overlay"] {
     opacity: 1;
     transition-property: opacity;

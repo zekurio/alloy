@@ -32,7 +32,7 @@ export function MediaEditOverlay({
           "inline-flex size-8 items-center justify-center rounded-full",
           tone === "shade"
             ? "bg-transparent"
-            : "bg-[oklch(12%_0.01_250)]/45 shadow-[0_2px_10px_oklch(0_0_0_/_0.24)] backdrop-blur-sm",
+            : "bg-[oklch(12%_0.01_250)] shadow-[0_2px_10px_oklch(0_0_0_/_0.24)]",
         )}
       >
         {children}
@@ -83,7 +83,7 @@ export function MediaDropdownContent({
   return (
     <DropdownMenuContent
       anchor={anchor ?? undefined}
-      className="alloy-blur text-foreground w-max min-w-44 border-white/8"
+      className="text-foreground w-max min-w-44"
     >
       <MediaMenuItems kind={kind} onUpload={onUpload} onRemove={onRemove} />
     </DropdownMenuContent>

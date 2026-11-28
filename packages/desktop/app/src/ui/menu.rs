@@ -87,7 +87,6 @@ pub struct Menu {
     align: MenuAlign,
     offset: f32,
     above: bool,
-    blur: bool,
     on_dismiss: Handler,
 }
 
@@ -103,7 +102,6 @@ impl Menu {
             align: MenuAlign::End,
             offset: 4.,
             above: false,
-            blur: false,
             on_dismiss: Rc::new(on_dismiss),
         }
     }
@@ -138,12 +136,6 @@ impl Menu {
         self.above = true;
         self
     }
-
-    /// The translucent `alloy-blur` surface the account menu uses.
-    pub fn blur(mut self) -> Self {
-        self.blur = true;
-        self
-    }
 }
 
 impl RenderOnce for Menu {
@@ -167,14 +159,8 @@ impl RenderOnce for Menu {
                 spread_radius: px(-24.),
                 inset: false,
             }])
-            .map(|this| {
-                if self.blur {
-                    this.bg(p.surface_raised.opacity(0.94))
-                        .border_color(white().opacity(0.08))
-                } else {
-                    this.bg(p.surface_raised).border_color(p.border_strong)
-                }
-            })
+            .bg(p.surface_raised)
+            .border_color(p.border_strong)
             .on_mouse_down_out(move |_, window, cx| dismiss(window, cx));
         for entry in self.entries {
             panel = panel.child(match entry {

@@ -242,8 +242,8 @@ impl UploadCenter {
             .overflow_hidden()
             .rounded(px(RADIUS_LG))
             .border_1()
-            .border_color(white().opacity(0.08))
-            .bg(p.surface_raised.opacity(0.94))
+            .border_color(p.border)
+            .bg(p.surface_raised)
             .text_color(p.foreground)
             .fs_sm()
             .shadow(vec![BoxShadow {
@@ -541,7 +541,7 @@ impl UploadCenter {
                         .rounded(px(RADIUS_MD))
                         .border_1()
                         .border_color(p.border)
-                        .bg(p.surface_raised.opacity(0.95))
+                        .bg(p.surface_raised)
                         .shadow(vec![BoxShadow {
                             color: black().opacity(0.35),
                             offset: point(px(0.), px(4.)),

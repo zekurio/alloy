@@ -474,7 +474,6 @@ impl Header {
                             })
                             .ok();
                     })
-                    .blur()
                     .min_width(220.)
                     .offset(CONTENT_PADDING + (HEADER_HEIGHT - 36.) / 2. + 1.)
                     .entry(MenuEntry::Custom(

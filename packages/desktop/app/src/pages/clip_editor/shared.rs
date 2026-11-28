@@ -548,7 +548,7 @@ pub fn sheet(cx: &App) -> Div {
         .rounded(px(RADIUS_LG))
         .border_1()
         .border_color(p.border)
-        .bg(p.surface.opacity(0.6))
+        .bg(p.surface)
         .text_color(p.foreground)
 }
 

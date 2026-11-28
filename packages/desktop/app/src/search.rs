@@ -906,8 +906,8 @@ impl Render for SearchPopover {
             .overflow_hidden()
             .rounded(px(RADIUS_MD))
             .border_1()
-            .border_color(white().opacity(0.08))
-            .bg(p.surface_raised.opacity(0.94))
+            .border_color(p.border_strong)
+            .bg(p.surface_raised)
             .shadow(vec![BoxShadow {
                 color: shadow,
                 offset: point(px(0.), px(24.)),

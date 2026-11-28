@@ -1194,7 +1194,6 @@ impl ScreenshotEditor {
                             })
                             .ok();
                     })
-                    .blur()
                     .min_width(144.)
                     .entries(ASPECT_RATIOS.iter().enumerate().map(|(index, option)| {
                         let option = *option;
@@ -1339,7 +1338,7 @@ impl ScreenshotEditor {
                                             .rounded(px(RADIUS_SM))
                                             .border_1()
                                             .border_color(white().opacity(0.1))
-                                            .bg(black().opacity(0.75))
+                                            .bg(black())
                                             .mono()
                                             .text_size(px(10.))
                                             .line_height(px(10.))

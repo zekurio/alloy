@@ -1365,7 +1365,7 @@ fn processing_notice(row: &Clip, volume: Option<AnyElement>, cx: &App) -> Div {
         .rounded(px(RADIUS_LG))
         .border_1()
         .border_color(p.border)
-        .bg(p.surface.opacity(0.6))
+        .bg(p.surface)
         .child(spinner(16., p.foreground_muted))
         .child(
             div()

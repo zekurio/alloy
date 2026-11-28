@@ -139,9 +139,10 @@ pub struct Palette {
     pub info: Hsla,
     pub info_soft: Hsla,
     pub live: Hsla,
-    /// `--floating-shadow-color`.
+    /// The shadow under menus, popovers, and dialogs.
     pub floating_shadow: Hsla,
-    /// The dimmed backdrop behind dialogs.
+    /// The backdrop behind dialogs: the background at 60%, as the web's
+    /// `MODAL_OVERLAY_CLASS_NAME`.
     pub overlay: Hsla,
     raw: RawPalette,
 }
@@ -222,10 +223,11 @@ impl Palette {
             warning,
             info,
         };
-        let (floating_shadow, overlay) = match tone {
-            Appearance::Dark => (BLACK.with_alpha(0.55), BLACK.with_alpha(0.6)),
-            Appearance::Light => (BLACK.with_alpha(0.1), BLACK.with_alpha(0.4)),
+        let floating_shadow = match tone {
+            Appearance::Dark => BLACK.with_alpha(0.55),
+            Appearance::Light => BLACK.with_alpha(0.1),
         };
+        let overlay = overlay_rgba(background);
         Self {
             appearance: tone,
             background: background.hsla(),
@@ -346,7 +348,7 @@ impl Palette {
             ("sidebar.primary.foreground", hex(p.accent_foreground)),
             ("title_bar.background", hex(p.surface)),
             ("title_bar.border", hex(p.border)),
-            ("overlay", hex(self.overlay_rgba())),
+            ("overlay", hex(overlay_rgba(self.raw.background))),
             ("window.border", hex(p.border)),
             ("link", hex(p.accent)),
             ("link.hover", hex(p.accent_hover)),
@@ -382,13 +384,10 @@ impl Palette {
         let config = serde_json::Value::Object(config);
         serde_json::from_value(config).expect("the theme config matches gpui-component's schema")
     }
+}
 
-    fn overlay_rgba(&self) -> Rgba {
-        match self.appearance {
-            Appearance::Dark => BLACK.with_alpha(0.6),
-            Appearance::Light => BLACK.with_alpha(0.4),
-        }
-    }
+fn overlay_rgba(background: Rgba) -> Rgba {
+    background.with_alpha(0.6)
 }
 
 pub const FONT_SANS: &str = "DM Sans";

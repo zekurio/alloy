@@ -179,7 +179,7 @@ export function MobileClipEditor({
             </Button>
           ) : null}
 
-          <Card tone="surface" role="complementary" className="min-w-0">
+          <Card role="complementary" className="min-w-0">
             <ClipEditorDetails row={row} {...details} />
           </Card>
         </>

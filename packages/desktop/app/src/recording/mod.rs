@@ -481,8 +481,8 @@ fn capture_target(snapshot: &Snapshot, cx: &mut App) -> AnyElement {
             .overflow_hidden()
             .rounded(px(RADIUS_MD))
             .border_1()
-            .border_color(white().opacity(0.08))
-            .bg(p.surface_raised.opacity(0.58))
+            .border_color(p.border)
+            .bg(p.surface)
             .child(
                 div()
                     .flex()
@@ -515,7 +515,7 @@ fn capture_target(snapshot: &Snapshot, cx: &mut App) -> AnyElement {
         .rounded(px(RADIUS_MD))
         .border_1()
         .border_color(p.border)
-        .bg(p.surface_raised.opacity(0.4))
+        .bg(p.surface)
         .px(px(12.))
         .py(px(10.))
         .child(match game {

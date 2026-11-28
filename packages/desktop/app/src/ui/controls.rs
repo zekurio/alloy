@@ -701,9 +701,7 @@ pub fn badge(text: impl Into<SharedString>, tone: Tone, cx: &App) -> Div {
 pub fn callout(tone: Tone, icon_name: Option<&str>, content: impl IntoElement, cx: &App) -> Div {
     let p = cx.palette().clone();
     let (border, bg, fg) = match tone {
-        Tone::Neutral | Tone::Accent => {
-            (p.border, p.surface_raised.opacity(0.4), p.foreground_muted)
-        }
+        Tone::Neutral | Tone::Accent => (p.border, p.surface, p.foreground_muted),
         Tone::Info => (p.info.opacity(0.3), p.info_soft, p.foreground),
         Tone::Warning => (p.warning.opacity(0.3), p.warning_soft, p.warning),
         Tone::Danger => (p.danger.opacity(0.4), p.danger_soft, p.danger),

@@ -144,7 +144,7 @@ export function QueueItemRow({ item }: { item: QueueItem }) {
             </div>
           ) : null}
         </div>
-        <div className="bg-surface-raised/95 border-border ring-border absolute top-1.5 right-1.5 flex shrink-0 items-center gap-0.5 rounded-md p-0.5 shadow-[0_4px_12px_-4px_rgb(0_0_0_/_0.35)] ring-1">
+        <div className="bg-surface-raised border-border ring-border absolute top-1.5 right-1.5 flex shrink-0 items-center gap-0.5 rounded-md p-0.5 shadow-[0_4px_12px_-4px_rgb(0_0_0_/_0.35)] ring-1">
           <QueueItemActions item={item} />
         </div>
       </div>
