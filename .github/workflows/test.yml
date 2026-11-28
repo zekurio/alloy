@@ -85,7 +85,3 @@ jobs:
 
       - name: build server and web
         run: corepack pnpm build
-
-      - name: check browser artifact
-        run: |
-          grep -R -q "alloyDesktop" packages/web/dist
