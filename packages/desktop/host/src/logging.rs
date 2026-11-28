@@ -15,22 +15,28 @@ struct FileLogger {
 }
 
 impl log::Log for FileLogger {
+    /// Alloy's own messages, and other crates' errors: when GPUI loses the
+    /// Wayland connection and the app quits, only GPUI says why.
     fn enabled(&self, metadata: &log::Metadata) -> bool {
-        metadata.level() <= log::Level::Info && metadata.target().starts_with("alloy")
+        metadata.level() == log::Level::Error
+            || (metadata.level() <= log::Level::Info && metadata.target().starts_with("alloy"))
     }
 
     fn log(&self, record: &log::Record) {
         if !self.enabled(record.metadata()) {
             return;
         }
-        let line = format!(
-            "{} {:<5} {}\n",
-            time::OffsetDateTime::now_utc()
-                .format(&time::format_description::well_known::Rfc3339)
-                .unwrap_or_default(),
-            record.level(),
-            record.args()
-        );
+        let now = time::OffsetDateTime::now_utc()
+            .format(&time::format_description::well_known::Rfc3339)
+            .unwrap_or_default();
+        let (level, args) = (record.level(), record.args());
+        // GPUI's own errors come without a target.
+        let line = match record.target() {
+            target if target.is_empty() || target.starts_with("alloy") => {
+                format!("{now} {level:<5} {args}\n")
+            }
+            target => format!("{now} {level:<5} [{target}] {args}\n"),
+        };
         if let Ok(mut file) = self.file.lock() {
             file.write(line.as_bytes());
         }
