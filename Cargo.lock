@@ -159,7 +159,7 @@ checksum = "57b212daf2e827b1ccdd778b7eb48ba433e58cb0e4f27b43cd6b7a608425a014"
 
 [[package]]
 name = "alloy-agent"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "base64 0.23.1",
  "chrono",
@@ -176,7 +176,7 @@ dependencies = [
 
 [[package]]
 name = "alloy-app"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "alloy-agent",
  "alloy-desktop",
@@ -206,7 +206,7 @@ dependencies = [
 
 [[package]]
 name = "alloy-desktop"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "alloy-agent",
  "ashpd",
