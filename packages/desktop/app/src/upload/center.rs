@@ -156,6 +156,9 @@ impl UploadCenter {
         let active_bg = p.accent_active;
         div()
             .id("upload-center")
+            // Without this, the page under the button counts as hovered too,
+            // so a click here also opens the clip card or link beneath it.
+            .occlude()
             .absolute()
             .right(px(CONTENT_PADDING))
             .bottom(px(CONTENT_PADDING))
