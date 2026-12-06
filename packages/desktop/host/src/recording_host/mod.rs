@@ -1,10 +1,10 @@
 mod models;
 
 use std::{
-    collections::{BTreeMap, HashMap, HashSet},
+    collections::{HashMap, HashSet},
     env, fmt,
     fs::{self, File},
-    io::{self, Write},
+    io::{self, Read, Write},
     path::{Path, PathBuf},
     process::Stdio,
     sync::{
@@ -14,17 +14,18 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
+use alloy_game_detection::{GAME_DETECTIONS_PATH_ENV, GameDetectionCatalog};
 use fs2::{available_space, total_space};
 use models::*;
-use serde::{Serialize, de::DeserializeOwned};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
-use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 use tokio::{
     io::{AsyncBufRead, AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWriteExt, BufReader},
     process::{Child, ChildStdin, Command},
     sync::{Mutex, Notify, RwLock, broadcast, oneshot},
     time::{sleep, timeout},
 };
+use url::Url;
 
 use crate::capture_library::paths::is_media;
 
@@ -50,52 +51,30 @@ const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(30);
 const MAX_LINE_BYTES: usize = 4 * 1024 * 1024;
 const SETTINGS_FILE: &str = "recording-settings.json";
 const CAPTURES_FILE: &str = "recording-captures.json";
-const DISCORD_DETECTABLE_URL: &str = "https://discord.com/api/v9/applications/detectable";
-const DISCORD_CACHE_FILE_NAME: &str = "discord-detections.json";
-const DISCORD_CACHE_SCHEMA_VERSION: u32 = 1;
-const DISCORD_CACHE_TTL_SECONDS: i64 = 24 * 60 * 60;
-const DISCORD_REFRESH_INTERVAL: Duration = Duration::from_secs(60 * 60);
-const DISCORD_FETCH_TIMEOUT: Duration = Duration::from_secs(15);
-const DISCORD_CONNECT_TIMEOUT: Duration = Duration::from_secs(8);
-// The detectable-applications payload is ~13 MB as of 2026 and keeps growing.
-const DISCORD_MAX_BODY_BYTES: usize = 64 * 1024 * 1024;
-const DISCORD_MAX_ROWS: usize = 100_000;
-#[cfg(windows)]
-const DISCORD_EXECUTABLE_OSES: &[&str] = &["win32"];
-// Linux runs native games and Windows games through Proton.
-#[cfg(not(windows))]
-const DISCORD_EXECUTABLE_OSES: &[&str] = &["win32", "linux"];
-/// Runtimes that start many native Linux games under their own name, such as
-/// LÖVE's `love`. The recorder matches Linux processes by file name, so a
-/// catalog rule for one would claim every game it runs.
-const SHARED_LINUX_RUNTIMES: &[&str] = &[
-    "dotnet", "electron", "godot", "java", "love", "mono", "node", "python", "python3",
-];
+const GAME_DETECTION_API_PATH: &str = "/api/desktop/game-detections";
+const GAME_DETECTION_CACHE_FILE_NAME: &str = "game-detections.json";
+const GAME_DETECTION_META_FILE_NAME: &str = "game-detections.meta.json";
+const LEGACY_DISCORD_CACHE_FILE_NAME: &str = "discord-detections.json";
+// ETag revalidation is cheap (304), so check hourly for override updates.
+// Retry sooner when the server is unreachable or serving an upstream fallback.
+const GAME_DETECTION_CACHE_TTL_SECONDS: u64 = 60 * 60;
+const GAME_DETECTION_REFRESH_INTERVAL: Duration = Duration::from_secs(60 * 60);
+const GAME_DETECTION_RETRY_INTERVAL: Duration = Duration::from_secs(5 * 60);
+const GAME_DETECTION_FETCH_TIMEOUT: Duration = Duration::from_secs(20);
+const GAME_DETECTION_MAX_BODY_BYTES: usize = 16 * 1024 * 1024;
 
-#[derive(Clone, Debug, Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct DiscordDetectionCache {
-    schema_version: u32,
-    source: String,
-    source_url: String,
-    fetched_at: Option<String>,
-    games: Vec<DiscordDetectionGame>,
-    executables: BTreeMap<String, Vec<DiscordExecutableRule>>,
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum DetectionRefreshOutcome {
+    Fresh,
+    RetrySoon,
 }
 
-#[derive(Clone, Debug, Serialize, serde::Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct DiscordDetectionGame {
-    id: String,
-    name: String,
-    icon_hash: Option<String>,
-}
-
-#[derive(Clone, Debug, Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct DiscordExecutableRule {
-    game_id: String,
-    score: i32,
+struct GameDetectionCacheMeta {
+    origin: String,
+    etag: Option<String>,
+    fetched_at_unix_seconds: u64,
 }
 
 #[derive(Debug)]
@@ -224,7 +203,7 @@ impl Session {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
-        configure_runtime_environment(&mut command, options, inner.discord_cache_path.as_deref());
+        configure_runtime_environment(&mut command, options, inner.detection_cache_path.as_deref());
 
         #[cfg(windows)]
         {
@@ -430,8 +409,11 @@ impl RespawnState {
 
 struct Inner {
     options: RecorderHostOptions,
-    discord_cache_path: Option<PathBuf>,
-    discord_refresh_started: AtomicBool,
+    detection_cache_path: Option<PathBuf>,
+    detection_meta_path: Option<PathBuf>,
+    server_origin: RwLock<Option<Url>>,
+    detection_refresh_notify: Arc<Notify>,
+    detection_refresh_started: AtomicBool,
     settings: RwLock<RecordingSettings>,
     status: RwLock<RecordingStatus>,
     captures: Mutex<CaptureManifest>,
@@ -473,24 +455,31 @@ impl RecorderHost {
             log::warn!("Ignoring capture list {}: {error}", captures_path.display());
             CaptureManifest::default()
         });
-        let discord_cache_path = Some(options.cache_dir.join(DISCORD_CACHE_FILE_NAME))
-            .filter(|path| match prepare_discord_detection_cache(path) {
-                Ok(()) => true,
-                Err(error) => {
-                    log::warn!(
-                        "[alloy-recording-host] failed to prepare Discord detection cache {}: {error}",
-                        path.display()
-                    );
-                    false
-                }
-            });
+        let meta_candidate = options.cache_dir.join(GAME_DETECTION_META_FILE_NAME);
+        let detection_cache_path = Some(options.cache_dir.join(GAME_DETECTION_CACHE_FILE_NAME))
+            .filter(
+                |path| match prepare_game_detection_cache(path, &meta_candidate) {
+                    Ok(()) => true,
+                    Err(error) => {
+                        log::warn!(
+                            "[alloy-recording-host] failed to prepare game detection cache {}: {error}",
+                            path.display()
+                        );
+                        false
+                    }
+                },
+            );
+        let detection_meta_path = detection_cache_path.as_ref().map(|_| meta_candidate);
         let (events, _) = broadcast::channel(256);
         let status = unavailable_status(&settings, None);
         Ok(Self {
             inner: Arc::new(Inner {
                 options,
-                discord_cache_path,
-                discord_refresh_started: AtomicBool::new(false),
+                detection_cache_path,
+                detection_meta_path,
+                server_origin: RwLock::new(None),
+                detection_refresh_notify: Arc::new(Notify::new()),
+                detection_refresh_started: AtomicBool::new(false),
                 settings: RwLock::new(settings),
                 status: RwLock::new(status),
                 captures: Mutex::new(captures),
@@ -509,6 +498,24 @@ impl RecorderHost {
 
     pub fn subscribe_events(&self) -> broadcast::Receiver<RecordingEvent> {
         self.inner.events.subscribe()
+    }
+
+    /// Sets the selected Alloy server origin used to sync the game detection
+    /// catalog. Wakes the refresh task immediately when a server is selected.
+    pub async fn set_server_origin(&self, origin: Option<Url>) {
+        let changed = {
+            let mut slot = self.inner.server_origin.write().await;
+            if *slot == origin {
+                false
+            } else {
+                *slot = origin;
+                true
+            }
+        };
+        if changed {
+            start_game_detection_refresh(&self.inner);
+            self.inner.detection_refresh_notify.notify_one();
+        }
     }
 
     pub async fn get_settings(&self) -> RecordingSettings {
@@ -597,11 +604,13 @@ impl RecorderHost {
         *self.inner.respawn.lock().await = RespawnState::new();
         *self.inner.applied_settings.lock().await = None;
         self.inner.shutdown.store(false, Ordering::Release);
+        self.inner.detection_refresh_notify.notify_one();
         self.configure().await
     }
 
     pub async fn shutdown(&self) -> bool {
         self.inner.shutdown.store(true, Ordering::Release);
+        self.inner.detection_refresh_notify.notify_waiters();
         self.stop_current_session().await
     }
 
@@ -850,7 +859,7 @@ async fn ensure_session(inner: &Arc<Inner>) -> Result<Arc<Session>, RecorderHost
         return Err(RecorderHostError::StartBackoff(failure.message.clone()));
     }
 
-    start_discord_detection_refresh(inner);
+    start_game_detection_refresh(inner);
     let session = match Session::spawn(inner).await {
         Ok(session) => session,
         Err(error) => {
@@ -1556,6 +1565,13 @@ where
 }
 
 fn write_json_atomic<T: Serialize>(path: &Path, value: &T) -> Result<(), RecorderHostError> {
+    let mut bytes = serde_json::to_vec_pretty(value)
+        .map_err(|source| json_error(format!("Failed to encode {}", path.display()), source))?;
+    bytes.push(b'\n');
+    write_bytes_atomic(path, &bytes)
+}
+
+fn write_bytes_atomic(path: &Path, bytes: &[u8]) -> Result<(), RecorderHostError> {
     // Each write gets its own temporary file, so two writes that overlap can
     // never interleave their bytes in one file.
     static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
@@ -1569,13 +1585,10 @@ fn write_json_atomic<T: Serialize>(path: &Path, value: &T) -> Result<(), Recorde
         std::process::id(),
         NEXT_TEMP.fetch_add(1, Ordering::Relaxed)
     ));
-    let bytes = serde_json::to_vec_pretty(value)
-        .map_err(|source| json_error(format!("Failed to encode {}", path.display()), source))?;
     {
         let mut file = File::create(&temp)
             .map_err(|source| io_error(format!("Failed to create {}", temp.display()), source))?;
-        file.write_all(&bytes)
-            .and_then(|_| file.write_all(b"\n"))
+        file.write_all(bytes)
             .and_then(|_| file.sync_all())
             .map_err(|source| io_error(format!("Failed to write {}", temp.display()), source))?;
     }
@@ -1611,23 +1624,28 @@ fn sum_capture_bytes(path: &Path) -> u64 {
         .sum()
 }
 
-fn prepare_discord_detection_cache(path: &Path) -> Result<(), RecorderHostError> {
+fn prepare_game_detection_cache(path: &Path, meta_path: &Path) -> Result<(), RecorderHostError> {
     let parent = path.parent().ok_or_else(|| {
         RecorderHostError::Process(format!(
-            "No parent folder for Discord detection cache {}",
+            "No parent folder for game detection cache {}",
             path.display()
         ))
     })?;
     fs::create_dir_all(parent)
         .map_err(|source| io_error(format!("Failed to create {}", parent.display()), source))?;
+    // Clean up the legacy Discord cache file left by older releases.
+    let _ = fs::remove_file(parent.join(LEGACY_DISCORD_CACHE_FILE_NAME));
     match fs::metadata(path) {
         Ok(metadata) if metadata.is_file() => Ok(()),
         Ok(_) => Err(RecorderHostError::Process(format!(
-            "Discord detection cache path is not a file: {}",
+            "Game detection cache path is not a file: {}",
             path.display()
         ))),
         Err(error) if error.kind() == io::ErrorKind::NotFound => {
-            write_json_atomic(path, &empty_discord_detection_cache())
+            // Clear any orphaned meta file so a stale ETag cannot outlive the
+            // deleted cache file and elicit 304s against an empty catalog.
+            let _ = fs::remove_file(meta_path);
+            write_json_atomic(path, &GameDetectionCatalog::empty())
         }
         Err(source) => Err(io_error(
             format!("Failed to inspect {}", path.display()),
@@ -1636,91 +1654,227 @@ fn prepare_discord_detection_cache(path: &Path) -> Result<(), RecorderHostError>
     }
 }
 
-fn start_discord_detection_refresh(inner: &Arc<Inner>) {
+fn start_game_detection_refresh(inner: &Arc<Inner>) {
     // Only the recorders on Windows and Linux read the catalog.
     if !cfg!(any(windows, target_os = "linux"))
-        || inner.discord_cache_path.is_none()
-        || inner.discord_refresh_started.swap(true, Ordering::AcqRel)
+        || inner.detection_cache_path.is_none()
+        || inner.detection_meta_path.is_none()
+        || inner.detection_refresh_started.swap(true, Ordering::AcqRel)
     {
         return;
     }
 
     let weak = Arc::downgrade(inner);
-    let path = inner.discord_cache_path.clone().expect("checked above");
+    let path = inner.detection_cache_path.clone().expect("checked above");
+    let meta_path = inner.detection_meta_path.clone().expect("checked above");
     tokio::spawn(async move {
         loop {
             let Some(inner) = weak.upgrade() else {
                 return;
             };
-            if !inner.shutdown.load(Ordering::Acquire)
-                && let Err(error) = refresh_discord_detection_cache(&path).await
-            {
-                log::warn!("[alloy-recording-host] failed to refresh Discord detections: {error}");
+            let notify = Arc::clone(&inner.detection_refresh_notify);
+            let mut next_delay = GAME_DETECTION_REFRESH_INTERVAL;
+            if !inner.shutdown.load(Ordering::Acquire) {
+                let origin = inner.server_origin.read().await.clone();
+                if let Some(origin) = origin {
+                    match refresh_game_detection_cache(&origin, &path, &meta_path).await {
+                        Ok(DetectionRefreshOutcome::Fresh) => {}
+                        Ok(DetectionRefreshOutcome::RetrySoon) => {
+                            next_delay = GAME_DETECTION_RETRY_INTERVAL;
+                        }
+                        Err(error) => {
+                            log::warn!(
+                                "[alloy-recording-host] failed to refresh game detection catalog: {error}"
+                            );
+                            next_delay = GAME_DETECTION_RETRY_INTERVAL;
+                        }
+                    }
+                }
             }
-            sleep(DISCORD_REFRESH_INTERVAL).await;
+            drop(inner);
+            tokio::select! {
+                _ = sleep(next_delay) => {}
+                _ = notify.notified() => {}
+            }
         }
     });
 }
 
-async fn refresh_discord_detection_cache(path: &Path) -> Result<(), String> {
-    // Checking freshness parses the whole cache file.
-    let cached = path.to_path_buf();
-    if off_worker(move || discord_cache_is_fresh(&cached))
-        .await
-        .map_err(|error| error.to_string())?
+async fn refresh_game_detection_cache(
+    origin: &Url,
+    path: &Path,
+    meta_path: &Path,
+) -> Result<DetectionRefreshOutcome, String> {
+    let origin_key = origin.as_str().to_string();
+    let cached_path = path.to_path_buf();
+    let cached_meta_path = meta_path.to_path_buf();
+    let (has_non_empty_cache, existing_meta) = off_worker(move || {
+        let has_games = fs::read(&cached_path)
+            .ok()
+            .and_then(|bytes| GameDetectionCatalog::parse_bytes(&bytes).ok())
+            .is_some_and(|catalog| !catalog.games.is_empty());
+        if !has_games {
+            return (false, None);
+        }
+        (true, read_detection_cache_meta(&cached_meta_path))
+    })
+    .await
+    .map_err(|error| error.to_string())?;
+
+    let now_seconds = now_unix_seconds();
+    if has_non_empty_cache
+        && let Some(meta) = existing_meta.as_ref()
+        && meta.origin == origin_key
+        && now_seconds >= meta.fetched_at_unix_seconds
+        && now_seconds - meta.fetched_at_unix_seconds < GAME_DETECTION_CACHE_TTL_SECONDS
     {
-        return Ok(());
+        return Ok(DetectionRefreshOutcome::Fresh);
     }
 
-    crate::server::install_crypto_provider();
-    let client = reqwest::Client::builder()
-        .timeout(DISCORD_FETCH_TIMEOUT)
-        .connect_timeout(DISCORD_CONNECT_TIMEOUT)
-        .redirect(reqwest::redirect::Policy::none())
-        .build()
-        .map_err(|error| format!("failed to create Discord HTTP client: {error}"))?;
-    let response = client
-        .get(DISCORD_DETECTABLE_URL)
+    let server = crate::server::Server::new(origin.as_str())?;
+    let url = server
+        .origin
+        .join(GAME_DETECTION_API_PATH)
+        .map_err(|error| format!("invalid game detection URL: {error}"))?;
+    let mut request = server
+        .client
+        .get(url)
+        .timeout(GAME_DETECTION_FETCH_TIMEOUT)
         .header(reqwest::header::ACCEPT, "application/json")
+        .header(reqwest::header::ACCEPT_ENCODING, "gzip");
+    if has_non_empty_cache
+        && let Some(meta) = existing_meta.as_ref()
+        && meta.origin == origin_key
+        && let Some(etag) = meta.etag.as_deref()
+    {
+        request = request.header(reqwest::header::IF_NONE_MATCH, etag);
+    }
+
+    let response = request
         .send()
         .await
-        .map_err(|error| format!("Discord detectable games request failed: {error}"))?;
+        .map_err(|error| format!("game detection catalog request failed: {error}"))?;
+
+    if response.status() == reqwest::StatusCode::NOT_MODIFIED {
+        if !has_non_empty_cache {
+            return Err("server returned 304 Not Modified without a populated local cache".into());
+        }
+        let etag = response
+            .headers()
+            .get(reqwest::header::ETAG)
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_string)
+            .or_else(|| existing_meta.and_then(|meta| meta.etag));
+        let meta = GameDetectionCacheMeta {
+            origin: origin_key,
+            etag,
+            fetched_at_unix_seconds: now_seconds,
+        };
+        write_json_off_worker(meta_path.to_path_buf(), meta)
+            .await
+            .map_err(|error| error.to_string())?;
+        return Ok(DetectionRefreshOutcome::Fresh);
+    }
+
+    if response.status() == reqwest::StatusCode::NOT_FOUND {
+        return Err(
+            "server does not expose /api/desktop/game-detections; update the Alloy server to enable automatic game detection"
+                .into(),
+        );
+    }
+
+    if response.status() == reqwest::StatusCode::SERVICE_UNAVAILABLE {
+        return Err("server game detection catalog upstream is temporarily unavailable".into());
+    }
+
     if !response.status().is_success() {
         return Err(format!(
-            "Discord detectable games request failed with HTTP {}",
+            "game detection catalog request failed with HTTP {}",
             response.status()
         ));
     }
-    if response
-        .content_length()
-        .is_some_and(|length| length > DISCORD_MAX_BODY_BYTES as u64)
-    {
-        return Err("Discord detectable games response was too large.".into());
+
+    let etag = response
+        .headers()
+        .get(reqwest::header::ETAG)
+        .and_then(|value| value.to_str().ok())
+        .map(str::to_string);
+    let no_store = response
+        .headers()
+        .get(reqwest::header::CACHE_CONTROL)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value.to_ascii_lowercase().contains("no-store"));
+    let is_gzip = response
+        .headers()
+        .get(reqwest::header::CONTENT_ENCODING)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| {
+            value
+                .split(',')
+                .any(|part| part.trim().eq_ignore_ascii_case("gzip"))
+        });
+
+    // Never replace a populated cached catalog with an overrides-only fallback
+    // while the server cannot reach Discord.
+    if no_store && has_non_empty_cache {
+        log::warn!(
+            "[alloy-recording-host] server returned a fallback game detection catalog; keeping existing cached catalog"
+        );
+        return Ok(DetectionRefreshOutcome::RetrySoon);
     }
 
-    let mut body = Vec::new();
-    let mut response = response;
-    while let Some(chunk) = response
-        .chunk()
-        .await
-        .map_err(|error| format!("failed to read Discord detectable games response: {error}"))?
-    {
-        if body.len().saturating_add(chunk.len()) > DISCORD_MAX_BODY_BYTES {
-            return Err("Discord detectable games response was too large.".into());
-        }
-        body.extend_from_slice(&chunk);
-    }
-    // The body is a dozen megabytes of JSON; decoding and trimming it takes
-    // long enough to stall the workers that handle the agent's events.
+    let body = crate::server::read_body(response, GAME_DETECTION_MAX_BODY_BYTES).await?;
     let path = path.to_path_buf();
+    let meta_path = meta_path.to_path_buf();
     off_worker(move || {
-        let payload: Value = serde_json::from_slice(&body)
-            .map_err(|error| format!("invalid Discord detectable games JSON: {error}"))?;
-        let cache = trim_discord_detections(payload)?;
-        write_json_atomic(&path, &cache).map_err(|error| error.to_string())
+        let json_bytes = if is_gzip {
+            decode_gzip_bounded(&body, GAME_DETECTION_MAX_BODY_BYTES)?
+        } else {
+            body
+        };
+        GameDetectionCatalog::parse_bytes(&json_bytes).map_err(|error| error.to_string())?;
+        write_bytes_atomic(&path, &json_bytes).map_err(|error| error.to_string())?;
+        let meta = GameDetectionCacheMeta {
+            origin: origin_key,
+            etag: (!no_store).then_some(etag).flatten(),
+            // A server fallback response (e.g. Discord was unreachable) is saved so
+            // built-in overrides work immediately, without locking the cache fresh.
+            fetched_at_unix_seconds: if no_store { 0 } else { now_seconds },
+        };
+        write_json_atomic(&meta_path, &meta).map_err(|error| error.to_string())
     })
     .await
-    .map_err(|error| error.to_string())?
+    .map_err(|error| error.to_string())??;
+
+    Ok(if no_store {
+        DetectionRefreshOutcome::RetrySoon
+    } else {
+        DetectionRefreshOutcome::Fresh
+    })
+}
+
+fn decode_gzip_bounded(bytes: &[u8], limit: usize) -> Result<Vec<u8>, String> {
+    let mut decoder = flate2::read::GzDecoder::new(bytes).take(limit as u64 + 1);
+    let mut decoded = Vec::new();
+    decoder
+        .read_to_end(&mut decoded)
+        .map_err(|error| format!("failed to decompress gzip game detection catalog: {error}"))?;
+    if decoded.len() > limit {
+        return Err("decompressed game detection catalog is too large".into());
+    }
+    Ok(decoded)
+}
+
+fn read_detection_cache_meta(path: &Path) -> Option<GameDetectionCacheMeta> {
+    let contents = fs::read_to_string(path).ok()?;
+    serde_json::from_str(&contents).ok()
+}
+
+fn now_unix_seconds() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs()
 }
 
 /// Runs blocking file work on a thread of its own. The host's async tasks
@@ -1747,146 +1901,13 @@ where
     off_worker(move || write_json_atomic(&path, &value)).await?
 }
 
-fn trim_discord_detections(payload: Value) -> Result<DiscordDetectionCache, String> {
-    let rows = payload
-        .as_array()
-        .ok_or_else(|| "Discord detectable games response was not an array.".to_string())?;
-    let mut games = Vec::new();
-    let mut executables: BTreeMap<String, Vec<DiscordExecutableRule>> = BTreeMap::new();
-
-    for row in rows.iter().take(DISCORD_MAX_ROWS) {
-        let Some(row) = row.as_object() else {
-            continue;
-        };
-        let id = discord_string(row.get("id"));
-        let name = discord_string(row.get("name"));
-        if id.is_empty() || name.is_empty() {
-            continue;
-        }
-
-        let mut matched_executable = false;
-        if let Some(raw_executables) = row.get("executables").and_then(Value::as_array) {
-            for raw_executable in raw_executables {
-                let Some(executable) = raw_executable.as_object() else {
-                    continue;
-                };
-                let os = discord_string(executable.get("os"));
-                if !DISCORD_EXECUTABLE_OSES.contains(&os.as_str()) {
-                    continue;
-                }
-                let key = discord_executable_key(&discord_string(executable.get("name")));
-                if key.is_empty()
-                    || (os == "linux" && SHARED_LINUX_RUNTIMES.contains(&key.as_str()))
-                {
-                    continue;
-                }
-                matched_executable = true;
-                let is_launcher = executable
-                    .get("is_launcher")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(false);
-                executables
-                    .entry(key)
-                    .or_default()
-                    .push(DiscordExecutableRule {
-                        game_id: id.clone(),
-                        score: if is_launcher { 82 } else { 112 },
-                    });
-            }
-        }
-        if !matched_executable {
-            continue;
-        }
-
-        let icon_hash = discord_string(row.get("icon_hash"));
-        games.push(DiscordDetectionGame {
-            id,
-            name,
-            icon_hash: (!icon_hash.is_empty()).then_some(icon_hash),
-        });
-    }
-
-    games.sort_by(|left, right| left.name.cmp(&right.name));
-    for rules in executables.values_mut() {
-        rules.sort_by(|left, right| {
-            right
-                .score
-                .cmp(&left.score)
-                .then_with(|| left.game_id.cmp(&right.game_id))
-        });
-        let mut seen = HashSet::new();
-        rules.retain(|rule| seen.insert(rule.game_id.clone()));
-    }
-
-    Ok(DiscordDetectionCache {
-        schema_version: DISCORD_CACHE_SCHEMA_VERSION,
-        source: "discord-detectable".into(),
-        source_url: DISCORD_DETECTABLE_URL.into(),
-        fetched_at: Some(
-            OffsetDateTime::now_utc()
-                .format(&Rfc3339)
-                .map_err(|error| format!("failed to format cache timestamp: {error}"))?,
-        ),
-        games,
-        executables: executables.into_iter().collect(),
-    })
-}
-
-fn empty_discord_detection_cache() -> DiscordDetectionCache {
-    DiscordDetectionCache {
-        schema_version: DISCORD_CACHE_SCHEMA_VERSION,
-        source: "discord-detectable".into(),
-        source_url: DISCORD_DETECTABLE_URL.into(),
-        fetched_at: None,
-        games: Vec::new(),
-        executables: BTreeMap::new(),
-    }
-}
-
-fn discord_cache_is_fresh(path: &Path) -> bool {
-    let Ok(contents) = fs::read_to_string(path) else {
-        return false;
-    };
-    let Ok(cache) = serde_json::from_str::<DiscordDetectionCache>(&contents) else {
-        return false;
-    };
-    let Some(fetched_at) = cache.fetched_at else {
-        return false;
-    };
-    let Ok(fetched_at) = OffsetDateTime::parse(&fetched_at, &Rfc3339) else {
-        return false;
-    };
-    OffsetDateTime::now_utc()
-        .unix_timestamp()
-        .saturating_sub(fetched_at.unix_timestamp())
-        < DISCORD_CACHE_TTL_SECONDS
-}
-
-fn discord_string(value: Option<&Value>) -> String {
-    value
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .unwrap_or_default()
-        .to_string()
-}
-
-fn discord_executable_key(value: &str) -> String {
-    value
-        .replace('\\', "/")
-        .rsplit('/')
-        .next()
-        .unwrap_or_default()
-        .trim()
-        .to_ascii_lowercase()
-}
-
 fn configure_runtime_environment(
     command: &mut Command,
     options: &RecorderHostOptions,
-    discord_cache_path: Option<&Path>,
+    detection_cache_path: Option<&Path>,
 ) {
-    if let Some(path) = discord_cache_path {
-        command.env("ALLOY_DISCORD_DETECTIONS_PATH", path);
+    if let Some(path) = detection_cache_path {
+        command.env(GAME_DETECTIONS_PATH_ENV, path);
     }
     let runtime = &options.obs_runtime_dir;
     command.env("ALLOY_OBS_RUNTIME_DIR", runtime);

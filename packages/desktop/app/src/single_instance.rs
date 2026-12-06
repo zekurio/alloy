@@ -8,7 +8,7 @@
 
 use std::path::Path;
 
-use alloy_desktop::runtime::CaptureAction;
+use alloy_host::runtime::CaptureAction;
 use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
 
 use crate::runtime;

@@ -9,8 +9,8 @@ pub mod quality;
 
 use std::collections::HashMap;
 
-use alloy_desktop::recording_host::RecordingSettings;
-use alloy_recorder::types::{RecordingBackendState, RecordingStatus};
+use alloy_host::recording_host::RecordingSettings;
+use alloy_protocol::types::{RecordingBackendState, RecordingStatus};
 use gpui_kit::*;
 use serde::Deserialize;
 use serde_json::Value;

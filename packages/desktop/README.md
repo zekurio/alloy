@@ -4,11 +4,18 @@ The desktop app is a native client for an Alloy server, written in Rust:
 
 - `app/` (`alloy-app`, binary `alloy`): the app, which draws the server's UI
   with GPUI and talks to its HTTP API; see [`app/README.md`](app/README.md).
-- `host/` (`alloy-desktop`): the recorder client, the capture library and its
-  loopback media server, downloads, server checks, browser sign-in,
-  update signature checks, and the host log. It knows nothing
-  about windows; the app passes it folders and dialog results.
-- `recorder/`: the separate OBS recorder process, `alloy-agent`.
+- `host/` (`alloy-host`): the recorder client, server-synced game detection
+  catalog cache, capture library and loopback media server, downloads, server
+  checks, browser sign-in, update signature checks, and the host log. It knows
+  nothing about windows; the app passes it folders and dialog results.
+- `protocol/` (`alloy-protocol`): platform-neutral sidecar wire types, protocol
+  constants, filename sanitizers, and settings helpers shared by the app, host,
+  recorder, and game detector.
+- `game-detection/` (`alloy-game-detection`): catalog schema and Windows/Linux
+  process-to-game matcher (path suffixes, `>` basenames, command-line
+  arguments, Steam AppIds, and manual allow/deny rules).
+- `recorder/` (`alloy-recorder`, binary `alloy-agent`): the separate OBS
+  recorder process.
 - `update-signer/` (`alloy-update-signer`): release tooling that signs the
   installer for the update check; see `.github/RELEASING.md`.
 - `scripts/` and `nsis/`: stage the recorder and its runtimes, build the
@@ -24,8 +31,9 @@ its game identity for replays saved during the post-close grace period.
 
 ## Recorder code
 
-The host imports `recorder/src/{types,protocol,names}.rs`. Keep these
-platform-neutral and keep the JSON wire types in `types.rs`.
+Shared wire types live in `protocol/src/{types,protocol,names,settings}.rs`
+(`alloy-protocol`), and catalog matching in `game-detection/`
+(`alloy-game-detection`). Keep both platform-neutral and free of OBS or OS FFI.
 
 The agent process lives under `recorder/src/agent/`:
 
@@ -40,9 +48,9 @@ The agent process lives under `recorder/src/agent/`:
   and hooks hotkeys: Win32, WASAPI, and COM on Windows, `/proc`, sysfs, and
   PipeWire in `platform/linux/`. It does not depend on the recorder or
   libobs.
-- `game_matching.rs` matches processes against the Discord catalog and the
-  allow and deny lists. `quality.rs` resolves resolution, frame rate, and
-  bitrate.
+- `game_matching.rs` watches the server-synced catalog file through
+  `alloy-game-detection` and runs the matcher. `quality.rs` resolves
+  resolution, frame rate, and bitrate.
 - `events.rs` owns the protocol output; `time.rs` holds shared timestamp
   helpers.
 

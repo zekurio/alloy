@@ -69,7 +69,7 @@ if (build) {
     "--locked",
     "--release",
     "--package",
-    "alloy-agent",
+    "alloy-recorder",
     "--bin",
     "alloy-agent",
   ])

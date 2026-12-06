@@ -1,10 +1,10 @@
 use std::{
     collections::{HashMap, HashSet},
     ffi::c_void,
-    mem::size_of,
+    mem::{align_of, size_of},
     path::Path,
     ptr,
-    sync::{LazyLock, Mutex, PoisonError},
+    sync::{LazyLock, Mutex, OnceLock, PoisonError},
 };
 
 use base64::{engine::general_purpose::STANDARD, Engine};
@@ -17,7 +17,7 @@ use windows_sys::Win32::{
         DISPLAYCONFIG_MODE_INFO, DISPLAYCONFIG_PATH_INFO, DISPLAYCONFIG_SOURCE_DEVICE_NAME,
         QDC_ONLY_ACTIVE_PATHS,
     },
-    Foundation::{CloseHandle, HGLOBAL, HWND, RECT},
+    Foundation::{CloseHandle, GetLastError, ERROR_ACCESS_DENIED, HANDLE, HGLOBAL, HWND, RECT},
     Graphics::{
         Gdi::{GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST},
         GdiPlus::{
@@ -75,9 +75,11 @@ pub(super) struct AudioWindowContext {
 }
 
 pub(super) struct GameWindowContext<'a> {
+    pub(super) foreground_hwnd: Option<HWND>,
     pub(super) foreground_process_id: Option<u32>,
     pub(super) settings: &'a RecordingSettings,
     pub(super) candidates: Vec<GameDetection>,
+    pub(super) snapshot_executables: Option<HashMap<u32, String>>,
 }
 
 #[repr(C)]
@@ -462,14 +464,115 @@ pub(super) unsafe fn process_path(process_id: u32) -> Option<String> {
     if handle.is_null() {
         return None;
     }
+    let path = query_process_image_name(handle);
+    CloseHandle(handle);
+    path
+}
+
+/// Returns `(path, command_line, access_denied)` for a process id using a
+/// single `PROCESS_QUERY_LIMITED_INFORMATION` handle.
+pub(super) unsafe fn process_identity(process_id: u32) -> (Option<String>, Option<String>, bool) {
+    let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, process_id);
+    if handle.is_null() {
+        return (None, None, GetLastError() == ERROR_ACCESS_DENIED);
+    }
+    let path = query_process_image_name(handle);
+    let command_line = query_process_command_line(handle);
+    CloseHandle(handle);
+    (path, command_line, false)
+}
+
+unsafe fn query_process_image_name(handle: HANDLE) -> Option<String> {
     let mut buffer = vec![0u16; 32768];
     let mut len = buffer.len() as u32;
-    let ok = QueryFullProcessImageNameW(handle, 0, buffer.as_mut_ptr(), &mut len) != 0;
-    CloseHandle(handle);
-    if !ok || len == 0 {
+    if QueryFullProcessImageNameW(handle, 0, buffer.as_mut_ptr(), &mut len) == 0 || len == 0 {
         return None;
     }
     Some(String::from_utf16_lossy(&buffer[..len as usize]))
+}
+
+#[repr(C)]
+struct UnicodeString {
+    length: u16,
+    maximum_length: u16,
+    buffer: *mut u16,
+}
+
+type NtQueryInformationProcessFn =
+    unsafe extern "system" fn(HANDLE, u32, *mut c_void, u32, *mut u32) -> i32;
+
+/// Available since Windows 8.1; reads the command line with only
+/// `PROCESS_QUERY_LIMITED_INFORMATION` (no `PROCESS_VM_READ`).
+const PROCESS_COMMAND_LINE_INFORMATION: u32 = 60;
+const MAX_COMMAND_LINE_BYTES: usize = 128 * 1024;
+
+static NT_QUERY_INFO_PROCESS: OnceLock<Option<(libloading::Library, NtQueryInformationProcessFn)>> =
+    OnceLock::new();
+
+fn nt_query_information_process() -> Option<NtQueryInformationProcessFn> {
+    NT_QUERY_INFO_PROCESS
+        .get_or_init(|| unsafe {
+            let library = libloading::Library::new("ntdll.dll").ok()?;
+            let symbol: libloading::Symbol<'_, NtQueryInformationProcessFn> =
+                library.get(b"NtQueryInformationProcess\0").ok()?;
+            let func = *symbol;
+            Some((library, func))
+        })
+        .as_ref()
+        .map(|(_, func)| *func)
+}
+
+unsafe fn query_process_command_line(handle: HANDLE) -> Option<String> {
+    let query = nt_query_information_process()?;
+    let mut size = 0u32;
+    let _ = query(
+        handle,
+        PROCESS_COMMAND_LINE_INFORMATION,
+        ptr::null_mut(),
+        0,
+        &mut size,
+    );
+    let byte_len = usize::try_from(size).ok()?;
+    if byte_len < size_of::<UnicodeString>() || byte_len > MAX_COMMAND_LINE_BYTES {
+        return None;
+    }
+
+    // u64 backing ensures alignment for both UnicodeString and UTF-16 data.
+    let mut buffer = vec![0u64; byte_len.div_ceil(size_of::<u64>())];
+    let buffer_bytes = buffer.len() * size_of::<u64>();
+    let status = query(
+        handle,
+        PROCESS_COMMAND_LINE_INFORMATION,
+        buffer.as_mut_ptr().cast(),
+        u32::try_from(buffer_bytes).ok()?,
+        &mut size,
+    );
+    if status < 0 {
+        return None;
+    }
+
+    let unicode = &*(buffer.as_ptr().cast::<UnicodeString>());
+    if unicode.buffer.is_null() || unicode.length == 0 {
+        return None;
+    }
+    let buf_start = buffer.as_ptr() as usize;
+    let buf_end = buf_start + buffer_bytes;
+    let str_start = unicode.buffer as usize;
+    let str_bytes = usize::from(unicode.length);
+    if str_start < buf_start
+        || str_start
+            .checked_add(str_bytes)
+            .is_none_or(|end| end > buf_end)
+        || !(str_start - buf_start).is_multiple_of(align_of::<u16>())
+    {
+        return None;
+    }
+    let byte_offset = str_start - buf_start;
+    let slice_ptr = buffer.as_ptr().cast::<u8>().add(byte_offset).cast::<u16>();
+    let slice = std::slice::from_raw_parts(slice_ptr, str_bytes / 2);
+    let text = String::from_utf16_lossy(slice);
+    let trimmed = text.trim();
+    (!trimmed.is_empty()).then(|| trimmed.to_string())
 }
 
 pub(super) unsafe fn fullscreen_monitor_dimensions(hwnd: HWND) -> Option<VideoDimensions> {
@@ -505,7 +608,7 @@ const ADVANCED_COLOR_ENABLED_FLAG: u32 = 0b10;
 
 pub(in crate::agent) fn refresh_capture_metadata(game: &mut DetectedGame) {
     unsafe {
-        let hwnd = game.window_handle as HWND;
+        let hwnd = game.bounds_window_handle as HWND;
         if hwnd.is_null() || IsWindow(hwnd) == 0 {
             return;
         }

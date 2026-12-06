@@ -26,7 +26,7 @@ run("cargo", [
   "--locked",
   "--release",
   "--package",
-  "alloy-agent",
+  "alloy-recorder",
   "--bin",
   "alloy-agent",
   "--package",

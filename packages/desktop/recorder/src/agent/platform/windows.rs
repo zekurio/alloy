@@ -1,7 +1,7 @@
 use super::windows_audio::{
     active_audio_sessions, application_icon_data_url, fullscreen_monitor_dimensions,
     is_capturable_application_window, looks_like_audio_application, process_executable,
-    process_path, rect_dimensions, window_class, window_dimensions, window_text,
+    process_identity, process_path, rect_dimensions, window_class, window_dimensions, window_text,
     AudioWindowContext, GameWindowContext, WindowInfo,
 };
 use super::{
@@ -10,7 +10,8 @@ use super::{
 };
 use crate::agent::game_matching::{
     candidate_game_detection_match, clean_user_facing_process_name, normalized_path,
-    path_file_name, readable_detected_game_name, user_facing_process_name, ProcessDisplayName,
+    path_file_name, readable_detected_game_name, user_facing_process_name, ProcessCandidate,
+    ProcessDisplayName,
 };
 use crate::types::{
     RecordingAudioApplicationSelection, RecordingDisplay, RecordingGame, RecordingGameProcess,
@@ -39,7 +40,7 @@ use windows_sys::Win32::{
         Threading::{GetExitCodeProcess, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION},
     },
     UI::WindowsAndMessaging::{
-        EnumWindows, GetForegroundWindow, GetWindowThreadProcessId, IsWindow,
+        EnumWindows, FindWindowExW, GetForegroundWindow, GetWindowThreadProcessId, IsWindow,
         EDD_GET_DEVICE_INTERFACE_NAME,
     },
 };
@@ -49,10 +50,13 @@ pub fn detect_game_activity(
     settings: &RecordingSettings,
 ) -> Option<GameDetection> {
     unsafe {
+        let (foreground_hwnd, foreground_process_id) = foreground_window();
         let mut context = GameWindowContext {
-            foreground_process_id: foreground_process_id(),
+            foreground_hwnd,
+            foreground_process_id,
             settings,
             candidates: Vec::new(),
+            snapshot_executables: None,
         };
         EnumWindows(
             Some(collect_game_candidate_window),
@@ -62,14 +66,14 @@ pub fn detect_game_activity(
     }
 }
 
-unsafe fn foreground_process_id() -> Option<u32> {
+unsafe fn foreground_window() -> (Option<HWND>, Option<u32>) {
     let hwnd = GetForegroundWindow();
     if hwnd.is_null() || IsWindow(hwnd) == 0 {
-        return None;
+        return (None, None);
     }
     let mut process_id = 0u32;
     GetWindowThreadProcessId(hwnd, &mut process_id);
-    (process_id != 0).then_some(process_id)
+    (Some(hwnd), (process_id != 0).then_some(process_id))
 }
 
 fn select_game_candidate(
@@ -418,49 +422,110 @@ pub(super) fn wide_array_to_string(value: &[u16]) -> String {
 
 unsafe extern "system" fn collect_game_candidate_window(hwnd: HWND, lparam: LPARAM) -> BOOL {
     let context = &mut *(lparam as *mut GameWindowContext<'_>);
+    if !is_capturable_application_window(hwnd) {
+        return 1;
+    }
+
+    let mut process_id = 0u32;
+    GetWindowThreadProcessId(hwnd, &mut process_id);
+    if process_id == 0 {
+        return 1;
+    }
+
+    let title = window_text(hwnd);
+    let class_name = window_class(hwnd);
+
+    // UWP apps render inside a direct child window hosted by
+    // ApplicationFrameHost. Walk direct children and stop at the first foreign
+    // pid for the executable and process id, while keeping the frame's title
+    // and `ApplicationFrameWindow` class to match OBS's win-capture selector.
+    if class_name.as_deref() == Some("ApplicationFrameWindow") {
+        if let Some((child_hwnd, child_pid)) = first_uwp_child_window(hwnd, process_id) {
+            let uwp_title = title.or_else(|| window_text(child_hwnd));
+            if let Some(candidate) = game_candidate_for_process(
+                child_hwnd, hwnd, child_pid, uwp_title, class_name, context,
+            ) {
+                context.candidates.push(candidate);
+            }
+        }
+        return 1;
+    }
+
     if let Some(candidate) =
-        game_candidate_from_window(hwnd, context.foreground_process_id, context.settings)
+        game_candidate_for_process(hwnd, hwnd, process_id, title, class_name, context)
     {
         context.candidates.push(candidate);
     }
     1
 }
 
-unsafe fn game_candidate_from_window(
+unsafe fn first_uwp_child_window(parent_hwnd: HWND, parent_pid: u32) -> Option<(HWND, u32)> {
+    let mut child: HWND = ptr::null_mut();
+    loop {
+        child = FindWindowExW(parent_hwnd, child, ptr::null(), ptr::null());
+        if child.is_null() {
+            return None;
+        }
+        let mut child_pid = 0u32;
+        GetWindowThreadProcessId(child, &mut child_pid);
+        if child_pid != 0 && child_pid != parent_pid {
+            return Some((child, child_pid));
+        }
+    }
+}
+
+unsafe fn snapshot_executable_for_pid(
+    context: &mut GameWindowContext<'_>,
+    process_id: u32,
+) -> Option<String> {
+    let map = context.snapshot_executables.get_or_insert_with(|| {
+        process_entries()
+            .into_iter()
+            .filter(|entry| !entry.executable.is_empty())
+            .map(|entry| (entry.process_id, entry.executable))
+            .collect()
+    });
+    map.get(&process_id).cloned()
+}
+
+unsafe fn game_candidate_for_process(
     hwnd: HWND,
-    foreground_process_id: Option<u32>,
-    settings: &RecordingSettings,
+    bounds_hwnd: HWND,
+    process_id: u32,
+    title: Option<String>,
+    class_name: Option<String>,
+    context: &mut GameWindowContext<'_>,
 ) -> Option<GameDetection> {
-    if !is_capturable_application_window(hwnd) {
+    let (path, args, access_denied) = process_identity(process_id);
+    if path.as_deref().is_some_and(ignored_process_path) {
         return None;
     }
-
-    let mut process_id = 0u32;
-    GetWindowThreadProcessId(hwnd, &mut process_id);
-    if process_id == 0 {
-        return None;
-    }
-
-    let title = window_text(hwnd);
-    let class_name = window_class(hwnd);
-    let path = process_path(process_id);
+    let executable = path.as_deref().and_then(path_file_name).or_else(|| {
+        access_denied
+            .then(|| snapshot_executable_for_pid(context, process_id))
+            .flatten()
+    });
     let obs_window = obs_window_selector(
         title.as_deref().unwrap_or_default(),
         class_name.as_deref().unwrap_or_default(),
-        &process_executable(path.as_deref()).unwrap_or_default(),
+        executable.as_deref().unwrap_or_default(),
     );
-    let fullscreen_dimensions = fullscreen_monitor_dimensions(hwnd);
+    let fullscreen_dimensions = fullscreen_monitor_dimensions(bounds_hwnd);
     let capture_dimensions = fullscreen_dimensions
-        .or_else(|| window_dimensions(hwnd))
+        .or_else(|| window_dimensions(bounds_hwnd))
         .filter(|dimensions| valid_capture_dimensions(*dimensions));
 
-    let executable = path.as_deref().and_then(path_file_name);
     let match_ = candidate_game_detection_match(
-        path.as_deref(),
-        executable.as_deref(),
-        title.as_deref(),
-        class_name.as_deref(),
-        settings,
+        ProcessCandidate {
+            path: path.as_deref(),
+            executable: executable.as_deref(),
+            args: args.as_deref(),
+            title: title.as_deref(),
+            class_name: class_name.as_deref(),
+            steam_app_id: None,
+            windows_binary: true,
+        },
+        context.settings,
     )?;
     let name = readable_detected_game_name(&match_);
     let icon_url = match_
@@ -483,13 +548,18 @@ unsafe fn game_candidate_from_window(
             obs_window: Some(obs_window),
             window_key: format!("pid:{process_id}"),
             window_handle: hwnd as isize,
+            bounds_window_handle: bounds_hwnd as isize,
             fullscreen: fullscreen_dimensions.is_some(),
             capture_dimensions,
             // `refresh_capture_metadata` reads HDR once this is the active game.
             hdr_enabled: false,
             detection_score: match_.detection_score,
+            detection_args: args,
+            steam_app_id: None,
+            windows_binary: true,
         },
-        focused: foreground_process_id == Some(process_id),
+        focused: context.foreground_hwnd == Some(bounds_hwnd)
+            || context.foreground_process_id == Some(process_id),
     })
 }
 

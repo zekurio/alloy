@@ -1,16 +1,10 @@
 [package]
-name = "alloy-agent"
+name = "alloy-recorder"
 version.workspace = true
 edition = "2021"
 publish = false
 
-# The crate is both a library the desktop host links against and the sidecar
-# binary the host spawns. The binary keeps the `alloy-agent` name the host looks
-# for on disk; the library is `alloy_recorder`.
-[lib]
-name = "alloy_recorder"
-path = "src/lib.rs"
-
+# The binary keeps the `alloy-agent` name the host looks for on disk.
 [[bin]]
 name = "alloy-agent"
 path = "src/main.rs"
@@ -19,6 +13,8 @@ path = "src/main.rs"
 winresource = "0.1.31"
 
 [dependencies]
+alloy-game-detection = { path = "../game-detection" }
+alloy-protocol = { path = "../protocol" }
 base64 = { workspace = true }
 chrono = { version = "0.4", default-features = false, features = [
   "clock",

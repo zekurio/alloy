@@ -1,7 +1,7 @@
 //! The display picker (`DisplayPickerDialog`): the display desktop capture
 //! records, listed each time the picker opens.
 
-use alloy_recorder::types::{RecordingCaptureMode, RecordingDisplay};
+use alloy_protocol::types::{RecordingCaptureMode, RecordingDisplay};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use serde::Deserialize;

@@ -63,7 +63,7 @@ struct Inner {
 
 impl Api {
     pub fn new(origin: Url, token: Option<String>) -> Result<Self> {
-        alloy_desktop::server::install_crypto_provider();
+        alloy_host::server::install_crypto_provider();
         let http = reqwest::Client::builder()
             .user_agent(format!(
                 "Alloy-Desktop/{} ({}; {})",

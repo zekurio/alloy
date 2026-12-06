@@ -19,7 +19,13 @@ const edits = [
   // The crates the app ships inherit it, and Cargo.lock records each one. The
   // installer is stamped with it, and the app's updater compares against it.
   ["Cargo.toml", /^(\[workspace\.package\]\nversion = )"[^"]*"/m],
-  ...["alloy-agent", "alloy-app", "alloy-desktop"].map((name) => [
+  ...[
+    "alloy-app",
+    "alloy-game-detection",
+    "alloy-host",
+    "alloy-protocol",
+    "alloy-recorder",
+  ].map((name) => [
     "Cargo.lock",
     new RegExp(`^(name = "${name}"\\nversion = )"[^"]*"`, "m"),
   ]),

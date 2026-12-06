@@ -2,8 +2,8 @@
 //! presets (`QualitySection`), the encoder grid (`EncodingSettingsGrid`),
 //! and the replay buffer (`ReplayBufferSection`).
 
-use alloy_desktop::recording_host::RecordingSettings;
-use alloy_recorder::types::{
+use alloy_host::recording_host::RecordingSettings;
+use alloy_protocol::types::{
     RecordingBitrate, RecordingBufferStorage, RecordingCodec, RecordingEncoder,
     RecordingQualityProfile, RecordingQualitySettings, RecordingResolution, RecordingStatus,
 };

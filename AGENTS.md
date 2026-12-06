@@ -18,12 +18,15 @@ Leave unrelated working-tree changes alone.
 - `packages/env`: env parsing and `.env` loading. `packages/logging`: logger.
   `packages/i18n`: English-keyed message catalogs, shared by the web and
   desktop apps.
-- `packages/desktop`: the desktop app. `app` is the GPUI client (binary
-  `alloy`): it reimplements the web UI against the HTTP API and runs the
-  `host` library, the capture runtime, in-process. `recorder` is the OBS
-  sidecar (`alloy-agent`), and `update-signer` signs release installers.
-  `scripts` and `nsis` stage the recorder and its runtimes, build the app,
-  and package the Windows installer.
+- `packages/desktop`: the desktop app. `app` (`alloy-app`, binary `alloy`) is
+  the GPUI client: it reimplements the web UI against the HTTP API and runs
+  `host` (`alloy-host`), the capture runtime, in-process. `recorder`
+  (`alloy-recorder`, binary `alloy-agent`) is the OBS sidecar, `protocol`
+  (`alloy-protocol`) holds shared sidecar wire types, `game-detection`
+  (`alloy-game-detection`) matches processes against the server-delivered game
+  catalog, and `update-signer` signs release installers. `scripts` and `nsis`
+  stage the recorder and its runtimes, build the app, and package the Windows
+  installer.
 - `scripts`: release tooling. `tools/oxlint`: custom lint rules. `nix`: package
   and NixOS module.
 
@@ -51,7 +54,8 @@ Leave unrelated working-tree changes alone.
 - Keep shared web/server contracts and scalars in `packages/contracts`.
   Validate runtime inputs; use plain TypeScript types otherwise.
 - Keep OBS in the recorder process. Define sidecar wire types once in
-  `packages/desktop/recorder/src/types.rs` and import them in the host.
+  `packages/desktop/protocol/src/types.rs` and import them in the app, host,
+  and recorder.
 - The desktop app mirrors the web UI: match its structure, copy, and states,
   and use the web's English strings as i18n keys. After changing a catalog,
   regenerate the desktop's copy with

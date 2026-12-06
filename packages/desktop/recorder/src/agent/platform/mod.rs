@@ -2,7 +2,7 @@
 //! level meters, and the hotkey hook. Windows reads windows, WASAPI and COM;
 //! Linux reads `/proc`, sysfs and PipeWire in `linux`.
 
-use crate::agent::game_matching::candidate_game_detection_match;
+use crate::agent::game_matching::{candidate_game_detection_match, ProcessCandidate};
 use crate::types::{RecordingDisplay, RecordingGame, RecordingSettings, VideoDimensions};
 
 #[cfg(windows)]
@@ -43,6 +43,10 @@ pub(in crate::agent) struct DetectedGame {
     pub(in crate::agent) window_key: String,
     #[cfg(windows)]
     pub(in crate::agent) window_handle: isize,
+    /// Top-level window used for bounds, fullscreen, and HDR metadata (the
+    /// `ApplicationFrameWindow` frame for UWP apps, else `window_handle`).
+    #[cfg(windows)]
+    pub(in crate::agent) bounds_window_handle: isize,
     /// Start time in clock ticks, so a recycled pid is a different process.
     #[cfg(target_os = "linux")]
     pub(in crate::agent) process_start_ticks: u64,
@@ -51,6 +55,9 @@ pub(in crate::agent) struct DetectedGame {
     pub(in crate::agent) capture_dimensions: Option<VideoDimensions>,
     pub(in crate::agent) hdr_enabled: bool,
     pub(in crate::agent) detection_score: i32,
+    pub(in crate::agent) detection_args: Option<String>,
+    pub(in crate::agent) steam_app_id: Option<String>,
+    pub(in crate::agent) windows_binary: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -66,10 +73,15 @@ pub(in crate::agent) fn detected_game_allowed(
     settings: &RecordingSettings,
 ) -> bool {
     candidate_game_detection_match(
-        detected.game.path.as_deref(),
-        detected.game.executable.as_deref(),
-        detected.game.window_title.as_deref(),
-        detected.game.window_class.as_deref(),
+        ProcessCandidate {
+            path: detected.game.path.as_deref(),
+            executable: detected.game.executable.as_deref(),
+            args: detected.detection_args.as_deref(),
+            title: detected.game.window_title.as_deref(),
+            class_name: detected.game.window_class.as_deref(),
+            steam_app_id: detected.steam_app_id.as_deref(),
+            windows_binary: detected.windows_binary,
+        },
         settings,
     )
     .is_some()

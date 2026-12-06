@@ -1,5 +1,5 @@
 # The Alloy desktop app: a native GPUI client for an Alloy server, with the
-# recorder, capture library, and downloads from `alloy-desktop` in-process.
+# recorder, capture library, and downloads from `alloy-host` in-process.
 [package]
 name = "alloy-app"
 version.workspace = true
@@ -14,8 +14,8 @@ path = "src/main.rs"
 winresource = "0.1.31"
 
 [dependencies]
-alloy-agent = { path = "../recorder" }
-alloy-desktop = { path = "../host" }
+alloy-host = { path = "../host" }
+alloy-protocol = { path = "../protocol" }
 anyhow = "1"
 blurhash = "0.2"
 dirs = "6"

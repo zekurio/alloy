@@ -16,6 +16,7 @@ import { authConfigRoute } from "./routes/auth-config"
 import { LOOPBACK_FORM_ACTION_SOURCES } from "./routes/auth-desktop-helpers"
 import { csrf } from "./routes/auth-route-helpers"
 import { clips } from "./routes/clips"
+import { desktopRoute } from "./routes/desktop"
 import { eventsRoute } from "./routes/events"
 import { feedRoute } from "./routes/feed"
 import { gamesRoute } from "./routes/games"
@@ -202,6 +203,7 @@ const apiApp = new Hono()
   .route("/api/auth", authRoute)
   .route("/api/auth-config", authConfigRoute)
   .route("/api/server-info", serverInfoRoute)
+  .route("/api/desktop", desktopRoute)
   .route("/api/setup", setupRoute)
   .route("/api/admin", adminRoute)
   .route("/api/clips", clips)

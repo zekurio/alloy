@@ -1,0 +1,11 @@
+# Platform-neutral wire types, protocol constants, filename sanitizers, and
+# settings helpers shared by the desktop app, host, recorder, and game detector.
+[package]
+name = "alloy-protocol"
+version.workspace = true
+edition = "2024"
+publish = false
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }

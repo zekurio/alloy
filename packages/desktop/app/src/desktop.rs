@@ -1,10 +1,10 @@
 //! The capture runtime (recorder sidecar, capture library, downloads) from
-//! the `alloy-desktop` host crate, run in-process. Its events land in the
+//! the `alloy-host` crate, run in-process. Its events land in the
 //! [`Desktop`] global, which views observe.
 
 use std::sync::Arc;
 
-use alloy_desktop::runtime::{CaptureAction, DesktopRuntime, RuntimeOptions, ShortcutDescriptions};
+use alloy_host::runtime::{CaptureAction, DesktopRuntime, RuntimeOptions, ShortcutDescriptions};
 use anyhow::{Result, anyhow};
 use gpui_kit::*;
 use serde_json::Value;

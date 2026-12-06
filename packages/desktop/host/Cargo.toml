@@ -1,12 +1,13 @@
 # The desktop app's capture runtime, which the app runs in-process.
 [package]
-name = "alloy-desktop"
+name = "alloy-host"
 version.workspace = true
 edition = "2024"
 publish = false
 
 [dependencies]
-alloy-agent = { path = "../recorder" }
+alloy-game-detection = { path = "../game-detection" }
+alloy-protocol = { path = "../protocol" }
 axum = "0.8"
 base64 = { workspace = true }
 blurhash = "0.2"
@@ -14,6 +15,7 @@ chrono = { version = "0.4", default-features = false, features = [
   "clock",
   "std",
 ] }
+flate2 = "1"
 fs2 = "0.4"
 futures-util = "0.3"
 # The OS random source, for login secrets.

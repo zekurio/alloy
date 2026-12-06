@@ -28,7 +28,7 @@ pub struct Release {
 }
 
 pub fn client() -> Result<reqwest::Client> {
-    alloy_desktop::server::install_crypto_provider();
+    alloy_host::server::install_crypto_provider();
     Ok(reqwest::Client::builder()
         .user_agent(format!(
             "Alloy-Desktop/{} ({}; {})",

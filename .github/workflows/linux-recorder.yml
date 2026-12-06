@@ -11,6 +11,8 @@ on:
   pull_request:
     branches: [dev]
     paths:
+      - "packages/desktop/game-detection/**"
+      - "packages/desktop/protocol/**"
       - "packages/desktop/recorder/**"
       - "packages/desktop/scripts/linux/**"
       - "packages/desktop/scripts/obs-runtime.mjs"

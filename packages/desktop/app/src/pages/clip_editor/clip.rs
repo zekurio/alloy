@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
 
-use alloy_desktop::capture_library::{DownloadState, DownloadStatus};
+use alloy_host::capture_library::{DownloadState, DownloadStatus};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use serde_json::{Value, json};

@@ -67,7 +67,7 @@ rustPlatform.buildRustPackage {
   cargoLock.lockFile = ../Cargo.lock;
   cargoBuildFlags = [
     "--package"
-    "alloy-agent"
+    "alloy-recorder"
     "--package"
     "alloy-app"
   ];

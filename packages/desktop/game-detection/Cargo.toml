@@ -1,0 +1,11 @@
+# Game detection catalog types and process-to-game matcher for Windows and Linux.
+[package]
+name = "alloy-game-detection"
+version.workspace = true
+edition = "2024"
+publish = false
+
+[dependencies]
+alloy-protocol = { path = "../protocol" }
+serde = { workspace = true }
+serde_json = { workspace = true }

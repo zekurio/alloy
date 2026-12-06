@@ -1,5 +1,5 @@
 //! Alloy's desktop app: a native GPUI client for an Alloy server, with the
-//! recorder and capture library from the `alloy-desktop` host crate.
+//! recorder and capture library from the `alloy-host` crate.
 
 // Release builds open no console window on Windows; debug builds keep one for
 // their output.
@@ -38,7 +38,7 @@ mod windows;
 
 use std::sync::Arc;
 
-use alloy_desktop::runtime::CaptureAction;
+use alloy_host::runtime::CaptureAction;
 use gpui_kit::*;
 
 use crate::app::AppState;
@@ -81,7 +81,7 @@ fn main() {
         Instance::Primary(requests) => requests,
         Instance::Forwarded => return,
     };
-    if let Err(error) = alloy_desktop::logging::init(&paths.logs) {
+    if let Err(error) = alloy_host::logging::init(&paths.logs) {
         eprintln!("Could not open the log folder: {error}");
     }
     log::info!("Alloy desktop {} started", env!("CARGO_PKG_VERSION"));

@@ -5,8 +5,8 @@
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-use alloy_desktop::recording_host::RecordingSettings;
-use alloy_recorder::types::{
+use alloy_host::recording_host::RecordingSettings;
+use alloy_protocol::types::{
     RecordingAudioApplicationSelection, RecordingAudioDeviceKind, RecordingAudioDeviceSelection,
     RecordingAudioLevel, RecordingAudioLevelTarget, RecordingAudioMode, RecordingStatus,
 };
