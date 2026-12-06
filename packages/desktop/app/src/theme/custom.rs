@@ -21,7 +21,7 @@ pub const MAX_USER_THEMES: usize = 50;
 /// Room for a light variant and several dark ones, as Catppuccin has.
 pub const MAX_THEME_VARIANTS: usize = 8;
 const THEME_FILE_VERSION: u64 = 2;
-const THEME_SOURCE_MAX_BYTES: usize = 256 * 1024;
+pub const THEME_SOURCE_MAX_BYTES: usize = 256 * 1024;
 
 /// A name's length as JavaScript counts it, so an emoji takes two.
 fn name_length(name: &str) -> usize {
@@ -670,6 +670,7 @@ pub fn family(theme: &CustomTheme) -> ThemeFamily {
             })
             .collect(),
         custom: true,
+        local: false,
     }
 }
 
@@ -758,7 +759,8 @@ pub fn unique_name(name: &str, taken: &[String]) -> String {
     }
 }
 
-fn parse_source(text: &str) -> Result<ThemeDraft, String> {
+/// Reads one Alloy theme file; the error says what's wrong with it.
+pub fn parse_source(text: &str) -> Result<ThemeDraft, String> {
     if text.len() > THEME_SOURCE_MAX_BYTES {
         return Err(t("Theme files can be at most 256 KB.").to_string());
     }

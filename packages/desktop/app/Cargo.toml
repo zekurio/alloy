@@ -29,6 +29,7 @@ image = { version = "0.25", default-features = false, features = [
 libmpv2 = "6"
 libmpv2-sys = "4"
 log = { version = "0.4", features = ["std"] }
+notify = "8"
 open = "5"
 reqwest = { workspace = true, features = ["json", "stream", "multipart"] }
 rust-embed = { version = "8", features = ["include-exclude"] }
