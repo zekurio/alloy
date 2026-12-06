@@ -4,6 +4,7 @@
 
 pub mod color;
 pub mod custom;
+pub mod local;
 pub mod sync;
 
 use std::rc::Rc;
@@ -65,7 +66,7 @@ pub struct ThemeColors {
     pub live: String,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ThemeVariant {
     pub id: String,
     pub label: String,
@@ -73,13 +74,17 @@ pub struct ThemeVariant {
     pub colors: ThemeColors,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ThemeFamily {
     pub id: String,
     pub label: String,
     pub variants: Vec<ThemeVariant>,
+    /// One of the account's themes ([`AlloyTheme::custom`]).
     #[serde(default)]
     pub custom: bool,
+    /// Read from a file in the themes folder ([`AlloyTheme::local`]).
+    #[serde(default)]
+    pub local: bool,
 }
 
 pub const DEFAULT_LIGHT: &str = "alloy-light";
@@ -417,6 +422,10 @@ pub struct AlloyTheme {
     /// The user's own themes; [`Self::families`] lists them after the
     /// bundled ones.
     pub custom: Vec<custom::CustomTheme>,
+    /// The themes in this device's themes folder, listed after the user's.
+    pub local: Vec<local::LocalTheme>,
+    /// Why files in the themes folder didn't load, one line per file.
+    pub local_errors: Vec<String>,
     /// The theme editor's unsaved palette, shown in its appearance until the
     /// editor closes.
     pub preview: Option<ThemePreview>,
@@ -506,10 +515,28 @@ impl AlloyTheme {
 
     /// Replaces the user's themes, listing them after the bundled ones.
     pub fn set_custom(&mut self, themes: Vec<custom::CustomTheme>) {
-        let mut families = Self::builtin_families();
-        families.extend(themes.iter().map(custom::family));
-        self.families = families;
         self.custom = themes;
+        self.rebuild_families();
+    }
+
+    /// Replaces the themes read from the themes folder.
+    pub fn set_local(&mut self, scan: local::LocalScan) {
+        self.local = scan.themes;
+        self.local_errors = scan.errors;
+        self.rebuild_families();
+    }
+
+    /// The local theme behind a family, if it came from the themes folder.
+    pub fn local_theme(&self, family_id: &str) -> Option<&local::LocalTheme> {
+        self.local.iter().find(|theme| theme.family.id == family_id)
+    }
+
+    /// Bundled, then the account's, then the themes folder's.
+    fn rebuild_families(&mut self) {
+        let mut families = Self::builtin_families();
+        families.extend(self.custom.iter().map(custom::family));
+        families.extend(self.local.iter().map(|theme| theme.family.clone()));
+        self.families = families;
     }
 
     fn resolve(&mut self) {
@@ -640,6 +667,8 @@ pub fn init(preferences: ThemePreferences, cx: &mut App) {
         light: placeholder.clone(),
         dark: placeholder,
         custom: Vec::new(),
+        local: Vec::new(),
+        local_errors: Vec::new(),
         preview: None,
     };
     theme.resolve();

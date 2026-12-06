@@ -112,6 +112,7 @@ fn main() {
             assets::load_fonts(cx);
             theme::init(preferences.theme(), cx);
             theme::sync::restore(&preferences, cx);
+            theme::local::init(&paths.data, cx);
             shell::bind_keys(cx);
             cx.set_global(AppState {
                 paths: paths.clone(),

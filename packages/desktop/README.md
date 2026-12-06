@@ -308,3 +308,46 @@ Never log or screenshot session tokens.
 Open the host log through Settings > Desktop > App > Diagnostics > Open logs folder.
 It includes the app's and the recorder's diagnostics, not server logs. Review
 before sharing.
+
+### Local themes
+
+The app reads themes from a `themes` folder in its data folder:
+`~/.local/share/dev.zekurio.alloy/themes` on Linux and
+`%APPDATA%\dev.zekurio.alloy\themes` on Windows. It creates the folder at
+startup, and **Open themes folder** in Settings > Appearance opens it.
+
+Every `.json` file in that folder, but not its subfolders, is a theme in the
+format Export writes and **Add theme** imports: `"version": 2`, a `name`, and
+1 to 8 `variants`, each with `"appearance"` of `"light"` or `"dark"`, an
+optional `name`, and `colors` keyed by role. Missing colors are derived. A
+file can be at most 256 KB.
+
+```json
+{
+  "version": 2,
+  "name": "Aurora",
+  "variants": [
+    {
+      "appearance": "light",
+      "colors": { "background": "#f7f8fb", "accent": "#0369a1" }
+    },
+    {
+      "name": "Midnight",
+      "appearance": "dark",
+      "colors": { "background": "#10131a", "accent": "#7dd3fc" }
+    }
+  ]
+}
+```
+
+Local themes follow the account's themes in Settings > Appearance and exist on
+this device only. The app doesn't edit them: save the file, and it reads the
+folder again when the files change. **Duplicate** copies one into the account,
+where it can be edited and reaches the web app. Files that don't load are
+listed below the theme cards with the reason.
+
+A local theme's id comes from its file name: `local-` and the name without
+`.json` or `.alloy-theme.json`, as a lowercase slug. Renaming the file makes
+it a different theme. A local theme syncs like any other choice while **Sync
+across devices** is on; a device without a file of the same name shows Alloy
+instead.

@@ -1,8 +1,9 @@
 //! Settings › Appearance (`theme-settings.tsx`): the color scheme (system,
-//! light, or dark) with its account sync, then every bundled and custom
-//! theme as a card whose swatches pick light and dark separately. Custom
-//! themes open in the floating editor (`theme_editor`) and come in through
-//! the import dialog (`theme_import`).
+//! light, or dark) with its account sync, then every bundled, account, and
+//! local theme as a card whose swatches pick light and dark separately. The
+//! account's themes open in the floating editor (`theme_editor`) and come in
+//! through the import dialog (`theme_import`); local themes, read from the
+//! themes folder, can be duplicated or revealed there but not edited.
 
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -180,9 +181,20 @@ impl AppearancePanel {
                     .icon("plus")
                     .label(t("Add theme"))
                     .on_click(|_, window, cx| ThemeImportDialog::open(window, cx)),
+            )
+            .child(
+                Button::new("open-themes-folder")
+                    .secondary()
+                    .icon("folder-open")
+                    .label(t("Open themes folder"))
+                    .tooltip(t(
+                        "Theme files in this folder show up here and update when you save them.",
+                    ))
+                    .on_click(|_, _, cx| crate::theme::local::open_folder(cx)),
             );
         let theme = cx.global::<AlloyTheme>();
         let families = theme.families.clone();
+        let local_errors = theme.local_errors.clone();
         let cards: Vec<AnyElement> = families
             .iter()
             .map(|family| self.render_card(family, cx).into_any_element())
@@ -220,6 +232,40 @@ impl AppearancePanel {
             cx,
         )
         .child(div().flex().flex_col().gap(px(12.)).children(rows))
+        .when(!local_errors.is_empty(), |this| {
+            let p = cx.palette();
+            this.child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(6.))
+                    .child(
+                        div()
+                            .fs_sm()
+                            .medium()
+                            .text_color(p.foreground)
+                            .child(t("Some theme files couldn't be loaded.")),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(px(4.))
+                            .fs_sm()
+                            .text_color(p.danger)
+                            .children(local_errors.iter().map(|error| {
+                                div()
+                                    .flex()
+                                    .items_start()
+                                    .gap(px(8.))
+                                    .child(
+                                        icon("circle-alert").size(px(16.)).mt(px(2.)).flex_none(),
+                                    )
+                                    .child(div().min_w_0().child(error.clone()))
+                            })),
+                    ),
+            )
+        })
     }
 
     fn render_card(&self, family: &ThemeFamily, cx: &mut Context<Self>) -> impl IntoElement {
@@ -247,6 +293,18 @@ impl AppearancePanel {
                     .cloned()
             })
             .flatten();
+        let local_path = family
+            .local
+            .then(|| {
+                theme
+                    .local_theme(&family.id)
+                    .map(|entry| entry.path.clone())
+            })
+            .flatten();
+        let file_name = local_path
+            .as_ref()
+            .and_then(|path| path.file_name())
+            .map(|name| name.to_string_lossy().into_owned());
         let count = family.variants.len();
         let swatches: Vec<AnyElement> = family
             .variants
@@ -310,9 +368,96 @@ impl AppearancePanel {
                 .into_any_element()
         };
         let family_id = family.id.clone();
-        let action = match custom {
-            Some(custom) => self.render_card_menu(family, custom, cx).into_any_element(),
-            None => {
+        let action = match (custom, local_path) {
+            (Some(custom), _) => {
+                let this = cx.entity().downgrade();
+                let menu_family = family.clone();
+                let entries = move || {
+                    let (edit_theme, export_theme, delete_theme) =
+                        (custom.clone(), custom.clone(), custom);
+                    let family_for_edit = menu_family.clone();
+                    let family_for_duplicate = menu_family.clone();
+                    let family_id = menu_family.id;
+                    vec![
+                        Self::card_menu_item(
+                            this.clone(),
+                            &family_id,
+                            "edit",
+                            "pencil",
+                            t("Edit theme"),
+                            Box::new(move |panel, window, cx| {
+                                let seed = edit_seed(&family_for_edit, &edit_theme, cx);
+                                panel.open_editor(seed, window, cx);
+                            }),
+                        ),
+                        Self::card_menu_item(
+                            this.clone(),
+                            &family_id,
+                            "duplicate",
+                            "copy",
+                            t("Duplicate"),
+                            Box::new(move |panel, window, cx| {
+                                let seed = duplicate_seed(&family_for_duplicate, cx);
+                                panel.open_editor(seed, window, cx);
+                            }),
+                        ),
+                        Self::card_menu_item(
+                            this.clone(),
+                            &family_id,
+                            "export",
+                            "download",
+                            t("Export"),
+                            Box::new(move |panel, _, cx| panel.export(export_theme.clone(), cx)),
+                        ),
+                        MenuEntry::Separator,
+                        Self::card_menu_item(
+                            this,
+                            &family_id,
+                            "delete",
+                            "trash",
+                            t("Delete theme"),
+                            Box::new(move |panel, window, cx| {
+                                panel.confirm_delete(delete_theme.clone(), window, cx)
+                            }),
+                        )
+                        .destructive(),
+                    ]
+                };
+                self.render_card_menu(family, entries, cx)
+                    .into_any_element()
+            }
+            (None, Some(path)) => {
+                let this = cx.entity().downgrade();
+                let menu_family = family.clone();
+                let entries = move || {
+                    let family_id = menu_family.id.clone();
+                    let family_for_duplicate = menu_family;
+                    vec![
+                        Self::card_menu_item(
+                            this.clone(),
+                            &family_id,
+                            "duplicate",
+                            "copy",
+                            t("Duplicate"),
+                            Box::new(move |panel, window, cx| {
+                                let seed = duplicate_seed(&family_for_duplicate, cx);
+                                panel.open_editor(seed, window, cx);
+                            }),
+                        ),
+                        Self::card_menu_item(
+                            this,
+                            &family_id,
+                            "reveal",
+                            "folder-open",
+                            t("Reveal in folder"),
+                            Box::new(move |_, _, cx| cx.reveal_path(&path)),
+                        ),
+                    ]
+                };
+                self.render_card_menu(family, entries, cx)
+                    .into_any_element()
+            }
+            (None, None) => {
                 let family = family.clone();
                 Button::new(SharedString::from(format!("duplicate-{}", family.id)))
                     .ghost()
@@ -374,11 +519,42 @@ impl AppearancePanel {
                             .min_w_0()
                             .child(
                                 div()
-                                    .truncate()
-                                    .fs_sm()
-                                    .medium()
-                                    .text_color(p.foreground)
-                                    .child(family.label.clone()),
+                                    .flex()
+                                    .items_center()
+                                    .gap(px(4.))
+                                    .child(
+                                        div()
+                                            .flex_1()
+                                            .min_w_0()
+                                            .truncate()
+                                            .fs_sm()
+                                            .medium()
+                                            .text_color(p.foreground)
+                                            .child(family.label.clone()),
+                                    )
+                                    .when_some(file_name, |this, file_name| {
+                                        this.child(
+                                            div()
+                                                .id(SharedString::from(format!(
+                                                    "local-theme-{}",
+                                                    family.id
+                                                )))
+                                                .flex_none()
+                                                .tooltip(move |window, cx| {
+                                                    gpui_kit::component::tooltip::Tooltip::new(tf(
+                                                        "Local theme file: {file}",
+                                                        &[("file", &file_name)],
+                                                    ))
+                                                    .build(window, cx)
+                                                })
+                                                .child(
+                                                    icon("folder")
+                                                        .size(px(12.))
+                                                        .flex_none()
+                                                        .text_color(p.foreground_dim),
+                                                ),
+                                        )
+                                    }),
                             )
                             .child(div().fs_xs().text_color(p.foreground_dim).child(detail)),
                     )
@@ -386,31 +562,36 @@ impl AppearancePanel {
             )
     }
 
+    /// One action in a theme card's menu, run against the panel.
+    fn card_menu_item(
+        this: WeakEntity<Self>,
+        family_id: &str,
+        key: &str,
+        glyph: &str,
+        label: SharedString,
+        run: Box<MenuAction<Self>>,
+    ) -> MenuEntry {
+        MenuEntry::item(
+            SharedString::from(format!("{key}-{family_id}")),
+            label,
+            move |window, cx| {
+                this.update(cx, |panel, cx| run(panel, window, cx)).ok();
+            },
+        )
+        .icon(SharedString::from(glyph.to_owned()))
+    }
+
+    /// The card's `ellipsis` button and the menu it opens, whose `entries`
+    /// are only built while it's open.
     fn render_card_menu(
         &self,
         family: &ThemeFamily,
-        custom: CustomTheme,
+        entries: impl FnOnce() -> Vec<MenuEntry>,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let open = self.menu.is_open() && self.menu_for.as_deref() == Some(family.id.as_str());
         let id = family.id.clone();
-        let item_id = family.id.clone();
-        let this = cx.entity().downgrade();
-        let item = |key: &str, glyph: &str, label: SharedString, run: Box<MenuAction<Self>>| {
-            let this = this.clone();
-            MenuEntry::item(
-                SharedString::from(format!("{key}-{item_id}")),
-                label,
-                move |window, cx| {
-                    this.update(cx, |panel, cx| run(panel, window, cx)).ok();
-                },
-            )
-            .icon(SharedString::from(glyph.to_owned()))
-        };
-        let (edit_theme, export_theme, delete_theme) = (custom.clone(), custom.clone(), custom);
-        let family_for_edit = family.clone();
-        let family_for_duplicate = family.clone();
-        let dismiss = this.clone();
+        let dismiss = cx.entity().downgrade();
         div()
             .relative()
             .child(
@@ -440,42 +621,7 @@ impl AppearancePanel {
                             .ok();
                     })
                     .offset(6.)
-                    .entry(item(
-                        "edit",
-                        "pencil",
-                        t("Edit theme"),
-                        Box::new(move |panel, window, cx| {
-                            let seed = edit_seed(&family_for_edit, &edit_theme, cx);
-                            panel.open_editor(seed, window, cx);
-                        }),
-                    ))
-                    .entry(item(
-                        "duplicate",
-                        "copy",
-                        t("Duplicate"),
-                        Box::new(move |panel, window, cx| {
-                            let seed = duplicate_seed(&family_for_duplicate, cx);
-                            panel.open_editor(seed, window, cx);
-                        }),
-                    ))
-                    .entry(item(
-                        "export",
-                        "download",
-                        t("Export"),
-                        Box::new(move |panel, _, cx| panel.export(export_theme.clone(), cx)),
-                    ))
-                    .entry(MenuEntry::Separator)
-                    .entry(
-                        item(
-                            "delete",
-                            "trash",
-                            t("Delete theme"),
-                            Box::new(move |panel, window, cx| {
-                                panel.confirm_delete(delete_theme.clone(), window, cx)
-                            }),
-                        )
-                        .destructive(),
-                    ),
+                    .entries(entries()),
                 )
             })
     }
@@ -877,7 +1023,7 @@ fn variant_name(variant: &ThemeVariant) -> String {
 /// The variant's name inside its theme's card: "Catppuccin Mocha" reads as
 /// "Mocha".
 fn variant_short_name(family: &ThemeFamily, variant: &ThemeVariant) -> String {
-    if family.custom {
+    if family.custom || family.local {
         return variant.label.clone();
     }
     let name = variant_name(variant);
@@ -888,7 +1034,7 @@ fn variant_short_name(family: &ThemeFamily, variant: &ThemeVariant) -> String {
 }
 
 fn swatch_label(family: &ThemeFamily, variant: &ThemeVariant) -> String {
-    if !family.custom {
+    if !family.custom && !family.local {
         return variant_name(variant);
     }
     tf(
