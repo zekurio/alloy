@@ -20,7 +20,7 @@ the recorder.
   `impl Api` blocks.
 - `desktop.rs` is the capture runtime: recording status, settings,
   shortcuts, and the capture library, with operations from
-  `alloy-desktop`.
+  `alloy-host`.
 - `router.rs` defines the routes and history. `shell/` holds the header,
   search, the account menu, and the rail. `pages/` holds the feeds, games,
   profile, tag, the library, and the clip editors. `viewer/` and `player/`

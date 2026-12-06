@@ -3,7 +3,7 @@
 //! the picked file where it is; the dialog asks for a title and a game, and
 //! committing copies it into the library and opens it in the editor.
 
-use alloy_desktop::capture_library::StagedImport;
+use alloy_host::capture_library::StagedImport;
 use anyhow::anyhow;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::prelude::FluentBuilder as _;

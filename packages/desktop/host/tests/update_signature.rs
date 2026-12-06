@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use alloy_desktop::update_signature::{ExpectedUpdate, UpdateSignatureError, verify_file};
+use alloy_host::update_signature::{ExpectedUpdate, UpdateSignatureError, verify_file};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use minisign::KeyPair;
 use tempfile::TempDir;

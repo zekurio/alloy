@@ -48,7 +48,7 @@ const cargoArgs = [
   "--manifest-path",
   manifestPath,
   "--package",
-  "alloy-agent",
+  "alloy-recorder",
   "--bin",
   "alloy-agent",
 ]

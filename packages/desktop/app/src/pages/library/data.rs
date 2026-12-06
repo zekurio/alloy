@@ -7,9 +7,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-pub use alloy_desktop::capture_library::{
-    CaptureKind, CaptureSource, LibraryItem, LibrarySnapshot,
-};
+pub use alloy_host::capture_library::{CaptureKind, CaptureSource, LibraryItem, LibrarySnapshot};
 use gpui_kit::*;
 use serde_json::Value;
 

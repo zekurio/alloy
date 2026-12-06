@@ -155,7 +155,7 @@ pub(crate) async fn connect_flow(
     url: String,
     sessions: Arc<SessionStore>,
 ) -> Result<crate::app::Connection, String> {
-    let server = alloy_desktop::server::Server::new(&url)?;
+    let server = alloy_host::server::Server::new(&url)?;
     let origin = server.origin.as_str().trim_end_matches('/').to_owned();
     if let Some(session) = sessions.get(&origin) {
         match open_connection(&origin, Some(session.token), sessions.clone()).await {
@@ -164,7 +164,7 @@ pub(crate) async fn connect_flow(
         }
     }
     let version = server.check().await?;
-    let login = alloy_desktop::login::BrowserLogin::prepare(&server).await?;
+    let login = alloy_host::login::BrowserLogin::prepare(&server).await?;
     open::that_detached(login.authorize_url.as_str()).map_err(|error| {
         log::warn!("Could not open the sign-in page: {error}");
         "Could not open the sign-in page in your browser.".to_owned()

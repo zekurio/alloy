@@ -9,8 +9,8 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use alloy_desktop::capture_library::LibraryExport;
-use alloy_desktop::runtime::DesktopRuntime;
+use alloy_host::capture_library::LibraryExport;
+use alloy_host::runtime::DesktopRuntime;
 use anyhow::{Context as _, Result, anyhow, bail};
 use futures::StreamExt as _;
 use gpui_kit::*;

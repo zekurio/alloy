@@ -5,7 +5,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 /// The capture shapes the recorder defines. They cross the sidecar pipe, the
 /// manifest and the app unchanged, so the library stores exactly what the
 /// recorder sent instead of a second copy that can drift.
-pub use alloy_recorder::types::{
+pub use alloy_protocol::types::{
     RecordingCapture as CaptureRecord, RecordingCaptureKind as CaptureKind,
     RecordingCapturePostProcess as PostProcess, RecordingCaptureSource as CaptureSource,
     RecordingGame as CaptureGame,

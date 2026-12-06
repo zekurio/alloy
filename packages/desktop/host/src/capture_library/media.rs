@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use alloy_recorder::protocol::CONTENT_TYPE_MP4;
+use alloy_protocol::protocol::CONTENT_TYPE_MP4;
 use serde::Deserialize;
 use uuid::Uuid;
 

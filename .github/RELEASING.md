@@ -84,9 +84,10 @@ must always match:
 - `package.json`, which the server reports in `/api/server-info`, the web
   app shows, and the Nix packages and container image tag use
 - `Cargo.toml`, whose `[workspace.package]` version the `alloy-app`,
-  `alloy-desktop`, and `alloy-agent` crates inherit. The installer and
-  `alloy-update.yml` carry it, and the updater compares against it.
-- `Cargo.lock`, which records those three crates' versions
+  `alloy-game-detection`, `alloy-host`, `alloy-protocol`, and `alloy-recorder`
+  crates inherit. The installer and `alloy-update.yml` carry it, and the
+  updater compares against it.
+- `Cargo.lock`, which records those five crates' versions
 
 The update signer is release tooling, never shipped, and keeps its own
 `0.0.0`.

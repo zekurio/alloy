@@ -5,7 +5,9 @@
 resolver = "3"
 members = [
   "packages/desktop/app",
+  "packages/desktop/game-detection",
   "packages/desktop/host",
+  "packages/desktop/protocol",
   "packages/desktop/recorder",
   "packages/desktop/update-signer",
 ]

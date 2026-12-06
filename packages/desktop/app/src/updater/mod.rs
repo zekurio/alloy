@@ -14,7 +14,7 @@ mod ui;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use alloy_desktop::update_signature::{ExpectedUpdate, UpdateSignatureError, verify_file};
+use alloy_host::update_signature::{ExpectedUpdate, UpdateSignatureError, verify_file};
 use gpui_kit::*;
 
 use self::feed::Release;

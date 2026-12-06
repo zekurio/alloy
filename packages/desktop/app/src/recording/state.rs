@@ -5,8 +5,8 @@
 
 use std::cmp::Ordering;
 
-use alloy_desktop::recording_host::RecordingSettings;
-use alloy_recorder::types::{
+use alloy_host::recording_host::RecordingSettings;
+use alloy_protocol::types::{
     RecordingAudioDevice, RecordingAudioDeviceKind, RecordingAudioDeviceSelection,
     RecordingAudioMode, RecordingCaptureMode, RecordingGame, RecordingStatus,
 };

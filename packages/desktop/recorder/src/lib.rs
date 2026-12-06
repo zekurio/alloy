@@ -1,14 +1,9 @@
-//! The Alloy recorder.
+//! The Alloy recorder sidecar.
 //!
-//! The capture pipeline runs on Windows and Linux. The pieces the desktop host
-//! shares with it — the JSON wire types, the filename sanitizers and the
-//! protocol constants — are platform-neutral so the host builds everywhere.
-//! `settings` holds the agent's platform-free settings helpers.
+//! The capture pipeline runs on Windows and Linux. Shared wire types, filename
+//! sanitizers, protocol constants, and settings helpers live in `alloy-protocol`.
 
-pub mod names;
-pub mod protocol;
-pub mod settings;
-pub mod types;
+pub use alloy_protocol::{names, protocol, settings, types};
 
 #[cfg(any(windows, target_os = "linux"))]
 mod agent;

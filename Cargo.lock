@@ -158,28 +158,11 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "57b212daf2e827b1ccdd778b7eb48ba433e58cb0e4f27b43cd6b7a608425a014"
 
 [[package]]
-name = "alloy-agent"
-version = "0.1.6"
-dependencies = [
- "base64 0.23.1",
- "chrono",
- "libc",
- "libloading 0.9.0",
- "png 0.18.1",
- "rodio",
- "serde",
- "serde_json",
- "windows 0.62.2",
- "windows-sys 0.61.2",
- "winresource",
-]
-
-[[package]]
 name = "alloy-app"
 version = "0.1.6"
 dependencies = [
- "alloy-agent",
- "alloy-desktop",
+ "alloy-host",
+ "alloy-protocol",
  "anyhow",
  "blurhash",
  "dirs 6.0.0",
@@ -205,15 +188,26 @@ dependencies = [
 ]
 
 [[package]]
-name = "alloy-desktop"
+name = "alloy-game-detection"
 version = "0.1.6"
 dependencies = [
- "alloy-agent",
+ "alloy-protocol",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "alloy-host"
+version = "0.1.6"
+dependencies = [
+ "alloy-game-detection",
+ "alloy-protocol",
  "ashpd",
  "axum",
  "base64 0.23.1",
  "blurhash",
  "chrono",
+ "flate2",
  "fs2",
  "futures-util",
  "getrandom 0.4.3",
@@ -235,6 +229,33 @@ dependencies = [
  "trash",
  "url",
  "uuid",
+]
+
+[[package]]
+name = "alloy-protocol"
+version = "0.1.6"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "alloy-recorder"
+version = "0.1.6"
+dependencies = [
+ "alloy-game-detection",
+ "alloy-protocol",
+ "base64 0.23.1",
+ "chrono",
+ "libc",
+ "libloading 0.9.0",
+ "png 0.18.1",
+ "rodio",
+ "serde",
+ "serde_json",
+ "windows 0.62.2",
+ "windows-sys 0.61.2",
+ "winresource",
 ]
 
 [[package]]

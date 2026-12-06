@@ -1,6 +1,6 @@
 //! Host-side types for the recorder protocol.
 //!
-//! The wire shapes themselves live in `alloy_recorder::types` — the recorder is
+//! The wire shapes themselves live in `alloy_protocol::types` — the recorder is
 //! the single definition of the JSON that crosses the stdio pipe. This module
 //! only re-exports them and adds what is genuinely host-only: the settings the
 //! host keeps on top of the recorder's, the spawn options, and the on-disk
@@ -13,10 +13,10 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-pub use alloy_recorder::protocol::{
+pub use alloy_protocol::protocol::{
     RECORDER_PROTOCOL_VERSION as AGENT_PROTOCOL_VERSION, SIDE_CAR_NAME as AGENT_NAME,
 };
-pub use alloy_recorder::types::{
+pub use alloy_protocol::types::{
     EventEnvelope, PlayNotificationSoundParams as PlayNotificationSoundRequest,
     RecordingActionResult, RecordingBackendState, RecordingCapture, RecordingCaptureKind,
     RecordingCodec, RecordingDisplay, RecordingEvent, RecordingGameProcess, RecordingStatus,
@@ -24,7 +24,7 @@ pub use alloy_recorder::types::{
     SaveReplayClipParams as SaveReplayClipRequest,
 };
 
-pub use alloy_recorder::types::RecordingSettings as RecorderSettings;
+pub use alloy_protocol::types::RecordingSettings as RecorderSettings;
 
 /// The recorder's `version` reply, owned so the host can deserialize it. The
 /// recorder serializes the same shape from `&'static str` fields.
@@ -170,7 +170,7 @@ pub struct RecorderHostOptions {
     /// Settings and the capture recovery queue.
     pub state_dir: PathBuf,
     /// Regenerable host data: the agent's scratch state in `agent/` and the
-    /// Discord detection cache.
+    /// server-synced game detection catalog cache.
     pub cache_dir: PathBuf,
     pub output_folder: PathBuf,
     pub replay_scratch_folder: PathBuf,

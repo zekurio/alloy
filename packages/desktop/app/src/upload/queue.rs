@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use alloy_desktop::capture_library::{DownloadState, DownloadStatus};
+use alloy_host::capture_library::{DownloadState, DownloadStatus};
 use anyhow::{Result, anyhow};
 use futures::StreamExt;
 use futures::channel::mpsc;

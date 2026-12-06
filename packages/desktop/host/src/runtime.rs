@@ -500,6 +500,7 @@ impl DesktopRuntime {
         if let Ok(mut selected) = self.selected.write() {
             selected.clone_from(&origin);
         }
+        self.recorder.set_server_origin(origin.clone()).await;
         // `shutdown` ended the shortcuts session. The app keeps running even
         // if a step below fails, so the shortcuts come back first.
         self.shortcuts.resume();
@@ -548,6 +549,7 @@ impl DesktopRuntime {
         if let Ok(mut selected) = self.selected.write() {
             selected.clone_from(&origin);
         }
+        self.recorder.set_server_origin(origin.clone()).await;
         let mut tracked = self.libraries.lock().await;
         tracked.retain(|library| library.strong_count() > 0);
         for library in tracked.iter().filter_map(Weak::upgrade) {

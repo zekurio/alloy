@@ -5,7 +5,7 @@
 mod display_picker;
 mod state;
 
-use alloy_recorder::types::{RecordingAudioDeviceKind, RecordingCaptureMode};
+use alloy_protocol::types::{RecordingAudioDeviceKind, RecordingCaptureMode};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
@@ -417,7 +417,7 @@ impl RecordingStatus {
 fn device_item(
     index: usize,
     device: &AudioDevice,
-    settings: &alloy_desktop::recording_host::RecordingSettings,
+    settings: &alloy_host::recording_host::RecordingSettings,
     cx: &mut Context<RecordingStatus>,
 ) -> AnyElement {
     let p = cx.palette().clone();
@@ -450,7 +450,7 @@ fn device_item(
                     let mut next = settings.clone();
                     next.audio_devices = toggle_audio_device(
                         &settings.audio_devices,
-                        alloy_recorder::types::RecordingAudioDeviceSelection {
+                        alloy_protocol::types::RecordingAudioDeviceSelection {
                             enabled: !enabled,
                             ..toggled.clone()
                         },

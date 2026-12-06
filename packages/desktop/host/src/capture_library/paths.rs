@@ -1,6 +1,6 @@
 use std::path::{Component, Path, PathBuf};
 
-use alloy_recorder::{names::file_component, protocol::CONTENT_TYPE_MP4};
+use alloy_protocol::{names::file_component, protocol::CONTENT_TYPE_MP4};
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use sha2::{Digest, Sha256};
 

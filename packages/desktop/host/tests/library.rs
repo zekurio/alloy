@@ -2,17 +2,17 @@ use std::path::Path;
 use std::process::Command;
 use std::time::{Duration, SystemTime};
 
-use alloy_desktop::capture_library::media::{
+use alloy_host::capture_library::media::{
     capture_sources_present, discard_capture_sources, export, finalize_capture, probe_file,
 };
-use alloy_desktop::capture_library::poster::{POSTER_WAIT, ensure_poster, spawn_poster};
-use alloy_desktop::capture_library::protocol::CaptureHttpServer;
-use alloy_desktop::capture_library::store::{CaptureLibrary, CaptureLibraryConfig};
-use alloy_desktop::capture_library::types::{
+use alloy_host::capture_library::poster::{POSTER_WAIT, ensure_poster, spawn_poster};
+use alloy_host::capture_library::protocol::CaptureHttpServer;
+use alloy_host::capture_library::store::{CaptureLibrary, CaptureLibraryConfig};
+use alloy_host::capture_library::types::{
     CaptureGame, CaptureKind, CaptureRecord, CaptureSource, CommitImport, ExportRequest,
     ExportSegment, MetaPatch, PostProcess, TrimUpdate,
 };
-use alloy_desktop::capture_library::{
+use alloy_host::capture_library::{
     LibraryError, download::DownloadManager, types::DownloadRequest,
 };
 use axum::Router;
@@ -26,7 +26,7 @@ use tokio::fs;
 use url::Url;
 
 fn library(temp: &TempDir) -> CaptureLibrary {
-    alloy_desktop::server::install_crypto_provider();
+    alloy_host::server::install_crypto_provider();
     CaptureLibrary::new(CaptureLibraryConfig::new(
         temp.path().join("captures"),
         temp.path().join("user-data"),
@@ -926,14 +926,14 @@ async fn download_manager_uses_native_server_and_cookie_state() {
         .unwrap();
     assert_eq!(
         initial.status,
-        alloy_desktop::capture_library::DownloadStatus::Downloading
+        alloy_host::capture_library::DownloadStatus::Downloading
     );
     let completed_state = || {
         manager.list().into_iter().find(|state| {
             state.clip_id == "clip-123"
                 && matches!(
                     state.status,
-                    alloy_desktop::capture_library::DownloadStatus::Completed
+                    alloy_host::capture_library::DownloadStatus::Completed
                 )
         })
     };
@@ -1884,7 +1884,7 @@ async fn shutdown_media_cancels_future_tool_work() {
         .expect_err("cancelled media should fail");
     assert!(matches!(
         error,
-        alloy_desktop::capture_library::LibraryError::MediaCancelled
+        alloy_host::capture_library::LibraryError::MediaCancelled
     ));
     library.shutdown_media().await;
     assert!(source.is_file());
@@ -2224,7 +2224,7 @@ async fn screenshots_stand_in_for_posters_they_cannot_get() {
 
 #[tokio::test]
 async fn failed_posters_wait_for_their_file_to_change() {
-    use alloy_desktop::capture_library::LibraryError;
+    use alloy_host::capture_library::LibraryError;
 
     let temp = TempDir::new().expect("temp dir");
     let library = library(&temp);
