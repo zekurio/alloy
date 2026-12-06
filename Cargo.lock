@@ -159,7 +159,7 @@ checksum = "57b212daf2e827b1ccdd778b7eb48ba433e58cb0e4f27b43cd6b7a608425a014"
 
 [[package]]
 name = "alloy-app"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "alloy-host",
  "alloy-protocol",
@@ -190,7 +190,7 @@ dependencies = [
 
 [[package]]
 name = "alloy-game-detection"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "alloy-protocol",
  "serde",
@@ -199,7 +199,7 @@ dependencies = [
 
 [[package]]
 name = "alloy-host"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "alloy-game-detection",
  "alloy-protocol",
@@ -234,7 +234,7 @@ dependencies = [
 
 [[package]]
 name = "alloy-protocol"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "serde",
  "serde_json",
@@ -242,7 +242,7 @@ dependencies = [
 
 [[package]]
 name = "alloy-recorder"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "alloy-game-detection",
  "alloy-protocol",
