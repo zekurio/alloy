@@ -292,7 +292,15 @@ pub fn notice(scopes: &[Scope], cx: &App) -> Option<AnyElement> {
         Tone::Danger
     };
     let text: SharedString = error.map(Into::into).or(status_message)?;
-    Some(callout(tone, Some("circle-alert"), text, cx).into_any_element())
+    Some(
+        callout(
+            tone,
+            Some("circle-alert"),
+            div().line_clamp(3).child(text),
+            cx,
+        )
+        .into_any_element(),
+    )
 }
 
 /// `formatBytes`: decimal units, as disks are sold.

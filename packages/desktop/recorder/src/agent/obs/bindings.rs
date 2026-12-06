@@ -21,11 +21,13 @@ use super::{
     screenshot::ScreenshotBindings,
 };
 
-/// The libobs major version these hand-written bindings describe. libobs has
+/// The libobs major versions these hand-written bindings describe. libobs has
 /// no stable ABI across majors, so a library with another major is rejected
-/// rather than used. Keep in step with `pinnedVersion` in
+/// rather than used. Windows and the portable Linux runtime pin OBS 32;
+/// NixOS ships OBS 33, whose symbols and structs we call match 32's ABI.
+/// Keep in step with `pinnedVersion` in
 /// `packages/desktop/scripts/install-obs-runtime.mjs`.
-pub(in crate::agent) const SUPPORTED_LIBOBS_MAJOR: u32 = 32;
+pub(in crate::agent) const SUPPORTED_LIBOBS_MAJORS: &[u32] = &[32, 33];
 
 pub(in crate::agent) const VIDEO_FORMAT_NV12: i32 = 2;
 pub(in crate::agent) const VIDEO_CS_DEFAULT: i32 = 0;
@@ -247,6 +249,7 @@ impl Drop for LibObs {
 impl LibObs {
     pub(in crate::agent) fn load(runtime_dir: Option<&Path>) -> Result<Self, String> {
         let mut errors = Vec::new();
+        let mut load_reason = None;
         for candidate in libobs_candidates(runtime_dir) {
             let library = match unsafe { Library::new(&candidate) } {
                 Ok(library) => library,
@@ -258,6 +261,9 @@ impl LibObs {
             match unsafe { Self::from_library(library, &candidate) } {
                 Ok(obs) => return Ok(obs),
                 Err(error) => {
+                    if load_reason.is_none() {
+                        load_reason = Some(error.clone());
+                    }
                     errors.push(format!("{}: {error}", candidate.display()));
                 }
             }
@@ -268,7 +274,11 @@ impl LibObs {
         } else {
             errors.join("; ")
         };
-        Err(format!("Could not load libobs ({detail})."))
+        eprintln!("[{SIDE_CAR_NAME}] could not load libobs: {detail}");
+        match load_reason {
+            Some(reason) => Err(format!("Could not load libobs: {reason}")),
+            None => Err("Could not load libobs.".to_string()),
+        }
     }
 
     unsafe fn from_library(library: Library, candidate: &Path) -> Result<Self, String> {
@@ -380,18 +390,19 @@ impl LibObs {
             load_optional_symbol(library, b"obs_get_version\0");
         let Some(get_version) = get_version else {
             return Err(format!(
-                "libobs does not report its version; this recorder requires libobs \
-                 {SUPPORTED_LIBOBS_MAJOR}.x."
+                "libobs does not report its version; this recorder requires libobs {}.",
+                supported_libobs_versions()
             ));
         };
         // SAFETY: `obs_get_version` only reads the library's compiled-in
         // version, `LIBOBS_API_VER`.
         let version = get_version();
-        if version >> 24 != SUPPORTED_LIBOBS_MAJOR {
+        let major = version >> 24;
+        if !SUPPORTED_LIBOBS_MAJORS.contains(&major) {
             return Err(format!(
-                "libobs {} is not supported; this recorder requires libobs \
-                 {SUPPORTED_LIBOBS_MAJOR}.x.",
-                version_text(library, version)
+                "libobs {} is not supported; this recorder requires libobs {}.",
+                version_text(library, version),
+                supported_libobs_versions()
             ));
         }
         Ok(())
@@ -482,6 +493,22 @@ impl LibObs {
                 runtime_dir.join("lib64/obs-plugins"),
                 runtime_dir.join("share/obs/obs-plugins/%module%"),
             ),
+            (
+                runtime_dir.join("lib/obs-modules/core"),
+                runtime_dir.join("share/obs/obs-modules/core/%module%"),
+            ),
+            (
+                runtime_dir.join("lib/obs-modules/plugins"),
+                runtime_dir.join("share/obs/obs-modules/plugins/%module%"),
+            ),
+            (
+                runtime_dir.join("lib64/obs-modules/core"),
+                runtime_dir.join("share/obs/obs-modules/core/%module%"),
+            ),
+            (
+                runtime_dir.join("lib64/obs-modules/plugins"),
+                runtime_dir.join("share/obs/obs-modules/plugins/%module%"),
+            ),
         ] {
             self.add_module_path(&bin_path, &data_path);
         }
@@ -528,6 +555,15 @@ impl LibObs {
             let paths = module_paths(runtime_dir, &self.library_path, module.name);
             if let Err(error) = self.load_module(module.name, &paths) {
                 if module.required {
+                    let searched: Vec<_> = paths
+                        .iter()
+                        .map(|paths| paths.bin.display().to_string())
+                        .collect();
+                    eprintln!(
+                        "[{SIDE_CAR_NAME}] required OBS module {} failed: {error} (searched {})",
+                        module.name,
+                        searched.join(", ")
+                    );
                     return Err(error);
                 }
                 eprintln!("[{SIDE_CAR_NAME}] optional OBS module skipped: {error}");
@@ -542,14 +578,7 @@ impl LibObs {
             data: data_path,
         }) = paths.iter().find(|paths| paths.bin.exists())
         else {
-            let searched: Vec<_> = paths
-                .iter()
-                .map(|paths| paths.bin.display().to_string())
-                .collect();
-            return Err(format!(
-                "OBS module {module} was not found (searched {}).",
-                searched.join(", ")
-            ));
+            return Err(format!("OBS module {module} was not found."));
         };
 
         let bin_path = cstring_path(bin_path)?;
@@ -771,6 +800,18 @@ unsafe fn version_text(library: &Library, version: u32) -> String {
         (version >> 16) & 0xff,
         version & 0xffff
     )
+}
+
+fn supported_libobs_versions() -> String {
+    let majors: Vec<_> = SUPPORTED_LIBOBS_MAJORS
+        .iter()
+        .map(|major| format!("{major}.x"))
+        .collect();
+    match majors.as_slice() {
+        [only] => only.clone(),
+        [first, second] => format!("{first} or {second}"),
+        many => many.join(", "),
+    }
 }
 
 /// Converts a runtime string for libobs; `what` names it in the error.

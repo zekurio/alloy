@@ -18,7 +18,7 @@ const userAgent = "alloy-agent-obs-runtime-installer"
 // key their runtime cache on this file's hash, so bumping the pin refreshes the
 // cache too. Other versions and "latest" must carry a digest in their release
 // metadata.
-// Its libobs major must match SUPPORTED_LIBOBS_MAJOR in ../recorder/src/agent/obs/bindings.rs.
+// Its libobs major must be in SUPPORTED_LIBOBS_MAJORS in ../recorder/src/agent/obs/bindings.rs.
 const pinnedVersion = "32.1.2"
 const pinnedZipSha256 =
   "8d97e4563bd8d22d03e63042aa7dccede1d555c9bd35ce8a9e5019b0d0201bf6"

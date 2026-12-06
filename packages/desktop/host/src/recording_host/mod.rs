@@ -92,6 +92,8 @@ pub enum RecorderHostError {
     MissingExecutable(PathBuf),
     Protocol(String),
     Process(String),
+    /// An error returned by the running recorder agent.
+    Agent(String),
     Timeout {
         method: String,
     },
@@ -112,13 +114,12 @@ impl fmt::Display for RecorderHostError {
             Self::InvalidRequest(message) => {
                 write!(formatter, "Invalid recording request: {message}")
             }
-            Self::MissingExecutable(path) => {
-                write!(formatter, "Alloy recorder is missing: {}", path.display())
-            }
+            Self::MissingExecutable(_) => formatter.write_str("Alloy recorder is missing."),
             Self::Protocol(message) => {
                 write!(formatter, "Alloy recorder protocol error: {message}")
             }
             Self::Process(message) => write!(formatter, "Alloy recorder process error: {message}"),
+            Self::Agent(message) => formatter.write_str(message),
             Self::Timeout { method } => {
                 write!(formatter, "Alloy recorder timed out during {method}.")
             }
@@ -185,6 +186,10 @@ impl Session {
     async fn spawn(inner: &Arc<Inner>) -> Result<Arc<Self>, RecorderHostError> {
         let options = &inner.options;
         if !options.executable.is_file() {
+            log::warn!(
+                "[alloy-recording-host] recorder executable missing: {}",
+                options.executable.display()
+            );
             return Err(RecorderHostError::MissingExecutable(
                 options.executable.clone(),
             ));
@@ -299,10 +304,8 @@ impl Session {
         .await;
         if let Err(source) = write_result {
             self.pending.lock().await.remove(&id);
-            self.mark_dead(RecorderHostError::Process(format!(
-                "Failed to write {method}: {source}"
-            )))
-            .await;
+            self.mark_dead(&format!("Failed to write {method}: {source}"))
+                .await;
             return Err(io_error(
                 format!("Failed to write recorder {method}"),
                 source,
@@ -325,13 +328,13 @@ impl Session {
         }
     }
 
-    async fn mark_dead(&self, error: RecorderHostError) {
+    async fn mark_dead(&self, message: &str) {
         if self.alive.swap(false, Ordering::AcqRel) {
             let mut pending = self.pending.lock().await;
             for (_, entry) in pending.drain() {
                 let _ = entry
                     .sender
-                    .send(Err(RecorderHostError::Process(error.to_string())));
+                    .send(Err(RecorderHostError::Process(message.to_string())));
             }
         }
     }
@@ -876,38 +879,33 @@ async fn ensure_session(inner: &Arc<Inner>) -> Result<Arc<Session>, RecorderHost
     };
     *inner.session.lock().await = Some(Arc::clone(&session));
 
-    let startup = async {
+    let startup: Result<(), RecorderHostError> = async {
         let version_value = session
             .request("version", Value::Null, REQUEST_TIMEOUT)
-            .await
-            .map_err(|error| error.to_string())?;
-        let version: SidecarVersion =
-            decode_response(version_value, "version").map_err(|error| error.to_string())?;
+            .await?;
+        let version: SidecarVersion = decode_response(version_value, "version")?;
         if version.name != AGENT_NAME || version.protocol_version != AGENT_PROTOCOL_VERSION {
-            return Err(format!(
+            return Err(RecorderHostError::Protocol(format!(
                 "Incompatible Alloy agent {} protocol {}; expected {} protocol {}.",
                 version.name, version.protocol_version, AGENT_NAME, AGENT_PROTOCOL_VERSION
-            ));
+            )));
         }
         let settings = inner.settings.read().await.clone();
-        let config =
-            configure_params(&inner.options, &settings).map_err(|error| error.to_string())?;
+        let config = configure_params(&inner.options, &settings)?;
         let configure_value = session
             .request("configure", config, CONFIGURE_TIMEOUT)
-            .await
-            .map_err(|error| error.to_string())?;
-        let status: RecordingStatus =
-            decode_response(configure_value, "configure").map_err(|error| error.to_string())?;
+            .await?;
+        let status: RecordingStatus = decode_response(configure_value, "configure")?;
         apply_status_inner(inner, status).await;
         *inner.applied_settings.lock().await = Some(settings);
-        Ok::<(), String>(())
+        Ok(())
     }
     .await;
 
     // An agent that dies during startup also reaches `process_exited`.
     // Whichever side removes the session counts the failure, so one crash is
     // counted once and a failure `process_exited` recorded is not cleared.
-    if let Err(message) = startup {
+    if let Err(error) = startup {
         let removed = {
             let mut current = inner.session.lock().await;
             if current
@@ -921,10 +919,10 @@ async fn ensure_session(inner: &Arc<Inner>) -> Result<Arc<Session>, RecorderHost
             }
         };
         session.stop().await;
-        let error = RecorderHostError::Protocol(message.clone());
         if removed {
-            set_stopped_status(inner, RecordingBackendState::Error, message).await;
-            record_start_failure(inner, error.to_string()).await;
+            let message = error.to_string();
+            set_stopped_status(inner, RecordingBackendState::Error, message.clone()).await;
+            record_start_failure(inner, message).await;
             schedule_respawn(inner);
         }
         return Err(error);
@@ -1378,7 +1376,7 @@ fn decode_response<T: DeserializeOwned>(
     method: &str,
 ) -> Result<T, RecorderHostError> {
     if !response.ok {
-        return Err(RecorderHostError::Process(
+        return Err(RecorderHostError::Agent(
             response
                 .error
                 .unwrap_or_else(|| format!("Alloy agent {method} failed.")),
