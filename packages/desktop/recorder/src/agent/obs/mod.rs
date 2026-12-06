@@ -56,10 +56,10 @@ pub(in crate::agent) unsafe fn load_symbol<T: Copy>(
     name: &[u8],
 ) -> Result<T, String> {
     let symbol: Symbol<T> = library.get(name).map_err(|error| {
-        format!(
-            "Missing libobs symbol {}: {error}",
-            String::from_utf8_lossy(name)
-        )
+        let name = String::from_utf8_lossy(name);
+        let name = name.trim_end_matches('\0');
+        eprintln!("[{SIDE_CAR_NAME}] missing libobs symbol {name}: {error}");
+        format!("Missing libobs symbol {name}.")
     })?;
     Ok(*symbol)
 }

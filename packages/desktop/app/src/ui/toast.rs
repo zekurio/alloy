@@ -193,6 +193,7 @@ fn card(id: u64, toast: &Toast, cx: &App) -> impl IntoElement {
                         .line_height(px(14. * 1.2))
                         .semibold()
                         .text_color(p.foreground)
+                        .line_clamp(3)
                         .child(toast.title.clone()),
                 )
                 .when_some(toast.description.clone(), |this, description| {
@@ -201,6 +202,7 @@ fn card(id: u64, toast: &Toast, cx: &App) -> impl IntoElement {
                             .fs_base()
                             .line_height(px(14. * 1.5))
                             .text_color(p.foreground_dim)
+                            .line_clamp(4)
                             .child(description),
                     )
                 }),

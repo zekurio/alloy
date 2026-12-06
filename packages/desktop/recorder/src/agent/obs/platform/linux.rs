@@ -166,6 +166,19 @@ pub(in crate::agent) fn module_paths(
                 runtime.join(library).join("obs-plugins").join(&file),
                 runtime.join("share/obs/obs-plugins").join(module),
             );
+            for group in ["core", "plugins"] {
+                push(
+                    runtime
+                        .join(library)
+                        .join("obs-modules")
+                        .join(group)
+                        .join(&file),
+                    runtime
+                        .join("share/obs/obs-modules")
+                        .join(group)
+                        .join(module),
+                );
+            }
         }
         push(
             runtime.join("obs-plugins/64bit").join(&file),
@@ -194,25 +207,45 @@ pub(in crate::agent) fn module_paths(
             library_dir.join("obs-plugins").join(&file),
             data_root.join(module),
         );
+        for group in ["core", "plugins"] {
+            let group_data_root = library_dir
+                .ancestors()
+                .map(|ancestor| ancestor.join("share/obs/obs-modules").join(group))
+                .find(|data| data.is_dir())
+                .unwrap_or_else(|| PathBuf::from("/usr/share/obs/obs-modules").join(group));
+            push(
+                library_dir.join("obs-modules").join(group).join(&file),
+                group_data_root.join(module),
+            );
+        }
     }
 
     if pinned {
         return paths;
     }
 
-    for (bin, data) in [
-        ("/usr/lib/obs-plugins", "/usr/share/obs/obs-plugins"),
-        ("/usr/lib64/obs-plugins", "/usr/share/obs/obs-plugins"),
-        (
-            "/usr/lib/x86_64-linux-gnu/obs-plugins",
-            "/usr/share/obs/obs-plugins",
-        ),
-        (
-            "/usr/local/lib/obs-plugins",
-            "/usr/local/share/obs/obs-plugins",
-        ),
+    for (bin_root, data_root) in [
+        ("/usr/lib", "/usr/share/obs"),
+        ("/usr/lib64", "/usr/share/obs"),
+        ("/usr/lib/x86_64-linux-gnu", "/usr/share/obs"),
+        ("/usr/local/lib", "/usr/local/share/obs"),
     ] {
-        push(Path::new(bin).join(&file), Path::new(data).join(module));
+        push(
+            Path::new(bin_root).join("obs-plugins").join(&file),
+            Path::new(data_root).join("obs-plugins").join(module),
+        );
+        for group in ["core", "plugins"] {
+            push(
+                Path::new(bin_root)
+                    .join("obs-modules")
+                    .join(group)
+                    .join(&file),
+                Path::new(data_root)
+                    .join("obs-modules")
+                    .join(group)
+                    .join(module),
+            );
+        }
     }
 
     if let Some(config) = env::var_os("XDG_CONFIG_HOME")
@@ -325,8 +358,10 @@ pub(in crate::agent) fn open_display_session() -> Result<DisplayConnection, Stri
     unsafe {
         match display_session() {
             Some(DisplaySession::Wayland) => {
-                let library = Library::new("libwayland-client.so.0")
-                    .map_err(|error| format!("Could not load libwayland-client: {error}"))?;
+                let library = Library::new("libwayland-client.so.0").map_err(|error| {
+                    eprintln!("[{SIDE_CAR_NAME}] could not load libwayland-client: {error}");
+                    "Could not load libwayland-client.".to_string()
+                })?;
                 let connect: unsafe extern "C" fn(*const c_char) -> *mut c_void =
                     load_symbol(&library, b"wl_display_connect\0")?;
                 let disconnect: unsafe extern "C" fn(*mut c_void) =
@@ -343,8 +378,10 @@ pub(in crate::agent) fn open_display_session() -> Result<DisplayConnection, Stri
                 })
             }
             Some(DisplaySession::X11) => {
-                let library = Library::new("libX11.so.6")
-                    .map_err(|error| format!("Could not load libX11: {error}"))?;
+                let library = Library::new("libX11.so.6").map_err(|error| {
+                    eprintln!("[{SIDE_CAR_NAME}] could not load libX11: {error}");
+                    "Could not load libX11.".to_string()
+                })?;
                 let init_threads: unsafe extern "C" fn() -> c_int =
                     load_symbol(&library, b"XInitThreads\0")?;
                 let open: unsafe extern "C" fn(*const c_char) -> *mut c_void =
@@ -533,9 +570,12 @@ pub(in crate::agent) fn mux_helper_ready() -> Result<(), String> {
     if helper.exists() {
         return Ok(());
     }
-    Err(format!(
-        "OBS's {MUX_HELPER} helper is missing. Install it beside alloy-agent at {}.",
+    eprintln!(
+        "[{SIDE_CAR_NAME}] OBS's {MUX_HELPER} helper is missing at {}.",
         helper.display()
+    );
+    Err(format!(
+        "OBS's {MUX_HELPER} helper is missing beside alloy-agent."
     ))
 }
 
