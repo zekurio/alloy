@@ -28,6 +28,7 @@ import {
   SortDropdown,
   type SortDropdownOption,
 } from "@/components/clip/sort-dropdown"
+import { ToolbarChipButton } from "@/components/clip/toolbar-controls"
 import { EmptyState } from "@/components/feedback/empty-state"
 import { useDeferredSearchQuery } from "@/components/search/app-search"
 import { useUploadQueue } from "@/components/upload/upload-flow-context"
@@ -113,13 +114,11 @@ export function LibraryPage({
             onChange={setVisibility}
           />
           {selection.selecting ? null : (
-            <Button
-              variant="secondary"
+            <ToolbarChipButton
+              icon={<SquareCheckIcon />}
+              label={t("Select")}
               onClick={() => selection.setPicking(true)}
-            >
-              <SquareCheckIcon className="size-4" />
-              {t("Select")}
-            </Button>
+            />
           )}
           <SortDropdown
             value={sort}
