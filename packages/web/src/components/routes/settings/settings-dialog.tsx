@@ -535,9 +535,11 @@ function SettingsSectionView({
             </h2>
             <DialogClose
               aria-label={t("Close settings")}
-              className="text-foreground-muted hover:text-foreground focus-visible:ring-ring ml-auto grid size-7 shrink-0 place-items-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              // The clip viewer's round close button, so every sheet closes
+              // the same way.
+              className="border-border bg-surface-raised text-foreground-muted hover:border-border-strong hover:bg-neutral-150 hover:text-foreground focus-visible:ring-ring ml-auto grid size-9 shrink-0 place-items-center rounded-full border shadow-md transition-colors focus-visible:ring-2 focus-visible:outline-none"
             >
-              <XIcon className="size-4" />
+              <XIcon className="size-4.5" />
             </DialogClose>
           </SettingsSaveHeader>
         )}

@@ -104,6 +104,8 @@ export const ACCOUNT_MESSAGES = {
     "Blende dein Profil und deine Clips aus, bis du dein Konto reaktivierst.",
   "How you appear to everyone else on this server.":
     "Wie du für alle anderen auf diesem Server erscheinst.",
+  "How you appear to everyone else on this server. Click the banner or picture to change it.":
+    "Wie du für alle anderen auf diesem Server erscheinst. Klicke auf das Banner oder Bild, um es zu ändern.",
   "I've saved it": "Ich habe ihn gespeichert",
   Identity: "Identität",
   "If you lose every passkey, open {url} and enter your username and this key.":

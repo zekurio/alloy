@@ -44,6 +44,7 @@ export const MEDIA_MESSAGES = {
   "Clip posted": "Clip veröffentlicht",
   "Clip unposted": "Clip zurückgezogen",
   Clips: "Clips",
+  "Clips from everyone on this server": "Clips von allen auf diesem Server",
   "Clips from this user will show up here once they upload.":
     "Clips von diesem Nutzer erscheinen hier, sobald er etwas hochlädt.",
   "Copy link": "Link kopieren",
@@ -110,6 +111,7 @@ export const MEDIA_MESSAGES = {
   Game: "Spiel",
   "Game not found": "Spiel nicht gefunden",
   Games: "Spiele",
+  "Games with clips on this server": "Spiele mit Clips auf diesem Server",
   High: "Hoch",
   "Image dimensions": "Bildabmessungen",
   "Image dimensions are too large": "Die Bildabmessungen sind zu groß",
@@ -219,6 +221,8 @@ export const MEDIA_MESSAGES = {
   "Screenshot preview": "Screenshot-Vorschau",
   "Screenshot shortcut": "Screenshot-Tastenkürzel",
   Screenshots: "Screenshots",
+  "Screenshots from everyone on this server":
+    "Screenshots von allen auf diesem Server",
   "Search SteamGridDB…": "SteamGridDB durchsuchen…",
   "Search clips and games...": "Clips und Spiele suchen...",
   "Search failed": "Suche fehlgeschlagen",
@@ -314,6 +318,10 @@ export const MEDIA_MESSAGES = {
   "{count} items": "{count} Elemente",
   "{count} linked clips": "{count} verknüpfte Clips",
   "{count} post": "{count} Beitrag",
+  "{count} game with clips on this server":
+    "{count} Spiel mit Clips auf diesem Server",
+  "{count} games with clips on this server":
+    "{count} Spiele mit Clips auf diesem Server",
   "{count} posts": "{count} Beiträge",
   "{count} {label}": "{count} {label}",
   "{current} of {duration}": "{current} von {duration}",

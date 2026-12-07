@@ -26,7 +26,9 @@ export function GlobalUploadControl({
     variant === "mobile"
       ? "size-12 place-self-center rounded-full p-0 [&_svg]:!size-[22px]"
       : variant === "header"
-        ? "h-9 shrink-0 px-3.5 text-sm [&_svg]:!size-4"
+        ? // Tinted rather than filled: always on screen, it shouldn't
+          // outshine the clips the page is about.
+          "h-9 shrink-0 border-transparent bg-accent-soft px-3.5 text-sm text-accent hover:bg-accent/25 hover:text-accent-hover [&_svg]:!size-4"
         : "shrink-0"
   const triggerLabel = t("Upload media")
   const compactErrorLabel =
@@ -50,7 +52,7 @@ export function GlobalUploadControl({
       />
       <FeedbackButton
         type="button"
-        variant="primary"
+        variant={variant === "header" ? "secondary" : "primary"}
         size="sm"
         className={triggerClassName}
         disabled={

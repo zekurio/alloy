@@ -12,12 +12,15 @@ export function GamesPageInner() {
     <AppMainColumn>
       <PageHeader
         title={t("Games")}
-        meta={
+        description={
           games && games.length > 0
-            ? tp(games.length, "{count} game", "{count} games")
-            : null
+            ? tp(
+                games.length,
+                "{count} game with clips on this server",
+                "{count} games with clips on this server",
+              )
+            : t("Games with clips on this server")
         }
-        className="pb-4"
       />
       <AppMainScroll className="!pt-5">
         <div className="flex w-full flex-col gap-6">

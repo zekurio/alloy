@@ -9,12 +9,10 @@ export function GamesGrid({ children }: GamesGridProps) {
   return (
     <div
       className={cn(
-        // Wide banner cards: fluid columns that collapse to a single
-        // full-width card on narrow viewports and fan out to a few across
-        // on desktop.
-        "grid gap-4",
-        "grid-cols-1 md:[grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))]",
-        "xl:[grid-template-columns:repeat(auto-fill,minmax(380px,1fr))]",
+        // The clip grid's columns, so game banners and clip thumbnails line
+        // up the same way on every page.
+        "grid gap-x-4 gap-y-7",
+        "[grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))]",
       )}
     >
       {children}

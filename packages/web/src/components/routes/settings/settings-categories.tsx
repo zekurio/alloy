@@ -153,7 +153,9 @@ function ProfilePanel() {
       <SettingsSubsection
         id="identity"
         title={t("Identity")}
-        description={t("How you appear to everyone else on this server.")}
+        description={t(
+          "How you appear to everyone else on this server. Click the banner or picture to change it.",
+        )}
       >
         <ProfileCard
           key={user.id}

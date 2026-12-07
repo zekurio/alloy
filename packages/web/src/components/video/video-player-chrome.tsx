@@ -6,6 +6,7 @@ import { memo } from "react"
 import type { RefObject } from "react"
 
 import { isFullscreenSupported } from "@/lib/fullscreen"
+import { formatMediaDurationMs } from "@/lib/media-time"
 
 import { usePlayerState } from "./video-player-store"
 import type { QualityOption } from "./video-player-types"
@@ -79,7 +80,7 @@ export function ChromeBar({
       <div
         className={cn(
           "pointer-events-none absolute inset-x-0 bottom-0 isolate z-20 flex items-center gap-1 px-1 pt-2 pb-[env(safe-area-inset-bottom)] transition-[opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)]",
-          "bg-gradient-to-t from-black/85 via-black/25 to-transparent pt-7",
+          "bg-gradient-to-t from-black/90 via-black/45 to-transparent pt-7",
           visible ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0",
           visible && "pointer-events-auto",
           isFullscreen &&
@@ -102,6 +103,8 @@ export function ChromeBar({
             onVolumeChange={onVolumeChange}
             onVolumeChangeEnd={onVolumeChangeEnd}
           />
+
+          {size === "compact" ? null : <ChromeTimeReadout />}
 
           <ChromeTimeline
             onSeek={onSeek}
@@ -187,7 +190,22 @@ const ChromeLeadingControls = memo(function ChromeLeadingControls({
   )
 })
 
-/** The only part of the player that re-renders with the playback clock. */
+/** Elapsed and total time, e.g. "0:08 / 0:13". */
+const ChromeTimeReadout = memo(function ChromeTimeReadout() {
+  // Whole seconds, so the readout only re-renders when its text changes.
+  const elapsed = usePlayerState((state) => Math.floor(state.currentTime))
+  const duration = usePlayerState((state) => state.duration)
+  if (!Number.isFinite(duration) || duration <= 0) return null
+  return (
+    <span className="shrink-0 px-1 text-xs font-medium whitespace-nowrap text-white/85 tabular-nums [text-shadow:0_1px_2px_rgb(0_0_0_/_0.5)]">
+      {formatMediaDurationMs(elapsed * 1000)}
+      <span className="text-white/50"> / </span>
+      {formatMediaDurationMs(Math.floor(duration) * 1000)}
+    </span>
+  )
+})
+
+/** The scrubber, which re-renders with the playback clock. */
 const ChromeTimeline = memo(function ChromeTimeline({
   onSeek,
   variant,

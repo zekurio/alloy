@@ -250,15 +250,6 @@ export function ProfileCard({
             {/* Live profile preview — a miniature of the real profile header.
                 Click the banner or avatar to change or remove it. */}
             <div>
-              <div className="mb-2 flex items-baseline justify-between gap-3">
-                <h3 className="text-foreground text-sm font-semibold">
-                  {t("Profile preview")}
-                </h3>
-                <p className="text-foreground-dim hidden text-xs sm:block">
-                  {t("Click media to edit.")}
-                </p>
-              </div>
-
               <form.Subscribe
                 selector={(state) =>
                   [state.values.username, state.values.displayName] as const
