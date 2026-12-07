@@ -586,24 +586,23 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
   }
 }
 
-/* Toast card — status icon and title on the header line, the description
-   running full width under both, and the action in its own column at the
-   right, centred on the card's height. The text gives way to the button
-   instead of the button taking a row of its own. Dismissal is a quiet
-   button in the top-right corner, laid out as the last column. */
+/* Toast card — status icon, title and a quiet dismiss on the header line.
+   The description and any actions hang from the title's left edge, so the
+   text keeps one column and the buttons start where it starts. */
 
 .alloy-toast {
   display: grid !important;
-  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  grid-template-columns: auto auto auto minmax(0, 1fr) auto;
   /* The header row is as tall as the dismiss button, so icon, title and
-     button share one centre line. */
-  grid-template-rows: minmax(24px, auto) auto;
+     dismiss share one centre line. Rows without content collapse to 0. */
+  grid-template-rows: minmax(24px, auto) auto auto;
   grid-template-areas:
-    "icon title action cancel close"
-    "desc desc  action cancel .";
+    "icon title  title  title close"
+    ".    desc   desc   desc  ."
+    ".    action cancel .     .";
   align-items: start !important;
   column-gap: 10px !important;
-  row-gap: 2px !important;
+  row-gap: 0 !important;
   width: 100%;
   padding: 14px 10px 14px 14px !important;
   background: var(--surface-raised);
@@ -615,10 +614,11 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
 
 /* Custom and message toasts have no status icon; do not reserve its column. */
 .alloy-toast:not(:has(> [data-icon])) {
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   grid-template-areas:
-    "title action cancel close"
-    "desc  action cancel .";
+    "title  title  title close"
+    "desc   desc   desc  ."
+    "action cancel .     .";
 }
 
 .alloy-toast-icon {
@@ -640,8 +640,8 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
   margin: 0 !important;
 }
 
-/* Title and description join the card's grid, so the description can run
-   under the icon. */
+/* Title and description join the card's grid, so the actions can line up
+   with the text. */
 .alloy-toast > [data-content] {
   display: contents !important;
 }
@@ -655,6 +655,7 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
 .alloy-toast > [data-content] > .alloy-toast-description {
   grid-area: desc;
   min-width: 0;
+  margin-top: 2px;
 }
 
 .alloy-toast[data-type="success"] .alloy-toast-icon {
@@ -686,8 +687,7 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
 }
 
 /* Dismiss: a quiet square in the top-right corner, level with the title,
-   instead of a badge hanging off the card's edge. It is a grid column, so
-   an action button sits beside it rather than under it. */
+   instead of a badge hanging off the card's edge. */
 .alloy-toast[data-styled="true"] > [data-close-button] {
   grid-area: close;
   align-self: center;
@@ -716,13 +716,13 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
   box-shadow: 0 0 0 2px var(--accent);
 }
 
-/* The action takes the primary sm button, centred on the card's height. */
+/* The action takes the primary sm button, under the text and level with its
+   left edge. */
 .alloy-toast > [data-button],
 .alloy-toast > [data-slot="button"] {
   grid-area: action;
-  align-self: center;
-  /* A little more room from the text than the grid gap gives. */
-  margin: 0 0 0 4px !important;
+  justify-self: start;
+  margin: 12px 0 0 !important;
   flex: none;
 }
 
@@ -761,8 +761,8 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
 
 .alloy-toast > [data-cancel] {
   grid-area: cancel;
-  align-self: center;
-  margin: 0 !important;
+  justify-self: start;
+  margin: 12px 0 0 !important;
 }
 
 .alloy-toast[data-styled="true"] > [data-cancel] {
