@@ -60,14 +60,7 @@ export function HomePageInner({
 
   return (
     <AppMainColumn>
-      <PageHeader
-        title={screenshots ? t("Screenshots") : t("Clips")}
-        description={
-          screenshots
-            ? t("Screenshots from everyone on this server")
-            : t("Clips from everyone on this server")
-        }
-      />
+      <PageHeader title={screenshots ? t("Screenshots") : t("Clips")} />
       {showToolbar ? (
         <PageToolbar pinned rail={false}>
           <FeedChipBar filter={filter} search={search} to={to} />

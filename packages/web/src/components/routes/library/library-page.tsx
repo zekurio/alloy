@@ -93,10 +93,7 @@ export function LibraryPage({
 
   return (
     <AppMainColumn className="relative">
-      <PageHeader
-        title={t("Library")}
-        description={t("Everything you've uploaded, public or not")}
-      />
+      <PageHeader title={t("Library")} />
       <PageToolbar pinned rail={false}>
         <LibraryToolbar
           groups={model.groups}
