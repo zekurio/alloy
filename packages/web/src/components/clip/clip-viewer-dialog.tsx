@@ -28,6 +28,7 @@ import {
 import { recordClipViewBestEffort } from "@/lib/clip-view-tracking"
 import { formatRelativeTime } from "@/lib/date-format"
 import { formatCount } from "@/lib/number-format"
+import { userAvatar } from "@/lib/user-display"
 
 import { ClipDetailsPanel } from "./clip-details-panel"
 import {
@@ -39,7 +40,7 @@ import {
   setActiveClipList,
   useActiveClipList,
 } from "./clip-list-context"
-import { ClipHeaderContext, ClipMetaActions } from "./clip-meta"
+import { ClipMetaActions, ClipSummary } from "./clip-meta"
 import { ClipPlayer } from "./clip-player"
 import { MobileClipViewerBody } from "./clip-viewer-mobile"
 import { useClipRetry } from "./use-clip-retry"
@@ -247,16 +248,14 @@ function ClipViewerDialogBody({
       initialFocus={initialFocusRef}
       style={cssVariables({
         "--clip-modal-margin-x": "24px",
-        "--clip-modal-margin-y": "24px",
+        "--clip-modal-margin-y": "40px",
         "--clip-modal-nav-gutter": "64px",
-        "--clip-modal-sidebar": "360px",
-        "--clip-modal-header": "56px",
-        // Room under the player for the title and the author line.
-        "--clip-modal-details-peek": "112px",
+        "--clip-modal-sidebar": "clamp(340px, 22vw, 400px)",
+        "--clip-modal-header": "72px",
         "--clip-modal-ratio": aspectRatio,
-        // The tallest the media can be while the title still shows under it.
+        // The tallest the media can be under the header.
         "--clip-modal-media-height":
-          "calc(100dvh - var(--clip-modal-margin-y)*2 - var(--clip-modal-header) - var(--clip-modal-details-peek))",
+          "calc(100dvh - var(--clip-modal-margin-y)*2 - var(--clip-modal-header))",
       })}
       className={cn(
         // Below lg this branch is normally hidden by MobileClipViewerBody, but
@@ -307,11 +306,24 @@ function ClipViewerDialogBody({
         <ChevronRightIcon />
       </Button>
       <div className="bg-surface flex h-full min-h-0 flex-col overflow-hidden rounded-xl lg:max-h-[calc(100dvh-var(--clip-modal-margin-y)*2)]">
-        {/* The header carries the clip's context and actions: the game and
-            stats on the left, Share and ⋮ on the right, then the sheet's
-            close behind a divider so it can't be read as a clip action. */}
+        {/* The header names the clip: its title over the author, game, views
+            and age, with Share and ⋮ on the right, then the sheet's close
+            behind a divider so it can't be read as a clip action. */}
         <header className="border-border hidden h-(--clip-modal-header) shrink-0 items-center justify-between gap-4 border-b pr-3 pl-6 lg:flex">
-          <ClipHeaderContext
+          <ClipSummary
+            compact
+            className="flex-1"
+            title={row.title}
+            privacy={row.privacy}
+            uploader={{
+              handle: row.authorUsername,
+              name: row.authorUsername,
+              avatar: userAvatar({
+                id: row.authorId,
+                username: row.authorUsername,
+                image: row.authorImage,
+              }),
+            }}
             game={clipGameLabel(row)}
             gameRef={row.gameRef}
             views={formatCount(row.viewCount)}

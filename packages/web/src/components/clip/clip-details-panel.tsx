@@ -2,6 +2,7 @@ import { type ClipRow, HttpError } from "@alloy/api"
 import { t } from "@alloy/i18n"
 import { Button } from "@alloy/ui/components/button"
 import { Spinner } from "@alloy/ui/components/spinner"
+import { cn } from "@alloy/ui/lib/utils"
 import { useQuery } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useMemo } from "react"
@@ -44,7 +45,7 @@ export function ClipDetailsPanel({
   onNavigate?: ((entry: ClipListEntry) => void) | null
   /** Viewer dialog close button, slotted into the ClipMeta header row. */
   closeAction?: ReactNode
-  /** The viewer's header holds the game, stats and actions on wide layouts. */
+  /** The viewer's header holds the title, context and actions on wide layouts. */
   contextInHeader?: boolean
   /**
    * The player or image. It heads the left column, with the clip's details
@@ -75,7 +76,14 @@ export function ClipDetailsPanel({
           never squeezes the player. */}
       <div className="flex min-h-0 [scrollbar-width:thin] flex-col overflow-y-auto overscroll-contain">
         <div className="shrink-0">{media}</div>
-        <div className="px-6 pt-5 pb-8">
+        <div
+          className={cn(
+            "px-6 pt-5 pb-8",
+            // Wide viewers carry the title in their header, so the strip only
+            // shows when there is a description, mentions or tags.
+            contextInHeader && !hasClipExtras(row) && "lg:hidden",
+          )}
+        >
           <ClipMeta
             clipId={row.id}
             status={row.status}
@@ -181,5 +189,13 @@ export function ClipDetailsPanel({
         </div>
       </section>
     </div>
+  )
+}
+
+function hasClipExtras(row: ClipRow) {
+  return (
+    Boolean(row.description?.trim()) ||
+    (row.mentions?.length ?? 0) > 0 ||
+    row.tags.length > 0
   )
 }

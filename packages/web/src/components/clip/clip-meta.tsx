@@ -68,8 +68,9 @@ interface ClipMetaProps {
   /** Viewer dialog close button, rendered as the trailing header action. */
   closeAction?: ReactNode
   /**
-   * Wide layouts move the game, the stats and the clip's actions up into the
-   * viewer's header, leaving the title and the author under the player.
+   * Wide layouts move the title, its context and the clip's actions up into
+   * the viewer's header, leaving only the description, mentions and tags
+   * under the player.
    */
   contextInHeader?: boolean
 }
@@ -99,57 +100,28 @@ function ClipMeta({
 }: ClipMetaProps) {
   const hasDescription = Boolean(description && description.trim().length > 0)
 
-  const avatarStyle = {
-    background: uploader.avatar.bg ?? "var(--neutral-200)",
-    color: uploader.avatar.fg ?? "var(--foreground)",
-  } as const
-
   return (
     <section className="flex flex-col gap-3">
       {/* Title over a single line of context, with the clip's actions
-          centred beside the pair. */}
-      <div className="flex min-w-0 items-center gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <ClipTitleWithVisibility
-            title={title}
-            privacy={privacy}
-            heading="h1"
-            className="min-w-0"
-            titleClassName="font-display text-foreground min-w-0 text-2xl leading-8 wrap-break-word"
-          />
-          <div className="text-foreground-dim flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-5">
-            <Link
-              to="/u/$username"
-              params={{ username: uploader.handle }}
-              aria-label={t("Open {name}'s profile", { name: uploader.name })}
-              className="text-foreground hover:text-accent focus-visible:ring-ring flex min-w-0 items-center gap-2 rounded-sm font-medium focus-visible:ring-2 focus-visible:outline-none"
-            >
-              <Avatar size="md" style={avatarStyle}>
-                {uploader.avatar.src ? (
-                  <AvatarImage src={uploader.avatar.src} alt="" />
-                ) : null}
-                <AvatarFallback style={avatarStyle} />
-              </Avatar>
-              <span className="truncate">{uploader.name}</span>
-            </Link>
-            <span className={cn("contents", contextInHeader && "lg:hidden")}>
-              <MetaDot />
-              <ClipGameLink game={game} gameRef={gameRef} />
-              <MetaDot />
-              <ClipStats
-                views={views}
-                viewCount={viewCount}
-                postedAt={postedAt}
-              />
-            </span>
-          </div>
-        </div>
-        <div
-          className={cn(
-            "flex shrink-0 items-center gap-2",
-            contextInHeader && "lg:hidden",
-          )}
-        >
+          centred beside the pair. Wide viewers show this in their header. */}
+      <div
+        className={cn(
+          "flex min-w-0 items-center gap-3",
+          contextInHeader && "lg:hidden",
+        )}
+      >
+        <ClipSummary
+          className="flex-1"
+          title={title}
+          privacy={privacy}
+          uploader={uploader}
+          game={game}
+          gameRef={gameRef}
+          views={views}
+          viewCount={viewCount}
+          postedAt={postedAt}
+        />
+        <div className="flex shrink-0 items-center gap-2">
           <ClipMetaActions
             clipId={clipId}
             status={status}
@@ -298,25 +270,83 @@ function ClipStats({
   )
 }
 
-/** The viewer header's context: the game, then the clip's stats. */
-function ClipHeaderContext({
-  game,
-  gameRef,
-  views,
-  viewCount,
-  postedAt,
-}: {
+interface ClipSummaryProps {
+  title: string
+  privacy: ClipPrivacy
+  uploader: ClipMetaProps["uploader"]
   game: string
   gameRef: ClipGameRef | null
   views: string
   viewCount: number
   postedAt: string
-}) {
+  /** The viewer header sets a smaller, one-line title. */
+  compact?: boolean
+  className?: string
+}
+
+/** The clip's title over one line: author, game, views and age. */
+function ClipSummary({
+  title,
+  privacy,
+  uploader,
+  game,
+  gameRef,
+  views,
+  viewCount,
+  postedAt,
+  compact = false,
+  className,
+}: ClipSummaryProps) {
+  const avatarStyle = {
+    background: uploader.avatar.bg ?? "var(--neutral-200)",
+    color: uploader.avatar.fg ?? "var(--foreground)",
+  } as const
+
   return (
-    <div className="text-foreground-dim flex min-w-0 items-center gap-2 text-sm leading-5">
-      <ClipGameLink game={game} gameRef={gameRef} />
-      <MetaDot />
-      <ClipStats views={views} viewCount={viewCount} postedAt={postedAt} />
+    <div
+      className={cn(
+        "flex min-w-0 flex-col",
+        compact ? "gap-1" : "gap-2",
+        className,
+      )}
+    >
+      <ClipTitleWithVisibility
+        title={title}
+        privacy={privacy}
+        heading="h1"
+        className="min-w-0"
+        titleClassName={cn(
+          "font-display text-foreground min-w-0",
+          compact
+            ? "truncate text-lg leading-6"
+            : "text-2xl leading-8 wrap-break-word",
+        )}
+      />
+      <div
+        className={cn(
+          "text-foreground-dim flex min-w-0 items-center gap-x-2 text-sm leading-5",
+          compact ? "flex-nowrap" : "flex-wrap gap-y-1",
+        )}
+      >
+        <Link
+          to="/u/$username"
+          params={{ username: uploader.handle }}
+          aria-label={t("Open {name}'s profile", { name: uploader.name })}
+          className="text-foreground hover:text-accent focus-visible:ring-ring flex min-w-0 shrink-0 items-center gap-2 rounded-sm font-medium focus-visible:ring-2 focus-visible:outline-none"
+        >
+          <Avatar size={compact ? "sm" : "md"} style={avatarStyle}>
+            {uploader.avatar.src ? (
+              <AvatarImage src={uploader.avatar.src} alt="" />
+            ) : null}
+            <AvatarFallback style={avatarStyle} />
+          </Avatar>
+          <span className="truncate">{uploader.name}</span>
+        </Link>
+        <MetaDot />
+        <ClipGameLink game={game} gameRef={gameRef} />
+        <MetaDot />
+        <ClipStats views={views} viewCount={viewCount} postedAt={postedAt} />
+      </div>
     </div>
   )
 }
@@ -422,9 +452,9 @@ function ClipTitleWithVisibility({
 
 export {
   ClipGameLink,
-  ClipHeaderContext,
   ClipMeta,
   ClipMetaActions,
+  ClipSummary,
   ClipTitleWithVisibility,
   ClipVisibilityBadge,
 }
