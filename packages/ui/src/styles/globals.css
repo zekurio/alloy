@@ -586,20 +586,17 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
   }
 }
 
-/* Toast card — status icon and title on the header line, with the
-   description and any actions hanging from the title's left edge, so the
-   text keeps one column and the buttons start where it starts. Dismissal is
+/* Toast card — status icon and title on the header line, the description
+   hanging from the title's left edge, and any actions in a column on the
+   right, centred on the card's height so they never add a row. Dismissal is
    the round button on the card's top-right corner. */
 
 .alloy-toast {
   display: grid !important;
-  grid-template-columns: auto auto auto minmax(0, 1fr);
-  /* Rows without content collapse to 0. */
-  grid-template-rows: auto auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   grid-template-areas:
-    "icon title  title  title"
-    ".    desc   desc   desc"
-    ".    action cancel .";
+    "icon title action cancel"
+    ".    desc  action cancel";
   align-items: start !important;
   column-gap: 10px !important;
   row-gap: 0 !important;
@@ -614,11 +611,10 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
 
 /* Custom and message toasts have no status icon; do not reserve its column. */
 .alloy-toast:not(:has(> [data-icon])) {
-  grid-template-columns: auto auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto auto;
   grid-template-areas:
-    "title  title  title"
-    "desc   desc   desc"
-    "action cancel .";
+    "title action cancel"
+    "desc  action cancel";
 }
 
 .alloy-toast-icon {
@@ -640,8 +636,8 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
   margin: 0 !important;
 }
 
-/* Title and description join the card's grid, so the actions can line up
-   with the text. */
+/* Title and description join the card's grid, so the action column can
+   span both rows. */
 .alloy-toast > [data-content] {
   display: contents !important;
 }
@@ -715,13 +711,13 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
   box-shadow: 0 0 0 2px var(--accent);
 }
 
-/* The action takes the primary sm button, under the text and level with its
-   left edge. */
+/* The action takes the primary sm button, centred on the card's height. */
 .alloy-toast > [data-button],
 .alloy-toast > [data-slot="button"] {
   grid-area: action;
-  justify-self: start;
-  margin: 12px 0 0 !important;
+  align-self: center;
+  /* A little more room from the text than the grid gap gives. */
+  margin: 0 0 0 6px !important;
   flex: none;
 }
 
@@ -760,8 +756,8 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
 
 .alloy-toast > [data-cancel] {
   grid-area: cancel;
-  justify-self: start;
-  margin: 12px 0 0 !important;
+  align-self: center;
+  margin: 0 !important;
 }
 
 .alloy-toast[data-styled="true"] > [data-cancel] {
