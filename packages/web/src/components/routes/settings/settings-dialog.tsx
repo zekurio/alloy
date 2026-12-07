@@ -452,7 +452,7 @@ function SettingsSectionView({
         >
           {/* Shares the content pane's 57px header band, rule and type tier, so
             both columns start on one line. */}
-          <div className="border-border text-foreground -mx-5 -mt-5 mb-4 flex h-[57px] shrink-0 items-center border-b px-7 text-base font-semibold tracking-[-0.01em]">
+          <div className="border-border text-foreground font-display -mx-5 -mt-5 mb-4 flex h-[57px] shrink-0 items-center border-b px-7 text-xl">
             {t("Settings")}
           </div>
           <SettingsSearchField

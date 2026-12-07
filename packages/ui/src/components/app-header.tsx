@@ -13,7 +13,7 @@ function AppHeader({ className, ...props }: ComponentProps<"header">) {
     <header
       data-slot="app-header"
       className={cn(
-        "relative grid min-w-0 grid-flow-col auto-cols-auto items-center gap-2 px-2 sm:gap-3 sm:px-5 md:pr-[var(--app-content-padding)] md:pl-0",
+        "relative grid min-w-0 grid-flow-col auto-cols-auto items-center gap-2 px-2 sm:gap-3 sm:px-5 md:gap-0 md:px-0",
         "[grid-template-columns:auto_minmax(0,1fr)]",
         // Desktop: left cluster / centered search / right cluster.
         "md:[grid-template-columns:var(--header-grid)]",
@@ -138,8 +138,10 @@ function AppHeaderSearch({
       data-expanded={expanded ? "true" : undefined}
       className={cn(
         "relative w-full min-w-0 justify-self-stretch",
-        // Centred over the content area, in the header grid's middle track.
-        "md:col-start-3",
+        // Centred over the content area: the header has no gaps or padding on
+        // wide screens, so the two tracks beside the search start and end on
+        // the content area's edges. Equal margins keep it off the neighbours.
+        "md:col-start-3 md:mx-3 md:w-auto",
         "max-sm:data-[expanded=true]:z-30",
         containerClassName,
       )}
@@ -246,7 +248,7 @@ function AppHeaderActions({ className, ...props }: ComponentProps<"div">) {
     <div
       data-slot="app-header-actions"
       className={cn(
-        "flex items-center justify-self-end gap-1 md:col-start-4",
+        "flex items-center justify-self-end gap-1 md:col-start-4 md:pr-[var(--app-content-padding)]",
         className,
       )}
       {...props}
