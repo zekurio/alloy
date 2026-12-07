@@ -138,8 +138,8 @@ function AppHeaderSearch({
       data-expanded={expanded ? "true" : undefined}
       className={cn(
         "relative w-full min-w-0 justify-self-stretch",
-        // Starts on the content column's left edge, in line with page titles.
-        "md:ml-[calc(var(--app-content-padding)-0.75rem)] md:max-w-[32rem] md:justify-self-start",
+        // Centred over the content area, in the header grid's middle track.
+        "md:col-start-3",
         "max-sm:data-[expanded=true]:z-30",
         containerClassName,
       )}
@@ -245,7 +245,10 @@ function AppHeaderActions({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="app-header-actions"
-      className={cn("flex items-center justify-self-end gap-1", className)}
+      className={cn(
+        "flex items-center justify-self-end gap-1 md:col-start-4",
+        className,
+      )}
       {...props}
     />
   )
