@@ -7,8 +7,8 @@ import {
 } from "@alloy/ui/components/dropdown-menu"
 import {
   CheckIcon,
+  EyeIcon,
   GlobeIcon,
-  GlobeLockIcon,
   Link2Icon,
   LockIcon,
 } from "lucide-react"
@@ -23,7 +23,7 @@ const OPTIONS: ReadonlyArray<{
   label: string
   icon: ReactNode
 }> = [
-  { key: "any", label: t("Any visibility"), icon: <GlobeLockIcon /> },
+  { key: "any", label: t("Any visibility"), icon: <EyeIcon /> },
   { key: "public", label: t("Public"), icon: <GlobeIcon /> },
   { key: "unlisted", label: t("Unlisted"), icon: <Link2Icon /> },
   { key: "private", label: t("Private"), icon: <LockIcon /> },

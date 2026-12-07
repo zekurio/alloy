@@ -11,23 +11,21 @@ type ProfileTabsNavProps = {
   counts?: ProfileCounts
 }
 
-type TabSegment = "all" | "screenshots" | "games"
+type TabSegment = "all" | "games"
 type Tab = {
   segment: TabSegment
   label: string
-  to: "/u/$username/all" | "/u/$username/screenshots" | "/u/$username/games"
+  to: "/u/$username/all" | "/u/$username/games"
 }
 
+// Tabs switch whole views. Clips and screenshots are one view, "Posts",
+// narrowed by the same All / Clips / Screenshots control as Library and the
+// game pages.
 const TABS: ReadonlyArray<Tab> = [
   {
     segment: "all",
-    label: t("Clips"),
+    label: t("Posts"),
     to: "/u/$username/all",
-  },
-  {
-    segment: "screenshots",
-    label: t("Screenshots"),
-    to: "/u/$username/screenshots",
   },
   {
     segment: "games",
@@ -39,8 +37,15 @@ const TABS: ReadonlyArray<Tab> = [
 function activeProfileSegment(pathname: string, username: string): TabSegment {
   const parsed = parseProfilePathname(pathname)
   if (!parsed || parsed.username !== username) return "all"
-  const segment = parsed.segment
-  return TABS.find((tab) => tab.segment === segment)?.segment ?? "all"
+  return parsed.segment === "games" ? "games" : "all"
+}
+
+function tabCount(
+  counts: ProfileCounts | undefined,
+  segment: TabSegment,
+): number | undefined {
+  if (!counts) return undefined
+  return segment === "games" ? counts.games : counts.clips + counts.screenshots
 }
 
 export function ProfileTabsNav({ username, counts }: ProfileTabsNavProps) {
@@ -58,7 +63,7 @@ export function ProfileTabsNav({ username, counts }: ProfileTabsNavProps) {
     >
       {TABS.map((tab) => {
         const isActive = tab.segment === active
-        const count = counts?.[tab.segment === "all" ? "clips" : tab.segment]
+        const count = tabCount(counts, tab.segment)
         return (
           <Link
             key={tab.segment}

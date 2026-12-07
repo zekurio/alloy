@@ -444,9 +444,9 @@ function SettingsSectionView({
         className="border-border bg-background hidden w-64 shrink-0 border-r md:flex"
         viewportClassName="flex flex-col gap-1 p-5"
       >
-        {/* Shares the content pane's 57px header band and its rule, so both
-            columns start on one line; the pane's section title leads. */}
-        <div className="border-border text-foreground -mx-5 -mt-5 mb-4 flex h-[57px] shrink-0 items-center border-b px-7 text-[15px] font-semibold">
+        {/* Shares the content pane's 57px header band, rule and type tier, so
+            both columns start on one line. */}
+        <div className="border-border text-foreground -mx-5 -mt-5 mb-4 flex h-[57px] shrink-0 items-center border-b px-7 text-lg font-semibold tracking-[-0.01em]">
           {t("Settings")}
         </div>
         <SettingsSearchField
@@ -537,7 +537,7 @@ function SettingsSectionView({
             className="px-10 py-3"
             titleClassName="flex items-center justify-between gap-4"
           >
-            <h2 className="font-display text-foreground truncate text-xl">
+            <h2 className="text-foreground truncate text-lg font-semibold tracking-[-0.01em]">
               {title}
             </h2>
             <DialogClose

@@ -109,16 +109,42 @@ function ClipMeta({
 
   return (
     <section className="flex flex-col gap-3">
-      {/* Title and the clip's actions share one row, so the block reads as
-          a heading with its controls, then a single line of context. */}
-      <div className="flex min-w-0 items-start gap-3">
-        <ClipTitleWithVisibility
-          title={title}
-          privacy={privacy}
-          heading="h1"
-          className="min-w-0 flex-1 pt-0.5"
-          titleClassName="text-foreground min-w-0 text-2xl leading-8 font-semibold tracking-[-0.015em] wrap-break-word"
-        />
+      {/* Title over a single line of context, with the clip's actions
+          centred beside the pair. */}
+      <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <ClipTitleWithVisibility
+            title={title}
+            privacy={privacy}
+            heading="h1"
+            className="min-w-0"
+            titleClassName="text-foreground min-w-0 text-2xl leading-8 font-semibold tracking-[-0.015em] wrap-break-word"
+          />
+          <div className="text-foreground-dim flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-5">
+            <Link
+              to="/u/$username"
+              params={{ username: uploader.handle }}
+              aria-label={t("Open {name}'s profile", { name: uploader.name })}
+              className="text-foreground hover:text-accent focus-visible:ring-ring flex min-w-0 items-center gap-2 rounded-sm font-medium focus-visible:ring-2 focus-visible:outline-none"
+            >
+              <Avatar size="md" style={avatarStyle}>
+                {uploader.avatar.src ? (
+                  <AvatarImage src={uploader.avatar.src} alt="" />
+                ) : null}
+                <AvatarFallback style={avatarStyle} />
+              </Avatar>
+              <span className="truncate">{uploader.name}</span>
+            </Link>
+            <MetaDot />
+            <ClipGameLink game={game} gameRef={gameRef} />
+            <MetaDot />
+            <span className="tabular-nums">
+              {views} {tp(viewCount, "view", "views")}
+            </span>
+            <MetaDot />
+            <span>{postedAt}</span>
+          </div>
+        </div>
         <div className="flex shrink-0 items-center gap-2">
           <FeedbackButton
             variant="primary"
@@ -181,31 +207,6 @@ function ClipMeta({
           />
           {closeAction ? <div className="-mr-2 flex">{closeAction}</div> : null}
         </div>
-      </div>
-
-      <div className="text-foreground-dim flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-5">
-        <Link
-          to="/u/$username"
-          params={{ username: uploader.handle }}
-          aria-label={t("Open {name}'s profile", { name: uploader.name })}
-          className="text-foreground hover:text-accent focus-visible:ring-ring flex min-w-0 items-center gap-2 rounded-sm font-medium focus-visible:ring-2 focus-visible:outline-none"
-        >
-          <Avatar size="md" style={avatarStyle}>
-            {uploader.avatar.src ? (
-              <AvatarImage src={uploader.avatar.src} alt="" />
-            ) : null}
-            <AvatarFallback style={avatarStyle} />
-          </Avatar>
-          <span className="truncate">{uploader.name}</span>
-        </Link>
-        <MetaDot />
-        <ClipGameLink game={game} gameRef={gameRef} />
-        <MetaDot />
-        <span className="tabular-nums">
-          {views} {tp(viewCount, "view", "views")}
-        </span>
-        <MetaDot />
-        <span>{postedAt}</span>
       </div>
 
       {mentions.length > 0 ? <ClipMentionsRow mentions={mentions} /> : null}

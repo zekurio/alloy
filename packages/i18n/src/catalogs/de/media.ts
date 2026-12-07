@@ -45,6 +45,8 @@ export const MEDIA_MESSAGES = {
   "Clip posted": "Clip veröffentlicht",
   "Clip unposted": "Clip zurückgezogen",
   Clips: "Clips",
+  "Clips and screenshots from this user will show up here.":
+    "Clips und Screenshots von diesem Nutzer erscheinen hier.",
   "Clips from everyone on this server": "Clips von allen auf diesem Server",
   "Clips from this user will show up here once they upload.":
     "Clips von diesem Nutzer erscheinen hier, sobald er etwas hochlädt.",
@@ -65,6 +67,7 @@ export const MEDIA_MESSAGES = {
   "Couldn't load games": "Spiele konnten nicht geladen werden",
   "Couldn't load image": "Bild konnte nicht geladen werden",
   "Couldn't load more clips": "Weitere Clips konnten nicht geladen werden",
+  "Couldn't load posts": "Beiträge konnten nicht geladen werden",
   "Couldn't load recommendations": "Empfehlungen konnten nicht geladen werden",
   "Couldn't load screenshot": "Screenshot konnte nicht geladen werden",
   "Couldn't load screenshots": "Screenshots konnten nicht geladen werden",
@@ -187,6 +190,7 @@ export const MEDIA_MESSAGES = {
     "Veröffentlicht, aber der Link konnte nicht kopiert werden",
   "Poster updated": "Poster aktualisiert",
   "Posting...": "Wird gepostet...",
+  Posts: "Beiträge",
   "Preparing...": "Wird vorbereitet...",
   "Press Enter to add {name}": "Drück Enter, um {name} hinzuzufügen.",
   "Press Tab to add #{tag}": "Drück Tab, um #{tag} hinzuzufügen.",
