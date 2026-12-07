@@ -5,7 +5,6 @@ import { AppMainColumn, AppMainScroll } from "@alloy/ui/components/app-shell"
 import { Button } from "@alloy/ui/components/button"
 import { GameIcon } from "@alloy/ui/components/game-icon"
 import { LoadingState } from "@alloy/ui/components/loading-state"
-import { PageHeader } from "@alloy/ui/components/page-header"
 import { PageToolbar } from "@alloy/ui/components/page-toolbar"
 import { Spinner } from "@alloy/ui/components/spinner"
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query"
@@ -93,7 +92,6 @@ export function LibraryPage({
 
   return (
     <AppMainColumn className="relative">
-      <PageHeader title={t("Library")} />
       <PageToolbar pinned rail={false}>
         <LibraryToolbar
           groups={model.groups}

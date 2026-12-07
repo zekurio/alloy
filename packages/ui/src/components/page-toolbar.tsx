@@ -48,6 +48,9 @@ function PageToolbar({
           // Fixed row height so every route's toolbar matches regardless of
           // whether it holds 32px chips or 28px dropdown triggers.
           "flex min-h-14 min-w-0 items-center gap-1.5 px-[var(--app-content-padding)] pt-3 pb-5",
+          // A pinned toolbar opens the page, so it takes the content's top
+          // inset; the sidebar or bottom bar already says where you are.
+          pinned && "pt-[var(--app-content-padding)]",
           rail &&
             "no-scrollbar overflow-x-auto overflow-y-hidden [&>*]:shrink-0",
         )}
