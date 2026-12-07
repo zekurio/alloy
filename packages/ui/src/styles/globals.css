@@ -372,8 +372,8 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
   }
 }
 
-/* Display voice: Archivo opened up wide and set heavy, for page titles,
-   dialog titles and hero names. */
+/* Display voice: Archivo opened up wide and set heavy, kept for the few
+   headings that name a whole page: page titles and hero names. */
 @utility font-display {
   font-family: var(--font-display);
   font-stretch: 125%;

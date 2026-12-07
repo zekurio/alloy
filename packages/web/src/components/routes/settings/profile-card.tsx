@@ -330,7 +330,7 @@ export function ProfileCard({
                           <CameraIcon className="size-3.5" />
                         </span>
                         <div className="min-w-0 flex-1 pb-0.5 pl-1.5">
-                          <div className="font-display text-foreground truncate text-base sm:text-lg">
+                          <div className="text-foreground truncate text-base font-semibold sm:text-lg">
                             {previewName}
                           </div>
                           {normalizedIdentity.displayName ? (

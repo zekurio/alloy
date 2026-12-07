@@ -157,7 +157,7 @@ function ClipMeta({
           privacy={privacy}
           heading="h1"
           className="min-w-0"
-          titleClassName="font-display text-foreground min-w-0 text-xl leading-7 wrap-break-word"
+          titleClassName="text-foreground min-w-0 text-lg leading-6 font-semibold tracking-[-0.01em] wrap-break-word"
         />
         <div className="text-foreground-dim flex items-center gap-x-1.5 text-xs leading-5">
           <ClipStats views={views} viewCount={viewCount} postedAt={postedAt} />
