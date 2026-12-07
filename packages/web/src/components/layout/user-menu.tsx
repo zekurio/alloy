@@ -15,7 +15,7 @@ import { Spinner } from "@alloy/ui/components/spinner"
 import { useIsMobile } from "@alloy/ui/hooks/use-mobile"
 import { buttonVariants } from "@alloy/ui/lib/button-variants"
 import { cn } from "@alloy/ui/lib/utils"
-import { Link } from "@tanstack/react-router"
+import { Link, useRouterState } from "@tanstack/react-router"
 import { ChevronDownIcon, LogInIcon, SettingsIcon } from "lucide-react"
 import { Suspense, useState } from "react"
 
@@ -182,6 +182,7 @@ function SidebarUserMenuInner() {
   const session = useSuspenseSession()
   const chip = userChipData(session?.user)
   const openSettings = useOpenSettings()
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
 
   if (!session) {
     return (
@@ -200,6 +201,11 @@ function SidebarUserMenuInner() {
 
   const handle = session.user.username ?? null
   const secondaryLabel = handle && handle !== chip.name ? handle : null
+  // The account row stands in for a profile link, so it lights up like a nav
+  // row while you are on your own profile.
+  const onOwnProfile =
+    handle !== null &&
+    (pathname === `/u/${handle}` || pathname.startsWith(`/u/${handle}/`))
 
   return (
     <div className="flex items-center gap-1">
@@ -211,8 +217,10 @@ function SidebarUserMenuInner() {
               aria-label={t("Open account menu for {name}", {
                 name: chip.name,
               })}
+              data-active={onOwnProfile ? "" : undefined}
               className={cn(
                 "flex h-12 min-w-0 flex-1 items-center gap-3 rounded-lg px-2 text-left",
+                "data-active:bg-surface-raised",
                 "hover:bg-surface-raised data-[popup-open]:bg-surface-raised",
                 "transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)]",
                 "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
