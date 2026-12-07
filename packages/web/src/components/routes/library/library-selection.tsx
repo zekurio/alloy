@@ -11,7 +11,14 @@ import {
 import { useWindowEvent } from "@alloy/ui/hooks/use-window-event"
 import { toast } from "@alloy/ui/lib/toast"
 import { cn } from "@alloy/ui/lib/utils"
-import { CheckIcon, ChevronDownIcon, Trash2Icon, XIcon } from "lucide-react"
+import {
+  CheckCheckIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  EyeIcon,
+  Trash2Icon,
+  XIcon,
+} from "lucide-react"
 import { useCallback, useMemo, useState } from "react"
 import type { ReactNode } from "react"
 
@@ -120,7 +127,7 @@ export function SelectableClip({
           "focus-visible:ring-ring focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none",
           selected
             ? "border-accent bg-accent text-accent-foreground"
-            : "border-white/70 bg-black/45 text-transparent hover:border-white",
+            : "border-white/90 bg-black/50 text-transparent shadow-[0_0_0_1px_oklch(0_0_0/0.4)] hover:border-white",
           selecting || selected
             ? "opacity-100"
             : "opacity-0 group-hover/select:opacity-100",
@@ -216,7 +223,7 @@ export function LibrarySelectionBar({
         aria-label={t("Selected clips")}
         className={cn(
           "absolute bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-xl border p-1.5 pl-4",
-          "border-border-strong bg-surface-raised shadow-lg",
+          "border-border-strong bg-popover/90 shadow-[0_18px_48px_-10px_oklch(0_0_0/0.85)] backdrop-blur-md",
           "animate-in fade-in-0 slide-in-from-bottom-2 duration-[var(--duration-base)]",
           "max-md:bottom-[calc(var(--bottomnav-h)+env(safe-area-inset-bottom)+12px)]",
         )}
@@ -226,6 +233,7 @@ export function LibrarySelectionBar({
         </span>
         {count < total ? (
           <Button variant="ghost" onClick={selection.selectAll}>
+            <CheckCheckIcon className="size-4" />
             {t("Select all")}
           </Button>
         ) : null}
@@ -233,7 +241,8 @@ export function LibrarySelectionBar({
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
-              <Button variant="secondary" disabled={busy}>
+              <Button variant="ghost" disabled={busy}>
+                <EyeIcon className="size-4" />
                 {t("Visibility")}
                 <ChevronDownIcon className="size-4" />
               </Button>

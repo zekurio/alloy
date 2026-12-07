@@ -238,7 +238,7 @@ function ClipViewerDialogBody({
       style={cssVariables({
         "--clip-modal-margin-x": "24px",
         "--clip-modal-margin-y": "24px",
-        "--clip-modal-nav-gutter": "56px",
+        "--clip-modal-nav-gutter": "64px",
         "--clip-modal-sidebar": "360px",
         "--clip-modal-ratio": aspectRatio,
         // Screenshots of any shape stop short of the dialog so their details
@@ -267,7 +267,7 @@ function ClipViewerDialogBody({
         aria-label={t("Previous clip")}
         disabled={!prev}
         className={cn(
-          "absolute top-1/2 left-[calc(50%-50dvw+24px)] z-40 -translate-y-1/2",
+          "absolute top-1/2 right-full z-40 mr-4 -translate-y-1/2",
           BACKDROP_BUTTON_CLASS,
           "disabled:cursor-default disabled:opacity-40",
           "hidden lg:inline-flex",
@@ -285,7 +285,7 @@ function ClipViewerDialogBody({
         aria-label={t("Next clip")}
         disabled={!next}
         className={cn(
-          "absolute top-1/2 right-[calc(50%-50dvw+24px)] z-40 -translate-y-1/2",
+          "absolute top-1/2 left-full z-40 ml-4 -translate-y-1/2",
           BACKDROP_BUTTON_CLASS,
           "disabled:cursor-default disabled:opacity-40",
           "hidden lg:inline-flex",
@@ -298,6 +298,20 @@ function ClipViewerDialogBody({
           key={row.id}
           media={
             <div className="relative isolate flex items-center justify-center overflow-hidden bg-black">
+              {/* The sheet's own corner, over the media: plainly the whole
+                  viewer's close, not one of its panels'. */}
+              <DialogClose
+                render={<Button type="button" variant="ghost" size="icon" />}
+                aria-label={t("Close")}
+                className={cn(
+                  "absolute top-4 left-4 z-30 lg:size-10",
+                  BACKDROP_BUTTON_CLASS,
+                  "bg-black/45 hover:bg-black/60",
+                  "hidden lg:inline-flex",
+                )}
+              >
+                <XIcon />
+              </DialogClose>
               {/* A blurred wash of the clip's own still fills the bands a taller
                   dialog leaves around the video, instead of flat black. */}
               {thumbnail ? (
@@ -357,23 +371,8 @@ function ClipViewerDialogBody({
           onRequestDelete={deleteFlow.openDialog}
           deletePending={deleteFlow.pending}
           onNavigate={onNavigate}
-          headerAction={
-            <DialogClose
-              render={
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="text-foreground-dim hover:bg-surface-raised hover:text-foreground -mr-1.5 hidden size-8 rounded-full lg:inline-flex"
-                />
-              }
-              aria-label={t("Close")}
-            >
-              <XIcon className="size-4" />
-            </DialogClose>
-          }
           closeAction={
-            // Wide layouts close from the "More clips" header instead.
+            // Wide layouts close from the media's corner instead.
             <DialogClose
               render={
                 <Button

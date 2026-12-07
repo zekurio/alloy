@@ -35,7 +35,6 @@ export function ClipDetailsPanel({
   deletePending,
   onNavigate,
   closeAction,
-  headerAction,
   media,
 }: {
   row: ClipRow
@@ -44,8 +43,6 @@ export function ClipDetailsPanel({
   onNavigate?: ((entry: ClipListEntry) => void) | null
   /** Viewer dialog close button, slotted into the ClipMeta header row. */
   closeAction?: ReactNode
-  /** Trailing control in the "More clips" header, the viewer's close button. */
-  headerAction?: ReactNode
   /**
    * The player or image. It heads the left column, with the clip's details
    * scrolling under it, while "More clips" takes the full height beside it.
@@ -124,15 +121,12 @@ export function ClipDetailsPanel({
         className="border-border flex min-h-0 flex-col border-l max-lg:border-t max-lg:border-l-0 lg:[contain:size]"
         aria-label={t("More clips")}
       >
-        <div className="flex h-14 shrink-0 items-center justify-between gap-2 pr-3 pl-5">
-          <h2 className="text-foreground text-[15px] leading-6 font-semibold">
-            {t("More clips")}
-          </h2>
-          {headerAction}
-        </div>
+        <h2 className="text-foreground shrink-0 px-5 pt-5 pb-4 text-[15px] leading-6 font-semibold">
+          {t("More clips")}
+        </h2>
         {/* The bottom edge fades out, so a card cut by the dialog reads as
             "more below" rather than as a clipped row. */}
-        <div className="flex min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-color:var(--border-strong)_transparent] flex-col gap-4 overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_bottom,black_calc(100%-56px),transparent)] pr-5 pb-10 pl-5">
+        <div className="flex min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-color:var(--border-strong)_transparent] flex-col gap-4 overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_bottom,black_calc(100%-112px),transparent)] pr-5 pb-24 pl-5">
           {recommendations.isPending ? (
             <div role="status" aria-label={t("Loading")}>
               <Spinner className="size-5" />

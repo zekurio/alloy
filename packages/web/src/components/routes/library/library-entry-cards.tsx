@@ -75,7 +75,6 @@ export function UploadedClipCard({
       titleContent={<LibraryCardTitle title={card.title} />}
       author=""
       game={card.game}
-      gameIcon={card.gameRef?.iconUrl ?? null}
       gameHref={gameUrl}
       renderGameLink={renderGameLink}
       views={card.views}

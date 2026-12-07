@@ -15,8 +15,12 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary:
+        primary: cn(
           "border-accent bg-accent text-accent-foreground hover:border-accent-hover hover:bg-accent-hover active:bg-accent-active",
+          // A faded accent fill reads as broken rather than unavailable, so
+          // a disabled primary drops to a neutral, muted button.
+          "disabled:border-border disabled:bg-surface-raised disabled:text-foreground-faint disabled:opacity-100",
+        ),
         secondary:
           "border-border bg-surface-raised text-foreground hover:border-border-strong hover:bg-neutral-150",
         outline:

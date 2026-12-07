@@ -124,7 +124,9 @@ export function LibraryPage({
           />
         </div>
       </PageToolbar>
-      <AppMainScroll className="!pt-0">
+      {/* While picking, the scroll end clears the floating action bar so the
+          last row's pick boxes stay reachable. */}
+      <AppMainScroll className={selection.selecting ? "!pt-0 !pb-24" : "!pt-0"}>
         <section className="flex w-full flex-col gap-6">
           <LibraryBody
             rows={model.rows}

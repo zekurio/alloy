@@ -4,7 +4,6 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@alloy/ui/components/avatar"
-import { GameIcon } from "@alloy/ui/components/game-icon"
 import { isPlainPrimaryClick } from "@alloy/ui/lib/link-click"
 import { cn } from "@alloy/ui/lib/utils"
 import type {
@@ -43,7 +42,6 @@ type ClipCardProps = ComponentProps<"article"> &
     authorHref?: string | null
     renderAuthorLink?: ClipCardLabelLinkRenderer
     game: string
-    gameIcon?: string | null
     gameHref?: string | null
     renderGameLink?: ClipCardLabelLinkRenderer
     postedAt?: string
@@ -109,7 +107,6 @@ function ClipCard({
   authorHref,
   renderAuthorLink,
   game,
-  gameIcon,
   gameHref,
   renderGameLink,
   views,
@@ -168,12 +165,7 @@ function ClipCard({
     </>
   ) : null
   const gameLabel = game ? (
-    <GameLabel
-      game={game}
-      icon={gameIcon}
-      href={gameHref}
-      renderLink={renderGameLink}
-    />
+    <GameLabel game={game} href={gameHref} renderLink={renderGameLink} />
   ) : null
   const gallery = metaVariant === "gallery"
   const compact = metaVariant === "compact"
@@ -519,12 +511,10 @@ function ClipCardTitleButton({
 
 function GameLabel({
   game,
-  icon,
   href,
   renderLink,
 }: {
   game: string
-  icon: string | null | undefined
   href: string | null | undefined
   renderLink: ClipCardLabelLinkRenderer | undefined
 }) {
@@ -535,7 +525,6 @@ function GameLabel({
   )
   const content = (
     <>
-      <GameIcon src={icon} name={game} size="sm" framed />
       <span className="truncate">{game}</span>
     </>
   )

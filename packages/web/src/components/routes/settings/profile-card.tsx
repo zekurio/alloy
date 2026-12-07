@@ -103,7 +103,7 @@ const BANNER_EDIT_OVERLAY = (
     {/* Fades into the card like the profile page's banner. */}
     <span
       aria-hidden
-      className="from-surface-sunken pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t to-transparent"
+      className="from-surface-sunken via-surface-sunken/70 pointer-events-none absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t to-transparent"
     />
     {CENTER_EDIT_OVERLAY}
     <span
