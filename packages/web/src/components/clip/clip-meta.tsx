@@ -99,55 +99,64 @@ function ClipMeta({
 
   return (
     <section className="flex flex-col gap-3">
-      {/* Everything about the clip reads top to bottom in one block: the
-          title, who posted it and where, what you can do with it, then the
-          author's own words. */}
-      <div className="flex min-w-0 items-start gap-3">
-        <ClipTitleWithVisibility
-          title={title}
-          privacy={privacy}
-          heading="h1"
-          className="min-w-0 flex-1"
-          titleClassName="font-display text-foreground min-w-0 text-xl leading-7 wrap-break-word"
-        />
-        {closeAction ? (
-          <div className="-mt-0.5 -mr-2 flex shrink-0">{closeAction}</div>
-        ) : null}
-      </div>
-      <div className="text-foreground-dim flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-5">
+      {/* Who posted it and in which game on the left, everything you can do
+          on the right, then the clip itself: its title, views and age, then
+          the author's words. */}
+      <div className="flex min-w-0 items-center gap-3">
         <Link
           to="/u/$username"
           params={{ username: uploader.handle }}
           aria-label={t("Open {name}'s profile", { name: uploader.name })}
-          className="text-foreground hover:text-accent focus-visible:ring-ring flex min-w-0 items-center gap-2 rounded-sm font-medium focus-visible:ring-2 focus-visible:outline-none"
+          className="focus-visible:ring-ring shrink-0 rounded-full focus-visible:ring-2 focus-visible:outline-none"
         >
-          <Avatar size="sm" style={avatarStyle}>
+          <Avatar size="lg" style={avatarStyle}>
             {uploader.avatar.src ? (
               <AvatarImage src={uploader.avatar.src} alt="" />
             ) : null}
             <AvatarFallback style={avatarStyle} />
           </Avatar>
-          <span className="truncate">{uploader.name}</span>
         </Link>
-        <MetaDot />
-        <ClipGameLink game={game} gameRef={gameRef} />
-        <MetaDot />
-        <ClipStats views={views} viewCount={viewCount} postedAt={postedAt} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Link
+            to="/u/$username"
+            params={{ username: uploader.handle }}
+            tabIndex={-1}
+            className="text-foreground hover:text-accent min-w-0 truncate text-sm leading-5 font-semibold"
+          >
+            {uploader.name}
+          </Link>
+          <div className="flex min-w-0 leading-5">
+            <ClipGameLink game={game} gameRef={gameRef} compact />
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          <ClipMetaActions
+            clipId={clipId}
+            status={status}
+            encodeActive={encodeActive}
+            authorId={authorId}
+            title={title}
+            gameRef={gameRef}
+            privacy={privacy}
+            onRequestDelete={onRequestDelete}
+            deletePending={deletePending}
+            onEdit={onEdit}
+            downloadAction={downloadAction}
+          />
+          {closeAction}
+        </div>
       </div>
-      <div className="flex items-center gap-2 pt-1">
-        <ClipMetaActions
-          clipId={clipId}
-          status={status}
-          encodeActive={encodeActive}
-          authorId={authorId}
+      <div className="flex min-w-0 flex-col gap-1 pt-1">
+        <ClipTitleWithVisibility
           title={title}
-          gameRef={gameRef}
           privacy={privacy}
-          onRequestDelete={onRequestDelete}
-          deletePending={deletePending}
-          onEdit={onEdit}
-          downloadAction={downloadAction}
+          heading="h1"
+          className="min-w-0"
+          titleClassName="font-display text-foreground min-w-0 text-xl leading-7 wrap-break-word"
         />
+        <div className="text-foreground-dim flex items-center gap-x-1.5 text-xs leading-5">
+          <ClipStats views={views} viewCount={viewCount} postedAt={postedAt} />
+        </div>
       </div>
 
       {mentions.length > 0 ? <ClipMentionsRow mentions={mentions} /> : null}
@@ -220,11 +229,7 @@ function ClipMetaActions({
       </FeedbackButton>
       <ClipActionsMenu
         trigger={
-          <Button
-            variant="secondary"
-            size="icon"
-            aria-label={t("Clip actions")}
-          >
+          <Button variant="ghost" size="icon" aria-label={t("Clip actions")}>
             <MoreVerticalIcon className="size-4" />
           </Button>
         }
@@ -292,22 +297,29 @@ function MetaDot() {
 function ClipGameLink({
   game,
   gameRef,
+  compact = false,
 }: {
   game: string
   gameRef: ClipGameRef | null
+  /** A smaller icon and type, for a secondary line. */
+  compact?: boolean
 }) {
   const body = (
     <>
       <GameIcon
         src={gameRef?.iconUrl ?? gameRef?.logoUrl ?? null}
         name={game}
-        size="sm"
+        size={compact ? "md" : "sm"}
       />
       <span className="truncate">{game}</span>
     </>
   )
-  const className =
-    "inline-flex min-w-0 max-w-[50%] items-center gap-1.5 text-sm leading-4 font-medium text-foreground"
+  const className = cn(
+    "inline-flex min-w-0 items-center gap-1.5 font-medium text-foreground",
+    compact
+      ? "text-foreground-dim text-xs leading-4"
+      : "max-w-[50%] text-sm leading-4",
+  )
   return gameRef ? (
     <Link
       to="/games/$gameId"
