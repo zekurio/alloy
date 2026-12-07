@@ -192,7 +192,7 @@
 
   /* Layout dims */
   /* Rail width: 4px insets around a 64px labelled item. */
-  --sidebar-rail: 96px;
+  --sidebar-rail: 100px;
   --header-h: 56px;
   --header-grid: minmax(min-content, 1fr) minmax(12rem, 32rem)
     minmax(min-content, 1fr);

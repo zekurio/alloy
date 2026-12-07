@@ -243,7 +243,7 @@ function ClipViewerDialogBody({
         "h-auto max-h-[calc(100dvh-32px)] w-[calc(100dvw-32px)] overflow-visible rounded-xl bg-surface",
         "lg:h-[calc(min(calc(100dvh-var(--clip-modal-margin-y)*2),calc((100dvw-var(--clip-modal-margin-x)*2-var(--clip-modal-nav-gutter)*2-var(--clip-modal-sidebar))/var(--clip-modal-ratio))))]",
         "lg:max-h-[calc(100dvh-var(--clip-modal-margin-y)*2)]",
-        "lg:min-h-[min(480px,calc(100dvh-var(--clip-modal-margin-y)*2))]",
+        "lg:min-h-[min(600px,calc(100dvh-var(--clip-modal-margin-y)*2))]",
         "lg:w-[calc(min(calc(100dvw-var(--clip-modal-margin-x)*2-var(--clip-modal-nav-gutter)*2-var(--clip-modal-sidebar)),calc((100dvh-var(--clip-modal-margin-y)*2)*var(--clip-modal-ratio)))+var(--clip-modal-sidebar))]",
         "lg:max-w-[calc(100dvw-var(--clip-modal-margin-x)*2-var(--clip-modal-nav-gutter)*2)]",
         row.mediaKind === "image" &&
@@ -304,7 +304,18 @@ function ClipViewerDialogBody({
           "lg:grid-cols-[minmax(0,1fr)_var(--clip-modal-sidebar)]",
         )}
       >
-        <div className="flex min-h-0 items-center justify-center overflow-hidden bg-black">
+        <div className="relative isolate flex min-h-0 items-center justify-center overflow-hidden bg-black">
+          {/* A blurred wash of the clip's own still fills the bands a taller
+              dialog leaves around the video, instead of flat black. */}
+          {thumbnail ? (
+            <img
+              src={thumbnail}
+              alt=""
+              aria-hidden
+              decoding="async"
+              className="pointer-events-none absolute inset-0 -z-10 size-full scale-125 object-cover opacity-45 blur-3xl"
+            />
+          ) : null}
           <div
             ref={initialFocusRef}
             tabIndex={-1}

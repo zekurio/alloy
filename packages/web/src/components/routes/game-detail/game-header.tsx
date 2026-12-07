@@ -2,6 +2,8 @@ import type { GameDetail } from "@alloy/api"
 import { t, tp } from "@alloy/i18n"
 import { MediaPlaceholder } from "@alloy/ui/components/media-placeholder"
 import { cn } from "@alloy/ui/lib/utils"
+import { Link } from "@tanstack/react-router"
+import { ChevronLeftIcon } from "lucide-react"
 import { useCallback, useState } from "react"
 
 import { GameLogo } from "@/components/game/game-logo"
@@ -71,6 +73,19 @@ function GameHeroBanner({ game }: { game: GameDetail }) {
         aria-hidden
         className="absolute inset-y-0 left-0 w-2/3 bg-gradient-to-r from-black/60 via-black/25 to-transparent"
       />
+
+      {/* Says where this page sits and leads back to the catalog, without
+          relying on the header's history arrows. */}
+      <Link
+        to="/games"
+        className={cn(
+          "absolute top-4 left-[var(--app-content-padding)] z-10 inline-flex h-8 items-center gap-1 rounded-full bg-black/50 pr-3 pl-2 text-sm font-medium text-white/85 backdrop-blur-md",
+          "transition-colors hover:bg-black/65 hover:text-white focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none",
+        )}
+      >
+        <ChevronLeftIcon aria-hidden className="size-4" />
+        {t("Games")}
+      </Link>
 
       <div className="absolute inset-x-0 bottom-0 flex items-end gap-3 px-[var(--app-content-padding)] pb-5 sm:gap-4">
         <div className="flex min-w-0 flex-1 flex-col gap-3">

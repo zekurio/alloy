@@ -103,18 +103,13 @@ function UserProfileLayout() {
             onViewerChange={(next) =>
               setProfileViewerInCache(queryClient, username, next)
             }
-            tabs={
-              <ProfileTabsNav username={username} counts={profile.counts} />
-            }
           />
         ) : (
           <ProfileIdentitySkeleton />
         )}
 
         <div className="px-[var(--app-content-padding)]">
-          {profile ? null : (
-            <ProfileTabsNav username={username} className="mb-4 sm:mb-5" />
-          )}
+          <ProfileTabsNav username={username} counts={profile?.counts} />
           <Outlet />
         </div>
       </div>
