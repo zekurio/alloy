@@ -296,6 +296,8 @@ export function ClipCardThumb({
           className={cn(
             "pointer-events-none absolute right-2 bottom-2 z-10 rounded-md bg-black/75 px-1.5 py-0.5",
             "text-xs leading-4 font-semibold text-white tabular-nums",
+            // Small list thumbnails get a smaller pill.
+            "group-data-[compact=true]/clip-card:right-1 group-data-[compact=true]/clip-card:bottom-1 group-data-[compact=true]/clip-card:rounded-sm group-data-[compact=true]/clip-card:px-1 group-data-[compact=true]/clip-card:py-0 group-data-[compact=true]/clip-card:text-2xs",
             "transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-out)]",
             previewing && "opacity-0",
           )}

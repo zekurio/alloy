@@ -4,8 +4,8 @@ export type LibrarySort = "recent" | "oldest"
 
 export type LibrarySearch = {
   sort?: LibrarySort
-  /** The default (clips only) stays out of the URL. */
-  media?: Exclude<MediaFilter, "video">
+  /** The default (every upload) stays out of the URL. */
+  media?: Exclude<MediaFilter, "all">
 }
 
 export interface LibrarySearchInput {
@@ -15,10 +15,10 @@ export interface LibrarySearchInput {
 
 export function parseLibrarySearch(search: LibrarySearchInput): LibrarySearch {
   const parsed: LibrarySearch = {}
-  // The defaults (newest first, clips only) stay out of the URL.
+  // The defaults (newest first, every upload) stay out of the URL.
   if (search.sort === "oldest") parsed.sort = "oldest"
   const media = MEDIA_FILTERS.find((value) => value === search.media)
-  if (media && media !== "video") parsed.media = media
+  if (media && media !== "all") parsed.media = media
   return parsed
 }
 
@@ -32,7 +32,7 @@ export function toLibrarySearch({
 }): LibrarySearch {
   const search: LibrarySearch = {}
   if (sort !== "recent") search.sort = sort
-  if (media !== "video") search.media = media
+  if (media !== "all") search.media = media
   return search
 }
 
@@ -41,5 +41,5 @@ export function librarySort(search: LibrarySearch): LibrarySort {
 }
 
 export function libraryMedia(search: LibrarySearch): MediaFilter {
-  return search.media ?? "video"
+  return search.media ?? "all"
 }

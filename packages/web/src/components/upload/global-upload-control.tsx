@@ -26,10 +26,7 @@ export function GlobalUploadControl({
     variant === "mobile"
       ? "size-12 place-self-center rounded-full p-0 [&_svg]:!size-[22px]"
       : variant === "header"
-        ? // Light on dark, apart from the purple that marks what's
-          // selected, so the one action in the header doesn't read as a
-          // toggle.
-          "h-9 shrink-0 border-transparent bg-foreground px-3.5 text-sm font-semibold text-background hover:bg-neutral-800 hover:text-background [&_svg]:!size-4"
+        ? "h-9 shrink-0 px-3.5 text-sm [&_svg]:!size-4"
         : "shrink-0"
   const triggerLabel = t("Upload media")
   const compactErrorLabel =
@@ -53,7 +50,7 @@ export function GlobalUploadControl({
       />
       <FeedbackButton
         type="button"
-        variant={variant === "header" ? "secondary" : "primary"}
+        variant="primary"
         size="sm"
         className={triggerClassName}
         disabled={

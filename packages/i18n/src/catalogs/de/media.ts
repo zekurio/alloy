@@ -131,6 +131,7 @@ export const MEDIA_MESSAGES = {
   "Link created": "Link erstellt",
   "Link created, but couldn't copy it":
     "Link erstellt, aber er konnte nicht kopiert werden",
+  "Media type": "Medientyp",
   "More clip options": "Weitere Clip-Optionen",
   "More clips": "Weitere Clips",
   "More post options": "Weitere Post-Optionen",

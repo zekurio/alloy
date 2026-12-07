@@ -100,6 +100,11 @@ const CENTER_EDIT_OVERLAY = (
  */
 const BANNER_EDIT_OVERLAY = (
   <>
+    {/* Fades into the card like the profile page's banner. */}
+    <span
+      aria-hidden
+      className="from-surface-sunken pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t to-transparent"
+    />
     {CENTER_EDIT_OVERLAY}
     <span
       aria-hidden
@@ -311,6 +316,14 @@ export function ProfileCard({
                             />
                           ),
                         })}
+                        {/* The avatar's resting edit mark, on its lower
+                            edge like the banner's. */}
+                        <span
+                          aria-hidden
+                          className="ring-surface-sunken pointer-events-none absolute bottom-3 left-[52px] grid size-6 place-items-center rounded-full bg-black/70 text-white ring-2 sm:left-[86px] sm:size-[26px]"
+                        >
+                          <Pencil className="size-3" />
+                        </span>
                         <div className="min-w-0 flex-1 pb-0.5">
                           <div className="text-foreground truncate text-sm font-semibold sm:text-base">
                             {previewName}

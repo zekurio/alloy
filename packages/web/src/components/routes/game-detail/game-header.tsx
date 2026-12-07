@@ -65,6 +65,12 @@ function GameHeroBanner({ game }: { game: GameDetail }) {
         // above the toolbar; light ones keep a dark scrim under white text.
         className="dark:from-background dark:via-background/60 absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/90 via-black/50 to-transparent"
       />
+      {/* Shades the corner behind the logo and stats, so they hold up over
+          bright key art. */}
+      <div
+        aria-hidden
+        className="absolute inset-y-0 left-0 w-2/3 bg-gradient-to-r from-black/60 via-black/25 to-transparent"
+      />
 
       <div className="absolute inset-x-0 bottom-0 flex items-end gap-3 px-[var(--app-content-padding)] pb-5 sm:gap-4">
         <div className="flex min-w-0 flex-1 flex-col gap-3">
