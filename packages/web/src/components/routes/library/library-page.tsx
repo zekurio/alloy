@@ -5,6 +5,7 @@ import { AppMainColumn, AppMainScroll } from "@alloy/ui/components/app-shell"
 import { Button } from "@alloy/ui/components/button"
 import { GameIcon } from "@alloy/ui/components/game-icon"
 import { LoadingState } from "@alloy/ui/components/loading-state"
+import { PageHeader } from "@alloy/ui/components/page-header"
 import { PageToolbar } from "@alloy/ui/components/page-toolbar"
 import { Spinner } from "@alloy/ui/components/spinner"
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query"
@@ -12,7 +13,6 @@ import { Link, useNavigate } from "@tanstack/react-router"
 import {
   AlertCircleIcon,
   BanIcon,
-  GlobeIcon,
   LibraryIcon,
   SearchXIcon,
 } from "lucide-react"
@@ -82,6 +82,10 @@ export function LibraryPage({
 
   return (
     <AppMainColumn>
+      <PageHeader
+        title={t("Library")}
+        meta={t("Everything you've uploaded, public or not")}
+      />
       <PageToolbar pinned rail={false}>
         <LibraryToolbar
           groups={model.groups}
@@ -248,7 +252,7 @@ function LibraryToolbar({
 }) {
   const ALL_GAMES = "__all"
   const options: FilterChipOption<string>[] = [
-    { key: ALL_GAMES, label: t("All games"), icon: <GlobeIcon /> },
+    { key: ALL_GAMES, label: t("All games") },
     ...groups.map((group) => ({
       key: group.key,
       label: group.label,

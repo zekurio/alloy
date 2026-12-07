@@ -304,12 +304,16 @@ export const MEDIA_MESSAGES = {
   px: "px",
   view: "Aufruf",
   views: "Aufrufe",
+  "Everything you've uploaded, public or not":
+    "Alles, was du hochgeladen hast, ob öffentlich oder nicht",
   "{count} failed": "{count} fehlgeschlagen",
   "{count} game": "{count} Spiel",
   "{count} games": "{count} Spiele",
   "{count} item": "{count} Element",
   "{count} items": "{count} Elemente",
   "{count} linked clips": "{count} verknüpfte Clips",
+  "{count} post": "{count} Beitrag",
+  "{count} posts": "{count} Beiträge",
   "{count} {label}": "{count} {label}",
   "{current} of {duration}": "{current} von {duration}",
 } satisfies TranslationCatalog

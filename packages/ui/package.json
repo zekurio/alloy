@@ -16,6 +16,7 @@
     "@alloy/i18n": "workspace:*",
     "@base-ui/react": "1.9.0",
     "@fontsource-variable/dm-sans": "5.3.0",
+    "@fontsource-variable/mona-sans": "5.3.0",
     "@fontsource/ibm-plex-mono": "5.3.0",
     "blurhash": "2.0.5",
     "class-variance-authority": "0.7.1",

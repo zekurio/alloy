@@ -58,6 +58,7 @@ type IdentityTextFieldConfig = {
   label: string
   name: "username" | "displayName"
   onChangeValue?: (value: string) => string
+  required?: boolean
   validate: (value: string) => string | undefined
 }
 
@@ -201,6 +202,7 @@ export function ProfileCard({
       autoComplete: "username",
       label: t("Username"),
       name: "username",
+      required: true,
       ...(usernameManaged
         ? {
             description: oidcUsernameNote(providerName),
@@ -340,6 +342,7 @@ export function ProfileCard({
                     onChangeValue={config.onChangeValue}
                     description={config.description}
                     disabled={config.disabled}
+                    required={config.required}
                   />
                 )}
               </form.Field>

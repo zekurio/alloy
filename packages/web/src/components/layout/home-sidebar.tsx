@@ -2,10 +2,10 @@ import { t } from "@alloy/i18n"
 import {
   AppSidebar,
   AppSidebarItem,
-  AppSidebarItemTooltip,
+  AppSidebarItemIcon,
+  AppSidebarItemLabel,
   AppSidebarNav,
 } from "@alloy/ui/components/app-sidebar"
-import { TooltipProvider } from "@alloy/ui/components/tooltip"
 import { Link } from "@tanstack/react-router"
 import {
   GamepadIcon,
@@ -19,19 +19,18 @@ import type { ComponentProps, ReactNode } from "react"
 import { useNavFlags } from "./use-nav-flags"
 
 /**
- * Permanent icon-only navigation rail. Labels live in tooltips; the user menu
- * moved to the header, so the rail only carries navigation.
+ * Permanent navigation rail: each destination shows its glyph over a short
+ * label, so the rail reads without hovering. The user menu lives in the
+ * header, so the rail only carries navigation.
  */
 export function HomeSidebar() {
   return (
     <AppSidebar className="hidden md:flex">
-      <TooltipProvider delay={300}>
-        <AppSidebarNav aria-label={t("Primary")}>
-          <Suspense fallback={<SidebarNavFallback />}>
-            <SidebarNav />
-          </Suspense>
-        </AppSidebarNav>
-      </TooltipProvider>
+      <AppSidebarNav aria-label={t("Primary")}>
+        <Suspense fallback={<SidebarNavFallback />}>
+          <SidebarNav />
+        </Suspense>
+      </AppSidebarNav>
     </AppSidebar>
   )
 }
@@ -104,13 +103,9 @@ function SidebarNavItem({
   children: ReactNode
 }) {
   return (
-    <AppSidebarItemTooltip
-      label={label}
-      render={
-        <AppSidebarItem active={active} aria-label={label} render={render}>
-          {children}
-        </AppSidebarItem>
-      }
-    />
+    <AppSidebarItem active={active} render={render}>
+      <AppSidebarItemIcon>{children}</AppSidebarItemIcon>
+      <AppSidebarItemLabel>{label}</AppSidebarItemLabel>
+    </AppSidebarItem>
   )
 }

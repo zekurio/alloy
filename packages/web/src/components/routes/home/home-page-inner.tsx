@@ -1,5 +1,7 @@
 import type { ClipFeedSort } from "@alloy/api"
+import { t } from "@alloy/i18n"
 import { AppMainColumn, AppMainScroll } from "@alloy/ui/components/app-shell"
+import { PageHeader } from "@alloy/ui/components/page-header"
 import { PageToolbar } from "@alloy/ui/components/page-toolbar"
 import { Link } from "@tanstack/react-router"
 import { useMemo } from "react"
@@ -58,6 +60,7 @@ export function HomePageInner({
 
   return (
     <AppMainColumn>
+      <PageHeader title={screenshots ? t("Screenshots") : t("Clips")} />
       {showToolbar ? (
         <PageToolbar pinned rail={false}>
           <FeedChipBar filter={filter} search={search} to={to} />

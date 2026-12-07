@@ -6,7 +6,7 @@ import { useRef } from "react"
 import { ACCEPT_LIST } from "./new-clip-helpers"
 import { useWebUploadActionContext } from "./upload-flow-context"
 
-type GlobalUploadControlVariant = "center" | "mobile"
+type GlobalUploadControlVariant = "center" | "header" | "mobile"
 
 /**
  * Global "Upload" entry point, mounted wherever the app exposes the upload
@@ -25,7 +25,9 @@ export function GlobalUploadControl({
   const triggerClassName =
     variant === "mobile"
       ? "size-12 place-self-center rounded-full p-0 [&_svg]:!size-[22px]"
-      : "shrink-0"
+      : variant === "header"
+        ? "h-9 shrink-0 px-3.5 text-sm [&_svg]:!size-4"
+        : "shrink-0"
   const triggerLabel = t("Upload media")
   const compactErrorLabel =
     variant === "mobile" ? (

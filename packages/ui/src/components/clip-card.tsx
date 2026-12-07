@@ -182,7 +182,7 @@ function ClipCard({
       data-compact={compact || undefined}
       className={cn(
         "group/clip-card relative flex flex-col",
-        gallery ? "overflow-hidden rounded-md" : "gap-1.5",
+        gallery ? "overflow-hidden rounded-lg" : "gap-2.5",
         compact && "grid grid-cols-[7rem_minmax(0,1fr)] items-stretch gap-3",
         className,
       )}
@@ -224,12 +224,16 @@ function ClipCard({
             {titleButton}
           </div>
           <div className="flex min-w-0 items-center gap-1.5 text-xs leading-5">
-            {smallAuthor ? (
-              <div className="flex min-w-0 items-center gap-1.5">
-                {smallAuthor}
+            {author ? (
+              <div className="flex min-w-0 shrink items-center">
+                <AuthorLabel
+                  author={author}
+                  href={authorHref}
+                  renderLink={renderAuthorLink}
+                />
               </div>
             ) : null}
-            {smallAuthor && gameLabel ? (
+            {author && gameLabel ? (
               <MetaSeparator className="text-foreground-faint" />
             ) : null}
             {gameLabel}
@@ -285,10 +289,10 @@ function ClipCard({
               authorAvatarFg={authorAvatarFg}
               href={authorHref}
               renderLink={renderAuthorLink}
-              className="row-span-2 mt-0.5 size-9"
+              className="row-span-2 mt-0.5 size-8"
             />
           ) : null}
-          <div className="text-foreground col-span-2 truncate text-lg leading-6 font-semibold">
+          <div className="text-foreground text-md col-span-2 truncate leading-5 font-semibold tracking-[-0.01em]">
             {titleButton}
           </div>
           {/* Phones share one line between the attribution and the stats,
@@ -302,7 +306,7 @@ function ClipCard({
             )}
           >
             {showAttributionRow ? (
-              <div className="text-foreground-dim flex max-w-full min-w-0 items-center gap-1.5 text-base leading-5">
+              <div className="text-foreground-dim mt-0.5 flex max-w-full min-w-0 items-center gap-1.5 text-sm leading-5">
                 {author ? (
                   <span className="flex min-w-0 items-center gap-1.5 overflow-hidden">
                     <AuthorLabel
@@ -324,7 +328,7 @@ function ClipCard({
             ) : null}
             <div
               className={cn(
-                "text-foreground-faint flex max-w-full min-w-0 items-center gap-1.5 text-sm leading-5 tabular-nums md:mt-0.5",
+                "text-foreground-faint flex max-w-full min-w-0 items-center gap-1.5 text-sm leading-5 tabular-nums",
                 author
                   ? "md:col-span-2 md:col-start-2 md:row-start-3"
                   : "md:col-span-2 md:col-start-1 md:row-start-3",
@@ -532,7 +536,7 @@ function GameLabel({
   renderLink: ClipCardLabelLinkRenderer | undefined
 }) {
   const className = cn(
-    "inline-flex min-w-0 items-center gap-1.5 truncate leading-5 text-accent group-data-[gallery=true]/clip-card:text-white/85 group-data-[compact=true]/clip-card:text-foreground-muted group-data-[compact=true]/clip-card:hover:text-accent",
+    "inline-flex min-w-0 items-center gap-1.5 truncate leading-5 text-foreground-dim hover:text-foreground group-data-[gallery=true]/clip-card:text-white/85 group-data-[compact=true]/clip-card:text-foreground-muted",
     href &&
       "hover:underline focus-visible:underline focus-visible:outline-none",
   )

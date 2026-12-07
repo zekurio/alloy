@@ -30,7 +30,6 @@ import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav"
 import { loadLibraryEditorPage } from "@/components/routes/library/load-library-editor-page"
 import { SettingsDialog } from "@/components/routes/settings/settings-dialog"
 import { AppSearchProvider } from "@/components/search/app-search"
-import { UploadCenter } from "@/components/upload/upload-center"
 import { UploadFlow } from "@/components/upload/upload-flow"
 import { useWebUploadActionContext } from "@/components/upload/upload-flow-context"
 import { UploadFlowProvider } from "@/components/upload/upload-flow-controls"
@@ -210,7 +209,7 @@ function AppShellContent({ session }: { session: boolean }) {
 
   return (
     <AppShell>
-      <AppChrome />
+      <AppChrome uploads={session && !editorOpen} />
       {/* Always mounted: the pick lands in a transition, so the page stays
           up until the editor is ready rather than this boundary blanking
           the main area with its fallback. It comes before the page so the
@@ -228,21 +227,20 @@ function AppShellContent({ session }: { session: boolean }) {
         <Outlet />
       </Activity>
       <UploadFlow />
-      {session && !editorOpen ? (
-        <div className="fixed right-[var(--app-content-padding)] bottom-[var(--app-content-padding)] z-30 hidden md:flex">
-          <UploadCenter />
-        </div>
-      ) : null}
       <MobileBottomNav session={session} />
     </AppShell>
   )
 }
 
-const AppChrome = memo(function AppChrome() {
+const AppChrome = memo(function AppChrome({
+  uploads = false,
+}: {
+  uploads?: boolean
+}) {
   return (
     <>
       <HomeSidebar />
-      <HomeHeader />
+      <HomeHeader uploads={uploads} />
     </>
   )
 })

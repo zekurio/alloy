@@ -14,9 +14,7 @@ export function StatInline({ value, label }: StatInlineProps) {
       >
         {formatCount(value)}
       </span>
-      <span className="text-foreground-muted text-xs font-semibold tracking-wide uppercase">
-        {label}
-      </span>
+      <span className="text-foreground-dim text-sm">{label}</span>
     </span>
   )
 }

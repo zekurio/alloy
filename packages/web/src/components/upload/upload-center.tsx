@@ -13,21 +13,19 @@ import { cn } from "@alloy/ui/lib/utils"
 import { Link } from "@tanstack/react-router"
 import {
   ArrowRightIcon,
-  PlusIcon,
+  InboxIcon,
   TriangleAlertIcon,
   UploadCloudIcon,
 } from "lucide-react"
 import { useState } from "react"
-
-import { bottomRightAppCornerAnchor } from "@/components/layout/corner-anchors"
 
 import { GlobalUploadControl } from "./global-upload-control"
 import { QueueItemRow } from "./queue-progress"
 import { useUploadQueueSummary } from "./use-upload-queue-summary"
 
 /**
- * The desktop upload entry point and activity center. It uses the bottom-right
- * content corner. Its popover keeps transfer and server-side processing
+ * The desktop upload activity center, an icon button in the header beside
+ * the Upload button. Its popover keeps transfer and server-side processing
  * progress together.
  */
 export function UploadCenter() {
@@ -50,42 +48,35 @@ export function UploadCenter() {
                 : t("Upload center")
             }
             title={t("Upload center")}
-            aria-hidden={open ? true : undefined}
-            tabIndex={open ? -1 : undefined}
-            style={{ transformOrigin: "bottom right" }}
             className={cn(
-              "relative flex appearance-none items-center justify-center border outline-none",
-              "transition-[background-color,color,box-shadow,transform,opacity] duration-[280ms] ease-[var(--ease-out)]",
+              "relative flex size-9 appearance-none items-center justify-center rounded-lg outline-none",
+              "text-foreground-dim transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)]",
+              "hover:bg-surface-raised hover:text-foreground data-[popup-open]:bg-surface-raised data-[popup-open]:text-foreground",
               "focus-visible:ring-ring focus-visible:ring-offset-background focus-visible:ring-2 focus-visible:ring-offset-2",
-              open
-                ? "pointer-events-none scale-0 -rotate-12 opacity-0 duration-[160ms]"
-                : "scale-100 rotate-0 opacity-100",
-              "border-accent bg-accent text-accent-foreground hover:bg-accent-hover active:bg-accent-active size-12 rounded-full shadow-lg shadow-black/40 hover:shadow-xl",
             )}
           />
         }
       >
         {failedOnly ? (
-          <TriangleAlertIcon className="text-accent-foreground size-[22px]" />
+          <TriangleAlertIcon className="text-warning size-5" />
         ) : summary?.activeCount ? (
-          <UploadCloudIcon className="size-[22px]" />
+          <UploadCloudIcon className="text-accent size-5" />
         ) : (
-          <PlusIcon className="size-[22px]" />
+          <InboxIcon className="size-5" />
         )}
         {activeCount > 0 ? (
-          <NumberBadge aria-hidden className="absolute -top-1 -right-1">
+          <NumberBadge aria-hidden className="absolute -top-0.5 -right-0.5">
             {activeCount > 99 ? "99+" : activeCount}
           </NumberBadge>
         ) : null}
       </PopoverTrigger>
       <PopoverContent
-        anchor={bottomRightAppCornerAnchor}
         align="end"
-        side="top"
-        sideOffset={0}
+        side="bottom"
+        sideOffset={10}
         className="max-h-[calc(100dvh-var(--header-h)-var(--app-content-padding)-var(--app-content-padding))] w-[420px] max-w-[calc(100vw-var(--sidebar-rail)-var(--app-content-padding)-var(--app-content-padding))] gap-0 overflow-hidden border p-0 ring-0"
         style={cssVariables({
-          transformOrigin: "bottom right",
+          transformOrigin: "top right",
         })}
       >
         <PopoverHeader>

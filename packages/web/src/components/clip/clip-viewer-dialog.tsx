@@ -262,8 +262,8 @@ function ClipViewerDialogBody({
         className={cn(
           // h/w carry the lg: prefix so they beat the icon-size default
           // (sm:size-8) in the cascade; the buttons only render at lg+.
-          "absolute top-1/2 left-[calc(50%-50dvw+24px)] z-40 lg:size-12 -translate-y-1/2 rounded-none border-transparent bg-transparent text-white/70 shadow-none drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] hover:border-transparent hover:bg-transparent hover:text-white hover:shadow-none hover:drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] [&_svg]:!size-8 [&_svg]:stroke-[2.5]",
-          "disabled:cursor-default disabled:text-white/25 disabled:hover:text-white/25",
+          "absolute top-1/2 left-[calc(50%-50dvw+24px)] z-40 lg:size-11 -translate-y-1/2 rounded-full border-border bg-surface-raised text-foreground-muted shadow-md hover:border-border-strong hover:bg-neutral-150 hover:text-foreground [&_svg]:!size-5",
+          "disabled:cursor-default disabled:opacity-40",
           "hidden lg:inline-flex",
         )}
       >
@@ -279,8 +279,8 @@ function ClipViewerDialogBody({
         aria-label={t("Next clip")}
         disabled={!next}
         className={cn(
-          "absolute top-1/2 right-[calc(50%-50dvw+24px)] z-40 lg:size-12 -translate-y-1/2 rounded-none border-transparent bg-transparent text-white/70 shadow-none drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] hover:border-transparent hover:bg-transparent hover:text-white hover:shadow-none hover:drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] [&_svg]:!size-8 [&_svg]:stroke-[2.5]",
-          "disabled:cursor-default disabled:text-white/25 disabled:hover:text-white/25",
+          "absolute top-1/2 right-[calc(50%-50dvw+24px)] z-40 lg:size-11 -translate-y-1/2 rounded-full border-border bg-surface-raised text-foreground-muted shadow-md hover:border-border-strong hover:bg-neutral-150 hover:text-foreground [&_svg]:!size-5",
+          "disabled:cursor-default disabled:opacity-40",
           "hidden lg:inline-flex",
         )}
       >

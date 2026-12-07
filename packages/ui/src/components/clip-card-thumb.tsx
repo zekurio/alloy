@@ -188,7 +188,7 @@ export function ClipCardThumb({
 
   const interactive = Boolean(onClick)
   const surfaceClass = cn(
-    "group/clip-thumb w-full appearance-none rounded-none border-0 p-0 text-left md:rounded-md",
+    "group/clip-thumb w-full appearance-none rounded-none border-0 p-0 text-left md:rounded-lg",
     CLIP_MEDIA_VIEWPORT_CLASS,
     "transition-[transform] duration-[var(--duration-fast)] ease-[var(--ease-out)]",
     interactive &&
@@ -284,6 +284,11 @@ export function ClipCardThumb({
           )}
         />
       ) : null}
+      {/* A hairline keeps dark stills from melting into the page. */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-white/[0.07] ring-inset max-md:hidden"
+      />
     </div>
   )
 

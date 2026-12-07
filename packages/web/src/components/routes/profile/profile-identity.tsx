@@ -51,6 +51,12 @@ export function ProfileIdentity({
         )}
       >
         <UserBanner user={user} />
+        {/* Fades the banner into the page so bright artwork doesn't end in
+            a hard edge under the avatar. */}
+        <div
+          aria-hidden
+          className="from-background pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t to-transparent"
+        />
       </section>
 
       {/* Profile info bar */}
@@ -82,7 +88,7 @@ export function ProfileIdentity({
           {/* Profile identity */}
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <div className="min-w-0">
-              <h1 className="text-foreground truncate text-lg font-semibold tracking-[-0.02em] sm:text-2xl">
+              <h1 className="font-display text-foreground truncate text-lg font-bold sm:text-2xl">
                 {handle}
               </h1>
               <StatInline

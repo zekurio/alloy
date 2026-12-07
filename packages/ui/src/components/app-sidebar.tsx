@@ -12,7 +12,7 @@ function AppSidebar({ className, ...props }: ComponentProps<"aside">) {
       className={cn(
         "relative z-10 flex h-full flex-col overflow-hidden",
         // The 4px top inset centers the first item on the 48px page toolbar.
-        "w-[var(--sidebar-rail)] border-r border-border bg-surface-sunken py-1",
+        "w-[var(--sidebar-rail)] border-r border-border bg-background py-2",
         className,
       )}
       {...props}
@@ -20,7 +20,7 @@ function AppSidebar({ className, ...props }: ComponentProps<"aside">) {
   )
 }
 
-const SIDEBAR_GROUP_CLASS = "flex flex-col items-center gap-1 px-1.5"
+const SIDEBAR_GROUP_CLASS = "flex flex-col items-center gap-1 px-1"
 
 function AppSidebarGroup({ className, ...props }: ComponentProps<"div">) {
   return (
@@ -74,20 +74,45 @@ function useNavItem(
 const SIDEBAR_ITEM_STYLE: NavItemStyle = {
   slot: "app-sidebar-item",
   className: cn(
-    "group/app-sidebar-item relative flex size-10 shrink-0 items-center justify-center rounded-md",
-    "text-foreground-muted",
+    "group/app-sidebar-item relative flex w-full shrink-0 flex-col items-center justify-center gap-1 rounded-lg pt-1.5 pb-2",
+    "text-foreground-dim",
     "transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)]",
     "not-data-active:hover:text-foreground",
     "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-    "data-active:text-accent",
-    // The 5px offset clears the rail's right inset while staying inside its
-    // 1px border, where overflow-hidden will not clip the indicator.
-    "data-active:before:absolute data-active:before:top-1/2 data-active:before:-right-[5px]",
-    "data-active:before:h-4 data-active:before:w-[2px] data-active:before:-translate-y-1/2",
-    "data-active:before:bg-accent data-active:before:shadow-[0_0_6px_var(--accent-glow)]",
-    "data-active:before:content-['']",
-    "[&_svg]:size-6 [&_svg]:shrink-0",
+    "data-active:text-foreground",
+    "[&_svg]:size-5 [&_svg]:shrink-0",
   ),
+}
+
+/** The pill behind an item's glyph; it fills in for the active page. */
+function AppSidebarItemIcon({ className, ...props }: ComponentProps<"span">) {
+  return (
+    <span
+      data-slot="app-sidebar-item-icon"
+      className={cn(
+        "flex h-8 w-12 items-center justify-center rounded-full",
+        "transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)]",
+        "group-not-data-active/app-sidebar-item:group-hover/app-sidebar-item:bg-surface-raised",
+        "group-data-active/app-sidebar-item:bg-accent-soft group-data-active/app-sidebar-item:text-accent",
+        className,
+      )}
+      {...props}
+    />
+  )
+}
+
+function AppSidebarItemLabel({ className, ...props }: ComponentProps<"span">) {
+  return (
+    <span
+      data-slot="app-sidebar-item-label"
+      className={cn(
+        "font-narrow max-w-full truncate px-0.5 text-2xs leading-3 font-medium",
+        "group-data-active/app-sidebar-item:font-semibold",
+        className,
+      )}
+      {...props}
+    />
+  )
 }
 
 function AppSidebarItem(props: NavItemProps) {
@@ -116,6 +141,8 @@ export {
   AppSidebar,
   AppSidebarGroup,
   AppSidebarItem,
+  AppSidebarItemIcon,
+  AppSidebarItemLabel,
   AppSidebarItemTooltip,
   AppSidebarNav,
 }

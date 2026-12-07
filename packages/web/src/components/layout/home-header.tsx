@@ -20,10 +20,16 @@ import type { ReactNode } from "react"
 
 import { useAppSearchStore } from "@/components/search/app-search"
 import { SearchResultsPopover } from "@/components/search/search-results-popover"
+import { GlobalUploadControl } from "@/components/upload/global-upload-control"
+import { UploadCenter } from "@/components/upload/upload-center"
 
 import { UserMenu } from "./user-menu"
 
-export function HomeHeader() {
+/**
+ * `uploads` adds the Upload button and the upload activity center; the shell
+ * passes it for signed-in viewers while no editor is open.
+ */
+export function HomeHeader({ uploads = false }: { uploads?: boolean }) {
   const query = useAppSearchStore((state) => state.query)
   const { setQuery, clear, setOpen } = useAppSearchStore.getState()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -90,7 +96,13 @@ export function HomeHeader() {
       >
         <SearchResultsPopover />
       </AppHeaderSearch>
-      <AppHeaderActions className="h-full gap-1.5">
+      <AppHeaderActions className="h-full gap-2">
+        {uploads ? (
+          <div className="hidden items-center gap-1 md:flex">
+            <UploadCenter />
+            <GlobalUploadControl variant="header" />
+          </div>
+        ) : null}
         <UserMenu />
       </AppHeaderActions>
     </AppHeader>
