@@ -87,6 +87,7 @@ export const ClipCardTrigger = memo(function ClipCardTrigger({
       authorHref={authorHref}
       renderAuthorLink={renderAuthorLink}
       game={hide === "game" ? "" : card.game}
+      gameIcon={card.gameRef?.iconUrl ?? card.gameRef?.logoUrl ?? null}
       gameHref={gameLink}
       renderGameLink={renderGameLink}
       views={card.views}

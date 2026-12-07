@@ -122,8 +122,7 @@ function ClipMeta({
           </Avatar>
         </Link>
         <div className="flex min-w-0 flex-1 flex-col">
-          {/* Two 18px lines, so the pair is exactly the avatar's height and
-              both names start on the same edge. */}
+          {/* Two 18px lines, so the pair is exactly the avatar's height. */}
           <Link
             to="/u/$username"
             params={{ username: uploader.handle }}
@@ -324,17 +323,13 @@ function ClipGameLink({
   /** A smaller icon and type, for a secondary line. */
   compact?: boolean
 }) {
-  // The compact line sits under a name, so it drops the icon to keep both
-  // names on one left edge.
   const body = (
     <>
-      {compact ? null : (
-        <GameIcon
-          src={gameRef?.iconUrl ?? gameRef?.logoUrl ?? null}
-          name={game}
-          size="sm"
-        />
-      )}
+      <GameIcon
+        src={gameRef?.iconUrl ?? gameRef?.logoUrl ?? null}
+        name={game}
+        size={compact ? "md" : "sm"}
+      />
       <span className="truncate">{game}</span>
     </>
   )

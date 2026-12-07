@@ -4,6 +4,7 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@alloy/ui/components/avatar"
+import { GameIcon } from "@alloy/ui/components/game-icon"
 import { isPlainPrimaryClick } from "@alloy/ui/lib/link-click"
 import { cn } from "@alloy/ui/lib/utils"
 import type {
@@ -42,6 +43,7 @@ type ClipCardProps = ComponentProps<"article"> &
     authorHref?: string | null
     renderAuthorLink?: ClipCardLabelLinkRenderer
     game: string
+    gameIcon?: string | null
     gameHref?: string | null
     renderGameLink?: ClipCardLabelLinkRenderer
     postedAt?: string
@@ -107,6 +109,7 @@ function ClipCard({
   authorHref,
   renderAuthorLink,
   game,
+  gameIcon,
   gameHref,
   renderGameLink,
   views,
@@ -165,7 +168,12 @@ function ClipCard({
     </>
   ) : null
   const gameLabel = game ? (
-    <GameLabel game={game} href={gameHref} renderLink={renderGameLink} />
+    <GameLabel
+      game={game}
+      icon={gameIcon}
+      href={gameHref}
+      renderLink={renderGameLink}
+    />
   ) : null
   const gallery = metaVariant === "gallery"
   const compact = metaVariant === "compact"
@@ -249,7 +257,17 @@ function ClipCard({
             {metaContent ?? (
               <>
                 {author ? (
-                  <span className="text-foreground-muted flex max-w-[50%] shrink-0 items-center overflow-hidden">
+                  <span className="text-foreground-muted flex max-w-[50%] shrink-0 items-center gap-1.5 overflow-hidden">
+                    <ClipCardAvatar
+                      author={author}
+                      authorImage={authorImage}
+                      authorAvatarBg={authorAvatarBg}
+                      authorAvatarFg={authorAvatarFg}
+                      href={authorHref}
+                      renderLink={renderAuthorLink}
+                      size="sm"
+                      className="flex size-5 shrink-0"
+                    />
                     <AuthorLabel
                       author={author}
                       href={authorHref}
@@ -509,10 +527,12 @@ function ClipCardTitleButton({
 
 function GameLabel({
   game,
+  icon,
   href,
   renderLink,
 }: {
   game: string
+  icon: string | null | undefined
   href: string | null | undefined
   renderLink: ClipCardLabelLinkRenderer | undefined
 }) {
@@ -521,7 +541,12 @@ function GameLabel({
     href &&
       "hover:underline focus-visible:underline focus-visible:outline-none",
   )
-  const content = <span className="truncate">{game}</span>
+  const content = (
+    <>
+      <GameIcon src={icon} name={game} />
+      <span className="truncate">{game}</span>
+    </>
+  )
   return (
     renderLabelLink(renderLink, href, { className, children: content }) ?? (
       <span className={className}>{content}</span>
