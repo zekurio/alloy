@@ -98,8 +98,9 @@ export function ProfileIdentity({
             />
           </Avatar>
 
-          {/* Profile identity */}
-          <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
+          {/* Profile identity. The action lines up with the name, not with
+              the name and join date together. */}
+          <div className="flex min-w-0 flex-1 items-start justify-between gap-3">
             <div className="min-w-0">
               <h1 className="font-display text-foreground truncate text-lg sm:text-2xl">
                 {handle}

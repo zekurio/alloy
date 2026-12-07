@@ -61,7 +61,7 @@ export function buildLibraryGroups(uploaded: ClipRow[]): LibraryGroupView[] {
     // The catch-all no-game chip sinks to the end; the rest rank by volume.
     if (a.kind === "no-game") return 1
     if (b.kind === "no-game") return -1
-    return b.totalCount - a.totalCount
+    return b.totalCount - a.totalCount || a.label.localeCompare(b.label)
   })
 }
 

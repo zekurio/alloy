@@ -167,9 +167,9 @@ const ChromeLeadingControls = memo(function ChromeLeadingControls({
         )}
       >
         {playing ? (
-          <PauseIcon className={videoChromeGlyphClass} />
+          <PauseIcon fill="currentColor" className={videoChromeGlyphClass} />
         ) : (
-          <PlayIcon className={videoChromeGlyphClass} />
+          <PlayIcon fill="currentColor" className={videoChromeGlyphClass} />
         )}
       </Button>
 

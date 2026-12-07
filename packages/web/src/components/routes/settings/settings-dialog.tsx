@@ -444,7 +444,9 @@ function SettingsSectionView({
         className="border-border bg-background hidden w-64 shrink-0 border-r md:flex"
         viewportClassName="flex flex-col gap-1 p-5"
       >
-        <div className="font-display text-foreground px-2.5 pb-3 text-lg">
+        {/* Shares the content pane's 57px header band and its rule, so both
+            columns start on one line; the pane's section title leads. */}
+        <div className="border-border text-foreground -mx-5 -mt-5 mb-4 flex h-[57px] shrink-0 items-center border-b px-7 text-[15px] font-semibold">
           {t("Settings")}
         </div>
         <SettingsSearchField

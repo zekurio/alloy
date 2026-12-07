@@ -249,28 +249,32 @@ function ClipCard({
           <div className="text-foreground truncate text-sm leading-5 font-semibold">
             {titleButton}
           </div>
-          <div className="flex min-w-0 items-center gap-1.5 text-xs leading-5">
+          {/* A narrow column: the author gets a line to itself, then the
+              game and age, so neither has to truncate against the other. */}
+          <div className="flex min-w-0 items-center text-xs leading-5">
             {author ? (
-              <div className="flex min-w-0 shrink items-center">
-                <AuthorLabel
-                  author={author}
-                  href={authorHref}
-                  renderLink={renderAuthorLink}
-                />
-              </div>
-            ) : null}
-            {author && gameLabel ? (
-              <MetaSeparator className="text-foreground-faint" />
-            ) : null}
-            {gameLabel}
-          </div>
-          <div className="text-foreground-dim flex min-w-0 items-center gap-1.5 overflow-hidden text-xs leading-4 whitespace-nowrap tabular-nums">
-            {metaContent ?? (
-              <ClipCardStats
-                views={viewsLabel}
-                postedAt={postedAt}
-                postedAtClassName="truncate"
+              <AuthorLabel
+                author={author}
+                href={authorHref}
+                renderLink={renderAuthorLink}
               />
+            ) : (
+              gameLabel
+            )}
+          </div>
+          <div className="text-foreground-dim flex min-w-0 items-center gap-1.5 overflow-hidden text-xs leading-4 whitespace-nowrap">
+            {metaContent ?? (
+              <>
+                {author && gameLabel ? (
+                  <span className="flex min-w-0 shrink items-center overflow-hidden">
+                    {gameLabel}
+                  </span>
+                ) : null}
+                {author && gameLabel && postedAt ? (
+                  <MetaSeparator className="text-foreground-faint" />
+                ) : null}
+                {postedAt ? <span className="shrink-0">{postedAt}</span> : null}
+              </>
             )}
           </div>
         </div>

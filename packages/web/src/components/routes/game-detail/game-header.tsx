@@ -87,7 +87,7 @@ function GameHeroBanner({ game }: { game: GameDetail }) {
         {t("Games")}
       </Link>
 
-      <div className="absolute inset-x-0 bottom-0 flex items-end gap-3 px-[var(--app-content-padding)] pb-5 sm:gap-4">
+      <div className="absolute inset-x-0 bottom-0 flex items-end gap-3 px-[var(--app-content-padding)] pb-7 sm:gap-4">
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className="flex min-w-0 items-center gap-3">
             {logoUrl ? (
@@ -136,9 +136,7 @@ function GameHeroBanner({ game }: { game: GameDetail }) {
 function HeroStat({ value, label }: { value: number; label: string }) {
   return (
     <span className="inline-flex items-baseline gap-1">
-      <span className="font-semibold text-white tabular-nums">
-        {formatCount(value)}
-      </span>
+      <span className="tabular-nums">{formatCount(value)}</span>
       <span>{label}</span>
     </span>
   )

@@ -19,4 +19,4 @@ export const MODAL_FOOTER_BUTTON_CLASS_NAME =
  * layer beneath reads as context without competing with the dialog.
  */
 export const MODAL_OVERLAY_CLASS_NAME =
-  "bg-background/80 backdrop-blur-[6px] supports-[backdrop-filter]:bg-background/70"
+  "bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/75"

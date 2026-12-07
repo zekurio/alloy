@@ -56,23 +56,36 @@ export function ProfileClipsSection({
         name: string
         iconUrl: string | null
         logoUrl: string | null
+        count: number
       }
     >()
+    // Both lists can hold the same clip; count each one once.
+    const seen = new Set<string>()
     for (const clip of [
       ...(clips ?? []),
       ...(query.data?.pages.flatMap((page) => page.items) ?? []),
     ]) {
+      if (seen.has(clip.id)) continue
+      seen.add(clip.id)
       const ref = clip.gameRef
       if (!ref) continue
-      if (map.has(ref.slug)) continue
+      const existing = map.get(ref.slug)
+      if (existing) {
+        existing.count += 1
+        continue
+      }
       map.set(ref.slug, {
         slug: ref.slug,
         name: ref.name,
         iconUrl: ref.iconUrl,
         logoUrl: ref.logoUrl,
+        count: 1,
       })
     }
-    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name))
+    // Most-posted first, like the home and Library chip rows.
+    return [...map.values()].sort(
+      (a, b) => b.count - a.count || a.name.localeCompare(b.name),
+    )
   }, [clips, query.data])
 
   const selectedGame = useMemo(() => {

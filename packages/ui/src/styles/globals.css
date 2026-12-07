@@ -216,7 +216,7 @@
      subordinate to --foreground-dim (0.75) while staying comfortably
      legible against --background (0.135) for meta labels, timestamps, and
      separators across the app. */
-  --foreground-faint: oklch(0.7 0.01 285);
+  --foreground-faint: oklch(0.72 0.01 285);
 
   --border: var(--neutral-200);
   --border-strong: var(--neutral-300);
