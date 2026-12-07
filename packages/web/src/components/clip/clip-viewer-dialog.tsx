@@ -234,20 +234,19 @@ function ClipViewerDialogBody({
         "--clip-modal-nav-gutter": "56px",
         "--clip-modal-sidebar": "360px",
         "--clip-modal-ratio": aspectRatio,
+        // Screenshots of any shape stop short of the dialog so their details
+        // still start on screen; video keeps its 16:9 box at full width.
         "--clip-modal-media-height":
-          "min(calc(100dvh - var(--clip-modal-margin-y)*2), calc((100dvw - var(--clip-modal-margin-x)*2 - var(--clip-modal-nav-gutter)*2 - var(--clip-modal-sidebar))/var(--clip-modal-ratio)))",
+          "calc((100dvh - var(--clip-modal-margin-y)*2) * 0.7)",
       })}
       className={cn(
         // Below lg this branch is normally hidden by MobileClipViewerBody, but
         // we keep a sensible fallback in case the breakpoint check disagrees.
         "h-auto max-h-[calc(100dvh-32px)] w-[calc(100dvw-32px)] overflow-visible rounded-xl bg-surface",
-        "lg:h-[calc(min(calc(100dvh-var(--clip-modal-margin-y)*2),calc((100dvw-var(--clip-modal-margin-x)*2-var(--clip-modal-nav-gutter)*2-var(--clip-modal-sidebar))/var(--clip-modal-ratio))))]",
-        "lg:max-h-[calc(100dvh-var(--clip-modal-margin-y)*2)]",
-        "lg:min-h-[min(480px,calc(100dvh-var(--clip-modal-margin-y)*2))]",
-        "lg:w-[calc(min(calc(100dvw-var(--clip-modal-margin-x)*2-var(--clip-modal-nav-gutter)*2-var(--clip-modal-sidebar)),calc((100dvh-var(--clip-modal-margin-y)*2)*var(--clip-modal-ratio)))+var(--clip-modal-sidebar))]",
-        "lg:max-w-[calc(100dvw-var(--clip-modal-margin-x)*2-var(--clip-modal-nav-gutter)*2)]",
-        row.mediaKind === "image" &&
-          "lg:min-w-[min(840px,calc(100dvw-var(--clip-modal-margin-x)*2-var(--clip-modal-nav-gutter)*2))]",
+        // Theater sheet: as tall as the viewport allows, as wide as the side
+        // arrows leave room for, capped so huge screens keep a sane line.
+        "lg:h-[calc(100dvh-var(--clip-modal-margin-y)*2)]",
+        "lg:w-[min(1440px,calc(100dvw-var(--clip-modal-margin-x)*2-var(--clip-modal-nav-gutter)*2))]",
       )}
     >
       <Button
@@ -298,69 +297,66 @@ function ClipViewerDialogBody({
       >
         <XIcon />
       </DialogClose>
-      <div
-        className={cn(
-          "grid h-full min-h-0 overflow-hidden rounded-xl bg-surface",
-          "lg:grid-cols-[minmax(0,1fr)_var(--clip-modal-sidebar)]",
-        )}
-      >
-        <div className="relative isolate flex min-h-0 items-center justify-center overflow-hidden bg-black">
-          {/* A blurred wash of the clip's own still fills the bands a taller
-              dialog leaves around the video, instead of flat black. */}
-          {thumbnail ? (
-            <img
-              src={thumbnail}
-              alt=""
-              aria-hidden
-              decoding="async"
-              className="pointer-events-none absolute inset-0 -z-10 size-full scale-125 object-cover opacity-45 blur-3xl"
-            />
-          ) : null}
-          <div
-            ref={initialFocusRef}
-            tabIndex={-1}
-            className={cn(
-              "relative w-full overflow-hidden outline-none",
-              row.mediaKind === "image" &&
-                "lg:h-(--clip-modal-media-height) lg:aspect-auto",
-            )}
-            style={{ aspectRatio }}
-          >
-            <ClipPlayer
-              clipId={row.id}
-              playbackContentType={row.playbackContentType}
-              sourceCodecs={row.sourceCodecs}
-              sourceVersion={row.sourceVersion}
-              renditions={row.renditions}
-              durationMs={row.durationMs}
-              thumbnail={thumbnail}
-              thumbnailBlurHash={row.thumbBlurHash}
-              fallbackSeed={row.gameId ?? row.id}
-              status={row.status}
-              encodeProgress={row.encodeProgress}
-              encodeStage={row.encodeStage}
-              encodeTier={row.encodeTier}
-              encodeTierIndex={row.encodeTierIndex}
-              encodeTierCount={row.encodeTierCount}
-              failureReason={row.failureReason}
-              canRetry={retry.canRetry}
-              onRetry={retry.onRetry}
-              retryPending={retry.retryPending}
-              aspectRatio={aspectRatio}
-              maxDisplayHeight={
-                row.mediaKind === "image"
-                  ? "var(--clip-modal-media-height)"
-                  : "100%"
-              }
-              className="h-full w-full overflow-hidden rounded-lg shadow-[0_30px_90px_-42px_rgba(0,0,0,0.92)] ring-1 ring-white/10 ring-inset lg:rounded-none lg:shadow-none lg:ring-0"
-              onPlayThreshold={() => recordClipViewBestEffort(row.id)}
-              autoPlay
-              enableHorizontalSeekShortcuts={false}
-            />
-          </div>
-        </div>
+      <div className="bg-surface h-full min-h-0 overflow-hidden rounded-xl">
         <ClipDetailsPanel
           key={row.id}
+          media={
+            <div className="relative isolate flex items-center justify-center overflow-hidden bg-black">
+              {/* A blurred wash of the clip's own still fills the bands a taller
+                  dialog leaves around the video, instead of flat black. */}
+              {thumbnail ? (
+                <img
+                  src={thumbnail}
+                  alt=""
+                  aria-hidden
+                  decoding="async"
+                  className="pointer-events-none absolute inset-0 -z-10 size-full scale-125 object-cover opacity-45 blur-3xl"
+                />
+              ) : null}
+              <div
+                ref={initialFocusRef}
+                tabIndex={-1}
+                className={cn(
+                  "relative w-full overflow-hidden outline-none",
+                  row.mediaKind === "image" &&
+                    "lg:h-(--clip-modal-media-height) lg:aspect-auto",
+                )}
+                style={{ aspectRatio }}
+              >
+                <ClipPlayer
+                  clipId={row.id}
+                  playbackContentType={row.playbackContentType}
+                  sourceCodecs={row.sourceCodecs}
+                  sourceVersion={row.sourceVersion}
+                  renditions={row.renditions}
+                  durationMs={row.durationMs}
+                  thumbnail={thumbnail}
+                  thumbnailBlurHash={row.thumbBlurHash}
+                  fallbackSeed={row.gameId ?? row.id}
+                  status={row.status}
+                  encodeProgress={row.encodeProgress}
+                  encodeStage={row.encodeStage}
+                  encodeTier={row.encodeTier}
+                  encodeTierIndex={row.encodeTierIndex}
+                  encodeTierCount={row.encodeTierCount}
+                  failureReason={row.failureReason}
+                  canRetry={retry.canRetry}
+                  onRetry={retry.onRetry}
+                  retryPending={retry.retryPending}
+                  aspectRatio={aspectRatio}
+                  maxDisplayHeight={
+                    row.mediaKind === "image"
+                      ? "var(--clip-modal-media-height)"
+                      : "100%"
+                  }
+                  className="h-full w-full overflow-hidden rounded-lg shadow-[0_30px_90px_-42px_rgba(0,0,0,0.92)] ring-1 ring-white/10 ring-inset lg:rounded-none lg:shadow-none lg:ring-0"
+                  onPlayThreshold={() => recordClipViewBestEffort(row.id)}
+                  autoPlay
+                  enableHorizontalSeekShortcuts={false}
+                />
+              </div>
+            </div>
+          }
           row={row}
           onRequestDelete={deleteFlow.openDialog}
           deletePending={deleteFlow.pending}

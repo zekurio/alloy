@@ -121,7 +121,7 @@ function ClipMeta({
           title={title}
           privacy={privacy}
           heading="h1"
-          titleClassName="text-foreground min-w-0 text-lg leading-6 font-semibold wrap-break-word"
+          titleClassName="text-foreground min-w-0 text-xl leading-7 font-semibold tracking-[-0.01em] wrap-break-word"
         />
         {closeAction ? (
           <div className="col-start-2 row-start-1 -my-1.5 -mr-2 flex shrink-0 self-start">

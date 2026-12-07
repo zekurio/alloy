@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "./shadcn-compat.css";
 @import "@fontsource-variable/mona-sans/standard.css";
+@import "@fontsource-variable/archivo/standard.css";
 @import "@fontsource/ibm-plex-mono/latin-400.css";
 @import "@fontsource/ibm-plex-mono/latin-500.css";
 @import "@fontsource/ibm-plex-mono/latin-600.css";
@@ -152,6 +153,10 @@
     Helvetica, Arial, sans-serif;
   --font-mono:
     "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Titles only: Archivo opened to its widest, with the stance of a match
+     broadcast's lower third, against Mona Sans for everything people read
+     and click. */
+  --font-display: "Archivo Variable", var(--font-sans);
 
   /* Radius */
   --radius: 6px;
@@ -365,11 +370,13 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
   }
 }
 
-/* Display voice: Mona Sans opened up to semi-expanded with tightened
-   tracking, for page titles, dialog titles and the wordmark. */
+/* Display voice: Archivo opened up wide and set heavy, for page titles,
+   dialog titles and hero names. */
 @utility font-display {
-  font-stretch: 112.5%;
-  letter-spacing: -0.025em;
+  font-family: var(--font-display);
+  font-stretch: 125%;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
 /* Narrow voice for tight UI labels (the navigation rail). */
@@ -578,40 +585,41 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
 }
 
 /* Toast card — status icon on the header line, description tiered under it,
-   and the action button where the old inline Close used to sit. Dismissal is
-   always the round corner button sonner renders for non-custom toasts. */
+   and the action under the text, where the eye already is. Dismissal is a
+   quiet button tucked inside the top-right corner. */
 
 .alloy-toast {
   display: grid !important;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: auto auto auto minmax(0, 1fr);
   grid-template-areas:
     "icon content content content"
-    "icon .       cancel  action";
+    "icon action  cancel  .";
   align-items: start !important;
   column-gap: 10px !important;
   row-gap: 0 !important;
   width: 100%;
-  padding: 12px 14px !important;
+  /* The right inset leaves the corner to the dismiss button. */
+  padding: 14px 44px 14px 14px !important;
   background: var(--surface-raised);
   color: var(--foreground);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md) !important;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg, var(--shadow-md)) !important;
 }
 
 /* Custom and message toasts have no status icon; do not reserve its column. */
 .alloy-toast:not(:has(> [data-icon])) {
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: auto auto minmax(0, 1fr);
   grid-template-areas:
     "content content content"
-    ".       cancel  action";
+    "action  cancel  .";
 }
 
 /* The header row stays tight; only a real button opens the bottom row. */
 .alloy-toast:has(> [data-button]),
 .alloy-toast:has(> [data-cancel]),
 .alloy-toast:has(> [data-slot="button"]) {
-  row-gap: 8px !important;
+  row-gap: 12px !important;
 }
 
 .alloy-toast-icon {
@@ -666,26 +674,26 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
   color: var(--foreground-dim) !important;
 }
 
-/* Round dismiss button hanging off the card's top-right corner, clear of the
-   status icon. */
+/* Dismiss: a quiet square inside the top-right corner, level with the
+   title, instead of a badge hanging off the card's edge. */
 .alloy-toast[data-styled="true"] > [data-close-button] {
+  top: 11px !important;
   left: auto !important;
-  right: 0 !important;
-  transform: translate(35%, -35%) !important;
-  width: 20px !important;
-  height: 20px !important;
-  border: 1px solid var(--border-strong) !important;
-  background: var(--surface-raised) !important;
-  color: var(--foreground-muted) !important;
-  box-shadow: var(--shadow-md);
+  right: 10px !important;
+  transform: none !important;
+  width: 24px !important;
+  height: 24px !important;
+  border: 0 !important;
+  border-radius: var(--radius-md) !important;
+  background: transparent !important;
+  color: var(--foreground-faint) !important;
+  box-shadow: none;
   transition:
     background-color var(--duration-fast) var(--ease-out),
-    border-color var(--duration-fast) var(--ease-out),
     color var(--duration-fast) var(--ease-out);
 }
 
 .alloy-toast[data-styled="true"] > [data-close-button]:hover {
-  border-color: var(--border-emphasis) !important;
   background: var(--neutral-150) !important;
   color: var(--foreground) !important;
 }
@@ -700,7 +708,7 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
 .alloy-toast > [data-button],
 .alloy-toast > [data-slot="button"] {
   grid-area: action;
-  justify-self: end;
+  justify-self: start;
   flex: none;
 }
 
@@ -737,6 +745,10 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
     0 0 0 4px var(--accent);
 }
 
+.alloy-toast > [data-cancel] {
+  grid-area: cancel;
+}
+
 .alloy-toast[data-styled="true"] > [data-cancel] {
   border-color: var(--border-strong) !important;
   background: transparent !important;
@@ -747,7 +759,12 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
 @media (width >= 40rem) {
   .alloy-toast {
     column-gap: 8px !important;
-    padding: 10px 12px !important;
+    padding: 12px 40px 12px 12px !important;
+  }
+
+  .alloy-toast[data-styled="true"] > [data-close-button] {
+    top: 9px !important;
+    right: 8px !important;
   }
 
   .alloy-toast-icon {

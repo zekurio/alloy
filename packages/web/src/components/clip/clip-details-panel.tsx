@@ -35,6 +35,7 @@ export function ClipDetailsPanel({
   deletePending,
   onNavigate,
   closeAction,
+  media,
 }: {
   row: ClipRow
   onRequestDelete: () => void
@@ -42,6 +43,11 @@ export function ClipDetailsPanel({
   onNavigate?: ((entry: ClipListEntry) => void) | null
   /** Viewer dialog close button, slotted into the ClipMeta header row. */
   closeAction?: ReactNode
+  /**
+   * The player or image. It heads the left column, with the clip's details
+   * scrolling under it, while "More clips" takes the full height beside it.
+   */
+  media: ReactNode
 }) {
   const navigate = useNavigate()
   const { data: session } = useSession()
@@ -60,64 +66,66 @@ export function ClipDetailsPanel({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-6">
-      {/*
-       * Clip metadata is pinned and only the recommendations scroll. Both the
-       * header and the description are user-written, so this block caps its
-       * height: past the cap it scrolls inside itself instead of pushing the
-       * list out of reach.
-       */}
-      <div className="max-h-[calc(100%-10rem)] shrink-0 overflow-y-auto overscroll-contain px-5 pt-5">
-        <ClipMeta
-          clipId={row.id}
-          status={row.status}
-          encodeActive={row.encodeActive}
-          authorId={row.authorId}
-          title={row.title}
-          game={clipGameLabel(row)}
-          gameRef={row.gameRef}
-          views={formatCount(row.viewCount)}
-          viewCount={row.viewCount}
-          postedAt={formatRelativeTime(row.publishedAt ?? row.createdAt)}
-          privacy={row.privacy}
-          description={row.description}
-          mentions={row.mentions ?? []}
-          tags={row.tags}
-          uploader={{
-            handle: row.authorUsername,
-            name: row.authorUsername,
-            avatar: userAvatar({
-              id: row.authorId,
-              username: row.authorUsername,
-              image: row.authorImage,
-            }),
-          }}
-          downloadAction={
-            clipBrowserDownloadActionSupported(row) ? (
-              <ClipBrowserDownloadMenuItem row={row} />
-            ) : undefined
-          }
-          onEdit={() => {
-            void navigate({
-              to: "/library/clips/$clipId",
-              params: { clipId: row.id },
-            })
-          }}
-          closeAction={closeAction}
-          onRequestDelete={onRequestDelete}
-          deletePending={deletePending}
-        />
+    <div className="grid h-full min-h-0 lg:grid-cols-[minmax(0,1fr)_var(--clip-modal-sidebar)]">
+      {/* Theater column: the media at full width, then everything about the
+          clip below it. The column scrolls as one, so a long description
+          never squeezes the player. */}
+      <div className="flex min-h-0 [scrollbar-width:thin] flex-col overflow-y-auto overscroll-contain">
+        <div className="shrink-0">{media}</div>
+        <div className="px-6 pt-5 pb-8">
+          <ClipMeta
+            clipId={row.id}
+            status={row.status}
+            encodeActive={row.encodeActive}
+            authorId={row.authorId}
+            title={row.title}
+            game={clipGameLabel(row)}
+            gameRef={row.gameRef}
+            views={formatCount(row.viewCount)}
+            viewCount={row.viewCount}
+            postedAt={formatRelativeTime(row.publishedAt ?? row.createdAt)}
+            privacy={row.privacy}
+            description={row.description}
+            mentions={row.mentions ?? []}
+            tags={row.tags}
+            uploader={{
+              handle: row.authorUsername,
+              name: row.authorUsername,
+              avatar: userAvatar({
+                id: row.authorId,
+                username: row.authorUsername,
+                image: row.authorImage,
+              }),
+            }}
+            downloadAction={
+              clipBrowserDownloadActionSupported(row) ? (
+                <ClipBrowserDownloadMenuItem row={row} />
+              ) : undefined
+            }
+            onEdit={() => {
+              void navigate({
+                to: "/library/clips/$clipId",
+                params: { clipId: row.id },
+              })
+            }}
+            closeAction={closeAction}
+            onRequestDelete={onRequestDelete}
+            deletePending={deletePending}
+          />
+        </div>
       </div>
-      {/* The heading stays put while the list scrolls under it; an always-on
-          thin scrollbar says the list continues past the panel's edge. */}
+      {/* "More clips" runs the dialog's full height beside the theater
+          column, so it never ends in a half-cut row under a short player. */}
       <section
-        className="flex min-h-0 flex-1 flex-col"
+        className="border-border flex min-h-0 flex-col border-l max-lg:border-t max-lg:border-l-0"
         aria-label={t("More clips")}
       >
-        <h2 className="border-border text-foreground-dim mx-5 shrink-0 border-t pt-5 pb-3 text-sm font-medium">
+        {/* pr-16 keeps the heading clear of the dialog's corner close
+            button. */}
+        <h2 className="text-foreground shrink-0 px-5 pt-5 pr-16 pb-4 text-sm font-semibold">
           {t("More clips")}
         </h2>
-        <div className="flex min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-color:var(--border-strong)_transparent] flex-col gap-4 overflow-y-scroll overscroll-contain [mask-image:linear-gradient(to_bottom,black_calc(100%-2.5rem),transparent)] pr-3 pb-10 pl-5">
+        <div className="flex min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-color:var(--border-strong)_transparent] flex-col gap-4 overflow-y-auto overscroll-contain pr-3 pb-6 pl-5">
           {recommendations.isPending ? (
             <div role="status" aria-label={t("Loading")}>
               <Spinner className="size-5" />

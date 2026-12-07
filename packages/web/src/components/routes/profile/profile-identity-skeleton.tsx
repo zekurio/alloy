@@ -1,14 +1,17 @@
 import { Skeleton } from "@alloy/ui/components/skeleton"
 import { cn } from "@alloy/ui/lib/utils"
 
-import { APP_BANNER_HEIGHT_CLASS } from "@/lib/banner-layout"
+import { PROFILE_PAGE_BANNER_HEIGHT_CLASS } from "@/lib/banner-layout"
 
 export function ProfileIdentitySkeleton() {
   return (
     <div className="flex w-full flex-col">
       {/* Banner skeleton */}
       <div
-        className={cn(APP_BANNER_HEIGHT_CLASS, "bg-surface-raised w-full")}
+        className={cn(
+          PROFILE_PAGE_BANNER_HEIGHT_CLASS,
+          "bg-surface-raised w-full",
+        )}
       />
 
       {/* Profile info bar skeleton */}

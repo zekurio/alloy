@@ -29,6 +29,16 @@ export function formatCalendarDate(value: DateInput): string {
   })
 }
 
+/** Month and year, such as "Mar 2024", for coarse dates like a join date. */
+export function formatMonthYear(value: DateInput): string {
+  const date = validDate(value)
+  if (!date) return ""
+  return date.toLocaleDateString(localeToLanguageTag(getRuntimeLocale()), {
+    year: "numeric",
+    month: "short",
+  })
+}
+
 export function formatRelativeTime(
   value: DateInput,
   now: number = Date.now(),

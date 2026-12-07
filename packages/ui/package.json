@@ -15,6 +15,7 @@
     "@alloy/contracts": "workspace:*",
     "@alloy/i18n": "workspace:*",
     "@base-ui/react": "1.9.0",
+    "@fontsource-variable/archivo": "5.3.0",
     "@fontsource-variable/mona-sans": "5.3.0",
     "@fontsource/ibm-plex-mono": "5.3.0",
     "blurhash": "2.0.5",

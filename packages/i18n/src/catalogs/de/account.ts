@@ -112,6 +112,7 @@ export const ACCOUNT_MESSAGES = {
     "Wenn du alle Passkeys verlierst, öffne {url} und gib deinen Nutzernamen und diesen Schlüssel ein.",
   "It has expired or was already used. Ask an admin for a new one.":
     "Er ist abgelaufen oder wurde schon benutzt. Bitte einen Admin um einen neuen.",
+  "Joined {date}": "Dabei seit {date}",
   "Keep it somewhere safe, like a password manager or a printout.":
     "Bewahre ihn sicher auf, etwa in einem Passwortmanager oder ausgedruckt.",
   "Last active {time}": "Zuletzt aktiv {time}",

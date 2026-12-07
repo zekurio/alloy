@@ -1,5 +1,5 @@
 import type { ProfileCounts, ProfileViewer, PublicUser } from "@alloy/api"
-import { t, tp } from "@alloy/i18n"
+import { t } from "@alloy/i18n"
 import {
   Avatar,
   AvatarFallback,
@@ -10,11 +10,10 @@ import { cn } from "@alloy/ui/lib/utils"
 import { PencilIcon } from "lucide-react"
 
 import { ProfileActions } from "@/components/profile/profile-actions"
-import { APP_BANNER_HEIGHT_CLASS } from "@/lib/banner-layout"
+import { PROFILE_PAGE_BANNER_HEIGHT_CLASS } from "@/lib/banner-layout"
+import { formatMonthYear } from "@/lib/date-format"
 import { useOpenSettings } from "@/lib/use-open-settings"
 import { userAvatar, UserBanner } from "@/lib/user-display"
-
-import { StatInline } from "./stat-inline"
 
 type ProfileData = {
   user: PublicUser
@@ -32,7 +31,7 @@ export function ProfileIdentity({
   viewer,
   onViewerChange,
 }: ProfileIdentityProps) {
-  const { user, counts } = profile
+  const { user } = profile
   const handle = user.username
   const avatar = userAvatar(user)
   const editProfile = useOpenSettings("profile")
@@ -55,7 +54,7 @@ export function ProfileIdentity({
       <section
         className={cn(
           "relative w-full overflow-hidden",
-          APP_BANNER_HEIGHT_CLASS,
+          PROFILE_PAGE_BANNER_HEIGHT_CLASS,
         )}
       >
         <UserBanner user={user} />
@@ -102,13 +101,14 @@ export function ProfileIdentity({
           {/* Profile identity */}
           <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
             <div className="min-w-0">
-              <h1 className="font-display text-foreground truncate text-lg font-bold sm:text-2xl">
+              <h1 className="font-display text-foreground truncate text-lg sm:text-2xl">
                 {handle}
               </h1>
-              <StatInline
-                value={counts.clips + counts.screenshots}
-                label={tp(counts.clips + counts.screenshots, "post", "posts")}
-              />
+              {/* The tabs below already count clips and screenshots, so this
+                  line says something they don't. */}
+              <p className="text-foreground-dim text-sm">
+                {t("Joined {date}", { date: formatMonthYear(user.createdAt) })}
+              </p>
             </div>
 
             {actionNode ? <div className="shrink-0">{actionNode}</div> : null}

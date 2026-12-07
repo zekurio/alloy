@@ -172,7 +172,7 @@ function SettingsDialogRoot({
         variant="secondary"
         disableZoom
         className={cn(
-          "flex h-[94vh] max-h-[1040px] w-[calc(100vw-2rem)] max-w-6xl gap-0 overflow-hidden bg-background p-0",
+          "flex h-[min(820px,92vh)] w-[calc(100vw-2rem)] max-w-5xl gap-0 overflow-hidden bg-background p-0",
           "settings-sheet max-md:top-0 max-md:left-0 max-md:h-dvh max-md:max-h-none max-md:w-screen max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-none max-md:border-0",
         )}
       >
@@ -447,7 +447,7 @@ function SettingsSectionView({
         className="border-border bg-background hidden w-64 shrink-0 border-r md:flex"
         viewportClassName="flex flex-col gap-1 p-5"
       >
-        <div className="text-foreground px-2.5 pb-3 text-lg font-semibold tracking-[var(--tracking-tight)]">
+        <div className="font-display text-foreground px-2.5 pb-3 text-lg">
           {t("Settings")}
         </div>
         <SettingsSearchField
@@ -538,7 +538,7 @@ function SettingsSectionView({
             className="px-10 py-3"
             titleClassName="flex items-center justify-between gap-4"
           >
-            <h2 className="text-foreground truncate text-xl font-semibold tracking-[var(--tracking-tight)]">
+            <h2 className="font-display text-foreground truncate text-xl">
               {title}
             </h2>
             <SettingsSaveStatus className="ml-auto" />

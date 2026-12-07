@@ -253,7 +253,7 @@ export function ProfileCard({
         }}
       >
         <Section>
-          <SectionContent className="flex max-w-[640px] flex-col gap-6 py-0">
+          <SectionContent className="flex flex-col gap-6 py-0">
             {/* Live profile preview — a miniature of the real profile header.
                 Click the banner or avatar to change or remove it. */}
             <div>
@@ -350,30 +350,35 @@ export function ProfileCard({
               </Callout>
             ) : null}
 
-            {identityTextFields.map((config) => (
-              <form.Field
-                key={config.name}
-                name={config.name}
-                validators={{
-                  onChange: ({ value }) => config.validate(value),
-                }}
-              >
-                {(field) => (
-                  <ProfileTextField
-                    field={field}
-                    label={config.label}
-                    autoComplete={config.autoComplete}
-                    isSubmitting={form.state.isSubmitting}
-                    submissionAttempts={form.state.submissionAttempts}
-                    onChangeValue={config.onChangeValue}
-                    description={config.description}
-                    disabled={config.disabled}
-                    placeholder={config.placeholder}
-                    required={config.required}
-                  />
-                )}
-              </form.Field>
-            ))}
+            {/* The two names sit side by side, under the preview they
+                feed, instead of a narrow column with the panel empty
+                beside it. */}
+            <div className="grid gap-6 sm:grid-cols-2">
+              {identityTextFields.map((config) => (
+                <form.Field
+                  key={config.name}
+                  name={config.name}
+                  validators={{
+                    onChange: ({ value }) => config.validate(value),
+                  }}
+                >
+                  {(field) => (
+                    <ProfileTextField
+                      field={field}
+                      label={config.label}
+                      autoComplete={config.autoComplete}
+                      isSubmitting={form.state.isSubmitting}
+                      submissionAttempts={form.state.submissionAttempts}
+                      onChangeValue={config.onChangeValue}
+                      description={config.description}
+                      disabled={config.disabled}
+                      placeholder={config.placeholder}
+                      required={config.required}
+                    />
+                  )}
+                </form.Field>
+              ))}
+            </div>
           </SectionContent>
         </Section>
       </form>

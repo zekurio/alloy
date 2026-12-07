@@ -100,7 +100,7 @@ function GameHeroBanner({ game }: { game: GameDetail }) {
             ) : (
               <h1
                 className={cn(
-                  "font-display min-w-0 truncate text-2xl font-bold text-white",
+                  "font-display min-w-0 truncate text-2xl text-white",
                   "drop-shadow-[0_2px_12px_oklch(0_0_0_/_0.65)] max-sm:text-xl sm:text-3xl",
                 )}
               >

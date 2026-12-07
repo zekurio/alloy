@@ -33,7 +33,7 @@ function PageHeader({
     >
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex min-w-0 items-baseline gap-2.5">
-          <h1 className="font-display text-foreground truncate text-2xl leading-8 font-bold">
+          <h1 className="font-display text-foreground truncate text-[28px] leading-9">
             {title}
           </h1>
           {meta ? (
