@@ -13,7 +13,7 @@ function AppHeader({ className, ...props }: ComponentProps<"header">) {
     <header
       data-slot="app-header"
       className={cn(
-        "relative grid min-w-0 grid-flow-col auto-cols-auto items-center gap-2 px-2 sm:gap-3 sm:px-5 md:pl-0",
+        "relative grid min-w-0 grid-flow-col auto-cols-auto items-center gap-2 px-2 sm:gap-3 sm:px-5 md:pr-[var(--app-content-padding)] md:pl-0",
         "[grid-template-columns:auto_minmax(0,1fr)]",
         // Desktop: left cluster / centered search / right cluster.
         "md:[grid-template-columns:var(--header-grid)]",
@@ -51,8 +51,8 @@ function AppHeaderBrand({
     <div
       data-slot="app-header-brand"
       className={cn(
-        // pl-[26px] centers the 28px mark over the 80px sidebar rail.
-        "flex min-w-0 items-center justify-self-start md:pl-[26px]",
+        // pl-[30px] centers the 28px mark over the 88px sidebar rail.
+        "flex min-w-0 items-center justify-self-start md:pl-[30px]",
         className,
       )}
       {...props}

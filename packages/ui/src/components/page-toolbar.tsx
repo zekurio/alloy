@@ -47,7 +47,7 @@ function PageToolbar({
         className={cn(
           // Fixed row height so every route's toolbar matches regardless of
           // whether it holds 32px chips or 28px dropdown triggers.
-          "flex min-h-14 min-w-0 items-center gap-1.5 px-[var(--app-content-padding)] py-3",
+          "flex min-h-14 min-w-0 items-center gap-1.5 px-[var(--app-content-padding)] pt-3 pb-5",
           rail &&
             "no-scrollbar overflow-x-auto overflow-y-hidden [&>*]:shrink-0",
         )}

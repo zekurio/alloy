@@ -12,7 +12,7 @@ function AppSidebar({ className, ...props }: ComponentProps<"aside">) {
       className={cn(
         "relative z-10 flex h-full flex-col overflow-hidden",
         // The 4px top inset centers the first item on the 48px page toolbar.
-        "w-[var(--sidebar-rail)] bg-background py-2",
+        "w-[var(--sidebar-rail)] border-r border-border/60 bg-background py-2",
         className,
       )}
       {...props}
@@ -106,7 +106,7 @@ function AppSidebarItemLabel({ className, ...props }: ComponentProps<"span">) {
     <span
       data-slot="app-sidebar-item-label"
       className={cn(
-        "font-narrow max-w-full truncate px-1 text-xs leading-4 font-medium",
+        "max-w-full truncate px-1 text-xs leading-4 font-medium tracking-[-0.01em]",
         "group-data-active/app-sidebar-item:font-semibold",
         className,
       )}

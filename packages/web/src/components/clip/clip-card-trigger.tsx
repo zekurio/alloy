@@ -143,9 +143,8 @@ function ClipCardMetaWithVisibility({
         {views} {tp(viewCount, "view", "views")}
       </span>
       <span className="shrink-0">{"·"}</span>
+      <span className="truncate">{postedAt}</span>
       <ClipCardVisibilityStatus privacy={privacy} />
-      <span className="shrink-0">{"·"}</span>
-      <span className="shrink-0">{postedAt}</span>
     </>
   )
 }
@@ -160,9 +159,8 @@ function ClipCardVisibilityStatus({
 
   return (
     <span
-      className="text-foreground-muted inline-flex shrink-0 items-center gap-1 whitespace-nowrap opacity-80"
+      className="text-foreground-muted ml-1.5 inline-flex shrink-0 items-center gap-1 font-medium whitespace-nowrap"
       title={display.label}
-      aria-label={display.label}
     >
       <Icon className="size-3" aria-hidden />
       <span>{display.label}</span>

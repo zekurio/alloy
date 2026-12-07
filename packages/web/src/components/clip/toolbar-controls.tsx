@@ -24,7 +24,9 @@ export function ToolbarChipTrigger({
   return (
     <Chip
       className={cn(
-        "h-9 w-auto max-w-[10rem] min-w-0 justify-start gap-2 rounded-lg border-transparent bg-transparent px-3 text-sm leading-4 font-medium text-foreground-muted hover:border-border hover:bg-surface-raised/60 hover:text-foreground",
+        // Same pill as the filter chips beside it, so both ends of the
+        // toolbar read as one set of controls.
+        "h-9 w-auto max-w-[10rem] min-w-0 justify-start gap-2 px-3 text-sm leading-4 font-medium text-foreground-muted hover:text-foreground",
         "max-md:gap-1 max-md:px-2.5",
         "[&_svg:not([class*='size-'])]:size-[18px]",
         "md:h-8 md:max-w-[10rem] md:gap-1.5 md:px-2.5 md:text-sm md:leading-4",

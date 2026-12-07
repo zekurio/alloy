@@ -66,7 +66,7 @@ function GameHeroBanner({ game }: { game: GameDetail }) {
         className="dark:from-background dark:via-background/60 absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/90 via-black/50 to-transparent"
       />
 
-      <div className="absolute inset-x-0 bottom-0 flex items-end gap-3 p-4 sm:gap-4 sm:p-6">
+      <div className="absolute inset-x-0 bottom-0 flex items-end gap-3 px-[var(--app-content-padding)] pb-5 sm:gap-4">
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div className="flex min-w-0 items-center gap-3">
             {logoUrl ? (
@@ -79,7 +79,7 @@ function GameHeroBanner({ game }: { game: GameDetail }) {
             ) : (
               <h1
                 className={cn(
-                  "min-w-0 truncate text-2xl font-semibold tracking-[-0.02em] text-white",
+                  "font-display min-w-0 truncate text-2xl font-bold text-white",
                   "drop-shadow-[0_2px_12px_oklch(0_0_0_/_0.65)] max-sm:text-xl sm:text-3xl",
                 )}
               >
@@ -89,6 +89,14 @@ function GameHeroBanner({ game }: { game: GameDetail }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-white/75">
+            {/* Artwork logos are pictures of the name; the page still names
+                the game in text beside its stats. */}
+            {logoUrl ? (
+              <>
+                <h1 className="font-semibold text-white">{name}</h1>
+                <HeroDot />
+              </>
+            ) : null}
             <HeroStat
               value={game.clipCount}
               label={tp(game.clipCount, "post", "posts")}

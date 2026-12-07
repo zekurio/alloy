@@ -108,7 +108,7 @@ export function ClipDetailsPanel({
           deletePending={deletePending}
         />
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_bottom,black_calc(100%-2.5rem),transparent)] px-5 pb-8">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_bottom,black_calc(100%-4rem),transparent)] px-5 pb-12">
         <section
           className="border-border flex flex-col gap-4 border-t pt-5"
           aria-label={t("More clips")}

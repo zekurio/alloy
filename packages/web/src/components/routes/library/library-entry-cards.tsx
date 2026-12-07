@@ -42,7 +42,7 @@ function LibrarySourceBadge({ source }: { source: LibrarySource }) {
   const { icon: SourceIcon, label } = SOURCE_META[source]
   return (
     <span
-      className="bg-surface-raised text-foreground-muted inline-flex h-5 shrink-0 items-center gap-1 rounded-sm px-1.5 text-xs font-medium whitespace-nowrap"
+      className="text-foreground-muted ml-1.5 inline-flex shrink-0 items-center gap-1 font-medium whitespace-nowrap"
       title={label}
     >
       <SourceIcon className="size-3" aria-hidden />
@@ -59,22 +59,19 @@ function LibrarySourceBadge({ source }: { source: LibrarySource }) {
 function LibraryCardMeta({
   source,
   views,
-  createdAt,
+  postedAt,
 }: {
   source: LibrarySource
   views?: string
-  createdAt: string
+  /** When it was published, or uploaded if it never was, as other cards date it. */
+  postedAt: string
 }) {
   return (
     <>
       {views ? <span className="shrink-0">{views}</span> : null}
       {views ? <span className="shrink-0">{"·"}</span> : null}
-      <span className="truncate">{formatRelativeTime(createdAt)}</span>
-      {source !== "on-profile" ? (
-        <span className="ml-1 flex shrink-0">
-          <LibrarySourceBadge source={source} />
-        </span>
-      ) : null}
+      <span className="truncate">{formatRelativeTime(postedAt)}</span>
+      {source !== "on-profile" ? <LibrarySourceBadge source={source} /> : null}
     </>
   )
 }
@@ -129,7 +126,7 @@ export function UploadedClipCard({
         <LibraryCardMeta
           source={source}
           views={`${card.views} ${tp(card.viewCount, "view", "views")}`}
-          createdAt={row.createdAt}
+          postedAt={row.publishedAt ?? row.createdAt}
         />
       }
     />

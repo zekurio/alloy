@@ -13,7 +13,7 @@ function InputRoot({ className, type, ...props }: ComponentProps<"input">) {
         "flex h-9 w-full min-w-0 items-center gap-2 px-3 text-base sm:h-8 sm:text-sm",
         "appearance-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
         "[&[type=number]]:[-moz-appearance:textfield]",
-        "placeholder:text-foreground-faint",
+        "placeholder:text-neutral-500",
         "disabled:pointer-events-none",
         "file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground",
         // Override browser autofill chrome (yellow/blue bgs) with our theme tokens.
