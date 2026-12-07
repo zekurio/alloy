@@ -121,7 +121,7 @@ function ClipMeta({
             privacy={privacy}
             heading="h1"
             className="min-w-0"
-            titleClassName="text-foreground min-w-0 text-2xl leading-8 font-semibold tracking-[-0.015em] wrap-break-word"
+            titleClassName="font-display text-foreground min-w-0 text-2xl leading-8 wrap-break-word"
           />
           <div className="text-foreground-dim flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-5">
             <Link
@@ -254,7 +254,7 @@ function ClipGameLink({
     </>
   )
   const className =
-    "inline-flex min-w-0 max-w-[50%] items-center gap-1.5 text-sm leading-4 text-foreground-muted"
+    "inline-flex min-w-0 max-w-[50%] items-center gap-1.5 text-sm leading-4 font-medium text-foreground"
   return gameRef ? (
     <Link
       to="/games/$gameId"

@@ -172,7 +172,7 @@ export function LibrarySelectionBar({
   const [busy, setBusy] = useState(false)
   const count = selection.ids.size
 
-  if (count === 0) return null
+  if (!selection.selecting) return null
 
   const setPrivacy = async (privacy: ClipPrivacy) => {
     setBusy(true)
@@ -236,7 +236,7 @@ export function LibrarySelectionBar({
         aria-label={t("Selected clips")}
         className={cn(
           "absolute bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-xl border p-1.5 pl-4",
-          "border-border-strong bg-popover/90 shadow-[0_18px_48px_-10px_oklch(0_0_0/0.85)] backdrop-blur-md",
+          "border-border-strong bg-surface-raised shadow-[0_0_0_1px_oklch(0_0_0/0.5),0_18px_48px_-8px_oklch(0_0_0/0.9)]",
           "animate-in fade-in-0 slide-in-from-bottom-2 duration-[var(--duration-base)]",
           "max-md:bottom-[calc(var(--bottomnav-h)+env(safe-area-inset-bottom)+12px)]",
         )}
@@ -254,7 +254,7 @@ export function LibrarySelectionBar({
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
-              <Button variant="ghost" disabled={busy}>
+              <Button variant="ghost" disabled={busy || count === 0}>
                 <EyeIcon className="size-4" />
                 {t("Visibility")}
                 <ChevronDownIcon className="size-4" />
@@ -278,8 +278,9 @@ export function LibrarySelectionBar({
         </DropdownMenu>
         <span aria-hidden className="bg-border mx-1 h-5 w-px" />
         <Button
-          variant="danger"
-          disabled={busy}
+          variant="ghost"
+          className="text-danger hover:bg-danger-soft hover:text-danger"
+          disabled={busy || count === 0}
           onClick={() => setConfirmOpen(true)}
         >
           <Trash2Icon className="size-4" />

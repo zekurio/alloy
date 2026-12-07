@@ -62,7 +62,7 @@ export function ProfileIdentity({
             a hard edge under the avatar. */}
         <div
           aria-hidden
-          className="from-background via-background/35 pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t to-transparent"
+          className="from-background via-background/20 pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t to-transparent"
         />
       </section>
 
@@ -75,6 +75,9 @@ export function ProfileIdentity({
             style={{ background: avatar.bg, color: avatar.fg }}
             className={cn(
               "ring-background !size-16 shrink-0 ring-[3px]",
+              // A hairline past the cutout ring, so the half below the banner
+              // keeps an edge on the page.
+              "outline-1 outline-offset-[3px] outline-white/12 outline-solid sm:outline-offset-4",
               "sm:!size-24 sm:ring-4",
               "-mt-8 sm:-mt-12",
             )}
@@ -94,7 +97,7 @@ export function ProfileIdentity({
 
           {/* Profile identity. The action lines up with the name, not with
               the name and join date together. */}
-          <div className="flex min-w-0 flex-1 items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-1 items-start justify-between gap-3 sm:pb-1">
             <div className="min-w-0">
               <h1 className="font-display text-foreground truncate text-lg sm:text-2xl">
                 {handle}

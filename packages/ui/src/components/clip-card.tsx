@@ -237,7 +237,7 @@ function ClipCard({
         />
       </div>
       {compact ? (
-        <div className="flex min-w-0 flex-1 flex-col justify-between gap-1 py-0.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-1 py-0.5">
           <div className="text-foreground line-clamp-2 text-sm leading-5 font-semibold">
             {titleButton}
           </div>

@@ -13,7 +13,6 @@ import { Link, useNavigate } from "@tanstack/react-router"
 import {
   AlertCircleIcon,
   BanIcon,
-  CheckIcon,
   LayersIcon,
   SearchXIcon,
   SquareCheckIcon,
@@ -118,21 +117,15 @@ export function LibraryPage({
             value={visibility}
             onChange={setVisibility}
           />
-          <Button
-            variant={selection.selecting ? "primary" : "secondary"}
-            onClick={() =>
-              selection.selecting
-                ? selection.clear()
-                : selection.setPicking(true)
-            }
-          >
-            {selection.selecting ? (
-              <CheckIcon className="size-4" />
-            ) : (
+          {selection.selecting ? null : (
+            <Button
+              variant="secondary"
+              onClick={() => selection.setPicking(true)}
+            >
               <SquareCheckIcon className="size-4" />
-            )}
-            {selection.selecting ? t("Done") : t("Select")}
-          </Button>
+              {t("Select")}
+            </Button>
+          )}
           <SortDropdown
             value={sort}
             options={LIBRARY_SORT_OPTIONS}

@@ -16,7 +16,7 @@ const gameIconVariants = cva(
       // A neutral tile behind inline icons, so dark art still shows on dark
       // chips and a square logo never reads as a checkbox.
       framed: {
-        true: "rounded-[5px] bg-white/[0.07] p-[2px] ring-1 ring-white/10 ring-inset",
+        true: "rounded-[5px] bg-white/[0.14] p-[2px] ring-1 ring-white/15 ring-inset",
         false: "",
       },
     },

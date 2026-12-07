@@ -63,7 +63,7 @@ interface ClipViewerDialogProps {
 // carry the lg: prefix so they beat the icon-size default (sm:size-8); the
 // buttons only render at lg+.
 const BACKDROP_BUTTON_CLASS =
-  "lg:size-11 rounded-full border-white/20 bg-white/15 text-white shadow-lg backdrop-blur-md hover:border-white/30 hover:bg-white/25 hover:text-white [&_svg]:!size-5"
+  "lg:size-11 rounded-full border-white/25 bg-white/20 text-white shadow-lg backdrop-blur-md hover:border-white/30 hover:bg-white/25 hover:text-white [&_svg]:!size-5"
 
 export function ClipViewerDialog({
   clipId,
