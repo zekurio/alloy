@@ -450,9 +450,9 @@ function SettingsSectionView({
           className="min-h-0 flex-1"
           viewportClassName="flex flex-col gap-1 p-5"
         >
-          {/* Shares the content pane's 57px header band, rule and type tier, so
-            both columns start on one line. */}
-          <div className="border-border text-foreground-muted -mx-5 -mt-5 mb-4 flex h-[57px] shrink-0 items-center border-b px-7 text-sm font-semibold">
+          {/* Level with the content pane's 57px header band, without its
+            rule: the menu reads as one column under its own title. */}
+          <div className="text-foreground -mx-5 -mt-5 mb-1 flex h-[57px] shrink-0 items-center px-7 text-lg leading-7 font-semibold tracking-[-0.01em]">
             {t("Settings")}
           </div>
           <SettingsSearchField
