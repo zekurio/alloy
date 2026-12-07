@@ -586,25 +586,25 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
   }
 }
 
-/* Toast card — status icon, title and a quiet dismiss on the header line.
-   The description and any actions hang from the title's left edge, so the
-   text keeps one column and the buttons start where it starts. */
+/* Toast card — status icon and title on the header line, with the
+   description and any actions hanging from the title's left edge, so the
+   text keeps one column and the buttons start where it starts. Dismissal is
+   the round button on the card's top-right corner. */
 
 .alloy-toast {
   display: grid !important;
-  grid-template-columns: auto auto auto minmax(0, 1fr) auto;
-  /* The header row is as tall as the dismiss button, so icon, title and
-     dismiss share one centre line. Rows without content collapse to 0. */
-  grid-template-rows: minmax(24px, auto) auto auto;
+  grid-template-columns: auto auto auto minmax(0, 1fr);
+  /* Rows without content collapse to 0. */
+  grid-template-rows: auto auto auto;
   grid-template-areas:
-    "icon title  title  title close"
-    ".    desc   desc   desc  ."
-    ".    action cancel .     .";
+    "icon title  title  title"
+    ".    desc   desc   desc"
+    ".    action cancel .";
   align-items: start !important;
   column-gap: 10px !important;
   row-gap: 0 !important;
   width: 100%;
-  padding: 14px 10px 14px 14px !important;
+  padding: 14px !important;
   background: var(--surface-raised);
   color: var(--foreground);
   border: 1px solid var(--border-strong);
@@ -614,11 +614,11 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
 
 /* Custom and message toasts have no status icon; do not reserve its column. */
 .alloy-toast:not(:has(> [data-icon])) {
-  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-columns: auto auto minmax(0, 1fr);
   grid-template-areas:
-    "title  title  title close"
-    "desc   desc   desc  ."
-    "action cancel .     .";
+    "title  title  title"
+    "desc   desc   desc"
+    "action cancel .";
 }
 
 .alloy-toast-icon {
@@ -686,27 +686,26 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
   color: var(--foreground-dim) !important;
 }
 
-/* Dismiss: a quiet square in the top-right corner, level with the title,
-   instead of a badge hanging off the card's edge. */
+/* Round dismiss button hanging off the card's top-right corner, clear of the
+   text. */
 .alloy-toast[data-styled="true"] > [data-close-button] {
-  grid-area: close;
-  align-self: center;
-  position: static !important;
-  margin: 0 !important;
-  transform: none !important;
-  width: 24px !important;
-  height: 24px !important;
-  border: 0 !important;
-  border-radius: var(--radius-md) !important;
-  background: transparent !important;
-  color: var(--foreground-faint) !important;
-  box-shadow: none;
+  left: auto !important;
+  right: 0 !important;
+  transform: translate(35%, -35%) !important;
+  width: 20px !important;
+  height: 20px !important;
+  border: 1px solid var(--border-strong) !important;
+  background: var(--surface-raised) !important;
+  color: var(--foreground-muted) !important;
+  box-shadow: var(--shadow-md);
   transition:
     background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
     color var(--duration-fast) var(--ease-out);
 }
 
 .alloy-toast[data-styled="true"] > [data-close-button]:hover {
+  border-color: var(--border-emphasis) !important;
   background: var(--neutral-150) !important;
   color: var(--foreground) !important;
 }
@@ -775,7 +774,7 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
 @media (width >= 40rem) {
   .alloy-toast {
     column-gap: 8px !important;
-    padding: 12px 8px 12px 12px !important;
+    padding: 12px 14px !important;
   }
 
   .alloy-toast-icon {
