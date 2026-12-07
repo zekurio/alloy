@@ -523,11 +523,7 @@ function GameLabel({
     href &&
       "hover:underline focus-visible:underline focus-visible:outline-none",
   )
-  const content = (
-    <>
-      <span className="truncate">{game}</span>
-    </>
-  )
+  const content = <span className="truncate">{game}</span>
   return (
     renderLabelLink(renderLink, href, { className, children: content }) ?? (
       <span className={className}>{content}</span>
