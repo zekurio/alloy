@@ -208,7 +208,12 @@ function SidebarUserMenuInner() {
     (pathname === `/u/${handle}` || pathname.startsWith(`/u/${handle}/`))
 
   return (
-    <div className="flex items-center gap-1">
+    // The whole row lights up on your own profile, gear included, so it
+    // matches the width of the nav rows above.
+    <div
+      data-active={onOwnProfile ? "" : undefined}
+      className="data-active:bg-surface-raised flex items-center gap-1 rounded-lg"
+    >
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
@@ -217,10 +222,8 @@ function SidebarUserMenuInner() {
               aria-label={t("Open account menu for {name}", {
                 name: chip.name,
               })}
-              data-active={onOwnProfile ? "" : undefined}
               className={cn(
                 "flex h-12 min-w-0 flex-1 items-center gap-3 rounded-lg px-2 text-left",
-                "data-active:bg-surface-raised",
                 "hover:bg-surface-raised data-[popup-open]:bg-surface-raised",
                 "transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)]",
                 "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
@@ -228,7 +231,16 @@ function SidebarUserMenuInner() {
             />
           }
         >
-          <TintedAvatar avatar={chip.avatar} size="nav" className="shrink-0" />
+          <TintedAvatar
+            avatar={chip.avatar}
+            size="nav"
+            // A brass ring stands in for the nav rows' brass glyph.
+            className={cn(
+              "shrink-0",
+              onOwnProfile &&
+                "ring-accent ring-offset-surface-raised ring-2 ring-offset-2",
+            )}
+          />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="text-foreground truncate text-sm leading-5 font-semibold">
               {chip.name}

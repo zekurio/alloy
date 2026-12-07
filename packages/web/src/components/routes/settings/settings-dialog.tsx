@@ -452,7 +452,7 @@ function SettingsSectionView({
         >
           {/* Shares the content pane's 57px header band, rule and type tier, so
             both columns start on one line. */}
-          <div className="border-border text-foreground font-display -mx-5 -mt-5 mb-4 flex h-[57px] shrink-0 items-center border-b px-7 text-xl">
+          <div className="border-border text-foreground-muted -mx-5 -mt-5 mb-4 flex h-[57px] shrink-0 items-center border-b px-7 text-sm font-semibold">
             {t("Settings")}
           </div>
           <SettingsSearchField
@@ -467,7 +467,7 @@ function SettingsSectionView({
                 would only repeat the sidebar title. */}
               <div
                 className={cn(
-                  "text-foreground-muted px-2.5 pb-1.5 text-xs font-semibold",
+                  "text-foreground-muted px-2.5 pb-1.5 text-2xs font-semibold tracking-[0.02em]",
                   group.id === "account" ? "pt-2" : "pt-6",
                 )}
               >
