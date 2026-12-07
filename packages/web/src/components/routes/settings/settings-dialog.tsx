@@ -458,11 +458,16 @@ function SettingsSectionView({
         />
         {search.groups.map((group) => (
           <div key={group.id} className="flex flex-col gap-0.5">
-            {group.id !== "account" ? (
-              <div className="text-foreground-faint px-2.5 pt-6 pb-1.5 text-xs font-semibold">
-                {group.label}
-              </div>
-            ) : null}
+            {/* Both groups get a heading; the first one's "Settings" label
+                would only repeat the sidebar title. */}
+            <div
+              className={cn(
+                "text-foreground-faint px-2.5 pb-1.5 text-xs font-semibold",
+                group.id === "account" ? "pt-2" : "pt-6",
+              )}
+            >
+              {group.id === "account" ? t("Personal") : group.label}
+            </div>
             {group.items.map(({ category, hint }) => {
               const Icon = category.icon
               const isActive = category.id === active.id

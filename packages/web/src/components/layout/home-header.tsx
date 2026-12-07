@@ -111,6 +111,9 @@ export function HomeHeader({ uploads = false }: { uploads?: boolean }) {
 
 function HeaderNavigation() {
   const history = useHeaderNavigationHistory()
+  // A fresh tab has nowhere to go; two greyed-out arrows would only read as
+  // broken controls, so they appear once there is history to move through.
+  if (!history.canGoBack && !history.canGoForward) return null
 
   return (
     <TooltipProvider delay={300}>

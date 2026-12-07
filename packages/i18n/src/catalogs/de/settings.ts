@@ -94,6 +94,7 @@ export const SETTINGS_MESSAGES = {
   "Muted text": "Gedämpfter Text",
   "No settings found.": "Keine Einstellungen gefunden.",
   "Open themes folder": "Theme-Ordner öffnen",
+  Personal: "Persönlich",
   "Pick a color for {label}": "Farbe für {label} wählen",
   "Pick a theme for both modes, or one of its swatches for just light or dark.":
     "Wähle ein Theme für beide Modi oder eines seiner Farbfelder nur für hell oder dunkel.",
