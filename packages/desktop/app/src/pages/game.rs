@@ -25,6 +25,7 @@ use crate::runtime;
 use crate::shell::replace_route;
 use crate::theme::ActivePalette;
 use crate::ui::menu::Popup;
+use crate::ui::smooth_scroll::SmoothScrollExt as _;
 use crate::ui::{CONTENT_PADDING, EmptySize, RAIL_WIDTH, TextScale, content_empty_state, spinner};
 
 const FEED_PAGE_LIMIT: u32 = 20;
@@ -577,7 +578,7 @@ impl Render for GamePage {
             .flex()
             .flex_col()
             .overflow_y_scroll()
-            .track_scroll(&self.scroll)
+            .smooth_scroll(&self.scroll)
             .pb(px(CONTENT_PADDING));
         let content = match (&game, &self.game) {
             (Some(game), _) => content

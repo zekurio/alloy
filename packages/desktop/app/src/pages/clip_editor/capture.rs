@@ -50,6 +50,7 @@ use crate::shell;
 use crate::ui::Button;
 use crate::ui::dialog;
 use crate::ui::menu::{MenuEntry, Popup};
+use crate::ui::smooth_scroll::SmoothScrollExt as _;
 use crate::upload::queue::{QueueKind, UploadQueue};
 use crate::upload::{self, PublishJob, PublishPayload};
 
@@ -688,6 +689,7 @@ impl CaptureEditor {
         sheet(cx)
             .id("capture-sheet")
             .overflow_y_scroll()
+            .smooth_scroll(None)
             .p_4()
             .gap_5()
             .child(metadata)

@@ -20,6 +20,7 @@ use crate::search::SearchQuery;
 use crate::shell::navigate;
 use crate::theme::ActivePalette;
 use crate::ui::menu::Popup;
+use crate::ui::smooth_scroll::SmoothScrollExt as _;
 use crate::ui::{Button, CONTENT_PADDING, EmptySize, TextScale, empty_state_with, icon, spinner};
 use crate::upload::{self, queue::UploadQueue};
 use cards::Transfers;
@@ -451,7 +452,7 @@ impl Render for LibraryPage {
                     .flex_1()
                     .min_h_0()
                     .overflow_y_scroll()
-                    .track_scroll(&self.scroll)
+                    .smooth_scroll(&self.scroll)
                     .px(px(CONTENT_PADDING))
                     .pb(px(CONTENT_PADDING))
                     .child(

@@ -27,6 +27,7 @@ use crate::shell::{navigate, replace_route};
 use crate::theme::ActivePalette;
 use crate::ui::dialog::{self, ModalView};
 use crate::ui::menu::Popup;
+use crate::ui::smooth_scroll::SmoothScrollExt as _;
 use crate::ui::toast;
 use crate::ui::{
     Button, CONTENT_PADDING, EmptySize, RAIL_WIDTH, TextScale, avatar_colors, content_empty_state,
@@ -939,7 +940,7 @@ impl Render for ProfilePage {
                     .flex()
                     .flex_col()
                     .overflow_y_scroll()
-                    .track_scroll(&self.scroll)
+                    .smooth_scroll(&self.scroll)
                     .pb(px(CONTENT_PADDING))
                     .child(self.render_identity(width, cx))
                     .child(

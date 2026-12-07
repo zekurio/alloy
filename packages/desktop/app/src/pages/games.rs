@@ -11,6 +11,7 @@ use crate::i18n::t;
 use crate::router::Route;
 use crate::runtime;
 use crate::shell::navigate;
+use crate::ui::smooth_scroll::SmoothScrollExt as _;
 use crate::ui::{CONTENT_PADDING, EmptySize, content_empty_state};
 
 pub struct GamesPage {
@@ -96,6 +97,7 @@ impl Render for GamesPage {
             .id("games-scroll")
             .size_full()
             .overflow_y_scroll()
+            .smooth_scroll(None)
             .p(px(CONTENT_PADDING))
             .child(body)
     }

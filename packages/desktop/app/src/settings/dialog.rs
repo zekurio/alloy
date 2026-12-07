@@ -17,6 +17,7 @@ use crate::components::feedback::{FeedbackLabels, FeedbackState, feedback_button
 use crate::i18n::{t, tf};
 use crate::theme::ActivePalette;
 use crate::ui::dialog::{self, ModalView};
+use crate::ui::smooth_scroll::SmoothScrollExt as _;
 use crate::ui::text_field::TextField;
 use crate::ui::{Button, RADIUS_MD, TextScale, icon, icon_sized};
 
@@ -207,6 +208,7 @@ impl SettingsDialog {
             .min_h_0()
             .gap(px(4.))
             .overflow_y_scroll()
+            .smooth_scroll(None)
             .child(
                 div()
                     .px(px(10.))
@@ -615,7 +617,7 @@ impl Render for SettingsDialog {
                             .flex_1()
                             .min_h_0()
                             .overflow_y_scroll()
-                            .track_scroll(&self.scroll)
+                            .smooth_scroll(&self.scroll)
                             .child(div().px(px(40.)).py(px(32.)).child(
                                 div().child(self.panel.clone()).with_animation(
                                     SharedString::from(format!("settings-fade-{}", active.id())),

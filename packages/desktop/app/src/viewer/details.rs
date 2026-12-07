@@ -26,6 +26,7 @@ use crate::runtime;
 use crate::theme::ActivePalette;
 use crate::ui::dialog::{self, ConfirmDialog, ModalView};
 use crate::ui::menu::{Menu, MenuEntry, Popup};
+use crate::ui::smooth_scroll::SmoothScrollExt as _;
 use crate::ui::toast;
 use crate::ui::{
     Button, ButtonSize, EmptySize, RADIUS_LG, RADIUS_MD, RADIUS_SM, TextScale, avatar,
@@ -380,6 +381,7 @@ impl ClipViewer {
                     .flex_none()
                     .max_h(px((height - 160.).max(0.)))
                     .overflow_y_scroll()
+                    .smooth_scroll(None)
                     .px(px(20.))
                     .pt(px(20.))
                     .child(meta),
@@ -390,6 +392,7 @@ impl ClipViewer {
                     .flex_1()
                     .min_h_0()
                     .overflow_y_scroll()
+                    .smooth_scroll(None)
                     .px(px(20.))
                     .pb(px(20.))
                     .child(recommendations),
@@ -1066,6 +1069,7 @@ impl Render for MentionsDialog {
                     .py(px(4.))
                     .max_h(px(600.))
                     .overflow_y_scroll()
+                    .smooth_scroll(None)
                     .children(rows),
             )
     }

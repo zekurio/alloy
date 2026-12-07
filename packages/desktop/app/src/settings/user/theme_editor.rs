@@ -17,6 +17,7 @@ use crate::theme::custom::{
 use crate::theme::{ActivePalette, Appearance, ThemeColors, sync};
 use crate::ui::controls::Switch;
 use crate::ui::menu::{Menu, MenuAlign, MenuEntry, Popup};
+use crate::ui::smooth_scroll::SmoothScrollExt as _;
 use crate::ui::text_field::TextField;
 use crate::ui::toast::{Kind, Toast};
 use crate::ui::{Button, ButtonSize, RADIUS_LG, RADIUS_MD, TextScale, icon};
@@ -853,7 +854,7 @@ impl Render for ThemeEditor {
                         .gap(px(16.))
                         .p(px(14.))
                         .overflow_y_scroll()
-                        .track_scroll(&self.scroll)
+                        .smooth_scroll(&self.scroll)
                         .child(
                             div()
                                 .flex()

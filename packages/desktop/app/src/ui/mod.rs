@@ -4,6 +4,7 @@
 pub mod controls;
 pub mod dialog;
 pub mod menu;
+pub mod smooth_scroll;
 pub mod text_field;
 pub mod toast;
 

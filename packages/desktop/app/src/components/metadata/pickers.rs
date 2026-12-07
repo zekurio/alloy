@@ -18,6 +18,7 @@ use crate::app::AppState;
 use crate::i18n::t;
 use crate::runtime;
 use crate::theme::ActivePalette;
+use crate::ui::smooth_scroll::{SmoothScroll, SmoothScrollExt as _};
 use crate::ui::{RADIUS_LG, RADIUS_MD, RADIUS_SM, TextScale, avatar, icon_sized};
 use gpui_kit::component::Size;
 
@@ -478,7 +479,7 @@ impl<T: PickerItem> Picker<T> {
             )
     }
 
-    fn render_list(&self, cx: &mut Context<Self>) -> Stateful<Div> {
+    fn render_list(&self, cx: &mut Context<Self>) -> SmoothScroll {
         let p = cx.palette().clone();
         let candidates = self.candidates(cx);
         let active = self.active.min(candidates.len().saturating_sub(1));
@@ -493,6 +494,7 @@ impl<T: PickerItem> Picker<T> {
             .mt_1()
             .max_h(px(224.))
             .overflow_y_scroll()
+            .smooth_scroll(None)
             .p_1()
             .rounded(px(RADIUS_MD))
             .border_1()

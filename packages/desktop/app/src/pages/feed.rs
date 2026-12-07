@@ -16,6 +16,7 @@ use crate::i18n::t;
 use crate::runtime;
 use crate::theme::ActivePalette;
 use crate::ui::menu::Popup;
+use crate::ui::smooth_scroll::SmoothScrollExt as _;
 use crate::ui::{CONTENT_PADDING, EmptySize, content_empty_state, icon, spinner};
 
 const PAGE_LIMIT: u32 = 20;
@@ -328,7 +329,7 @@ impl Render for FeedPage {
                     .flex_1()
                     .min_h_0()
                     .overflow_y_scroll()
-                    .track_scroll(&self.scroll)
+                    .smooth_scroll(&self.scroll)
                     .px(px(CONTENT_PADDING))
                     .pb(px(CONTENT_PADDING))
                     .when(!show_toolbar, |this| this.pt(px(CONTENT_PADDING)))

@@ -26,6 +26,7 @@ use crate::settings::panel::{card, list_empty, loading, measure};
 use crate::theme::ActivePalette;
 use crate::ui::controls::{Tone, callout, field};
 use crate::ui::dialog::{self, ModalView};
+use crate::ui::smooth_scroll::SmoothScrollExt as _;
 use crate::ui::text_field::TextField;
 use crate::ui::toast;
 use crate::ui::{Button, ButtonSize, RADIUS_LG, RADIUS_MD, TextScale, icon_sized};
@@ -1301,6 +1302,7 @@ impl Render for GameDialog {
                     .py_1()
                     .max_h(px(max_height))
                     .overflow_y_scroll()
+                    .smooth_scroll(None)
                     .child(self.detail_fields(cx))
                     .child(self.artwork_editor(cx)),
             )
