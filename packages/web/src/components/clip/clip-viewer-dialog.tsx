@@ -12,35 +12,25 @@ import { useWindowEvent } from "@alloy/ui/hooks/use-window-event"
 import { cssVariables } from "@alloy/ui/lib/css-properties"
 import { cn } from "@alloy/ui/lib/utils"
 import { useQueryClient } from "@tanstack/react-query"
-import { useNavigate } from "@tanstack/react-router"
 import { ChevronLeftIcon, ChevronRightIcon, XIcon } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { mediaAspectRatio } from "@/components/clip-editor/media-stage"
 import { DeleteClipDialog } from "@/components/routes/library/library-delete-dialog"
 import { ownsKeyboardInput } from "@/components/video/video-keyboard"
-import { clipGameLabel } from "@/lib/clip-format"
 import {
   clipDetailQueryOptions,
   seedClipDetailInCache,
   useClipQuery,
 } from "@/lib/clip-queries"
 import { recordClipViewBestEffort } from "@/lib/clip-view-tracking"
-import { formatRelativeTime } from "@/lib/date-format"
-import { formatCount } from "@/lib/number-format"
-import { userAvatar } from "@/lib/user-display"
 
 import { ClipDetailsPanel } from "./clip-details-panel"
-import {
-  clipBrowserDownloadActionSupported,
-  ClipBrowserDownloadMenuItem,
-} from "./clip-download-button"
 import {
   type ClipListEntry,
   setActiveClipList,
   useActiveClipList,
 } from "./clip-list-context"
-import { ClipMetaActions, ClipSummary } from "./clip-meta"
 import { ClipPlayer } from "./clip-player"
 import { MobileClipViewerBody } from "./clip-viewer-mobile"
 import { useClipRetry } from "./use-clip-retry"
@@ -236,7 +226,6 @@ function ClipViewerDialogBody({
       )
     : null
   const initialFocusRef = useRef<HTMLDivElement>(null)
-  const navigate = useNavigate()
   const deleteFlow = useClipViewerDelete({ row, onDeleted })
   const retry = useClipRetry(row)
 
@@ -250,21 +239,20 @@ function ClipViewerDialogBody({
         "--clip-modal-margin-x": "24px",
         "--clip-modal-margin-y": "40px",
         "--clip-modal-nav-gutter": "64px",
-        "--clip-modal-sidebar": "clamp(340px, 22vw, 400px)",
-        "--clip-modal-header": "72px",
+        "--clip-modal-sidebar": "clamp(360px, 24vw, 420px)",
         "--clip-modal-ratio": aspectRatio,
-        // The tallest the media can be under the header.
+        // The media sets the sheet's height, so it can use all of it.
         "--clip-modal-media-height":
-          "calc(100dvh - var(--clip-modal-margin-y)*2 - var(--clip-modal-header))",
+          "calc(100dvh - var(--clip-modal-margin-y)*2)",
       })}
       className={cn(
         // Below lg this branch is normally hidden by MobileClipViewerBody, but
         // we keep a sensible fallback in case the breakpoint check disagrees.
         "h-auto max-h-[calc(100dvh-32px)] w-[calc(100dvw-32px)] overflow-visible rounded-xl bg-surface",
         // Theater sheet: as wide as the side arrows leave room for, or as wide
-        // as a 16:9 player of the tallest media height plus "More clips",
-        // whichever is narrower. Big windows get a big player, and the sheet
-        // is only as tall as the player and its details need.
+        // as a 16:9 player of the tallest media height plus the clip's panel,
+        // whichever is narrower. The media sets the height; the panel
+        // scrolls beside it.
         "lg:h-auto lg:max-h-[calc(100dvh-var(--clip-modal-margin-y)*2)]",
         "lg:w-[min(calc(100dvw-var(--clip-modal-margin-x)*2-var(--clip-modal-nav-gutter)*2),calc(var(--clip-modal-media-height)*16/9+var(--clip-modal-sidebar)))]",
       )}
@@ -306,65 +294,8 @@ function ClipViewerDialogBody({
         <ChevronRightIcon />
       </Button>
       <div className="bg-surface flex h-full min-h-0 flex-col overflow-hidden rounded-xl lg:max-h-[calc(100dvh-var(--clip-modal-margin-y)*2)]">
-        {/* The header names the clip: its title over the author, game, views
-            and age, with Share and ⋮ on the right, then the sheet's close
-            behind a divider so it can't be read as a clip action. */}
-        <header className="border-border hidden h-(--clip-modal-header) shrink-0 items-center justify-between gap-4 border-b pr-3 pl-6 lg:flex">
-          <ClipSummary
-            compact
-            className="flex-1"
-            title={row.title}
-            privacy={row.privacy}
-            uploader={{
-              handle: row.authorUsername,
-              name: row.authorUsername,
-              avatar: userAvatar({
-                id: row.authorId,
-                username: row.authorUsername,
-                image: row.authorImage,
-              }),
-            }}
-            game={clipGameLabel(row)}
-            gameRef={row.gameRef}
-            views={formatCount(row.viewCount)}
-            viewCount={row.viewCount}
-            postedAt={formatRelativeTime(row.publishedAt ?? row.createdAt)}
-          />
-          <div className="flex shrink-0 items-center gap-2">
-            <ClipMetaActions
-              clipId={row.id}
-              status={row.status}
-              encodeActive={row.encodeActive}
-              authorId={row.authorId}
-              title={row.title}
-              gameRef={row.gameRef}
-              privacy={row.privacy}
-              onRequestDelete={deleteFlow.openDialog}
-              deletePending={deleteFlow.pending}
-              onEdit={() => {
-                void navigate({
-                  to: "/library/clips/$clipId",
-                  params: { clipId: row.id },
-                })
-              }}
-              downloadAction={
-                clipBrowserDownloadActionSupported(row) ? (
-                  <ClipBrowserDownloadMenuItem row={row} />
-                ) : undefined
-              }
-            />
-            <span aria-hidden className="bg-border mx-1 h-5 w-px" />
-            <DialogClose
-              aria-label={t("Close")}
-              className="text-foreground-dim hover:bg-surface-raised hover:text-foreground focus-visible:ring-ring grid size-8 shrink-0 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none"
-            >
-              <XIcon className="size-4.5" />
-            </DialogClose>
-          </div>
-        </header>
         <ClipDetailsPanel
           key={row.id}
-          contextInHeader
           media={
             <div className="relative isolate flex items-center justify-center overflow-hidden bg-black">
               {/* A blurred wash of the clip's own still fills the bands a taller
@@ -427,16 +358,8 @@ function ClipViewerDialogBody({
           deletePending={deleteFlow.pending}
           onNavigate={onNavigate}
           closeAction={
-            // Wide layouts close from the sheet's header instead.
             <DialogClose
-              render={
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="lg:hidden"
-                />
-              }
+              render={<Button type="button" variant="ghost" size="icon" />}
               aria-label={t("Close")}
             >
               <XIcon className="size-4" />

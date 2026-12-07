@@ -65,14 +65,8 @@ interface ClipMetaProps {
   onEdit: () => void
   /** Download action for any viewer who can access the clip. */
   downloadAction?: ReactNode
-  /** Viewer dialog close button, rendered as the trailing header action. */
+  /** Viewer dialog close button, level with the title in the panel's corner. */
   closeAction?: ReactNode
-  /**
-   * Wide layouts move the title, its context and the clip's actions up into
-   * the viewer's header, leaving only the description, mentions and tags
-   * under the player.
-   */
-  contextInHeader?: boolean
 }
 
 function ClipMeta({
@@ -96,53 +90,70 @@ function ClipMeta({
   onEdit,
   downloadAction,
   closeAction,
-  contextInHeader = false,
 }: ClipMetaProps) {
   const hasDescription = Boolean(description && description.trim().length > 0)
+  const avatarStyle = {
+    background: uploader.avatar.bg ?? "var(--neutral-200)",
+    color: uploader.avatar.fg ?? "var(--foreground)",
+  } as const
 
   return (
     <section className="flex flex-col gap-3">
-      {/* Title over a single line of context, with the clip's actions
-          centred beside the pair. Wide viewers show this in their header. */}
-      <div
-        className={cn(
-          "flex min-w-0 items-center gap-3",
-          contextInHeader && "lg:hidden",
-        )}
-      >
-        <ClipSummary
-          className="flex-1"
+      {/* Everything about the clip reads top to bottom in one block: the
+          title, who posted it and where, what you can do with it, then the
+          author's own words. */}
+      <div className="flex min-w-0 items-start gap-3">
+        <ClipTitleWithVisibility
           title={title}
           privacy={privacy}
-          uploader={uploader}
-          game={game}
-          gameRef={gameRef}
-          views={views}
-          viewCount={viewCount}
-          postedAt={postedAt}
+          heading="h1"
+          className="min-w-0 flex-1"
+          titleClassName="font-display text-foreground min-w-0 text-xl leading-7 wrap-break-word"
         />
-        <div className="flex shrink-0 items-center gap-2">
-          <ClipMetaActions
-            clipId={clipId}
-            status={status}
-            encodeActive={encodeActive}
-            authorId={authorId}
-            title={title}
-            gameRef={gameRef}
-            privacy={privacy}
-            onRequestDelete={onRequestDelete}
-            deletePending={deletePending}
-            onEdit={onEdit}
-            downloadAction={downloadAction}
-          />
-          {closeAction ? <div className="-mr-2 flex">{closeAction}</div> : null}
-        </div>
+        {closeAction ? (
+          <div className="-mt-0.5 -mr-2 flex shrink-0">{closeAction}</div>
+        ) : null}
+      </div>
+      <div className="text-foreground-dim flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-5">
+        <Link
+          to="/u/$username"
+          params={{ username: uploader.handle }}
+          aria-label={t("Open {name}'s profile", { name: uploader.name })}
+          className="text-foreground hover:text-accent focus-visible:ring-ring flex min-w-0 items-center gap-2 rounded-sm font-medium focus-visible:ring-2 focus-visible:outline-none"
+        >
+          <Avatar size="sm" style={avatarStyle}>
+            {uploader.avatar.src ? (
+              <AvatarImage src={uploader.avatar.src} alt="" />
+            ) : null}
+            <AvatarFallback style={avatarStyle} />
+          </Avatar>
+          <span className="truncate">{uploader.name}</span>
+        </Link>
+        <MetaDot />
+        <ClipGameLink game={game} gameRef={gameRef} />
+        <MetaDot />
+        <ClipStats views={views} viewCount={viewCount} postedAt={postedAt} />
+      </div>
+      <div className="flex items-center gap-2 pt-1">
+        <ClipMetaActions
+          clipId={clipId}
+          status={status}
+          encodeActive={encodeActive}
+          authorId={authorId}
+          title={title}
+          gameRef={gameRef}
+          privacy={privacy}
+          onRequestDelete={onRequestDelete}
+          deletePending={deletePending}
+          onEdit={onEdit}
+          downloadAction={downloadAction}
+        />
       </div>
 
       {mentions.length > 0 ? <ClipMentionsRow mentions={mentions} /> : null}
 
       {hasDescription ? (
-        <p className="text-foreground-muted max-w-3xl text-sm leading-relaxed whitespace-pre-wrap">
+        <p className="text-foreground-muted text-sm leading-relaxed wrap-break-word whitespace-pre-wrap">
           {renderHashtagTokens(description ?? "")}
         </p>
       ) : null}
@@ -270,87 +281,6 @@ function ClipStats({
   )
 }
 
-interface ClipSummaryProps {
-  title: string
-  privacy: ClipPrivacy
-  uploader: ClipMetaProps["uploader"]
-  game: string
-  gameRef: ClipGameRef | null
-  views: string
-  viewCount: number
-  postedAt: string
-  /** The viewer header sets a smaller, one-line title. */
-  compact?: boolean
-  className?: string
-}
-
-/** The clip's title over one line: author, game, views and age. */
-function ClipSummary({
-  title,
-  privacy,
-  uploader,
-  game,
-  gameRef,
-  views,
-  viewCount,
-  postedAt,
-  compact = false,
-  className,
-}: ClipSummaryProps) {
-  const avatarStyle = {
-    background: uploader.avatar.bg ?? "var(--neutral-200)",
-    color: uploader.avatar.fg ?? "var(--foreground)",
-  } as const
-
-  return (
-    <div
-      className={cn(
-        "flex min-w-0 flex-col",
-        compact ? "gap-1" : "gap-2",
-        className,
-      )}
-    >
-      <ClipTitleWithVisibility
-        title={title}
-        privacy={privacy}
-        heading="h1"
-        className="min-w-0"
-        titleClassName={cn(
-          "font-display text-foreground min-w-0",
-          compact
-            ? "truncate text-lg leading-6"
-            : "text-2xl leading-8 wrap-break-word",
-        )}
-      />
-      <div
-        className={cn(
-          "text-foreground-dim flex min-w-0 items-center gap-x-2 text-sm leading-5",
-          compact ? "flex-nowrap" : "flex-wrap gap-y-1",
-        )}
-      >
-        <Link
-          to="/u/$username"
-          params={{ username: uploader.handle }}
-          aria-label={t("Open {name}'s profile", { name: uploader.name })}
-          className="text-foreground hover:text-accent focus-visible:ring-ring flex min-w-0 shrink-0 items-center gap-2 rounded-sm font-medium focus-visible:ring-2 focus-visible:outline-none"
-        >
-          <Avatar size={compact ? "sm" : "md"} style={avatarStyle}>
-            {uploader.avatar.src ? (
-              <AvatarImage src={uploader.avatar.src} alt="" />
-            ) : null}
-            <AvatarFallback style={avatarStyle} />
-          </Avatar>
-          <span className="truncate">{uploader.name}</span>
-        </Link>
-        <MetaDot />
-        <ClipGameLink game={game} gameRef={gameRef} />
-        <MetaDot />
-        <ClipStats views={views} viewCount={viewCount} postedAt={postedAt} />
-      </div>
-    </div>
-  )
-}
-
 function MetaDot() {
   return (
     <span aria-hidden="true" className="text-foreground-faint shrink-0">
@@ -450,11 +380,4 @@ function ClipTitleWithVisibility({
   )
 }
 
-export {
-  ClipGameLink,
-  ClipMeta,
-  ClipMetaActions,
-  ClipSummary,
-  ClipTitleWithVisibility,
-  ClipVisibilityBadge,
-}
+export { ClipGameLink, ClipMeta, ClipTitleWithVisibility, ClipVisibilityBadge }
