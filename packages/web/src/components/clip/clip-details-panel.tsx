@@ -108,13 +108,13 @@ export function ClipDetailsPanel({
           deletePending={deletePending}
         />
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_bottom,black_calc(100%-2.5rem),transparent)] px-5 pb-8">
         <section
           className="border-border flex flex-col gap-4 border-t pt-5"
-          aria-label={t("Recommended videos")}
+          aria-label={t("More clips")}
         >
           <h2 className="text-foreground text-sm font-semibold">
-            {t("Recommended videos")}
+            {t("More clips")}
           </h2>
           {recommendations.isPending ? (
             <div role="status" aria-label={t("Loading")}>

@@ -106,7 +106,7 @@ function AppSidebarItemLabel({ className, ...props }: ComponentProps<"span">) {
     <span
       data-slot="app-sidebar-item-label"
       className={cn(
-        "font-narrow max-w-full truncate px-0.5 text-2xs leading-3 font-medium",
+        "font-narrow max-w-full truncate px-1 text-xs leading-4 font-medium",
         "group-data-active/app-sidebar-item:font-semibold",
         className,
       )}

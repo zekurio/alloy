@@ -77,7 +77,7 @@ export function ProfileTabsNav({ username, counts }: ProfileTabsNavProps) {
             )}
           >
             {tab.label}
-            {count !== undefined && count > 0 ? (
+            {count !== undefined ? (
               <span className="text-foreground-muted text-xs font-semibold tabular-nums">
                 {formatCount(count)}
               </span>

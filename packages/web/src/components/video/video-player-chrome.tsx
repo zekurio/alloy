@@ -68,7 +68,9 @@ export function ChromeBar({
 
   return (
     <>
-      {isCoarsePointer && !visible ? (
+      {/* With the bar hidden, a hairline timeline along the bottom edge
+          keeps progress in view on every pointer. */}
+      {!visible ? (
         <div className="pointer-events-auto absolute inset-x-0 bottom-0 z-30">
           <ChromeTimeline onSeek={onSeek} variant="edge" />
         </div>

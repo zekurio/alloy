@@ -51,8 +51,8 @@ function AppHeaderBrand({
     <div
       data-slot="app-header-brand"
       className={cn(
-        // pl-[22px] centers the 28px mark over the 72px sidebar rail.
-        "flex min-w-0 items-center justify-self-start md:pl-[22px]",
+        // pl-[26px] centers the 28px mark over the 80px sidebar rail.
+        "flex min-w-0 items-center justify-self-start md:pl-[26px]",
         className,
       )}
       {...props}

@@ -58,6 +58,7 @@ type IdentityTextFieldConfig = {
   label: string
   name: "username" | "displayName"
   onChangeValue?: (value: string) => string
+  placeholder?: string
   required?: boolean
   validate: (value: string) => string | undefined
 }
@@ -91,6 +92,22 @@ const CENTER_EDIT_OVERLAY = (
   <MediaEditOverlay>
     <Pencil className="size-4 text-white" />
   </MediaEditOverlay>
+)
+
+/**
+ * The banner's resting edit mark, so the preview reads as editable before
+ * anyone hovers it.
+ */
+const BANNER_EDIT_OVERLAY = (
+  <>
+    {CENTER_EDIT_OVERLAY}
+    <span
+      aria-hidden
+      className="absolute top-2.5 right-2.5 grid size-7 place-items-center rounded-full bg-black/60 text-white ring-1 ring-white/15 backdrop-blur-sm transition-opacity group-hover:opacity-0"
+    >
+      <Pencil className="size-3.5" />
+    </span>
+  </>
 )
 
 export function ProfileCard({
@@ -196,6 +213,7 @@ export function ProfileCard({
       description: t("Shown instead of your username. Leave empty to use it."),
       label: t("Display name"),
       name: "displayName",
+      placeholder: initialUsername,
       validate: validateDisplayName,
     },
     {
@@ -228,7 +246,7 @@ export function ProfileCard({
         }}
       >
         <Section>
-          <SectionContent className="flex flex-col gap-3 py-0">
+          <SectionContent className="flex max-w-[640px] flex-col gap-6 py-0">
             {/* Live profile preview — a miniature of the real profile header.
                 Click the banner or avatar to change or remove it. */}
             <div>
@@ -272,7 +290,7 @@ export function ProfileCard({
                           "relative block w-full",
                           PROFILE_BANNER_ASPECT_CLASS,
                         ),
-                        overlay: CENTER_EDIT_OVERLAY,
+                        overlay: BANNER_EDIT_OVERLAY,
                         children: media.hasBanner ? (
                           <UserBanner user={bannerUser} />
                         ) : (
@@ -306,9 +324,11 @@ export function ProfileCard({
                           <div className="text-foreground truncate text-sm font-semibold sm:text-base">
                             {previewName}
                           </div>
-                          <div className="text-foreground-faint truncate text-xs">
-                            {normalizedIdentity.username}
-                          </div>
+                          {normalizedIdentity.displayName ? (
+                            <div className="text-foreground-faint truncate text-xs">
+                              {normalizedIdentity.username}
+                            </div>
+                          ) : null}
                         </div>
                       </div>
                     </div>
@@ -342,6 +362,7 @@ export function ProfileCard({
                     onChangeValue={config.onChangeValue}
                     description={config.description}
                     disabled={config.disabled}
+                    placeholder={config.placeholder}
                     required={config.required}
                   />
                 )}

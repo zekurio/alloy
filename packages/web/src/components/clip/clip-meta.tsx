@@ -109,21 +109,13 @@ function ClipMeta({
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3">
         <ClipTitleWithVisibility
           title={title}
           privacy={privacy}
           heading="h1"
           titleClassName="text-foreground min-w-0 text-lg leading-6 font-semibold wrap-break-word"
         />
-        <div className="text-foreground-dim col-start-1 row-start-2 flex flex-wrap items-center gap-x-1.5 text-xs leading-4">
-          <span>
-            {views} {tp(viewCount, "view", "views")}
-          </span>
-          <span aria-hidden="true">·</span>
-          <span>{postedAt}</span>
-        </div>
-
         {closeAction ? (
           <div className="col-start-2 row-start-1 -my-1.5 -mr-2 flex shrink-0 self-start">
             {closeAction}
@@ -150,6 +142,16 @@ function ClipMeta({
           ·
         </span>
         <ClipGameLink game={game} gameRef={gameRef} />
+      </div>
+
+      <div className="text-foreground-dim -mt-2 flex flex-wrap items-center gap-x-1.5 text-sm leading-5 tabular-nums">
+        <span>
+          {views} {tp(viewCount, "view", "views")}
+        </span>
+        <span aria-hidden="true" className="text-foreground-faint">
+          ·
+        </span>
+        <span>{postedAt}</span>
       </div>
 
       <div className="flex items-center gap-2">

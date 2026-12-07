@@ -165,13 +165,13 @@
      accent's temperature. Themes replace it at runtime (see lib/theme.ts).
      Steps 0-300 stay ~0.03-0.04 apart so surfaces, inputs, and borders remain
      distinguishable without drawing boxes around everything. */
-  --neutral-0: oklch(0.17 0.006 285);
-  --neutral-50: oklch(0.205 0.007 285);
-  --neutral-100: oklch(0.24 0.008 285);
-  --neutral-150: oklch(0.27 0.009 285);
-  --neutral-200: oklch(0.31 0.01 285);
-  --neutral-300: oklch(0.39 0.011 285);
-  --neutral-400: oklch(0.47 0.012 285);
+  --neutral-0: oklch(0.135 0.004 285);
+  --neutral-50: oklch(0.17 0.005 285);
+  --neutral-100: oklch(0.205 0.006 285);
+  --neutral-150: oklch(0.235 0.007 285);
+  --neutral-200: oklch(0.27 0.008 285);
+  --neutral-300: oklch(0.35 0.01 285);
+  --neutral-400: oklch(0.45 0.011 285);
   --neutral-500: oklch(0.58 0.012 285);
   --neutral-600: oklch(0.72 0.01 285);
   --neutral-700: oklch(0.8 0.008 285);
@@ -192,7 +192,7 @@
 
   /* Layout dims */
   /* Rail width: 4px insets around a 64px labelled item. */
-  --sidebar-rail: 72px;
+  --sidebar-rail: 80px;
   --header-h: 56px;
   --header-grid: minmax(min-content, 1fr) minmax(12rem, 32rem)
     minmax(min-content, 1fr);
@@ -201,7 +201,7 @@
   --background: var(--neutral-0);
   --surface: var(--neutral-50);
   --surface-raised: var(--neutral-100);
-  --surface-sunken: oklch(0.145 0.006 285);
+  --surface-sunken: oklch(0.11 0.003 285);
 
   --foreground: var(--neutral-900);
   --foreground-muted: var(--neutral-700);
@@ -209,7 +209,7 @@
   /* Decoupled from --neutral-500 (0.58) — that was the right step on the
      neutral scale but too low-contrast for UI copy. 0.67 stays visibly
      subordinate to --foreground-dim (0.72) while staying comfortably
-     legible against --background (0.17) for meta labels, timestamps, and
+     legible against --background (0.135) for meta labels, timestamps, and
      separators across the app. */
   --foreground-faint: oklch(0.67 0.01 285);
 

@@ -1,4 +1,4 @@
-export const APP_BANNER_HEIGHT_CLASS = "aspect-[4/1] min-h-[96px] max-h-[375px]"
+export const APP_BANNER_HEIGHT_CLASS = "aspect-[4/1] min-h-[96px] max-h-[260px]"
 
 /**
  * Strictly fixed banner aspect for the floating profile card and its settings

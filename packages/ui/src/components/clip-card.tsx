@@ -277,75 +277,34 @@ function ClipCard({
           </div>
         </div>
       ) : (
-        <div
-          className={cn(
-            "grid grid-rows-[auto_auto] gap-x-2 md:grid-rows-[auto_auto_auto]",
-            author
-              ? "grid-cols-[auto_minmax(0,1fr)_auto]"
-              : "grid-cols-[minmax(0,1fr)_auto]",
-          )}
-        >
-          {author ? (
-            <ClipCardAvatar
-              author={author}
-              authorImage={authorImage}
-              authorAvatarBg={authorAvatarBg}
-              authorAvatarFg={authorAvatarFg}
-              href={authorHref}
-              renderLink={renderAuthorLink}
-              className="row-span-2 mt-0.5 size-8"
-            />
-          ) : null}
-          <div className="text-foreground text-md col-span-2 truncate leading-5 font-semibold tracking-[-0.01em]">
+        // Every grid card shares one flush-left stack: title, then who and
+        // which game, then the stats. A scoped page drops the author or game
+        // without moving anything else.
+        <div className="flex min-w-0 flex-col gap-1 md:px-0.5">
+          <div className="text-foreground text-md truncate leading-5 font-semibold tracking-[-0.01em]">
             {titleButton}
           </div>
-          {/* Phones share one line between the attribution and the stats,
-              and drop the stats to a line of their own when both don't fit,
-              rather than squeezing the names down to an ellipsis. Wider
-              layouts give the stats their own row. */}
-          <div
-            className={cn(
-              "col-span-2 flex min-w-0 flex-wrap items-center justify-between gap-x-3 md:contents",
-              author ? "col-start-2" : "col-start-1",
-            )}
-          >
-            {showAttributionRow ? (
-              <div className="text-foreground-dim mt-0.5 flex max-w-full min-w-0 items-center gap-1.5 text-sm leading-5">
-                {author ? (
-                  <span className="flex min-w-0 items-center gap-1.5 overflow-hidden">
-                    <AuthorLabel
-                      author={author}
-                      href={authorHref}
-                      renderLink={renderAuthorLink}
-                    />
-                    {gameLabel ? (
-                      <>
-                        <MetaSeparator className="text-foreground-faint" />
-                        {gameLabel}
-                      </>
-                    ) : null}
-                  </span>
-                ) : (
-                  gameLabel
-                )}
-              </div>
-            ) : null}
-            <div
-              className={cn(
-                "text-foreground-faint flex max-w-full min-w-0 items-center gap-1.5 text-sm leading-5 tabular-nums",
-                author
-                  ? "md:col-span-2 md:col-start-2 md:row-start-3"
-                  : "md:col-span-2 md:col-start-1 md:row-start-3",
-              )}
-            >
-              {metaContent ?? (
-                <ClipCardStats
-                  views={viewsLabel}
-                  postedAt={postedAt}
-                  postedAtClassName="shrink-0"
-                />
-              )}
+          {showAttributionRow ? (
+            <div className="text-foreground-muted flex max-w-full min-w-0 items-center gap-1.5 text-sm leading-5">
+              {smallAuthor ? (
+                <span className="flex min-w-0 shrink items-center gap-1.5 overflow-hidden">
+                  {smallAuthor}
+                </span>
+              ) : null}
+              {smallAuthor && gameLabel ? (
+                <MetaSeparator className="text-foreground-faint" />
+              ) : null}
+              {gameLabel}
             </div>
+          ) : null}
+          <div className="text-foreground-faint flex max-w-full min-w-0 items-center gap-1.5 text-sm leading-5 tabular-nums">
+            {metaContent ?? (
+              <ClipCardStats
+                views={viewsLabel}
+                postedAt={postedAt}
+                postedAtClassName="truncate"
+              />
+            )}
           </div>
         </div>
       )}

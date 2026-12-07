@@ -1,7 +1,6 @@
 import { type ClipRow } from "@alloy/api"
-import { t } from "@alloy/i18n"
+import { t, tp } from "@alloy/i18n"
 import { ClipCard } from "@alloy/ui/components/clip-card"
-import { cn } from "@alloy/ui/lib/utils"
 import { GlobeIcon, Link2Icon, LockIcon } from "lucide-react"
 import { useMemo } from "react"
 import type { ComponentType } from "react"
@@ -43,14 +42,8 @@ function LibrarySourceBadge({ source }: { source: LibrarySource }) {
   const { icon: SourceIcon, label } = SOURCE_META[source]
   return (
     <span
-      className={cn(
-        "inline-flex h-5 shrink-0 items-center gap-1 rounded-full px-2 text-xs font-medium whitespace-nowrap",
-        source === "on-profile"
-          ? "bg-surface-raised text-foreground-muted"
-          : "bg-accent-soft text-accent",
-      )}
+      className="bg-surface-raised text-foreground-muted inline-flex h-5 shrink-0 items-center gap-1 rounded-sm px-1.5 text-xs font-medium whitespace-nowrap"
       title={label}
-      aria-label={label}
     >
       <SourceIcon className="size-3" aria-hidden />
       <span>{label}</span>
@@ -58,19 +51,30 @@ function LibrarySourceBadge({ source }: { source: LibrarySource }) {
   )
 }
 
-/** Shared meta line for library cards: visibility · age. */
+/**
+ * Shared meta line for library cards: views and age, like every other card,
+ * plus a tag for clips that are not public. Public is the norm, so it goes
+ * unmarked.
+ */
 function LibraryCardMeta({
   source,
+  views,
   createdAt,
 }: {
   source: LibrarySource
+  views?: string
   createdAt: string
 }) {
   return (
     <>
-      <LibrarySourceBadge source={source} />
-      <span className="shrink-0">{"·"}</span>
+      {views ? <span className="shrink-0">{views}</span> : null}
+      {views ? <span className="shrink-0">{"·"}</span> : null}
       <span className="truncate">{formatRelativeTime(createdAt)}</span>
+      {source !== "on-profile" ? (
+        <span className="ml-1 flex shrink-0">
+          <LibrarySourceBadge source={source} />
+        </span>
+      ) : null}
     </>
   )
 }
@@ -122,7 +126,11 @@ export function UploadedClipCard({
       onThumbnailClick={onOpen}
       onThumbnailIntent={onIntent}
       metaContent={
-        <LibraryCardMeta source={source} createdAt={row.createdAt} />
+        <LibraryCardMeta
+          source={source}
+          views={`${card.views} ${tp(card.viewCount, "view", "views")}`}
+          createdAt={row.createdAt}
+        />
       }
     />
   )

@@ -140,7 +140,7 @@ const RAMP_POSITIONS = {
 /** Alloy's own anchors, used for whatever a theme leaves out. */
 const DEFAULT_ANCHORS = {
   dark: {
-    background: "oklch(0.17 0.006 285)",
+    background: "oklch(0.135 0.004 285)",
     accent: "#b4a1fc",
     success: "oklch(0.72 0.19 145)",
     warning: "oklch(0.82 0.18 90)",

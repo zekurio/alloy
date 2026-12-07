@@ -286,6 +286,18 @@ function ClipViewerDialogBody({
       >
         <ChevronRightIcon />
       </Button>
+      {/* Sits in the screen's corner, away from the clip's own actions, so
+          it reads as closing the viewer. */}
+      <DialogClose
+        render={<Button type="button" variant="ghost" size="icon" />}
+        aria-label={t("Close")}
+        className={cn(
+          "absolute top-[calc(50%-50dvh+24px)] right-[calc(50%-50dvw+24px)] z-40 lg:size-11 rounded-full border-border bg-surface-raised text-foreground-muted shadow-md hover:border-border-strong hover:bg-neutral-150 hover:text-foreground [&_svg]:!size-5",
+          "hidden lg:inline-flex",
+        )}
+      >
+        <XIcon />
+      </DialogClose>
       <div
         className={cn(
           "grid h-full min-h-0 overflow-hidden rounded-xl bg-surface",
@@ -343,8 +355,16 @@ function ClipViewerDialogBody({
           deletePending={deleteFlow.pending}
           onNavigate={onNavigate}
           closeAction={
+            // Wide layouts close from the corner of the screen instead.
             <DialogClose
-              render={<Button type="button" variant="ghost" size="icon" />}
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="lg:hidden"
+                />
+              }
               aria-label={t("Close")}
             >
               <XIcon className="size-4" />
