@@ -80,6 +80,8 @@ const SIDEBAR_ITEM_STYLE: NavItemStyle = {
     "not-data-active:hover:text-foreground",
     "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
     "data-active:text-foreground",
+    // A bar on the rail's edge marks the current page.
+    "before:absolute before:top-[22px] before:-left-1 before:h-6 before:w-[3px] before:-translate-y-1/2 before:rounded-r-full before:bg-accent before:opacity-0 before:transition-opacity data-active:before:opacity-100",
     "[&_svg]:size-5 [&_svg]:shrink-0",
   ),
 }
@@ -107,7 +109,7 @@ function AppSidebarItemLabel({ className, ...props }: ComponentProps<"span">) {
       data-slot="app-sidebar-item-label"
       className={cn(
         "max-w-full truncate px-1 text-xs leading-4 font-medium tracking-[-0.01em]",
-        "group-data-active/app-sidebar-item:font-semibold",
+        "group-data-active/app-sidebar-item:font-semibold group-data-active/app-sidebar-item:text-accent",
         className,
       )}
       {...props}

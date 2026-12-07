@@ -37,8 +37,9 @@ import { type LibrarySort, toLibrarySearch } from "@/lib/library-search"
 import { useInfiniteScrollSentinel } from "@/lib/use-infinite-scroll-sentinel"
 
 import { buildLibraryGroups, type LibraryGroupView } from "./library-data"
-import { filterLibraryClips } from "./library-entries"
+import { filterLibraryClips, type LibraryVisibility } from "./library-entries"
 import { UploadedClipCard } from "./library-entry-cards"
+import { LibraryVisibilityFilter } from "./library-visibility-filter"
 
 const LIBRARY_SORT_OPTIONS: ReadonlyArray<SortDropdownOption<LibrarySort>> = [
   { key: "recent", label: t("Newest") },
@@ -56,9 +57,11 @@ export function LibraryPage({
   const queryClient = useQueryClient()
   const deferredQuery = useDeferredSearchQuery()
   const [groupKey, setGroupKey] = useState<string | null>(null)
+  const [visibility, setVisibility] = useState<LibraryVisibility>("any")
   const { queue } = useUploadQueue()
   const model = useLibraryContentModel({
     media,
+    visibility,
     query: deferredQuery,
     groupKey,
     sort,
@@ -96,6 +99,10 @@ export function LibraryPage({
                 search: toLibrarySearch({ sort, media: next }),
               })
             }}
+          />
+          <LibraryVisibilityFilter
+            value={visibility}
+            onChange={setVisibility}
           />
           <SortDropdown
             value={sort}
@@ -137,11 +144,13 @@ export function LibraryPage({
 
 function useLibraryContentModel({
   media,
+  visibility,
   query,
   groupKey,
   sort,
 }: {
   media: MediaFilter
+  visibility: LibraryVisibility
   query: string
   groupKey: string | null
   sort: LibrarySort
@@ -163,8 +172,8 @@ function useLibraryContentModel({
     const active = groupKey
       ? (groups.find((group) => group.key === groupKey) ?? null)
       : null
-    return filterLibraryClips(uploaded, { active, media, query })
-  }, [uploaded, groups, groupKey, media, query])
+    return filterLibraryClips(uploaded, { active, media, visibility, query })
+  }, [uploaded, groups, groupKey, media, visibility, query])
   const pagingError = uploadedQuery.isFetchNextPageError
   // A filter can hide every loaded clip while older pages may still match;
   // keep loading rather than claiming the library has nothing here.

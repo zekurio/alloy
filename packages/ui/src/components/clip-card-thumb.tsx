@@ -318,7 +318,7 @@ export function ClipCardThumb({
       {/* A hairline keeps dark stills from melting into the page. */}
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-white/[0.07] ring-inset max-md:hidden"
+        className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-white/[0.1] ring-inset max-md:hidden"
       />
     </div>
   )

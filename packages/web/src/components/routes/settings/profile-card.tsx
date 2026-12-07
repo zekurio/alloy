@@ -108,9 +108,9 @@ const BANNER_EDIT_OVERLAY = (
     {CENTER_EDIT_OVERLAY}
     <span
       aria-hidden
-      className="absolute top-2.5 right-2.5 grid size-7 place-items-center rounded-full bg-black/60 text-white ring-1 ring-white/15 backdrop-blur-sm transition-opacity group-hover:opacity-0"
+      className="absolute top-2.5 right-2.5 grid size-8 place-items-center rounded-full bg-black/70 text-white ring-1 ring-white/15 backdrop-blur-sm transition-opacity group-hover:opacity-0"
     >
-      <Pencil className="size-3.5" />
+      <Pencil className="size-4" />
     </span>
   </>
 )
@@ -320,9 +320,9 @@ export function ProfileCard({
                             edge like the banner's. */}
                         <span
                           aria-hidden
-                          className="ring-surface-sunken pointer-events-none absolute bottom-3 left-[52px] grid size-6 place-items-center rounded-full bg-black/70 text-white ring-2 sm:left-[86px] sm:size-[26px]"
+                          className="ring-surface-sunken pointer-events-none absolute bottom-3 left-[52px] grid size-6 place-items-center rounded-full bg-black/70 text-white ring-2 sm:left-[84px] sm:size-7"
                         >
-                          <Pencil className="size-3" />
+                          <Pencil className="size-3.5" />
                         </span>
                         <div className="min-w-0 flex-1 pb-0.5">
                           <div className="text-foreground truncate text-sm font-semibold sm:text-base">

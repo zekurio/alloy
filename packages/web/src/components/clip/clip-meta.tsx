@@ -163,7 +163,7 @@ function ClipMeta({
 
       <div className="flex items-center gap-2">
         <FeedbackButton
-          variant="secondary"
+          variant="primary"
           onClick={share.share}
           state={share.feedback.state}
           pendingLabel={t("Sharing…")}

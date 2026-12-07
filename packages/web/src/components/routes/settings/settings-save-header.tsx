@@ -2,7 +2,7 @@ import { t } from "@alloy/i18n"
 import { Button } from "@alloy/ui/components/button"
 import { FeedbackButton } from "@alloy/ui/components/feedback-button"
 import { cn } from "@alloy/ui/lib/utils"
-import { SaveIcon } from "lucide-react"
+import { CheckIcon, SaveIcon } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { useShallow } from "zustand/react/shallow"
@@ -201,5 +201,26 @@ export function SettingsSaveHeader({
         </div>
       </div>
     </>
+  )
+}
+
+/**
+ * A quiet "saved" note for the section title, so a form at rest still says
+ * its values are stored. Sections without a form show nothing.
+ */
+export function SettingsSaveStatus({ className }: { className?: string }) {
+  const hasForms = useSettingsSave((state) => state.forms.size > 0)
+  const dirty = useSettingsSave(selectSettingsDirty)
+  if (!hasForms || dirty) return null
+  return (
+    <p
+      className={cn(
+        "text-foreground-faint flex shrink-0 items-center gap-1.5 text-sm",
+        className,
+      )}
+    >
+      <CheckIcon aria-hidden className="text-success size-4" />
+      {t("All changes saved")}
+    </p>
   )
 }

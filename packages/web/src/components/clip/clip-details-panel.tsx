@@ -108,14 +108,16 @@ export function ClipDetailsPanel({
           deletePending={deletePending}
         />
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_bottom,black_calc(100%-4rem),transparent)] px-5 pb-12">
-        <section
-          className="border-border flex flex-col gap-4 border-t pt-5"
-          aria-label={t("More clips")}
-        >
-          <h2 className="text-foreground text-sm font-semibold">
-            {t("More clips")}
-          </h2>
+      {/* The heading stays put while the list scrolls under it; an always-on
+          thin scrollbar says the list continues past the panel's edge. */}
+      <section
+        className="flex min-h-0 flex-1 flex-col"
+        aria-label={t("More clips")}
+      >
+        <h2 className="border-border text-foreground mx-5 shrink-0 border-t pt-5 pb-3 text-sm font-semibold">
+          {t("More clips")}
+        </h2>
+        <div className="flex min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-color:var(--border-strong)_transparent] flex-col gap-4 overflow-y-scroll overscroll-contain [mask-image:linear-gradient(to_bottom,black_calc(100%-2.5rem),transparent)] pr-3 pb-10 pl-5">
           {recommendations.isPending ? (
             <div role="status" aria-label={t("Loading")}>
               <Spinner className="size-5" />
@@ -163,8 +165,8 @@ export function ClipDetailsPanel({
               ))}
             </ClipListProvider>
           )}
-        </section>
-      </div>
+        </div>
+      </section>
     </div>
   )
 }

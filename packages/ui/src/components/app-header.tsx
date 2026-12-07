@@ -51,8 +51,8 @@ function AppHeaderBrand({
     <div
       data-slot="app-header-brand"
       className={cn(
-        // pl-[30px] centers the 28px mark over the 88px sidebar rail.
-        "flex min-w-0 items-center justify-self-start md:pl-[30px]",
+        // pl-[32px] centers the 28px mark over the 92px sidebar rail.
+        "flex min-w-0 items-center justify-self-start md:pl-[32px]",
         className,
       )}
       {...props}
@@ -151,7 +151,7 @@ function AppHeaderSearch({
             // focused — another visual cue the field is active. On mobile the
             // input sits on a transparent surface, so lift the resting glyph a
             // step brighter to stay legible against the dark header.
-            "text-foreground-faint max-md:text-foreground-muted [&_svg]:size-5 md:[&_svg]:size-4",
+            "text-foreground-dim max-md:text-foreground-muted [&_svg]:size-5 md:[&_svg]:size-4",
             "transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)]",
             "group-focus-within/search:text-accent",
           )}
@@ -178,8 +178,8 @@ function AppHeaderSearch({
             onFocus?.(event)
           }}
           className={cn(
-            "h-full w-full min-w-0 rounded-lg border border-transparent bg-surface pr-12 pl-10 md:pr-11 md:pl-9",
-            "hover:bg-surface-raised",
+            "h-full w-full min-w-0 rounded-lg border border-border bg-surface pr-12 pl-10 md:pr-11 md:pl-9",
+            "hover:border-border-strong hover:bg-surface-raised",
             "max-md:border-transparent",
             "text-base text-foreground placeholder:text-foreground-faint max-md:placeholder:text-foreground-muted md:text-sm",
             "transition-[border-color,background-color,box-shadow,border-radius] duration-[var(--duration-fast)] ease-[var(--ease-out)]",

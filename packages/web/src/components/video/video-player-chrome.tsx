@@ -80,7 +80,7 @@ export function ChromeBar({
       <div
         className={cn(
           "pointer-events-none absolute inset-x-0 bottom-0 isolate z-20 flex items-center gap-1 px-1 pt-2 pb-[env(safe-area-inset-bottom)] transition-[opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)]",
-          "bg-gradient-to-t from-black/90 via-black/45 to-transparent pt-7",
+          "bg-gradient-to-t from-black/90 via-black/60 to-transparent pt-14",
           visible ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0",
           visible && "pointer-events-auto",
           isFullscreen &&

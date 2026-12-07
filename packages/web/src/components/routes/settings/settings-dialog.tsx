@@ -46,7 +46,10 @@ import {
   SettingsSaveProvider,
   useSettingsSave,
 } from "@/components/routes/settings/settings-save-context"
-import { SettingsSaveHeader } from "@/components/routes/settings/settings-save-header"
+import {
+  SettingsSaveHeader,
+  SettingsSaveStatus,
+} from "@/components/routes/settings/settings-save-header"
 import { searchSettingsCategories } from "@/components/routes/settings/settings-search"
 import { SettingsSectionNav } from "@/components/routes/settings/settings-section-nav"
 import { SettingsSectionsProvider } from "@/components/routes/settings/settings-sections-context"
@@ -533,11 +536,12 @@ function SettingsSectionView({
             <h2 className="text-foreground truncate text-xl font-semibold tracking-[var(--tracking-tight)]">
               {title}
             </h2>
+            <SettingsSaveStatus className="ml-auto" />
             <DialogClose
               aria-label={t("Close settings")}
               // The clip viewer's round close button, so every sheet closes
               // the same way.
-              className="border-border bg-surface-raised text-foreground-muted hover:border-border-strong hover:bg-neutral-150 hover:text-foreground focus-visible:ring-ring ml-auto grid size-9 shrink-0 place-items-center rounded-full border shadow-md transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              className="border-border bg-surface-raised text-foreground-muted hover:border-border-strong hover:bg-neutral-150 hover:text-foreground focus-visible:ring-ring grid size-9 shrink-0 place-items-center rounded-full border shadow-md transition-colors focus-visible:ring-2 focus-visible:outline-none"
             >
               <XIcon className="size-4.5" />
             </DialogClose>

@@ -262,7 +262,7 @@ function ClipViewerDialogBody({
         className={cn(
           // h/w carry the lg: prefix so they beat the icon-size default
           // (sm:size-8) in the cascade; the buttons only render at lg+.
-          "absolute top-1/2 left-[calc(50%-50dvw+24px)] z-40 lg:size-11 -translate-y-1/2 rounded-full border-border bg-surface-raised text-foreground-muted shadow-md hover:border-border-strong hover:bg-neutral-150 hover:text-foreground [&_svg]:!size-5",
+          "absolute top-1/2 left-[calc(50%-50dvw+24px)] z-40 lg:size-11 -translate-y-1/2 rounded-full border-border-strong bg-neutral-150 text-foreground shadow-lg hover:border-border-strong hover:bg-neutral-150 hover:text-foreground [&_svg]:!size-5",
           "disabled:cursor-default disabled:opacity-40",
           "hidden lg:inline-flex",
         )}
@@ -279,7 +279,7 @@ function ClipViewerDialogBody({
         aria-label={t("Next clip")}
         disabled={!next}
         className={cn(
-          "absolute top-1/2 right-[calc(50%-50dvw+24px)] z-40 lg:size-11 -translate-y-1/2 rounded-full border-border bg-surface-raised text-foreground-muted shadow-md hover:border-border-strong hover:bg-neutral-150 hover:text-foreground [&_svg]:!size-5",
+          "absolute top-1/2 right-[calc(50%-50dvw+24px)] z-40 lg:size-11 -translate-y-1/2 rounded-full border-border-strong bg-neutral-150 text-foreground shadow-lg hover:border-border-strong hover:bg-neutral-150 hover:text-foreground [&_svg]:!size-5",
           "disabled:cursor-default disabled:opacity-40",
           "hidden lg:inline-flex",
         )}

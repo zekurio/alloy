@@ -103,7 +103,7 @@ export function GameCard({ game, link, className }: GameCardProps) {
       <div
         className={cn(
           "relative isolate aspect-[16/7] overflow-hidden rounded-lg",
-          "ring-1 ring-white/[0.07] ring-inset",
+          "ring-1 ring-white/[0.1] ring-inset",
         )}
       >
         <GameCardBody game={game} name={name} />

@@ -16,6 +16,7 @@ export const MEDIA_MESSAGES = {
   "All media": "Alle Medien",
   "All sources": "Alle Quellen",
   "All users": "Alle Nutzer",
+  "Any visibility": "Jede Sichtbarkeit",
   "Arrow keys move the crop. Shift + arrow keys resize it.":
     "Pfeiltasten verschieben den Ausschnitt. Umschalt + Pfeiltasten ändern seine Größe.",
   Artwork: "Artwork",
@@ -294,6 +295,7 @@ export const MEDIA_MESSAGES = {
   "Video playback failed.": "Die Videowiedergabe ist fehlgeschlagen.",
   "Video player": "Videoplayer",
   "Videos and images": "Videos und Bilder",
+  Visibility: "Sichtbarkeit",
   "Visibility updated, but couldn't copy the link":
     "Sichtbarkeit aktualisiert, aber der Link konnte nicht kopiert werden",
   Volume: "Lautstärke",
