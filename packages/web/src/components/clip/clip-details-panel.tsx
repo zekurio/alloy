@@ -126,7 +126,7 @@ export function ClipDetailsPanel({
         </h2>
         {/* The bottom edge fades out, so a card cut by the dialog reads as
             "more below" rather than as a clipped row. */}
-        <div className="flex min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-color:var(--border-strong)_transparent] flex-col gap-4 overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_bottom,black_calc(100%-56px),transparent)] pr-3 pb-10 pl-5">
+        <div className="flex min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-color:var(--border-strong)_transparent] flex-col gap-4 overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_bottom,black_calc(100%-56px),transparent)] pr-5 pb-10 pl-5">
           {recommendations.isPending ? (
             <div role="status" aria-label={t("Loading")}>
               <Spinner className="size-5" />

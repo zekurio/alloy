@@ -444,7 +444,7 @@ function SettingsSectionView({
         className="border-border bg-background hidden w-64 shrink-0 border-r md:flex"
         viewportClassName="flex flex-col gap-1 p-5"
       >
-        <div className="font-display text-foreground px-2.5 pb-3 text-xl">
+        <div className="font-display text-foreground px-2.5 pb-3 text-lg">
           {t("Settings")}
         </div>
         <SettingsSearchField
@@ -535,7 +535,7 @@ function SettingsSectionView({
             className="px-10 py-3"
             titleClassName="flex items-center justify-between gap-4"
           >
-            <h2 className="text-foreground truncate text-xl font-semibold tracking-[-0.01em]">
+            <h2 className="font-display text-foreground truncate text-xl">
               {title}
             </h2>
             <DialogClose

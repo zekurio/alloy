@@ -7,7 +7,6 @@ import {
 import { GameIcon } from "@alloy/ui/components/game-icon"
 import { isPlainPrimaryClick } from "@alloy/ui/lib/link-click"
 import { cn } from "@alloy/ui/lib/utils"
-import { EyeIcon } from "lucide-react"
 import type {
   ComponentProps,
   MouseEvent,
@@ -199,15 +198,6 @@ function ClipCard({
       {attributionContent}
     </div>
   )
-  // The default grid card shows views on its thumbnail; cards with their
-  // own meta row keep them there.
-  const thumbStat =
-    !compact && !gallery && !metaContent && views !== undefined ? (
-      <>
-        <EyeIcon aria-hidden />
-        {views}
-      </>
-    ) : undefined
 
   return (
     <article
@@ -251,7 +241,6 @@ function ClipCard({
           onPreviewError={onPreviewError}
           label={thumbnailLabel ?? title}
           badge={duration}
-          stat={thumbStat}
           tag={thumbnailTag}
         />
       </div>
@@ -310,8 +299,8 @@ function ClipCard({
           </div>
         </div>
       ) : (
-        // Every grid card shares one flush-left stack: title, then who and
-        // which game, then the stats. A scoped page drops the author or game
+        // Every grid card shares one flush-left stack: the title, then who,
+        // which game and when. A scoped page drops the author or game
         // without moving anything else.
         <div className="flex min-w-0 flex-col gap-1">
           <div className="text-foreground text-md truncate leading-5 font-semibold tracking-[-0.01em]">
@@ -325,8 +314,8 @@ function ClipCard({
               </div>
             </>
           ) : (
-            // Who, which game and when share one line; the view count rides
-            // on the thumbnail beside the duration.
+            // Who, which game and when share one line. View counts stay on
+            // the clip page, where they mean something.
             <div className="text-foreground-muted flex max-w-full min-w-0 items-center gap-1.5 text-sm leading-5">
               {attributionContent}
               {showAttributionRow && postedAt ? (

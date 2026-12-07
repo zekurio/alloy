@@ -45,7 +45,7 @@ function gamePageSearch(
   return {
     sort: sort === DEFAULT_CLIP_SORT ? undefined : sort,
     creator: creator ?? undefined,
-    media: media === "video" ? undefined : media,
+    media: media === "all" ? undefined : media,
   }
 }
 
@@ -54,7 +54,8 @@ export function GameDetailPageInner({
   sort,
   creator,
 }: GameDetailPageInnerProps) {
-  const { media = "video" } = useSearch({ from: "/(app)/_app/games/$gameId" })
+  // Opens on every kind of media, like Library and the route loader.
+  const { media = "all" } = useSearch({ from: "/(app)/_app/games/$gameId" })
   const navigate = useNavigate()
   const session = useSuspenseSession()
   const viewerId = session?.user.id

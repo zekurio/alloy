@@ -1,5 +1,5 @@
 import { type ClipRow } from "@alloy/api"
-import { t, tp } from "@alloy/i18n"
+import { t } from "@alloy/i18n"
 import { ClipCard } from "@alloy/ui/components/clip-card"
 import { GlobeIcon, Link2Icon, LockIcon } from "lucide-react"
 import { useMemo } from "react"
@@ -45,24 +45,6 @@ function LibrarySourceTag({ source }: { source: LibrarySource }) {
     <>
       <SourceIcon aria-hidden />
       {label}
-    </>
-  )
-}
-
-/** Shared meta line for library cards: views and age, like every other card. */
-function LibraryCardMeta({
-  views,
-  postedAt,
-}: {
-  views?: string
-  /** When it was published, or uploaded if it never was, as other cards date it. */
-  postedAt: string
-}) {
-  return (
-    <>
-      {views ? <span className="shrink-0">{views}</span> : null}
-      {views ? <span className="shrink-0">{"·"}</span> : null}
-      <span className="truncate">{formatRelativeTime(postedAt)}</span>
     </>
   )
 }
@@ -118,12 +100,8 @@ export function UploadedClipCard({
           <LibrarySourceTag source={source} />
         )
       }
-      metaContent={
-        <LibraryCardMeta
-          views={`${card.views} ${tp(card.viewCount, "view", "views")}`}
-          postedAt={row.publishedAt ?? row.createdAt}
-        />
-      }
+      // Published, or uploaded if it never was, as other cards date it.
+      postedAt={formatRelativeTime(row.publishedAt ?? row.createdAt)}
     />
   )
 }

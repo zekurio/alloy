@@ -117,7 +117,7 @@ function ClipMeta({
           privacy={privacy}
           heading="h1"
           className="min-w-0 flex-1 pt-0.5"
-          titleClassName="text-foreground min-w-0 text-xl leading-7 font-semibold tracking-[-0.01em] wrap-break-word"
+          titleClassName="text-foreground min-w-0 text-2xl leading-8 font-semibold tracking-[-0.015em] wrap-break-word"
         />
         <div className="flex shrink-0 items-center gap-2">
           <FeedbackButton
