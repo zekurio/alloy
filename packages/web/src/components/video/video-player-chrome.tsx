@@ -70,9 +70,10 @@ export function ChromeBar({
   return (
     <>
       {/* With the bar hidden, a hairline timeline along the bottom edge
-          keeps progress in view on every pointer. */}
+          keeps progress in view on every pointer. It fades in only once the
+          bar has faded out, so the two timelines never show together. */}
       {!visible ? (
-        <div className="pointer-events-auto absolute inset-x-0 bottom-0 z-30">
+        <div className="animate-in fade-in-0 fill-mode-backwards pointer-events-auto absolute inset-x-0 bottom-0 z-30 delay-[var(--duration-fast)] duration-[var(--duration-fast)]">
           <ChromeTimeline onSeek={onSeek} variant="edge" />
         </div>
       ) : null}

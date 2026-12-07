@@ -330,7 +330,7 @@ export function ProfileCard({
                           <Pencil className="size-3.5" />
                         </span>
                         <div className="min-w-0 flex-1 pb-0.5">
-                          <div className="text-foreground truncate text-sm font-semibold sm:text-base">
+                          <div className="font-display text-foreground truncate text-base sm:text-lg">
                             {previewName}
                           </div>
                           {normalizedIdentity.displayName ? (

@@ -86,7 +86,7 @@ export function ProfileTabsNav({ username, counts }: ProfileTabsNavProps) {
           >
             {tab.label}
             {count !== undefined ? (
-              <span className="text-foreground-faint group-data-active:text-foreground-dim text-xs font-semibold">
+              <span className="text-foreground-faint group-data-active:text-foreground-dim text-sm font-medium tabular-nums">
                 {formatCount(count)}
               </span>
             ) : null}
