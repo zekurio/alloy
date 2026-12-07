@@ -73,6 +73,12 @@ function GameHeroBanner({ game }: { game: GameDetail }) {
         aria-hidden
         className="absolute inset-y-0 left-0 w-2/3 bg-gradient-to-r from-black/60 via-black/25 to-transparent"
       />
+      {/* A matching edge on the right, so key art with dark bands reads as
+          framed rather than letterboxed. */}
+      <div
+        aria-hidden
+        className="absolute inset-y-0 right-0 w-1/4 bg-gradient-to-l from-black/45 to-transparent"
+      />
 
       {/* Says where this page sits and leads back to the catalog, without
           relying on the header's history arrows. */}

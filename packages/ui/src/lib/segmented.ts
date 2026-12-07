@@ -15,7 +15,7 @@ export function segmentedItemClass(active: boolean, className?: string) {
     "transition-[color,background-color,box-shadow] duration-[var(--duration-fast)] ease-[var(--ease-out)]",
     "outline-none focus-visible:ring-2 focus-visible:ring-ring",
     active
-      ? "bg-border-emphasis font-medium text-foreground"
+      ? "bg-border-strong font-medium text-foreground"
       : "font-medium text-foreground-dim hover:text-foreground",
     className,
   )

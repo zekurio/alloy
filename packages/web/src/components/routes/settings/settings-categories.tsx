@@ -25,7 +25,7 @@ import {
   type LucideIcon,
   PaletteIcon,
   ShieldUserIcon,
-  SlidersHorizontalIcon,
+  GaugeIcon,
   UserIcon,
   UsersIcon,
   WebhookIcon,
@@ -263,7 +263,7 @@ const CATEGORY_PANELS = {
   "admin/branding": { icon: PaintbrushIcon, Panel: AdminAppearancePanel },
   "admin/authentication": { icon: KeyRoundIcon, Panel: AdminAuthPanel },
   "admin/upload-limits": {
-    icon: SlidersHorizontalIcon,
+    icon: GaugeIcon,
     Panel: AdminUploadLimitsPanel,
   },
   "admin/transcoding": { icon: FilmIcon, Panel: AdminTranscodingPanel },

@@ -172,7 +172,7 @@ function SettingsDialogRoot({
         variant="secondary"
         disableZoom
         className={cn(
-          "flex h-[min(640px,92vh)] w-[calc(100vw-2rem)] max-w-5xl gap-0 overflow-hidden bg-background p-0",
+          "flex h-[min(700px,92vh)] w-[calc(100vw-2rem)] max-w-5xl gap-0 overflow-hidden bg-background p-0",
           "settings-sheet max-md:top-0 max-md:left-0 max-md:h-dvh max-md:max-h-none max-md:w-screen max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-none max-md:border-0",
         )}
       >
@@ -448,7 +448,7 @@ function SettingsSectionView({
         <ScrollArea
           render={<nav />}
           className="min-h-0 flex-1"
-          viewportClassName="flex flex-col gap-1 p-5"
+          viewportClassName="flex flex-col gap-1 p-5 [mask-image:linear-gradient(to_bottom,black_calc(100%-40px),transparent)]"
         >
           {/* Shares the content pane's 57px header band, rule and type tier, so
             both columns start on one line. */}
