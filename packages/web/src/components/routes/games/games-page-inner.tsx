@@ -19,7 +19,7 @@ export function GamesPageInner() {
         }
         className="pb-4"
       />
-      <AppMainScroll className="!pt-0">
+      <AppMainScroll className="!pt-5">
         <div className="flex w-full flex-col gap-6">
           <GamesSection />
         </div>
