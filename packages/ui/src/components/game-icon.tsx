@@ -9,7 +9,7 @@ const gameIconVariants = cva(
   {
     variants: {
       size: {
-        sm: "size-4",
+        sm: "size-[18px]",
         md: "size-4",
         lg: "size-5",
       },

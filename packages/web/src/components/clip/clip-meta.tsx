@@ -109,7 +109,14 @@ function ClipMeta({
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3">
+      <div
+        className={cn(
+          "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3",
+          // The viewer's own close button sits over this corner on wide
+          // layouts.
+          closeAction && "lg:pr-10",
+        )}
+      >
         <ClipTitleWithVisibility
           title={title}
           privacy={privacy}

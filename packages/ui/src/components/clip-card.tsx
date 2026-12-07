@@ -51,6 +51,8 @@ type ClipCardProps = ComponentProps<"article"> &
     metaContent?: ReactNode
     /** Formatted length, shown over the thumbnail's corner. */
     duration?: string
+    /** Status shown over the thumbnail's top-left corner, such as "Unlisted". */
+    thumbnailTag?: ReactNode
     thumbnail?: string
     /** Resized copies of `thumbnail`; never applied to the fallback. */
     thumbnailSrcSet?: string
@@ -115,6 +117,7 @@ function ClipCard({
   postedAt,
   metaContent,
   duration,
+  thumbnailTag,
   thumbnail,
   thumbnailSrcSet,
   thumbnailFallback,
@@ -220,6 +223,7 @@ function ClipCard({
           onPreviewError={onPreviewError}
           label={thumbnailLabel ?? title}
           badge={duration}
+          tag={thumbnailTag}
         />
       </div>
       {compact ? (

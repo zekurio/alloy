@@ -10,12 +10,7 @@ import { PageToolbar } from "@alloy/ui/components/page-toolbar"
 import { Spinner } from "@alloy/ui/components/spinner"
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
-import {
-  AlertCircleIcon,
-  BanIcon,
-  LibraryIcon,
-  SearchXIcon,
-} from "lucide-react"
+import { AlertCircleIcon, BanIcon, LayersIcon, SearchXIcon } from "lucide-react"
 import { useCallback, useMemo, useState } from "react"
 
 import { ClipGrid } from "@/components/clip/clip-grid"
@@ -299,7 +294,7 @@ function LibraryBody({
     if (!hasAnything) {
       return (
         <EmptyState
-          icon={LibraryIcon}
+          icon={LayersIcon}
           size="lg"
           fill
           title={t("Your library is empty")}

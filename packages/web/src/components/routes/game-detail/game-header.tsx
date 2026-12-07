@@ -67,7 +67,7 @@ function GameHeroBanner({ game }: { game: GameDetail }) {
       />
 
       <div className="absolute inset-x-0 bottom-0 flex items-end gap-3 px-[var(--app-content-padding)] pb-5 sm:gap-4">
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className="flex min-w-0 items-center gap-3">
             {logoUrl ? (
               <GameLogo
@@ -89,14 +89,9 @@ function GameHeroBanner({ game }: { game: GameDetail }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-white/75">
-            {/* Artwork logos are pictures of the name; the page still names
-                the game in text beside its stats. */}
-            {logoUrl ? (
-              <>
-                <h1 className="font-semibold text-white">{name}</h1>
-                <HeroDot />
-              </>
-            ) : null}
+            {/* The logo art already shows the name, so the text heading is
+                for screen readers. */}
+            {logoUrl ? <h1 className="sr-only">{name}</h1> : null}
             <HeroStat
               value={game.clipCount}
               label={tp(game.clipCount, "post", "posts")}

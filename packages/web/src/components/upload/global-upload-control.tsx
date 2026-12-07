@@ -26,9 +26,10 @@ export function GlobalUploadControl({
     variant === "mobile"
       ? "size-12 place-self-center rounded-full p-0 [&_svg]:!size-[22px]"
       : variant === "header"
-        ? // Tinted rather than filled: always on screen, it shouldn't
-          // outshine the clips the page is about.
-          "h-9 shrink-0 border-transparent bg-accent-soft px-3.5 text-sm text-accent hover:bg-accent/25 hover:text-accent-hover [&_svg]:!size-4"
+        ? // Light on dark, apart from the purple that marks what's
+          // selected, so the one action in the header doesn't read as a
+          // toggle.
+          "h-9 shrink-0 border-transparent bg-foreground px-3.5 text-sm font-semibold text-background hover:bg-neutral-800 hover:text-background [&_svg]:!size-4"
         : "shrink-0"
   const triggerLabel = t("Upload media")
   const compactErrorLabel =

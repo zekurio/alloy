@@ -10,7 +10,7 @@ import { Link } from "@tanstack/react-router"
 import {
   GamepadIcon,
   ClapperboardIcon,
-  LibraryIcon,
+  LayersIcon,
   ImageIcon,
 } from "lucide-react"
 import { Suspense } from "react"
@@ -66,7 +66,7 @@ function SidebarNav() {
         label={t("Library")}
         render={<Link to="/library" />}
       >
-        <LibraryIcon />
+        <LayersIcon />
       </SidebarNavItem>
     </>
   )
@@ -85,7 +85,7 @@ function SidebarNavFallback() {
         <GamepadIcon />
       </SidebarNavItem>
       <SidebarNavItem label={t("Library")}>
-        <LibraryIcon />
+        <LayersIcon />
       </SidebarNavItem>
     </>
   )

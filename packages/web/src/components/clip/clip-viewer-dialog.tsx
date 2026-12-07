@@ -243,7 +243,7 @@ function ClipViewerDialogBody({
         "h-auto max-h-[calc(100dvh-32px)] w-[calc(100dvw-32px)] overflow-visible rounded-xl bg-surface",
         "lg:h-[calc(min(calc(100dvh-var(--clip-modal-margin-y)*2),calc((100dvw-var(--clip-modal-margin-x)*2-var(--clip-modal-nav-gutter)*2-var(--clip-modal-sidebar))/var(--clip-modal-ratio))))]",
         "lg:max-h-[calc(100dvh-var(--clip-modal-margin-y)*2)]",
-        "lg:min-h-[min(480px,calc(100dvh-var(--clip-modal-margin-y)*2))]",
+        "lg:min-h-[min(640px,calc(100dvh-var(--clip-modal-margin-y)*2))]",
         "lg:w-[calc(min(calc(100dvw-var(--clip-modal-margin-x)*2-var(--clip-modal-nav-gutter)*2-var(--clip-modal-sidebar)),calc((100dvh-var(--clip-modal-margin-y)*2)*var(--clip-modal-ratio)))+var(--clip-modal-sidebar))]",
         "lg:max-w-[calc(100dvw-var(--clip-modal-margin-x)*2-var(--clip-modal-nav-gutter)*2)]",
         row.mediaKind === "image" &&
@@ -286,13 +286,13 @@ function ClipViewerDialogBody({
       >
         <ChevronRightIcon />
       </Button>
-      {/* Hangs off the dialog's top-right corner, in the gutter the arrows
-          use, away from the clip's own actions. */}
+      {/* Pinned inside the dialog's top-right corner, above the details
+          panel, apart from the clip's own actions. */}
       <DialogClose
         render={<Button type="button" variant="ghost" size="icon" />}
         aria-label={t("Close")}
         className={cn(
-          "absolute top-0 -right-14 z-40 lg:size-11 rounded-full border-border bg-surface-raised text-foreground-muted shadow-md hover:border-border-strong hover:bg-neutral-150 hover:text-foreground [&_svg]:!size-5",
+          "absolute top-3 right-3 z-40 lg:size-9 rounded-full border-border bg-surface-raised text-foreground-muted shadow-md hover:border-border-strong hover:bg-neutral-150 hover:text-foreground [&_svg]:!size-5",
           "hidden lg:inline-flex",
         )}
       >

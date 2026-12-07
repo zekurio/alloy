@@ -213,7 +213,7 @@ export function ProfileCard({
       description: t("Shown instead of your username. Leave empty to use it."),
       label: t("Display name"),
       name: "displayName",
-      placeholder: initialUsername,
+      placeholder: t("Optional"),
       validate: validateDisplayName,
     },
     {

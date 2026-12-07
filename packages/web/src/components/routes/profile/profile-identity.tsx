@@ -59,6 +59,12 @@ export function ProfileIdentity({
         )}
       >
         <UserBanner user={user} />
+        {/* A light shade under the header, so bright artwork doesn't glare
+            against the chrome above it. */}
+        <div
+          aria-hidden
+          className="from-background/60 pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b to-transparent"
+        />
         {/* Fades the banner into the page so bright artwork doesn't end in
             a hard edge under the avatar. */}
         <div

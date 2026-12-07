@@ -38,30 +38,22 @@ function LibraryCardTitle({ title }: { title: string }) {
   )
 }
 
-function LibrarySourceBadge({ source }: { source: LibrarySource }) {
+/** The thumbnail's tag for a clip that isn't public. Public goes unmarked. */
+function LibrarySourceTag({ source }: { source: LibrarySource }) {
   const { icon: SourceIcon, label } = SOURCE_META[source]
   return (
-    <span
-      className="text-foreground-muted ml-1.5 inline-flex shrink-0 items-center gap-1 font-medium whitespace-nowrap"
-      title={label}
-    >
-      <SourceIcon className="size-3" aria-hidden />
-      <span>{label}</span>
-    </span>
+    <>
+      <SourceIcon aria-hidden />
+      {label}
+    </>
   )
 }
 
-/**
- * Shared meta line for library cards: views and age, like every other card,
- * plus a tag for clips that are not public. Public is the norm, so it goes
- * unmarked.
- */
+/** Shared meta line for library cards: views and age, like every other card. */
 function LibraryCardMeta({
-  source,
   views,
   postedAt,
 }: {
-  source: LibrarySource
   views?: string
   /** When it was published, or uploaded if it never was, as other cards date it. */
   postedAt: string
@@ -71,7 +63,6 @@ function LibraryCardMeta({
       {views ? <span className="shrink-0">{views}</span> : null}
       {views ? <span className="shrink-0">{"·"}</span> : null}
       <span className="truncate">{formatRelativeTime(postedAt)}</span>
-      {source !== "on-profile" ? <LibrarySourceBadge source={source} /> : null}
     </>
   )
 }
@@ -122,9 +113,13 @@ export function UploadedClipCard({
       thumbnailLabel={t("Edit {title}", { title: card.title })}
       onThumbnailClick={onOpen}
       onThumbnailIntent={onIntent}
+      thumbnailTag={
+        source === "on-profile" ? undefined : (
+          <LibrarySourceTag source={source} />
+        )
+      }
       metaContent={
         <LibraryCardMeta
-          source={source}
           views={`${card.views} ${tp(card.viewCount, "view", "views")}`}
           postedAt={row.publishedAt ?? row.createdAt}
         />

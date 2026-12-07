@@ -8,7 +8,7 @@ import {
 } from "@alloy/ui/lib/media-frame"
 import { cn } from "@alloy/ui/lib/utils"
 import { useCallback, useEffect, useRef, useState } from "react"
-import type { MouseEvent, PointerEvent } from "react"
+import type { MouseEvent, PointerEvent, ReactNode } from "react"
 
 const HOVER_PREVIEW_DELAY_MS = 250
 
@@ -38,6 +38,8 @@ interface ClipCardThumbProps {
   label?: string
   /** Short overlay in the bottom-right corner, such as a clip's duration. */
   badge?: string
+  /** Status overlay in the top-left corner, such as "Unlisted". */
+  tag?: ReactNode
 }
 
 export function ClipCardThumb({
@@ -58,6 +60,7 @@ export function ClipCardThumb({
   onPreviewError,
   label,
   badge,
+  tag,
 }: ClipCardThumbProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const timerRef = useRef<number | null>(null)
@@ -298,6 +301,16 @@ export function ClipCardThumb({
           )}
         >
           {badge}
+        </span>
+      ) : null}
+      {tag ? (
+        <span
+          className={cn(
+            "pointer-events-none absolute top-2 left-2 z-10 inline-flex items-center gap-1 rounded-md bg-black/75 px-1.5 py-0.5",
+            "text-xs leading-4 font-semibold text-white [&_svg]:size-3",
+          )}
+        >
+          {tag}
         </span>
       ) : null}
       {/* A hairline keeps dark stills from melting into the page. */}

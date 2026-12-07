@@ -1,6 +1,6 @@
 import type { ClipRow } from "@alloy/api"
 import { UNCATEGORISED_GAME_SLUG } from "@alloy/contracts"
-import { t, tp } from "@alloy/i18n"
+import { t } from "@alloy/i18n"
 import { ClipCard } from "@alloy/ui/components/clip-card"
 import { useQueryClient } from "@tanstack/react-query"
 import { memo, useCallback, useMemo } from "react"
@@ -112,42 +112,14 @@ export const ClipCardTrigger = memo(function ClipCardTrigger({
           : t("Play clip: {title}", { title: card.title })
       }
       titleLabel={t("Open clip: {title}", { title: card.title })}
-      metaContent={
+      thumbnailTag={
         showVisibilityStatus && card.privacy !== "public" ? (
-          <ClipCardMetaWithVisibility
-            privacy={card.privacy}
-            views={card.views}
-            viewCount={card.viewCount}
-            postedAt={card.postedAt}
-          />
-        ) : null
+          <ClipCardVisibilityStatus privacy={card.privacy} />
+        ) : undefined
       }
     />
   )
 })
-
-function ClipCardMetaWithVisibility({
-  privacy,
-  views,
-  viewCount,
-  postedAt,
-}: {
-  privacy: Exclude<ClipRow["privacy"], "public">
-  views: string
-  viewCount: number
-  postedAt: string
-}) {
-  return (
-    <>
-      <span className="shrink-0">
-        {views} {tp(viewCount, "view", "views")}
-      </span>
-      <span className="shrink-0">{"·"}</span>
-      <span className="truncate">{postedAt}</span>
-      <ClipCardVisibilityStatus privacy={privacy} />
-    </>
-  )
-}
 
 function ClipCardVisibilityStatus({
   privacy,
@@ -158,12 +130,9 @@ function ClipCardVisibilityStatus({
   const Icon = display.icon
 
   return (
-    <span
-      className="text-foreground-muted ml-1.5 inline-flex shrink-0 items-center gap-1 font-medium whitespace-nowrap"
-      title={display.label}
-    >
-      <Icon className="size-3" aria-hidden />
-      <span>{display.label}</span>
-    </span>
+    <>
+      <Icon aria-hidden />
+      {display.label}
+    </>
   )
 }
