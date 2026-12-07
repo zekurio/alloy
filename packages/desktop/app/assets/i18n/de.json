@@ -1404,7 +1404,6 @@
     "Your endpoint receives a signed JSON payload.": "Dein Endpunkt erhält eine signierte JSON-Nutzlast.",
     "Your library is empty": "Deine Bibliothek ist leer",
     "Your new recovery key": "Dein neuer Wiederherstellungsschlüssel",
-    "Your profile": "Dein Profil",
     "Your profile and clips are hidden while your account is disabled.": "Dein Profil und deine Clips sind ausgeblendet, solange dein Konto deaktiviert ist.",
     "Your profile and clips will be hidden until you sign back in and reactivate.": "Dein Profil und deine Clips werden ausgeblendet, bis du dich wieder anmeldest und reaktivierst.",
     "Your profile lives at /u/{username}.": "Dein Profil findest du unter /u/{username}.",

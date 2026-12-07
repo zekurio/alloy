@@ -8,13 +8,12 @@ import {
   AppSidebarNav,
   AppSidebarSeparator,
 } from "@alloy/ui/components/app-sidebar"
-import { Link, useRouterState } from "@tanstack/react-router"
+import { Link } from "@tanstack/react-router"
 import {
   ClapperboardIcon,
   GamepadIcon,
   ImageIcon,
   LayersIcon,
-  UserRoundIcon,
 } from "lucide-react"
 import { Suspense } from "react"
 import type { ComponentProps, ReactNode } from "react"
@@ -25,9 +24,10 @@ import { useNavFlags } from "./use-nav-flags"
 import { SidebarUserMenu } from "./user-menu"
 
 /**
- * Permanent navigation: what everyone on the server shares, then what is the
- * viewer's own, with the account menu pinned to the bottom. Each row pairs a glyph
- * with its label and highlights as a whole for the current page.
+ * Permanent navigation: what everyone on the server shares, then the viewer's
+ * Library, with the account row (which leads to the profile) pinned to the
+ * bottom. Each row pairs a glyph with its label and highlights as a whole for
+ * the current page.
  */
 export function HomeSidebar() {
   return (
@@ -83,12 +83,6 @@ function BrowseItems({ flags }: { flags?: ReturnType<typeof useNavFlags> }) {
 function PersonalNav() {
   const session = useSuspenseSession()
   const flags = useNavFlags()
-  const handle = session?.user.username ?? null
-  const pathname = useRouterState({ select: (s) => s.location.pathname })
-  const onOwnProfile =
-    handle !== null &&
-    (pathname === `/u/${handle}` || pathname.startsWith(`/u/${handle}/`))
-
   if (!session) return null
 
   return (
@@ -102,15 +96,6 @@ function PersonalNav() {
         >
           <LayersIcon />
         </SidebarNavItem>
-        {handle ? (
-          <SidebarNavItem
-            active={onOwnProfile}
-            label={t("Your profile")}
-            render={<Link to="/u/$username" params={{ username: handle }} />}
-          >
-            <UserRoundIcon />
-          </SidebarNavItem>
-        ) : null}
       </AppSidebarNav>
     </>
   )

@@ -116,7 +116,7 @@ function AppSidebarSeparator({ className, ...props }: ComponentProps<"div">) {
     <div
       role="separator"
       data-slot="app-sidebar-separator"
-      className={cn("mx-6 h-px shrink-0 bg-border/70", className)}
+      className={cn("mx-3 h-px shrink-0 bg-border/70", className)}
       {...props}
     />
   )
