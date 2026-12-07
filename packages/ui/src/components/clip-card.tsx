@@ -509,7 +509,7 @@ function GameLabel({
   )
   const content = (
     <>
-      <GameIcon src={icon} name={game} size="sm" />
+      <GameIcon src={icon} name={game} size="sm" framed />
       <span className="truncate">{game}</span>
     </>
   )

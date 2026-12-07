@@ -197,9 +197,9 @@ const ChromeTimeReadout = memo(function ChromeTimeReadout() {
   const duration = usePlayerState((state) => state.duration)
   if (!Number.isFinite(duration) || duration <= 0) return null
   return (
-    <span className="shrink-0 px-1 text-xs font-medium whitespace-nowrap text-white/85 tabular-nums [text-shadow:0_1px_2px_rgb(0_0_0_/_0.5)]">
+    <span className="shrink-0 px-1 text-[13px] font-semibold whitespace-nowrap text-white tabular-nums [text-shadow:0_1px_2px_rgb(0_0_0_/_0.5)]">
       {formatMediaDurationMs(elapsed * 1000)}
-      <span className="text-white/50"> / </span>
+      <span className="text-white/60"> / </span>
       {formatMediaDurationMs(Math.floor(duration) * 1000)}
     </span>
   )

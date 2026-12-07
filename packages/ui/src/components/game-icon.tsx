@@ -13,8 +13,18 @@ const gameIconVariants = cva(
         md: "size-4",
         lg: "size-5",
       },
+      // A neutral tile behind inline icons, so dark art still shows on dark
+      // chips and a square logo never reads as a checkbox.
+      framed: {
+        true: "rounded-[5px] bg-white/[0.07] p-[2px] ring-1 ring-white/10 ring-inset",
+        false: "",
+      },
     },
-    defaultVariants: { size: "md" },
+    compoundVariants: [
+      { size: "sm", framed: true, class: "size-5" },
+      { size: "md", framed: true, class: "size-[18px]" },
+    ],
+    defaultVariants: { size: "md", framed: false },
   },
 )
 
@@ -28,7 +38,14 @@ interface GameIconProps
 
 // Missing and broken artwork share a neutral fallback. Neither state paints
 // a background, so wide logo slots don't become colored rectangles.
-function GameIcon({ src, name, size, className, ...props }: GameIconProps) {
+function GameIcon({
+  src,
+  name,
+  size,
+  framed,
+  className,
+  ...props
+}: GameIconProps) {
   const image = useImageLoaded(src)
   const ok = image.status !== "error"
 
@@ -36,7 +53,7 @@ function GameIcon({ src, name, size, className, ...props }: GameIconProps) {
     <span
       aria-hidden
       title={name}
-      className={cn(gameIconVariants({ size }), className)}
+      className={cn(gameIconVariants({ size, framed }), className)}
       {...props}
       data-slot="game-icon"
     >
@@ -45,7 +62,7 @@ function GameIcon({ src, name, size, className, ...props }: GameIconProps) {
           ref={image.ref}
           src={src}
           alt=""
-          className="block size-full object-contain"
+          className="block size-full rounded-[3px] object-contain"
           onLoad={image.markLoaded}
           onError={image.markError}
         />

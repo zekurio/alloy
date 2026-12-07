@@ -112,7 +112,7 @@ export const MEDIA_MESSAGES = {
   Game: "Spiel",
   "Game not found": "Spiel nicht gefunden",
   Games: "Spiele",
-  "Games with clips on this server": "Spiele mit Clips auf diesem Server",
+  "Games with posts on this server": "Spiele mit Beiträgen auf diesem Server",
   High: "Hoch",
   "Image dimensions": "Bildabmessungen",
   "Image dimensions are too large": "Die Bildabmessungen sind zu groß",
@@ -321,10 +321,10 @@ export const MEDIA_MESSAGES = {
   "{count} items": "{count} Elemente",
   "{count} linked clips": "{count} verknüpfte Clips",
   "{count} post": "{count} Beitrag",
-  "{count} game with clips on this server":
-    "{count} Spiel mit Clips auf diesem Server",
-  "{count} games with clips on this server":
-    "{count} Spiele mit Clips auf diesem Server",
+  "{count} game with posts on this server":
+    "{count} Spiel mit Beiträgen auf diesem Server",
+  "{count} games with posts on this server":
+    "{count} Spiele mit Beiträgen auf diesem Server",
   "{count} posts": "{count} Beiträge",
   "{count} {label}": "{count} {label}",
   "{current} of {duration}": "{current} von {duration}",

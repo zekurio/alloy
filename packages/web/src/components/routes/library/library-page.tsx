@@ -264,7 +264,7 @@ function LibraryToolbar({
         group.kind === "no-game" ? (
           <BanIcon />
         ) : (
-          <GameIcon src={group.iconUrl} name={group.label} />
+          <GameIcon src={group.iconUrl} name={group.label} framed />
         ),
     })),
   ]

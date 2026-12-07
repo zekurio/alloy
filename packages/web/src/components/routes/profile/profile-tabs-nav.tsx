@@ -13,6 +13,7 @@ import { parseProfilePathname } from "@/lib/profile-path"
 type ProfileTabsNavProps = {
   username: string
   counts?: ProfileCounts
+  className?: string
 }
 
 type TabSegment = "all" | "screenshots" | "games"
@@ -47,7 +48,11 @@ function activeProfileSegment(pathname: string, username: string): TabSegment {
   return TABS.find((tab) => tab.segment === segment)?.segment ?? "all"
 }
 
-export function ProfileTabsNav({ username, counts }: ProfileTabsNavProps) {
+export function ProfileTabsNav({
+  username,
+  counts,
+  className,
+}: ProfileTabsNavProps) {
   const { pathname } = useLocation()
   // `/u/:username` with no trailing segment defaults to feed (the index
   // route redirects there, but paint the right active state immediately).
@@ -57,7 +62,7 @@ export function ProfileTabsNav({ username, counts }: ProfileTabsNavProps) {
     <nav
       data-slot="tabs-list"
       data-variant="profile"
-      className={cn(SEGMENTED_TRACK_CLASS, "mb-4 sm:mb-5")}
+      className={cn(SEGMENTED_TRACK_CLASS, className)}
       aria-label={t("Profile sections")}
     >
       {TABS.map((tab) => {
@@ -76,7 +81,7 @@ export function ProfileTabsNav({ username, counts }: ProfileTabsNavProps) {
             {count !== undefined ? (
               <span
                 className={cn(
-                  "text-xs font-semibold tabular-nums",
+                  "text-xs font-semibold",
                   isActive ? "text-foreground-dim" : "text-foreground-faint",
                 )}
               >

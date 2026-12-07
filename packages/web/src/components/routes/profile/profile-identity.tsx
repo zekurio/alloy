@@ -8,6 +8,7 @@ import {
 import { Button } from "@alloy/ui/components/button"
 import { cn } from "@alloy/ui/lib/utils"
 import { PencilIcon } from "lucide-react"
+import type { ReactNode } from "react"
 
 import { ProfileActions } from "@/components/profile/profile-actions"
 import { APP_BANNER_HEIGHT_CLASS } from "@/lib/banner-layout"
@@ -25,12 +26,15 @@ type ProfileIdentityProps = {
   profile: ProfileData
   viewer: ProfileViewer | null | undefined
   onViewerChange: (viewer: ProfileViewer) => void
+  /** The section switcher, set beside the actions so it costs no row. */
+  tabs?: ReactNode
 }
 
 export function ProfileIdentity({
   profile,
   viewer,
   onViewerChange,
+  tabs,
 }: ProfileIdentityProps) {
   const { user, counts } = profile
   const handle = user.username
@@ -100,7 +104,7 @@ export function ProfileIdentity({
           </Avatar>
 
           {/* Profile identity */}
-          <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-6 gap-y-3">
             <div className="min-w-0">
               <h1 className="font-display text-foreground truncate text-lg font-bold sm:text-2xl">
                 {handle}
@@ -111,7 +115,12 @@ export function ProfileIdentity({
               />
             </div>
 
-            {actionNode ? <div className="shrink-0">{actionNode}</div> : null}
+            {tabs || actionNode ? (
+              <div className="flex shrink-0 items-center gap-3">
+                {tabs}
+                {actionNode}
+              </div>
+            ) : null}
           </div>
         </div>
       </div>

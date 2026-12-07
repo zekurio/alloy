@@ -3,7 +3,8 @@ import { cn } from "@alloy/ui/lib/utils"
 /**
  * One segmented control for every "pick one view" switch (media type,
  * profile sections), so they all read as the same control: a sunken track
- * with a raised thumb on the selected option.
+ * with the selected option in the same accent tint as an active filter chip,
+ * so one toolbar never shows two kinds of "selected".
  */
 export const SEGMENTED_TRACK_CLASS =
   "inline-flex h-8 max-w-full shrink-0 items-center gap-0.5 overflow-x-auto rounded-full border border-border bg-surface-sunken p-0.5"
@@ -14,7 +15,7 @@ export function segmentedItemClass(active: boolean, className?: string) {
     "transition-[color,background-color,box-shadow] duration-[var(--duration-fast)] ease-[var(--ease-out)]",
     "outline-none focus-visible:ring-2 focus-visible:ring-ring",
     active
-      ? "bg-neutral-200 font-semibold text-foreground shadow-sm ring-1 ring-white/[0.06] ring-inset"
+      ? "bg-accent-soft font-semibold text-accent"
       : "font-medium text-foreground-dim hover:text-foreground",
     className,
   )

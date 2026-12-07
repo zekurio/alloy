@@ -80,8 +80,6 @@ const SIDEBAR_ITEM_STYLE: NavItemStyle = {
     "not-data-active:hover:text-foreground",
     "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
     "data-active:text-foreground",
-    // A bar on the rail's edge marks the current page.
-    "before:absolute before:top-[22px] before:-left-1 before:h-6 before:w-[3px] before:-translate-y-1/2 before:rounded-r-full before:bg-accent before:opacity-0 before:transition-opacity data-active:before:opacity-100",
     "[&_svg]:size-5 [&_svg]:shrink-0",
   ),
 }

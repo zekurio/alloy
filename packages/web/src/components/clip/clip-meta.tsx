@@ -245,6 +245,7 @@ function ClipGameLink({
         src={gameRef?.iconUrl ?? gameRef?.logoUrl ?? null}
         name={game}
         size="sm"
+        framed
       />
       <span className="truncate">{game}</span>
     </>

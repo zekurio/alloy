@@ -93,7 +93,7 @@ export function ProfileClipsSection({
   return (
     <section>
       {showToolbar ? (
-        <PageToolbar rail={false} className="-mt-4 sm:-mt-6">
+        <PageToolbar rail={false}>
           <ClipsFilterBar
             username={username}
             tab={tab}

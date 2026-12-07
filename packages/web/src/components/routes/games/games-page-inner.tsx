@@ -16,10 +16,10 @@ export function GamesPageInner() {
           games && games.length > 0
             ? tp(
                 games.length,
-                "{count} game with clips on this server",
-                "{count} games with clips on this server",
+                "{count} game with posts on this server",
+                "{count} games with posts on this server",
               )
-            : t("Games with clips on this server")
+            : t("Games with posts on this server")
         }
       />
       <AppMainScroll className="!pt-5">

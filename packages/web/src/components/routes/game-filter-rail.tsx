@@ -36,7 +36,9 @@ export function GameFilterRail<G extends GameChip>({
     ...games.map((game) => ({
       key: gameKey(game),
       label: game.name,
-      icon: <GameIcon src={game.iconUrl ?? game.logoUrl} name={game.name} />,
+      icon: (
+        <GameIcon src={game.iconUrl ?? game.logoUrl} name={game.name} framed />
+      ),
     })),
   ]
 
