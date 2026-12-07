@@ -109,7 +109,7 @@ export function GameCard({ game, link, className }: GameCardProps) {
         <GameCardBody game={game} name={name} />
         <span
           aria-hidden
-          className="group-hover/game-card:ring-accent pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-white/10 transition-[box-shadow] duration-[var(--duration-fast)] ease-[var(--ease-out)] ring-inset group-hover/game-card:ring-2"
+          className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-white/10 transition-[box-shadow] duration-[var(--duration-fast)] ease-[var(--ease-out)] ring-inset group-hover/game-card:ring-2 group-hover/game-card:ring-white/35"
         />
       </div>
       <div className="flex min-w-0 flex-col gap-0.5">

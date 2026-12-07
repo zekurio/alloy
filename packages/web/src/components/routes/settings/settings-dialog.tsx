@@ -442,76 +442,80 @@ function SettingsSectionView({
 
   return (
     <SettingsSectionsProvider>
-      <ScrollArea
-        render={<nav />}
-        className="border-border bg-background hidden w-64 shrink-0 border-r md:flex"
-        viewportClassName="flex flex-col gap-1 p-5"
-      >
-        {/* Shares the content pane's 57px header band, rule and type tier, so
+      {/* The build line sits under the scrolling menu, so a long menu can't
+          push it out of view. */}
+      <div className="border-border bg-surface hidden w-64 shrink-0 flex-col border-r md:flex">
+        <ScrollArea
+          render={<nav />}
+          className="min-h-0 flex-1"
+          viewportClassName="flex flex-col gap-1 p-5"
+        >
+          {/* Shares the content pane's 57px header band, rule and type tier, so
             both columns start on one line. */}
-        <div className="border-border text-foreground text-foreground-muted -mx-5 -mt-5 mb-4 flex h-[57px] shrink-0 items-center border-b px-7 text-sm font-semibold">
-          {t("Settings")}
-        </div>
-        <SettingsSearchField
-          value={search.query}
-          onChange={search.setQuery}
-          className="mb-1"
-          iconClassName="size-3.5"
-        />
-        {search.groups.map((group) => (
-          <div key={group.id} className="flex flex-col gap-0.5">
-            {/* Both groups get a heading; the first one's "Settings" label
-                would only repeat the sidebar title. */}
-            <div
-              className={cn(
-                "text-foreground-faint px-2.5 pb-1.5 text-xs font-semibold",
-                group.id === "account" ? "pt-2" : "pt-6",
-              )}
-            >
-              {group.id === "account" ? t("Personal") : group.label}
-            </div>
-            {group.items.map(({ category, hint }) => {
-              const Icon = category.icon
-              const isActive = category.id === active.id
-              return (
-                <div key={category.id} className="flex flex-col">
-                  <button
-                    type="button"
-                    onClick={() => navigateTo(category.id)}
-                    className={cn(
-                      "flex items-center gap-2.5 rounded-md px-2.5 py-2.5 text-left text-sm transition-colors",
-                      isActive
-                        ? "bg-surface-raised text-foreground [&>svg]:text-accent"
-                        : "text-foreground-dim hover:text-foreground hover:bg-surface",
-                    )}
-                  >
-                    <Icon className="size-4 shrink-0" />
-                    <span className="flex min-w-0 flex-col">
-                      <span className="truncate">{category.label}</span>
-                      {hint ? (
-                        <span className="text-foreground-faint truncate text-xs">
-                          {hint}
-                        </span>
-                      ) : null}
-                    </span>
-                  </button>
-                  {/* Searching filters the list down to what matched; the
-                        subsections of one tab would only bury that. */}
-                  {isActive && !search.query.trim() ? (
-                    <SettingsSectionNav scrollRef={scrollRef} />
-                  ) : null}
-                </div>
-              )
-            })}
+          <div className="border-border text-foreground -mx-5 -mt-5 mb-4 flex h-[57px] shrink-0 items-center border-b px-7 text-base font-semibold tracking-[-0.01em]">
+            {t("Settings")}
           </div>
-        ))}
-        {search.groups.length === 0 ? (
-          <p className="text-foreground-faint px-2.5 pt-3 text-sm">
-            {t("No settings found.")}
-          </p>
-        ) : null}
-        <SettingsBuildInfo className="mt-auto px-2.5 pt-8" />
-      </ScrollArea>
+          <SettingsSearchField
+            value={search.query}
+            onChange={search.setQuery}
+            className="mb-1"
+            iconClassName="size-3.5"
+          />
+          {search.groups.map((group) => (
+            <div key={group.id} className="flex flex-col gap-0.5">
+              {/* Both groups get a heading; the first one's "Settings" label
+                would only repeat the sidebar title. */}
+              <div
+                className={cn(
+                  "text-foreground-faint px-2.5 pb-1.5 text-xs font-semibold",
+                  group.id === "account" ? "pt-2" : "pt-6",
+                )}
+              >
+                {group.id === "account" ? t("Personal") : group.label}
+              </div>
+              {group.items.map(({ category, hint }) => {
+                const Icon = category.icon
+                const isActive = category.id === active.id
+                return (
+                  <div key={category.id} className="flex flex-col">
+                    <button
+                      type="button"
+                      onClick={() => navigateTo(category.id)}
+                      className={cn(
+                        "flex items-center gap-2.5 rounded-md px-2.5 py-2.5 text-left text-sm transition-colors",
+                        isActive
+                          ? "bg-surface-raised text-foreground [&>svg]:text-accent"
+                          : "text-foreground-dim hover:text-foreground hover:bg-surface-raised/60",
+                      )}
+                    >
+                      <Icon className="size-4 shrink-0" />
+                      <span className="flex min-w-0 flex-col">
+                        <span className="truncate">{category.label}</span>
+                        {hint ? (
+                          <span className="text-foreground-faint truncate text-xs">
+                            {hint}
+                          </span>
+                        ) : null}
+                      </span>
+                    </button>
+                    {/* Searching filters the list down to what matched; the
+                        subsections of one tab would only bury that. */}
+                    {isActive && !search.query.trim() ? (
+                      <SettingsSectionNav scrollRef={scrollRef} />
+                    ) : null}
+                  </div>
+                )
+              })}
+            </div>
+          ))}
+          {search.groups.length === 0 ? (
+            <p className="text-foreground-faint px-2.5 pt-3 text-sm">
+              {t("No settings found.")}
+            </p>
+          ) : null}
+        </ScrollArea>
+        <SettingsBuildInfo className="border-border shrink-0 border-t px-7 py-3" />
+      </div>
 
       {/* On a phone a section replaces the menu, so it pushes in over it. */}
       <div className="max-md:animate-in max-md:fade-in-0 max-md:slide-in-from-right-4 animation-duration-200 flex min-w-0 flex-1 flex-col motion-reduce:animate-none">
@@ -537,7 +541,7 @@ function SettingsSectionView({
           />
         ) : (
           <header className="border-border bg-background flex shrink-0 items-center justify-between gap-4 border-b px-10 py-3">
-            <h2 className="font-display text-foreground truncate text-lg">
+            <h2 className="text-foreground truncate text-xl font-semibold tracking-[-0.015em]">
               {title}
             </h2>
             <DialogClose
