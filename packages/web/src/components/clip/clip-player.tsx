@@ -95,13 +95,14 @@ function ScreenshotPlayer({
   maxDisplayHeight = "70dvh",
 }: ClipPlayerProps) {
   const [naturalRatio, setNaturalRatio] = useState(1)
-  const view = useImageZoom()
+  // Nothing in a viewer scrolls under a screenshot, so the wheel zooms.
+  const view = useImageZoom(undefined, { plainWheel: true })
   const ratio = aspectRatio ?? naturalRatio
   const [failed, setFailed] = useState(false)
   return (
     <div
       className={cn(
-        "relative mx-auto w-full overflow-hidden bg-black",
+        "group/shot relative mx-auto w-full overflow-hidden bg-black",
         className,
       )}
       style={{
@@ -124,8 +125,13 @@ function ScreenshotPlayer({
           data-zoomed={view.zoom > 1 ? "" : undefined}
           className={cn(
             "absolute inset-0 grid touch-none place-items-center overflow-hidden",
-            view.zoom > 1 && "touch-none cursor-grab active:cursor-grabbing",
+            view.zoom > 1
+              ? "cursor-grab active:cursor-grabbing"
+              : "cursor-zoom-in",
           )}
+          onDoubleClick={(event) =>
+            view.toggleZoomAt(event.clientX, event.clientY)
+          }
           onPointerDown={view.startPan}
           onPointerMove={view.movePan}
           onPointerUp={view.endPan}
@@ -157,9 +163,23 @@ function ScreenshotPlayer({
           </div>
         </div>
       )}
-      {!failed && view.zoom > 1 ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
-          <div className="pointer-events-auto">
+      {/* Zoom stays findable: it shows on hover, and stays while zoomed. */}
+      {!failed ? (
+        <div
+          className={cn(
+            "pointer-events-none absolute inset-x-0 bottom-3 flex justify-center transition-opacity",
+            view.zoom > 1
+              ? "opacity-100"
+              : "opacity-0 group-hover/shot:opacity-100 has-[:focus-visible]:opacity-100",
+          )}
+        >
+          <div
+            className={
+              view.zoom > 1
+                ? "pointer-events-auto"
+                : "group-hover/shot:pointer-events-auto"
+            }
+          >
             <ImageZoomControls
               zoom={view.zoom}
               onChange={view.changeZoom}

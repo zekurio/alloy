@@ -11,18 +11,26 @@ import {
   useImageZoomInteractions,
 } from "./image-zoom-interactions"
 
-export function useImageZoom(onPinchStart?: () => void) {
+export function useImageZoom(
+  onPinchStart?: () => void,
+  { plainWheel = false }: { plainWheel?: boolean } = {},
+) {
   const [view, setView] = useState<ImageZoomView>({
     zoom: 1,
     offset: { x: 0, y: 0 },
   })
   const { zoom, offset } = view
-  const { viewportRef, contentRef, startPan, movePan, endPan } =
-    useImageZoomInteractions({ view, setView, onPinchStart })
+  const { viewportRef, contentRef, zoomAt, startPan, movePan, endPan } =
+    useImageZoomInteractions({ view, setView, onPinchStart, plainWheel })
   return {
     zoom,
     changeZoom: (next: number) => {
       setView({ zoom: clampZoom(next), offset: { x: 0, y: 0 } })
+    },
+    /** Zooms to 2.5× on the point, or back to fit when already zoomed. */
+    toggleZoomAt: (clientX: number, clientY: number) => {
+      if (zoom > 1) setView({ zoom: 1, offset: { x: 0, y: 0 } })
+      else zoomAt(2.5, clientX, clientY)
     },
     viewportRef,
     contentRef,

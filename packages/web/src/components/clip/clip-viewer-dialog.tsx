@@ -56,12 +56,11 @@ interface ClipViewerDialogProps {
   onNavigate: (entry: ClipListEntry) => void
 }
 
-// The viewer's controls that sit on the dimmed backdrop beside the sheet:
-// light glass, so they stay findable against any page behind them. h/w
-// carry the lg: prefix so they beat the icon-size default (sm:size-8); the
-// buttons only render at lg+.
-const BACKDROP_BUTTON_CLASS =
-  "lg:size-11 rounded-full border-white/25 bg-white/20 text-white shadow-lg backdrop-blur-md hover:border-white/30 hover:bg-white/25 hover:text-white [&_svg]:!size-5"
+// Prev/next sit on the dimmed backdrop beside the sheet as bare chevrons,
+// like the library editor's. h/w carry the lg: prefix so they beat the
+// icon-size default; the buttons only render at lg+.
+const BACKDROP_ARROW_CLASS =
+  "lg:h-12 lg:w-10 rounded-none border-transparent bg-transparent text-white/70 shadow-none drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] hover:border-transparent hover:bg-transparent hover:text-white [&_svg]:!size-8 [&_svg]:stroke-[2.5]"
 
 export function ClipViewerDialog({
   clipId,
@@ -267,10 +266,9 @@ function ClipViewerDialogBody({
         aria-label={t("Previous clip")}
         disabled={!prev}
         className={cn(
-          "absolute top-1/2 right-full z-40 mr-4 -translate-y-1/2",
-          BACKDROP_BUTTON_CLASS,
-          "disabled:cursor-default disabled:opacity-40",
-          "hidden lg:inline-flex",
+          "absolute top-1/2 right-full z-40 mr-3 -translate-y-1/2",
+          BACKDROP_ARROW_CLASS,
+          "hidden disabled:invisible lg:inline-flex",
         )}
       >
         <ChevronLeftIcon />
@@ -285,10 +283,9 @@ function ClipViewerDialogBody({
         aria-label={t("Next clip")}
         disabled={!next}
         className={cn(
-          "absolute top-1/2 left-full z-40 ml-4 -translate-y-1/2",
-          BACKDROP_BUTTON_CLASS,
-          "disabled:cursor-default disabled:opacity-40",
-          "hidden lg:inline-flex",
+          "absolute top-1/2 left-full z-40 ml-3 -translate-y-1/2",
+          BACKDROP_ARROW_CLASS,
+          "hidden disabled:invisible lg:inline-flex",
         )}
       >
         <ChevronRightIcon />
