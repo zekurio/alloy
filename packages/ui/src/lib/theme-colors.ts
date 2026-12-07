@@ -141,7 +141,7 @@ const RAMP_POSITIONS = {
 const DEFAULT_ANCHORS = {
   dark: {
     background: "oklch(0.135 0.004 285)",
-    accent: "#f8ac3d",
+    accent: "#b4a1fc",
     success: "oklch(0.72 0.19 145)",
     warning: "oklch(0.82 0.18 90)",
     danger: "oklch(0.65 0.24 25)",
@@ -150,7 +150,7 @@ const DEFAULT_ANCHORS = {
   },
   light: {
     background: "oklch(0.99 0.002 285)",
-    accent: "#a85b05",
+    accent: "#654abb",
     success: "oklch(0.72 0.19 145)",
     warning: "oklch(0.62 0.15 75)",
     danger: "oklch(0.65 0.24 25)",

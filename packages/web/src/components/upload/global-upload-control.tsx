@@ -50,7 +50,7 @@ export function GlobalUploadControl({
       />
       <FeedbackButton
         type="button"
-        // The header has no loud fill: the brass belongs to selection.
+        // The header has no loud fill: the accent belongs to selection.
         variant={variant === "header" ? "outline" : "primary"}
         size="sm"
         className={triggerClassName}

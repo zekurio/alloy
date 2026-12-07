@@ -234,7 +234,7 @@ function SidebarUserMenuInner() {
           <TintedAvatar
             avatar={chip.avatar}
             size="nav"
-            // A brass ring stands in for the nav rows' brass glyph.
+            // An accent ring stands in for the nav rows' accent glyph.
             className={cn(
               "shrink-0",
               onOwnProfile &&
