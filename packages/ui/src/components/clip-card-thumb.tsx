@@ -13,7 +13,8 @@ import type { MouseEvent, PointerEvent, ReactNode } from "react"
 const HOVER_PREVIEW_DELAY_MS = 250
 
 interface ClipCardThumbProps {
-  imageAspectRatio?: number
+  /** Fills the frame's letterbox bands with a blurred copy of the still. */
+  fillBands?: boolean
   title: string
   thumbnail: string | undefined
   /** `srcset` for `thumbnail`; the fallback has no resized copies. */
@@ -43,7 +44,7 @@ interface ClipCardThumbProps {
 }
 
 export function ClipCardThumb({
-  imageAspectRatio,
+  fillBands = false,
   title,
   thumbnail,
   thumbnailSrcSet,
@@ -244,6 +245,15 @@ export function ClipCardThumb({
         )}
       />
 
+      {fillBands && activeThumbnail && thumbnailLoaded ? (
+        <img
+          src={activeThumbnail}
+          alt=""
+          aria-hidden
+          decoding="async"
+          className="pointer-events-none absolute inset-0 size-full scale-125 object-cover opacity-50 blur-2xl"
+        />
+      ) : null}
       {activeThumbnail ? (
         <img
           ref={image.ref}
@@ -335,7 +345,6 @@ export function ClipCardThumb({
         aria-label={label}
         data-pointer-activated={pointerActivated ? "true" : undefined}
         className={cn(surfaceClass, "block")}
-        style={imageAspectRatio ? { aspectRatio: imageAspectRatio } : undefined}
         {...hoverHandlers}
       >
         {body}
@@ -351,7 +360,6 @@ export function ClipCardThumb({
         aria-label={label}
         data-pointer-activated={pointerActivated ? "true" : undefined}
         className={surfaceClass}
-        style={imageAspectRatio ? { aspectRatio: imageAspectRatio } : undefined}
         {...hoverHandlers}
       >
         {body}
@@ -360,11 +368,7 @@ export function ClipCardThumb({
   }
 
   return (
-    <div
-      className={surfaceClass}
-      style={imageAspectRatio ? { aspectRatio: imageAspectRatio } : undefined}
-      {...hoverHandlers}
-    >
+    <div className={surfaceClass} {...hoverHandlers}>
       {body}
     </div>
   )

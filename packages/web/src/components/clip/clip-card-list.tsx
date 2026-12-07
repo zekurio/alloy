@@ -19,26 +19,12 @@ export function ClipCardList({
   hide,
 }: ClipCardListProps) {
   const entries = useMemo(() => rows.map(clipListEntry), [rows])
-  // Screenshots keep their own shapes, so a list with any becomes a
-  // gallery of columns; clips in it stay 16:9.
-  const masonry = useMemo(
-    () =>
-      rows.some((row) => row.mediaKind === "image")
-        ? rows.map((row) =>
-            row.mediaKind === "image" && row.width && row.height
-              ? row.width / row.height
-              : 16 / 9,
-          )
-        : undefined,
-    [rows],
-  )
   const grid = (
-    <ClipGrid masonry={masonry}>
+    <ClipGrid>
       {rows.map((row) => (
         <ClipCardTrigger
           key={row.id}
           row={row}
-          metaVariant={masonry ? "gallery" : "default"}
           showVisibilityStatus={isOwnedByViewer?.(row) ?? false}
           hide={hide}
         />

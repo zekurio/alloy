@@ -20,7 +20,7 @@ export type ClipCardHiddenField = "author" | "game"
 interface ClipCardTriggerProps {
   row: ClipRow
   className?: string
-  metaVariant?: "default" | "gallery" | "compact"
+  metaVariant?: "default" | "compact"
   showVisibilityStatus?: boolean
   /**
    * Leaves out an attribution the page already states: the author on a
@@ -73,10 +73,9 @@ export const ClipCardTrigger = memo(function ClipCardTrigger({
 
   return (
     <ClipCard
-      imageAspectRatio={
-        row.mediaKind === "image"
-          ? (row.width ?? 16) / (row.height ?? 9)
-          : undefined
+      fillThumbnailBands={
+        row.mediaKind === "image" &&
+        Math.abs((row.width ?? 16) / (row.height ?? 9) - 16 / 9) > 0.02
       }
       className={className}
       title={card.title}
