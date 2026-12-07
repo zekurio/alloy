@@ -65,6 +65,7 @@ export function ProfileTabsNav({ username, counts }: ProfileTabsNavProps) {
             to={tab.to}
             params={{ username }}
             data-active={isActive ? "true" : undefined}
+            data-empty={count === 0 && !isActive ? "true" : undefined}
             className={cn(
               // Underline tab: plain label, accent underline when active. The
               // -mb-px pulls the active border onto the nav's bottom rule.
@@ -74,6 +75,8 @@ export function ProfileTabsNav({ username, counts }: ProfileTabsNavProps) {
               "outline-none hover:text-foreground",
               "focus-visible:text-foreground",
               "data-active:border-accent data-active:text-foreground",
+              // A section with nothing in it stays reachable but recedes.
+              "data-empty:text-foreground-faint",
             )}
           >
             {tab.label}

@@ -19,7 +19,6 @@ export const SETTINGS_MESSAGES = {
   "Add variant": "Variante hinzufügen",
   "Added {count} theme": "{count} Theme hinzugefügt",
   "Added {count} themes": "{count} Themes hinzugefügt",
-  "All changes saved": "Alle Änderungen gespeichert",
   "Announce my clips": "Meine Clips ankündigen",
   "Another theme file has the same name.":
     "Eine andere Theme-Datei hat denselben Namen.",

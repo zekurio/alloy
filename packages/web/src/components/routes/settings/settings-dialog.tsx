@@ -46,10 +46,7 @@ import {
   SettingsSaveProvider,
   useSettingsSave,
 } from "@/components/routes/settings/settings-save-context"
-import {
-  SettingsSaveHeader,
-  SettingsSaveStatus,
-} from "@/components/routes/settings/settings-save-header"
+import { SettingsSaveHeader } from "@/components/routes/settings/settings-save-header"
 import { searchSettingsCategories } from "@/components/routes/settings/settings-search"
 import { SettingsSectionNav } from "@/components/routes/settings/settings-section-nav"
 import { SettingsSectionsProvider } from "@/components/routes/settings/settings-sections-context"
@@ -447,7 +444,7 @@ function SettingsSectionView({
         className="border-border bg-background hidden w-64 shrink-0 border-r md:flex"
         viewportClassName="flex flex-col gap-1 p-5"
       >
-        <div className="font-display text-foreground px-2.5 pb-3 text-lg">
+        <div className="font-display text-foreground px-2.5 pb-3 text-xl">
           {t("Settings")}
         </div>
         <SettingsSearchField
@@ -541,7 +538,6 @@ function SettingsSectionView({
             <h2 className="font-display text-foreground truncate text-xl">
               {title}
             </h2>
-            <SettingsSaveStatus className="ml-auto" />
             <DialogClose
               aria-label={t("Close settings")}
               // The clip viewer's round close button, so every sheet closes

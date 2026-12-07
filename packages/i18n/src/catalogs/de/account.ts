@@ -295,6 +295,8 @@ export const ACCOUNT_MESSAGES = {
     "Dein Profil und deine Clips sind ausgeblendet, solange dein Konto deaktiviert ist.",
   "Your profile and clips will be hidden until you sign back in and reactivate.":
     "Dein Profil und deine Clips werden ausgeblendet, bis du dich wieder anmeldest und reaktivierst.",
+  "Your profile lives at /u/{username}.":
+    "Dein Profil findest du unter /u/{username}.",
   "Your recovery key": "Dein Wiederherstellungsschlüssel",
   "Your username is managed by your sign-in provider.":
     "Dein Nutzername wird von deinem Anmeldeanbieter verwaltet.",

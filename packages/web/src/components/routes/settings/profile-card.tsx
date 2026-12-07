@@ -233,7 +233,12 @@ export function ProfileCard({
             // The provider picked it; nothing here can make it invalid.
             validate: () => undefined,
           }
-        : { validate: validateUsername }),
+        : {
+            description: t("Your profile lives at /u/{username}.", {
+              username: initialUsername,
+            }),
+            validate: validateUsername,
+          }),
     },
   ]
 
