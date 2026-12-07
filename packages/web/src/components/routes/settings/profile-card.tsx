@@ -12,7 +12,7 @@ import {
 import { Section, SectionContent } from "@alloy/ui/components/section"
 import { cn } from "@alloy/ui/lib/utils"
 import { useForm, useStore } from "@tanstack/react-form"
-import { CameraIcon, CircleAlertIcon, ImageIcon } from "lucide-react"
+import { CircleAlertIcon, ImageIcon } from "lucide-react"
 import type { ReactNode } from "react"
 
 import type { useClickAnchor } from "@/hooks/use-click-anchor"
@@ -87,33 +87,27 @@ function ProfileAvatarPreview({
   )
 }
 
-/** Centered camera overlay shown on hover for the banner and avatar zones. */
-const CENTER_EDIT_OVERLAY = (
-  <MediaEditOverlay>
-    <CameraIcon className="size-4 text-white" />
-  </MediaEditOverlay>
-)
+/** Hover overlay for the banner and avatar zones: a shade and what a click does. */
+function EditOverlay({ label }: { label: string }) {
+  return (
+    <MediaEditOverlay>
+      <span className="text-xs font-semibold text-white">{label}</span>
+    </MediaEditOverlay>
+  )
+}
 
-/**
- * The banner's resting edit mark, so the preview reads as editable before
- * anyone hovers it.
- */
-const BANNER_EDIT_OVERLAY = (
-  <>
-    {/* Fades into the card like the profile page's banner. */}
-    <span
-      aria-hidden
-      className="from-surface-sunken via-surface-sunken/35 pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t to-transparent"
-    />
-    {CENTER_EDIT_OVERLAY}
-    <span
-      aria-hidden
-      className="absolute top-2.5 right-2.5 grid size-8 place-items-center rounded-full bg-black/70 text-white ring-1 ring-white/15 backdrop-blur-sm transition-opacity group-hover:opacity-0"
-    >
-      <CameraIcon className="size-4" />
-    </span>
-  </>
-)
+function BannerEditOverlay() {
+  return (
+    <>
+      {/* Fades into the card like the profile page's banner. */}
+      <span
+        aria-hidden
+        className="from-surface-sunken via-surface-sunken/35 pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t to-transparent"
+      />
+      <EditOverlay label={t("Edit banner")} />
+    </>
+  )
+}
 
 export function ProfileCard({
   userId,
@@ -291,12 +285,12 @@ export function ProfileCard({
                           "relative block w-full",
                           PROFILE_BANNER_ASPECT_CLASS,
                         ),
-                        overlay: BANNER_EDIT_OVERLAY,
+                        overlay: <BannerEditOverlay />,
                         children: media.hasBanner ? (
                           <UserBanner user={bannerUser} />
                         ) : (
                           // Fades out on hover so it doesn't collide with the
-                          // centered pencil affordance.
+                          // hover label.
                           <span className="text-foreground-faint absolute inset-0 flex items-center justify-center gap-1.5 text-xs opacity-100 transition-opacity group-hover:opacity-0">
                             <ImageIcon className="size-4" />
                             {t("Add banner")}
@@ -312,7 +306,7 @@ export function ProfileCard({
                           anchor: media.avatarAnchor,
                           className:
                             "ring-background relative -mt-8 inline-flex size-16 shrink-0 overflow-hidden rounded-full ring-[3px] sm:-mt-12 sm:size-24 sm:ring-4",
-                          overlay: CENTER_EDIT_OVERLAY,
+                          overlay: <EditOverlay label={t("Edit avatar")} />,
                           children: (
                             <ProfileAvatarPreview
                               avatar={avatar}
@@ -321,14 +315,6 @@ export function ProfileCard({
                             />
                           ),
                         })}
-                        {/* The avatar's resting edit mark, on its lower
-                            edge like the banner's. */}
-                        <span
-                          aria-hidden
-                          className="ring-surface-sunken pointer-events-none absolute bottom-3 left-[52px] grid size-6 place-items-center rounded-full bg-black/70 text-white ring-2 sm:left-[84px] sm:size-7"
-                        >
-                          <CameraIcon className="size-3.5" />
-                        </span>
                         <div className="min-w-0 flex-1 pb-0.5 pl-1.5">
                           <div className="text-foreground truncate text-base font-semibold sm:text-lg">
                             {previewName}
