@@ -11,7 +11,7 @@ function AppSidebar({ className, ...props }: ComponentProps<"aside">) {
       data-slot="app-sidebar"
       className={cn(
         "relative z-10 flex h-full flex-col gap-4 overflow-hidden",
-        "w-[var(--sidebar-rail)] border-r border-border/60 bg-background pt-[var(--app-content-padding)] pb-3",
+        "w-[var(--sidebar-rail)] border-r border-border/60 bg-background pt-3 pb-3",
         className,
       )}
       {...props}

@@ -20,7 +20,6 @@ import type { ReactNode } from "react"
 
 import { useAppSearchStore } from "@/components/search/app-search"
 import { SearchResultsPopover } from "@/components/search/search-results-popover"
-import { GlobalUploadControl } from "@/components/upload/global-upload-control"
 import { UploadCenter } from "@/components/upload/upload-center"
 
 import { UserMenu } from "./user-menu"
@@ -98,9 +97,8 @@ export function HomeHeader({ uploads = false }: { uploads?: boolean }) {
       </AppHeaderSearch>
       <AppHeaderActions className="h-full gap-2">
         {uploads ? (
-          <div className="hidden items-center gap-1 md:flex">
+          <div className="hidden items-center md:flex">
             <UploadCenter />
-            <GlobalUploadControl variant="header" />
           </div>
         ) : null}
         {/* Wide layouts keep the account menu at the foot of the sidebar. */}
