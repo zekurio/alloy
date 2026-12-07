@@ -102,7 +102,7 @@ export function GameCard({ game, link, className }: GameCardProps) {
     <>
       <div
         className={cn(
-          "relative isolate aspect-[16/7] overflow-hidden rounded-lg",
+          "relative isolate aspect-video overflow-hidden rounded-lg",
           "ring-1 ring-white/[0.1] ring-inset",
         )}
       >
@@ -112,7 +112,7 @@ export function GameCard({ game, link, className }: GameCardProps) {
           className="ring-accent pointer-events-none absolute inset-0 rounded-[inherit] ring-0 transition-[box-shadow] duration-[var(--duration-fast)] ease-[var(--ease-out)] ring-inset group-hover/game-card:ring-2"
         />
       </div>
-      <div className="flex min-w-0 flex-col gap-0.5 px-0.5">
+      <div className="flex min-w-0 flex-col gap-0.5">
         <span className="text-foreground text-md truncate leading-5 font-semibold tracking-[-0.01em]">
           {name}
         </span>

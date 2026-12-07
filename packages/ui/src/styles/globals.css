@@ -584,22 +584,26 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
   }
 }
 
-/* Toast card — status icon on the header line, description tiered under it,
-   and the action under the text, where the eye already is. Dismissal is a
-   quiet button tucked inside the top-right corner. */
+/* Toast card — status icon and title on the header line, the description
+   running full width under both, and the action in its own column at the
+   right, centred on the card's height. The text gives way to the button
+   instead of the button taking a row of its own. Dismissal is a quiet
+   button in the top-right corner, laid out as the last column. */
 
 .alloy-toast {
   display: grid !important;
-  grid-template-columns: auto auto auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  /* The header row is as tall as the dismiss button, so icon, title and
+     button share one centre line. */
+  grid-template-rows: minmax(24px, auto) auto;
   grid-template-areas:
-    "icon content content content"
-    "icon action  cancel  .";
+    "icon title action cancel close"
+    "desc desc  action cancel .";
   align-items: start !important;
   column-gap: 10px !important;
-  row-gap: 0 !important;
+  row-gap: 2px !important;
   width: 100%;
-  /* The right inset leaves the corner to the dismiss button. */
-  padding: 14px 44px 14px 14px !important;
+  padding: 14px 10px 14px 14px !important;
   background: var(--surface-raised);
   color: var(--foreground);
   border: 1px solid var(--border-strong);
@@ -609,22 +613,15 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
 
 /* Custom and message toasts have no status icon; do not reserve its column. */
 .alloy-toast:not(:has(> [data-icon])) {
-  grid-template-columns: auto auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
   grid-template-areas:
-    "content content content"
-    "action  cancel  .";
-}
-
-/* The header row stays tight; only a real button opens the bottom row. */
-.alloy-toast:has(> [data-button]),
-.alloy-toast:has(> [data-cancel]),
-.alloy-toast:has(> [data-slot="button"]) {
-  row-gap: 12px !important;
+    "title action cancel close"
+    "desc  action cancel .";
 }
 
 .alloy-toast-icon {
   grid-area: icon;
-  align-self: start;
+  align-self: center;
   display: inline-flex;
   align-items: center;
   justify-content: center !important;
@@ -641,8 +638,20 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
   margin: 0 !important;
 }
 
+/* Title and description join the card's grid, so the description can run
+   under the icon. */
 .alloy-toast > [data-content] {
-  grid-area: content;
+  display: contents !important;
+}
+
+.alloy-toast > [data-content] > .alloy-toast-title {
+  grid-area: title;
+  min-width: 0;
+  align-self: center;
+}
+
+.alloy-toast > [data-content] > .alloy-toast-description {
+  grid-area: desc;
   min-width: 0;
 }
 
@@ -674,12 +683,14 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
   color: var(--foreground-dim) !important;
 }
 
-/* Dismiss: a quiet square inside the top-right corner, level with the
-   title, instead of a badge hanging off the card's edge. */
+/* Dismiss: a quiet square in the top-right corner, level with the title,
+   instead of a badge hanging off the card's edge. It is a grid column, so
+   an action button sits beside it rather than under it. */
 .alloy-toast[data-styled="true"] > [data-close-button] {
-  top: 11px !important;
-  left: auto !important;
-  right: 10px !important;
+  grid-area: close;
+  align-self: center;
+  position: static !important;
+  margin: 0 !important;
   transform: none !important;
   width: 24px !important;
   height: 24px !important;
@@ -703,12 +714,13 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
   box-shadow: 0 0 0 2px var(--accent);
 }
 
-/* The action takes the primary sm button so an action toast keeps one clear
-   button in the slot the inline Close used to occupy. */
+/* The action takes the primary sm button, centred on the card's height. */
 .alloy-toast > [data-button],
 .alloy-toast > [data-slot="button"] {
   grid-area: action;
-  justify-self: start;
+  align-self: center;
+  /* A little more room from the text than the grid gap gives. */
+  margin: 0 0 0 4px !important;
   flex: none;
 }
 
@@ -747,6 +759,8 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
 
 .alloy-toast > [data-cancel] {
   grid-area: cancel;
+  align-self: center;
+  margin: 0 !important;
 }
 
 .alloy-toast[data-styled="true"] > [data-cancel] {
@@ -759,12 +773,7 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
 @media (width >= 40rem) {
   .alloy-toast {
     column-gap: 8px !important;
-    padding: 12px 40px 12px 12px !important;
-  }
-
-  .alloy-toast[data-styled="true"] > [data-close-button] {
-    top: 9px !important;
-    right: 8px !important;
+    padding: 12px 8px 12px 12px !important;
   }
 
   .alloy-toast-icon {

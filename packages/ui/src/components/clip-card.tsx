@@ -7,6 +7,7 @@ import {
 import { GameIcon } from "@alloy/ui/components/game-icon"
 import { isPlainPrimaryClick } from "@alloy/ui/lib/link-click"
 import { cn } from "@alloy/ui/lib/utils"
+import { EyeIcon } from "lucide-react"
 import type {
   ComponentProps,
   MouseEvent,
@@ -180,6 +181,33 @@ function ClipCard({
   const showAttributionRow = Boolean(author || game)
   const viewsLabel =
     views === undefined ? null : `${views} ${tp(viewCount, "view", "views")}`
+  const attributionContent = (
+    <>
+      {smallAuthor ? (
+        <span className="flex min-w-0 shrink items-center gap-1.5 overflow-hidden">
+          {smallAuthor}
+        </span>
+      ) : null}
+      {smallAuthor && gameLabel ? (
+        <MetaSeparator className="text-foreground-faint" />
+      ) : null}
+      {gameLabel}
+    </>
+  )
+  const attributionRow = (
+    <div className="text-foreground-muted flex max-w-full min-w-0 items-center gap-1.5 text-sm leading-5">
+      {attributionContent}
+    </div>
+  )
+  // The default grid card shows views on its thumbnail; cards with their
+  // own meta row keep them there.
+  const thumbStat =
+    !compact && !gallery && !metaContent && views !== undefined ? (
+      <>
+        <EyeIcon aria-hidden />
+        {views}
+      </>
+    ) : undefined
 
   return (
     <article
@@ -223,6 +251,7 @@ function ClipCard({
           onPreviewError={onPreviewError}
           label={thumbnailLabel ?? title}
           badge={duration}
+          stat={thumbStat}
           tag={thumbnailTag}
         />
       </div>
@@ -284,32 +313,35 @@ function ClipCard({
         // Every grid card shares one flush-left stack: title, then who and
         // which game, then the stats. A scoped page drops the author or game
         // without moving anything else.
-        <div className="flex min-w-0 flex-col gap-1 md:px-0.5">
+        <div className="flex min-w-0 flex-col gap-1">
           <div className="text-foreground text-md truncate leading-5 font-semibold tracking-[-0.01em]">
             {titleButton}
           </div>
-          {showAttributionRow ? (
+          {metaContent ? (
+            <>
+              {showAttributionRow ? attributionRow : null}
+              <div className="text-foreground-faint flex max-w-full min-w-0 items-center gap-1.5 text-[13px] leading-5 tabular-nums">
+                {metaContent}
+              </div>
+            </>
+          ) : (
+            // Who, which game and when share one line; the view count rides
+            // on the thumbnail beside the duration.
             <div className="text-foreground-muted flex max-w-full min-w-0 items-center gap-1.5 text-sm leading-5">
-              {smallAuthor ? (
-                <span className="flex min-w-0 shrink items-center gap-1.5 overflow-hidden">
-                  {smallAuthor}
-                </span>
-              ) : null}
-              {smallAuthor && gameLabel ? (
+              {attributionContent}
+              {showAttributionRow && postedAt ? (
                 <MetaSeparator className="text-foreground-faint" />
               ) : null}
-              {gameLabel}
+              {postedAt ? (
+                <span className="text-foreground-faint shrink-0 whitespace-nowrap">
+                  {postedAt}
+                </span>
+              ) : null}
+              {viewsLabel ? (
+                <span className="sr-only">{viewsLabel}</span>
+              ) : null}
             </div>
-          ) : null}
-          <div className="text-foreground-faint flex max-w-full min-w-0 items-center gap-1.5 text-[13px] leading-5 tabular-nums">
-            {metaContent ?? (
-              <ClipCardStats
-                views={viewsLabel}
-                postedAt={postedAt}
-                postedAtClassName="truncate"
-              />
-            )}
-          </div>
+          )}
         </div>
       )}
     </article>

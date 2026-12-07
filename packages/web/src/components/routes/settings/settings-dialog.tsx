@@ -535,14 +535,14 @@ function SettingsSectionView({
             className="px-10 py-3"
             titleClassName="flex items-center justify-between gap-4"
           >
-            <h2 className="font-display text-foreground truncate text-xl">
+            <h2 className="text-foreground truncate text-xl font-semibold tracking-[-0.01em]">
               {title}
             </h2>
             <DialogClose
               aria-label={t("Close settings")}
-              // The clip viewer's round close button, so every sheet closes
-              // the same way.
-              className="border-border bg-surface-raised text-foreground-muted hover:border-border-strong hover:bg-neutral-150 hover:text-foreground focus-visible:ring-ring grid size-9 shrink-0 place-items-center rounded-full border shadow-md transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              // The clip viewer's quiet round close button, so every sheet
+              // closes the same way.
+              className="text-foreground-dim hover:bg-surface-raised hover:text-foreground focus-visible:ring-ring grid size-8 shrink-0 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none"
             >
               <XIcon className="size-4.5" />
             </DialogClose>

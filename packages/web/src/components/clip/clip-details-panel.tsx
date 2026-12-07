@@ -121,9 +121,7 @@ export function ClipDetailsPanel({
         className="border-border flex min-h-0 flex-col border-l max-lg:border-t max-lg:border-l-0 lg:[contain:size]"
         aria-label={t("More clips")}
       >
-        {/* pr-16 keeps the heading clear of the dialog's corner close
-            button. */}
-        <h2 className="text-foreground shrink-0 px-5 pt-5 pr-16 pb-4 text-sm font-semibold">
+        <h2 className="text-foreground shrink-0 px-5 pt-5 pb-4 text-[15px] leading-6 font-semibold">
           {t("More clips")}
         </h2>
         {/* The bottom edge fades out, so a card cut by the dialog reads as

@@ -38,6 +38,8 @@ interface ClipCardThumbProps {
   label?: string
   /** Short overlay in the bottom-right corner, such as a clip's duration. */
   badge?: string
+  /** Overlay in the bottom-left corner, such as the view count. */
+  stat?: ReactNode
   /** Status overlay in the top-left corner, such as "Unlisted". */
   tag?: ReactNode
 }
@@ -60,6 +62,7 @@ export function ClipCardThumb({
   onPreviewError,
   label,
   badge,
+  stat,
   tag,
 }: ClipCardThumbProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
@@ -303,6 +306,19 @@ export function ClipCardThumb({
           )}
         >
           {badge}
+        </span>
+      ) : null}
+      {stat ? (
+        <span
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute bottom-2 left-2 z-10 inline-flex items-center gap-1 rounded-md bg-black/75 px-1.5 py-0.5",
+            "text-xs leading-4 font-semibold text-white tabular-nums [&_svg]:size-3",
+            "transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-out)]",
+            previewing && "opacity-0",
+          )}
+        >
+          {stat}
         </span>
       ) : null}
       {tag ? (

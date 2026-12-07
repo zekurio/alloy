@@ -56,6 +56,13 @@ interface ClipViewerDialogProps {
   onNavigate: (entry: ClipListEntry) => void
 }
 
+// The viewer's controls that sit on the dimmed backdrop beside the sheet:
+// light glass, so they stay findable against any page behind them. h/w
+// carry the lg: prefix so they beat the icon-size default (sm:size-8); the
+// buttons only render at lg+.
+const BACKDROP_BUTTON_CLASS =
+  "lg:size-11 rounded-full border-white/15 bg-white/10 text-white shadow-lg backdrop-blur-md hover:border-white/25 hover:bg-white/20 hover:text-white [&_svg]:!size-5"
+
 export function ClipViewerDialog({
   clipId,
   onClose,
@@ -260,9 +267,8 @@ function ClipViewerDialogBody({
         aria-label={t("Previous clip")}
         disabled={!prev}
         className={cn(
-          // h/w carry the lg: prefix so they beat the icon-size default
-          // (sm:size-8) in the cascade; the buttons only render at lg+.
-          "absolute top-1/2 left-[calc(50%-50dvw+24px)] z-40 lg:size-11 -translate-y-1/2 rounded-full border-border-strong bg-neutral-150 text-foreground shadow-lg hover:border-border-strong hover:bg-neutral-150 hover:text-foreground [&_svg]:!size-5",
+          "absolute top-1/2 left-[calc(50%-50dvw+24px)] z-40 -translate-y-1/2",
+          BACKDROP_BUTTON_CLASS,
           "disabled:cursor-default disabled:opacity-40",
           "hidden lg:inline-flex",
         )}
@@ -279,20 +285,22 @@ function ClipViewerDialogBody({
         aria-label={t("Next clip")}
         disabled={!next}
         className={cn(
-          "absolute top-1/2 right-[calc(50%-50dvw+24px)] z-40 lg:size-11 -translate-y-1/2 rounded-full border-border-strong bg-neutral-150 text-foreground shadow-lg hover:border-border-strong hover:bg-neutral-150 hover:text-foreground [&_svg]:!size-5",
+          "absolute top-1/2 right-[calc(50%-50dvw+24px)] z-40 -translate-y-1/2",
+          BACKDROP_BUTTON_CLASS,
           "disabled:cursor-default disabled:opacity-40",
           "hidden lg:inline-flex",
         )}
       >
         <ChevronRightIcon />
       </Button>
-      {/* Pinned inside the dialog's top-right corner, above the details
-          panel, apart from the clip's own actions. */}
+      {/* Sits on the backdrop above the next arrow, outside the sheet, so it
+          plainly closes the whole viewer rather than one of its panels. */}
       <DialogClose
         render={<Button type="button" variant="ghost" size="icon" />}
         aria-label={t("Close")}
         className={cn(
-          "absolute top-3 right-3 z-40 lg:size-9 rounded-full border-border bg-surface-raised text-foreground-muted shadow-md hover:border-border-strong hover:bg-neutral-150 hover:text-foreground [&_svg]:!size-5",
+          "absolute top-0 right-[calc(50%-50dvw+24px)] z-40",
+          BACKDROP_BUTTON_CLASS,
           "hidden lg:inline-flex",
         )}
       >
