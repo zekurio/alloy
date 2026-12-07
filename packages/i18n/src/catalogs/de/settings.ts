@@ -19,6 +19,7 @@ export const SETTINGS_MESSAGES = {
   "Add variant": "Variante hinzufügen",
   "Added {count} theme": "{count} Theme hinzugefügt",
   "Added {count} themes": "{count} Themes hinzugefügt",
+  "All changes saved": "Alle Änderungen gespeichert",
   "Announce my clips": "Meine Clips ankündigen",
   "Another theme file has the same name.":
     "Eine andere Theme-Datei hat denselben Namen.",
@@ -63,7 +64,6 @@ export const SETTINGS_MESSAGES = {
   "Duplicate variant": "Variante duplizieren",
   "Duplicate {theme}": "{theme} duplizieren",
   "Edit theme": "Theme bearbeiten",
-  "Edits apply when you save.": "Änderungen gelten erst nach dem Speichern.",
   "Emphasis border": "Betonter Rahmen",
   Expand: "Ausklappen",
   "Expected a list of variants.": "Erwartet wurde eine Liste von Varianten.",

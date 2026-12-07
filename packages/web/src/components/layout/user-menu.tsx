@@ -16,7 +16,12 @@ import { useIsMobile } from "@alloy/ui/hooks/use-mobile"
 import { buttonVariants } from "@alloy/ui/lib/button-variants"
 import { cn } from "@alloy/ui/lib/utils"
 import { Link } from "@tanstack/react-router"
-import { ChevronDownIcon, ChevronsUpDownIcon, LogInIcon } from "lucide-react"
+import {
+  ChevronDownIcon,
+  ChevronUpIcon,
+  LogInIcon,
+  SettingsIcon,
+} from "lucide-react"
 import { Suspense, useState } from "react"
 
 import {
@@ -24,6 +29,7 @@ import {
   MobileDrawerHandle,
 } from "@/components/app/mobile-drawer-surface"
 import { useSuspenseSession } from "@/lib/session-suspense"
+import { useOpenSettings } from "@/lib/use-open-settings"
 import { TintedAvatar, userChipData } from "@/lib/user-display"
 
 import { AccountMenuItems, AccountSheetItems } from "./account-menu"
@@ -180,6 +186,7 @@ export function SidebarUserMenu() {
 function SidebarUserMenuInner() {
   const session = useSuspenseSession()
   const chip = userChipData(session?.user)
+  const openSettings = useOpenSettings()
 
   if (!session) {
     return (
@@ -200,45 +207,65 @@ function SidebarUserMenuInner() {
   const secondaryLabel = handle && handle !== chip.name ? handle : null
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <button
-            type="button"
-            aria-label={t("Open account menu for {name}", { name: chip.name })}
-            className={cn(
-              "flex h-12 w-full items-center gap-3 rounded-lg px-2 text-left",
-              "hover:bg-surface-raised data-[popup-open]:bg-surface-raised",
-              "transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)]",
-              "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
-            )}
-          />
-        }
-      >
-        <TintedAvatar avatar={chip.avatar} size="nav" className="shrink-0" />
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-foreground truncate text-sm leading-5 font-semibold">
-            {chip.name}
-          </span>
-          {secondaryLabel ? (
-            <span className="text-foreground-faint truncate text-xs leading-4">
-              @{secondaryLabel}
+    <div className="flex items-center gap-1">
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <button
+              type="button"
+              aria-label={t("Open account menu for {name}", {
+                name: chip.name,
+              })}
+              className={cn(
+                "flex h-12 min-w-0 flex-1 items-center gap-3 rounded-lg px-2 text-left",
+                "hover:bg-surface-raised data-[popup-open]:bg-surface-raised",
+                "transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)]",
+                "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
+              )}
+            />
+          }
+        >
+          <TintedAvatar avatar={chip.avatar} size="nav" className="shrink-0" />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-foreground truncate text-sm leading-5 font-semibold">
+              {chip.name}
             </span>
-          ) : null}
-        </span>
-        <ChevronsUpDownIcon
-          aria-hidden
-          className="text-foreground-faint size-4 shrink-0"
-        />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        side="top"
-        align="start"
-        sideOffset={8}
-        className="text-foreground w-(--anchor-width) min-w-[200px]"
+            {secondaryLabel ? (
+              <span className="text-foreground-faint truncate text-xs leading-4">
+                @{secondaryLabel}
+              </span>
+            ) : null}
+          </span>
+          <ChevronUpIcon
+            aria-hidden
+            className="text-foreground-faint size-4 shrink-0"
+          />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          side="top"
+          align="start"
+          sideOffset={8}
+          className="text-foreground w-(--anchor-width) min-w-[200px]"
+        >
+          <AccountMenuItems handle={handle} />
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {/* Settings gets its own door, so nobody has to guess it lives in the
+          account menu. */}
+      <button
+        type="button"
+        aria-label={t("Settings")}
+        title={t("Settings")}
+        onClick={openSettings}
+        className={cn(
+          "text-foreground-dim grid size-10 shrink-0 place-items-center rounded-lg",
+          "hover:bg-surface-raised hover:text-foreground",
+          "transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)]",
+          "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
+        )}
       >
-        <AccountMenuItems handle={handle} />
-      </DropdownMenuContent>
-    </DropdownMenu>
+        <SettingsIcon className="size-[18px]" />
+      </button>
+    </div>
   )
 }

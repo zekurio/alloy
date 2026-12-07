@@ -2,7 +2,7 @@ import { t } from "@alloy/i18n"
 import { Button } from "@alloy/ui/components/button"
 import { FeedbackButton } from "@alloy/ui/components/feedback-button"
 import { cn } from "@alloy/ui/lib/utils"
-import { SaveIcon } from "lucide-react"
+import { CheckIcon, SaveIcon } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { useShallow } from "zustand/react/shallow"
@@ -235,13 +235,13 @@ export function SettingsSaveHeader({
 
 /**
  * The wide layout's save footer. It stays put under any section with a form,
- * so how changes persist is always visible: Save and Cancel wake up once
- * something is edited, and a blocked close flashes the bar.
+ * so how changes persist is always visible: it confirms nothing is pending,
+ * offers Cancel and Save once something is edited, and flashes when a close
+ * gets blocked.
  */
 export function SettingsSaveFooter({ className }: { className?: string }) {
   const formCount = useSettingsSave((state) => state.forms.size)
   const {
-    dirty,
     saving,
     valid,
     attention,
@@ -276,50 +276,55 @@ export function SettingsSaveFooter({ className }: { className?: string }) {
       <div
         key={attention}
         className={cn(
-          "flex min-w-0 items-center gap-3 px-10 py-3",
+          "flex min-h-14 min-w-0 items-center gap-3 px-10 py-3",
           flashing && "animate-attention-shake",
         )}
       >
-        <p
-          role="status"
-          className={cn(
-            "min-w-0 flex-1 truncate text-sm leading-5",
-            flashing
-              ? "font-medium"
-              : visible
-                ? "text-foreground font-medium"
-                : "text-foreground-faint",
-          )}
-        >
-          {visible ? banner.message : t("Edits apply when you save.")}
-        </p>
-        <Button
-          type="button"
-          variant="ghost"
-          disabled={saving || !dirty}
-          className={cn(flashing && "text-white hover:text-white")}
-          onClick={discardAll}
-        >
-          {t("Cancel")}
-        </Button>
-        <FeedbackButton
-          type="button"
-          variant="primary"
-          state={banner.saveState}
-          pendingLabel={t("Saving…")}
-          successLabel={t("Saved")}
-          errorLabel={t("Try again")}
-          disabled={
-            saving ||
-            (!dirty && banner.saveState !== "success") ||
-            !valid ||
-            banner.saveState === "success"
-          }
-          onClick={() => void saveAll()}
-        >
-          <SaveIcon />
-          {t("Save changes")}
-        </FeedbackButton>
+        {visible ? (
+          <>
+            <p
+              role="status"
+              className={cn(
+                "min-w-0 flex-1 truncate text-sm leading-5 font-medium",
+                !flashing && "text-foreground",
+              )}
+            >
+              {banner.message}
+            </p>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={saving}
+              className={cn(flashing && "text-white hover:text-white")}
+              onClick={discardAll}
+            >
+              {t("Cancel")}
+            </Button>
+            <FeedbackButton
+              type="button"
+              variant="primary"
+              state={banner.saveState}
+              pendingLabel={t("Saving…")}
+              successLabel={t("Saved")}
+              errorLabel={t("Try again")}
+              disabled={saving || !valid || banner.saveState === "success"}
+              onClick={() => void saveAll()}
+            >
+              <SaveIcon />
+              {t("Save changes")}
+            </FeedbackButton>
+          </>
+        ) : (
+          // Nothing pending: say so, and keep the actions out of the way
+          // until an edit gives them something to do.
+          <p
+            role="status"
+            className="text-foreground-faint flex min-w-0 flex-1 items-center gap-2 text-sm leading-5"
+          >
+            <CheckIcon className="text-success size-4 shrink-0" />
+            {t("All changes saved")}
+          </p>
+        )}
       </div>
     </footer>
   )

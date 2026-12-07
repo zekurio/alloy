@@ -67,6 +67,8 @@ interface ClipMetaProps {
   downloadAction?: ReactNode
   /** Viewer dialog close button, rendered as the trailing header action. */
   closeAction?: ReactNode
+  /** Wide layouts name the game in the viewer's header instead. */
+  gameInHeader?: boolean
 }
 
 function ClipMeta({
@@ -90,6 +92,7 @@ function ClipMeta({
   onEdit,
   downloadAction,
   closeAction,
+  gameInHeader = false,
 }: ClipMetaProps) {
   const { isAdmin, canManage } = useClipAccess(authorId)
   const hasDescription = Boolean(description && description.trim().length > 0)
@@ -135,8 +138,10 @@ function ClipMeta({
               </Avatar>
               <span className="truncate">{uploader.name}</span>
             </Link>
-            <MetaDot />
-            <ClipGameLink game={game} gameRef={gameRef} />
+            <span className={cn("contents", gameInHeader && "lg:hidden")}>
+              <MetaDot />
+              <ClipGameLink game={game} gameRef={gameRef} />
+            </span>
             <MetaDot />
             <span className="tabular-nums">
               {views} {tp(viewCount, "view", "views")}
@@ -322,4 +327,4 @@ function ClipTitleWithVisibility({
   )
 }
 
-export { ClipMeta, ClipTitleWithVisibility, ClipVisibilityBadge }
+export { ClipGameLink, ClipMeta, ClipTitleWithVisibility, ClipVisibilityBadge }

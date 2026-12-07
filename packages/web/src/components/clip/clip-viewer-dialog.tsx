@@ -18,6 +18,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { mediaAspectRatio } from "@/components/clip-editor/media-stage"
 import { DeleteClipDialog } from "@/components/routes/library/library-delete-dialog"
 import { ownsKeyboardInput } from "@/components/video/video-keyboard"
+import { clipGameLabel } from "@/lib/clip-format"
 import {
   clipDetailQueryOptions,
   seedClipDetailInCache,
@@ -31,6 +32,7 @@ import {
   setActiveClipList,
   useActiveClipList,
 } from "./clip-list-context"
+import { ClipGameLink } from "./clip-meta"
 import { ClipPlayer } from "./clip-player"
 import { MobileClipViewerBody } from "./clip-viewer-mobile"
 import { useClipRetry } from "./use-clip-retry"
@@ -294,24 +296,23 @@ function ClipViewerDialogBody({
         <ChevronRightIcon />
       </Button>
       <div className="bg-surface flex h-full min-h-0 flex-col overflow-hidden rounded-xl lg:max-h-[calc(100dvh-var(--clip-modal-margin-y)*2)]">
+        {/* A slim header owns the sheet's close, so it can't be read as
+            closing the player or the "More clips" list. The game moves up
+            here as the clip's context. */}
+        <header className="border-border hidden h-12 shrink-0 items-center justify-between gap-3 border-b pr-2.5 pl-6 lg:flex">
+          <ClipGameLink game={clipGameLabel(row)} gameRef={row.gameRef} />
+          <DialogClose
+            aria-label={t("Close")}
+            className="text-foreground-dim hover:bg-surface-raised hover:text-foreground focus-visible:ring-ring grid size-8 shrink-0 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none"
+          >
+            <XIcon className="size-4.5" />
+          </DialogClose>
+        </header>
         <ClipDetailsPanel
           key={row.id}
+          gameInHeader
           media={
             <div className="relative isolate flex items-center justify-center overflow-hidden bg-black">
-              {/* The sheet's own corner, over the media: plainly the whole
-                  viewer's close, not one of its panels'. */}
-              <DialogClose
-                render={<Button type="button" variant="ghost" size="icon" />}
-                aria-label={t("Close")}
-                className={cn(
-                  "absolute top-4 left-4 z-30 lg:size-10",
-                  BACKDROP_BUTTON_CLASS,
-                  "bg-black/45 hover:bg-black/60",
-                  "hidden lg:inline-flex",
-                )}
-              >
-                <XIcon />
-              </DialogClose>
               {/* A blurred wash of the clip's own still fills the bands a taller
                   dialog leaves around the video, instead of flat black. */}
               {thumbnail ? (
@@ -372,7 +373,7 @@ function ClipViewerDialogBody({
           deletePending={deleteFlow.pending}
           onNavigate={onNavigate}
           closeAction={
-            // Wide layouts close from the media's corner instead.
+            // Wide layouts close from the sheet's header instead.
             <DialogClose
               render={
                 <Button

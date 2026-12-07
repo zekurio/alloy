@@ -68,7 +68,7 @@ export function ProfileIdentity({
             a hard edge under the avatar. */}
         <div
           aria-hidden
-          className="from-background via-background/70 pointer-events-none absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t to-transparent"
+          className="from-background via-background/35 pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t to-transparent"
         />
       </section>
 

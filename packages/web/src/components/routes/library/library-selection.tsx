@@ -12,7 +12,7 @@ import { useWindowEvent } from "@alloy/ui/hooks/use-window-event"
 import { toast } from "@alloy/ui/lib/toast"
 import { cn } from "@alloy/ui/lib/utils"
 import {
-  CheckCheckIcon,
+  ListChecksIcon,
   CheckIcon,
   ChevronDownIcon,
   EyeIcon,
@@ -233,7 +233,7 @@ export function LibrarySelectionBar({
         </span>
         {count < total ? (
           <Button variant="ghost" onClick={selection.selectAll}>
-            <CheckCheckIcon className="size-4" />
+            <ListChecksIcon className="size-4" />
             {t("Select all")}
           </Button>
         ) : null}
@@ -263,15 +263,16 @@ export function LibrarySelectionBar({
             })}
           </DropdownMenuContent>
         </DropdownMenu>
+        <span aria-hidden className="bg-border mx-1 h-5 w-px" />
         <Button
-          variant="ghost"
+          variant="danger"
           disabled={busy}
-          className="text-destructive hover:text-destructive"
           onClick={() => setConfirmOpen(true)}
         >
           <Trash2Icon className="size-4" />
           {t("Delete")}
         </Button>
+        <span aria-hidden className="bg-border mx-1 h-5 w-px" />
         <Button
           variant="ghost"
           size="icon"

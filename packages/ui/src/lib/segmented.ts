@@ -7,7 +7,7 @@ import { cn } from "@alloy/ui/lib/utils"
  * so one toolbar never shows two kinds of "selected".
  */
 export const SEGMENTED_TRACK_CLASS =
-  "inline-flex h-8 max-w-full shrink-0 items-center gap-0.5 overflow-x-auto rounded-full border border-border bg-surface-sunken p-0.5"
+  "inline-flex h-8 max-w-full shrink-0 items-center gap-0.5 overflow-x-auto rounded-full border border-border-strong bg-surface-sunken p-0.5"
 
 export function segmentedItemClass(active: boolean, className?: string) {
   return cn(

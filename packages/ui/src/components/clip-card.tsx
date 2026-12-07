@@ -474,7 +474,7 @@ function ClipCardTitleButton({
   if (!onClick) return children
 
   const className =
-    "block max-w-full truncate text-left hover:underline focus-visible:underline focus-visible:outline-none"
+    "block max-w-full truncate text-left hover:underline focus-visible:underline focus-visible:outline-none group-data-[compact=true]/clip-card:line-clamp-2 group-data-[compact=true]/clip-card:whitespace-normal"
 
   if (href) {
     return (

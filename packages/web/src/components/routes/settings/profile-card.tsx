@@ -103,7 +103,7 @@ const BANNER_EDIT_OVERLAY = (
     {/* Fades into the card like the profile page's banner. */}
     <span
       aria-hidden
-      className="from-surface-sunken via-surface-sunken/70 pointer-events-none absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t to-transparent"
+      className="from-surface-sunken via-surface-sunken/35 pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t to-transparent"
     />
     {CENTER_EDIT_OVERLAY}
     <span
@@ -329,7 +329,7 @@ export function ProfileCard({
                         >
                           <CameraIcon className="size-3.5" />
                         </span>
-                        <div className="min-w-0 flex-1 pb-0.5">
+                        <div className="min-w-0 flex-1 pb-0.5 pl-1.5">
                           <div className="font-display text-foreground truncate text-base sm:text-lg">
                             {previewName}
                           </div>
