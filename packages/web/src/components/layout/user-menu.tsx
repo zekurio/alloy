@@ -16,12 +16,7 @@ import { useIsMobile } from "@alloy/ui/hooks/use-mobile"
 import { buttonVariants } from "@alloy/ui/lib/button-variants"
 import { cn } from "@alloy/ui/lib/utils"
 import { Link } from "@tanstack/react-router"
-import {
-  ChevronDownIcon,
-  ChevronUpIcon,
-  LogInIcon,
-  SettingsIcon,
-} from "lucide-react"
+import { ChevronDownIcon, LogInIcon, SettingsIcon } from "lucide-react"
 import { Suspense, useState } from "react"
 
 import {
@@ -236,10 +231,6 @@ function SidebarUserMenuInner() {
               </span>
             ) : null}
           </span>
-          <ChevronUpIcon
-            aria-hidden
-            className="text-foreground-faint size-4 shrink-0"
-          />
         </DropdownMenuTrigger>
         <DropdownMenuContent
           side="top"

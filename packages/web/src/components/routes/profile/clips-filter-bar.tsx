@@ -1,8 +1,6 @@
 import type { MediaFilter } from "@alloy/contracts"
 import { t } from "@alloy/i18n"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { useLayoutEffect, useState } from "react"
-import { createPortal } from "react-dom"
 
 import { MediaFilterControl } from "@/components/clip/media-filter-control"
 import {
@@ -14,8 +12,6 @@ import {
   profileClipSearchFor,
   type ProfileClipSort,
 } from "@/lib/profile-all-search"
-
-import { PROFILE_TAB_ACTIONS_ID } from "./profile-tabs-nav"
 
 type GameOption = {
   slug: string
@@ -49,41 +45,6 @@ export function ClipsFilterBar({
   const to = "/u/$username/all"
   // "All" is the default and stays out of the URL.
   const mediaParam = media === "all" ? undefined : media
-  const [tabSlot, setTabSlot] = useState<HTMLElement | null>(null)
-  useLayoutEffect(() => {
-    setTabSlot(document.getElementById(PROFILE_TAB_ACTIONS_ID))
-  }, [])
-
-  const controls = (
-    <>
-      <MediaFilterControl
-        value={media}
-        onChange={(next) => {
-          void navigate({
-            to,
-            params: { username },
-            search: profileClipSearchFor(
-              sort,
-              gameSlug,
-              next === "all" ? undefined : next,
-            ),
-          })
-        }}
-      />
-      <SortDropdown
-        value={sort}
-        options={SORT_OPTIONS}
-        renderOptionLink={(opt, active) => (
-          <Link
-            to={to}
-            params={{ username }}
-            search={profileClipSearchFor(opt.key, gameSlug, mediaParam)}
-            data-active={active ? "true" : undefined}
-          />
-        )}
-      />
-    </>
-  )
 
   return (
     <>
@@ -102,12 +63,34 @@ export function ClipsFilterBar({
         />
       ) : null}
 
-      {/* Phones keep the controls beside the chips; wider layouts move
-          them up into the tab row. */}
-      <div className="ml-auto flex shrink-0 items-center gap-2 md:hidden">
-        {controls}
+      <div className="ml-auto flex shrink-0 items-center gap-2">
+        <MediaFilterControl
+          value={media}
+          onChange={(next) => {
+            void navigate({
+              to,
+              params: { username },
+              search: profileClipSearchFor(
+                sort,
+                gameSlug,
+                next === "all" ? undefined : next,
+              ),
+            })
+          }}
+        />
+        <SortDropdown
+          value={sort}
+          options={SORT_OPTIONS}
+          renderOptionLink={(opt, active) => (
+            <Link
+              to={to}
+              params={{ username }}
+              search={profileClipSearchFor(opt.key, gameSlug, mediaParam)}
+              data-active={active ? "true" : undefined}
+            />
+          )}
+        />
       </div>
-      {tabSlot ? createPortal(controls, tabSlot) : null}
     </>
   )
 }

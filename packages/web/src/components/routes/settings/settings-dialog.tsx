@@ -481,7 +481,7 @@ function SettingsSectionView({
                     className={cn(
                       "flex items-center gap-2.5 rounded-md px-2.5 py-2.5 text-left text-sm transition-colors",
                       isActive
-                        ? "bg-surface-raised text-foreground font-semibold [&>svg]:text-accent"
+                        ? "bg-surface-raised text-foreground [&>svg]:text-accent"
                         : "text-foreground-dim hover:text-foreground hover:bg-surface",
                     )}
                   >

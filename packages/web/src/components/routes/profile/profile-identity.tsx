@@ -5,14 +5,11 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@alloy/ui/components/avatar"
-import { Button } from "@alloy/ui/components/button"
 import { cn } from "@alloy/ui/lib/utils"
-import { UserRoundCogIcon } from "lucide-react"
 
 import { ProfileActions } from "@/components/profile/profile-actions"
 import { PROFILE_PAGE_BANNER_HEIGHT_CLASS } from "@/lib/banner-layout"
 import { formatMonthYear } from "@/lib/date-format"
-import { useOpenSettings } from "@/lib/use-open-settings"
 import { userAvatar, UserBanner } from "@/lib/user-display"
 
 type ProfileData = {
@@ -34,19 +31,16 @@ export function ProfileIdentity({
   const { user } = profile
   const handle = user.username
   const avatar = userAvatar(user)
-  const editProfile = useOpenSettings("profile")
-  const actionNode = viewer?.isSelf ? (
-    <Button variant="secondary" onClick={editProfile}>
-      <UserRoundCogIcon />
-      {t("Edit profile")}
-    </Button>
-  ) : viewer?.isBlocked && !viewer.isBlockedBy ? (
-    <ProfileActions
-      targetHandle={handle}
-      viewer={viewer}
-      onChange={onViewerChange}
-    />
-  ) : null
+  // Your own profile carries no button: Settings is one click away in the
+  // sidebar.
+  const actionNode =
+    !viewer?.isSelf && viewer?.isBlocked && !viewer.isBlockedBy ? (
+      <ProfileActions
+        targetHandle={handle}
+        viewer={viewer}
+        onChange={onViewerChange}
+      />
+    ) : null
 
   return (
     <div className="flex w-full flex-col">

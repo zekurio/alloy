@@ -80,7 +80,7 @@ const SIDEBAR_ITEM_STYLE: NavItemStyle = {
     "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
     // The whole row carries the current page, so the label and its glyph
     // never disagree about which item is active.
-    "data-active:bg-surface-raised data-active:font-semibold data-active:text-foreground",
+    "data-active:bg-surface-raised data-active:text-foreground",
     "[&_svg]:size-[18px] [&_svg]:shrink-0",
   ),
 }

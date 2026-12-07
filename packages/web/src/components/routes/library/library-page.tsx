@@ -10,7 +10,14 @@ import { PageToolbar } from "@alloy/ui/components/page-toolbar"
 import { Spinner } from "@alloy/ui/components/spinner"
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { AlertCircleIcon, BanIcon, LayersIcon, SearchXIcon } from "lucide-react"
+import {
+  AlertCircleIcon,
+  BanIcon,
+  CheckIcon,
+  LayersIcon,
+  SearchXIcon,
+  SquareCheckIcon,
+} from "lucide-react"
 import { useCallback, useMemo, useState } from "react"
 
 import { ClipGrid } from "@/components/clip/clip-grid"
@@ -111,6 +118,21 @@ export function LibraryPage({
             value={visibility}
             onChange={setVisibility}
           />
+          <Button
+            variant={selection.selecting ? "primary" : "secondary"}
+            onClick={() =>
+              selection.selecting
+                ? selection.clear()
+                : selection.setPicking(true)
+            }
+          >
+            {selection.selecting ? (
+              <CheckIcon className="size-4" />
+            ) : (
+              <SquareCheckIcon className="size-4" />
+            )}
+            {selection.selecting ? t("Done") : t("Select")}
+          </Button>
           <SortDropdown
             value={sort}
             options={LIBRARY_SORT_OPTIONS}

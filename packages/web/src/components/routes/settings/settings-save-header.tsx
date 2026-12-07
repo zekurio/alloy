@@ -2,7 +2,7 @@ import { t } from "@alloy/i18n"
 import { Button } from "@alloy/ui/components/button"
 import { FeedbackButton } from "@alloy/ui/components/feedback-button"
 import { cn } from "@alloy/ui/lib/utils"
-import { CheckIcon, SaveIcon } from "lucide-react"
+import { SaveIcon } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { useShallow } from "zustand/react/shallow"
@@ -234,10 +234,9 @@ export function SettingsSaveHeader({
 }
 
 /**
- * The wide layout's save footer. It stays put under any section with a form,
- * so how changes persist is always visible: it confirms nothing is pending,
- * offers Cancel and Save once something is edited, and flashes when a close
- * gets blocked.
+ * The wide layout's save footer. It rises under a section once one of its
+ * forms has edits, offering Cancel and Save, and flashes when a close gets
+ * blocked.
  */
 export function SettingsSaveFooter({ className }: { className?: string }) {
   const formCount = useSettingsSave((state) => state.forms.size)
@@ -253,7 +252,8 @@ export function SettingsSaveFooter({ className }: { className?: string }) {
     detail,
     heldDetail,
   } = useSaveBarState(false)
-  if (formCount === 0) return null
+  // Nothing pending, nothing to show: the footer only appears with edits.
+  if (formCount === 0 || !visible) return null
 
   return (
     <footer
@@ -280,51 +280,37 @@ export function SettingsSaveFooter({ className }: { className?: string }) {
           flashing && "animate-attention-shake",
         )}
       >
-        {visible ? (
-          <>
-            <p
-              role="status"
-              className={cn(
-                "min-w-0 flex-1 truncate text-sm leading-5 font-medium",
-                !flashing && "text-foreground",
-              )}
-            >
-              {banner.message}
-            </p>
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={saving}
-              className={cn(flashing && "text-white hover:text-white")}
-              onClick={discardAll}
-            >
-              {t("Cancel")}
-            </Button>
-            <FeedbackButton
-              type="button"
-              variant="primary"
-              state={banner.saveState}
-              pendingLabel={t("Saving…")}
-              successLabel={t("Saved")}
-              errorLabel={t("Try again")}
-              disabled={saving || !valid || banner.saveState === "success"}
-              onClick={() => void saveAll()}
-            >
-              <SaveIcon />
-              {t("Save changes")}
-            </FeedbackButton>
-          </>
-        ) : (
-          // Nothing pending: say so, and keep the actions out of the way
-          // until an edit gives them something to do.
-          <p
-            role="status"
-            className="text-foreground-faint flex min-w-0 flex-1 items-center gap-2 text-sm leading-5"
-          >
-            <CheckIcon className="text-success size-4 shrink-0" />
-            {t("All changes saved")}
-          </p>
-        )}
+        <p
+          role="status"
+          className={cn(
+            "min-w-0 flex-1 truncate text-sm leading-5 font-medium",
+            !flashing && "text-foreground",
+          )}
+        >
+          {banner.message}
+        </p>
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={saving}
+          className={cn(flashing && "text-white hover:text-white")}
+          onClick={discardAll}
+        >
+          {t("Cancel")}
+        </Button>
+        <FeedbackButton
+          type="button"
+          variant="primary"
+          state={banner.saveState}
+          pendingLabel={t("Saving…")}
+          successLabel={t("Saved")}
+          errorLabel={t("Try again")}
+          disabled={saving || !valid || banner.saveState === "success"}
+          onClick={() => void saveAll()}
+        >
+          <SaveIcon />
+          {t("Save changes")}
+        </FeedbackButton>
       </div>
     </footer>
   )

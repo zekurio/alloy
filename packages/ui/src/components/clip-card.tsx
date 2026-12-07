@@ -237,12 +237,13 @@ function ClipCard({
         />
       </div>
       {compact ? (
-        <div className="flex min-w-0 flex-1 flex-col gap-1 py-0.5">
+        <div className="flex min-w-0 flex-1 flex-col justify-between gap-1 py-0.5">
           <div className="text-foreground line-clamp-2 text-sm leading-5 font-semibold">
             {titleButton}
           </div>
-          {/* One meta line, like the grid cards: who, which game, when. The
-              game gives way first in the narrow column. */}
+          {/* One meta line pinned to the thumbnail's lower edge, so every row
+              lines up: who and which game. The narrow column leaves the date
+              to the clip itself rather than cutting the game short. */}
           <div className="text-foreground-dim flex min-w-0 items-center gap-1.5 overflow-hidden text-xs leading-4 whitespace-nowrap">
             {metaContent ?? (
               <>
@@ -263,10 +264,6 @@ function ClipCard({
                     {gameLabel}
                   </span>
                 ) : null}
-                {(author || gameLabel) && postedAt ? (
-                  <MetaSeparator className="text-foreground-faint" />
-                ) : null}
-                {postedAt ? <span className="shrink-0">{postedAt}</span> : null}
               </>
             )}
           </div>

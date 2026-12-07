@@ -32,6 +32,8 @@ export interface LibrarySelection {
   /** Selected clips that the current filters still show. */
   ids: ReadonlySet<string>
   selecting: boolean
+  /** Turns picking on without a pick yet, from the toolbar's Select. */
+  setPicking: (on: boolean) => void
   toggle: (id: string) => void
   selectAll: () => void
   clear: () => void
@@ -43,6 +45,7 @@ export interface LibrarySelection {
  */
 export function useLibrarySelection(rows: ClipRow[]): LibrarySelection {
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
+  const [picking, setPicking] = useState(false)
   const ids = useMemo(() => {
     const next = new Set<string>()
     for (const row of rows) if (picked.has(row.id)) next.add(row.id)
@@ -60,17 +63,27 @@ export function useLibrarySelection(rows: ClipRow[]): LibrarySelection {
   const selectAll = useCallback(() => {
     setPicked(new Set(rows.map((row) => row.id)))
   }, [rows])
-  const clear = useCallback(() => setPicked(new Set()), [])
+  const clear = useCallback(() => {
+    setPicked(new Set())
+    setPicking(false)
+  }, [])
 
   const onKeyDown = useCallback(
     (event: KeyboardEvent) => {
-      if (event.key === "Escape" && ids.size > 0) clear()
+      if (event.key === "Escape" && (picking || ids.size > 0)) clear()
     },
-    [ids.size, clear],
+    [picking, ids.size, clear],
   )
   useWindowEvent("keydown", onKeyDown)
 
-  return { ids, selecting: ids.size > 0, toggle, selectAll, clear }
+  return {
+    ids,
+    selecting: picking || ids.size > 0,
+    setPicking,
+    toggle,
+    selectAll,
+    clear,
+  }
 }
 
 /**
@@ -159,7 +172,7 @@ export function LibrarySelectionBar({
   const [busy, setBusy] = useState(false)
   const count = selection.ids.size
 
-  if (!selection.selecting) return null
+  if (count === 0) return null
 
   const setPrivacy = async (privacy: ClipPrivacy) => {
     setBusy(true)

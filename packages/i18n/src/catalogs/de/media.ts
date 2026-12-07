@@ -242,6 +242,7 @@ export const MEDIA_MESSAGES = {
   "Search clips and games...": "Clips und Spiele suchen...",
   "Search failed": "Suche fehlgeschlagen",
   "Search...": "Suchen...",
+  Select: "Auswählen",
   "Select all": "Alle auswählen",
   "Select {title}": "{title} auswählen",
   "Selected clips": "Ausgewählte Clips",

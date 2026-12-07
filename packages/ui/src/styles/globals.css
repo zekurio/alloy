@@ -178,7 +178,7 @@
   --neutral-300: oklch(0.32 0.01 285);
   --neutral-400: oklch(0.42 0.011 285);
   --neutral-500: oklch(0.58 0.012 285);
-  --neutral-600: oklch(0.75 0.01 285);
+  --neutral-600: oklch(0.78 0.01 285);
   --neutral-700: oklch(0.8 0.008 285);
   --neutral-800: oklch(0.9 0.005 285);
   --neutral-900: oklch(0.96 0.003 285);
@@ -199,8 +199,8 @@
   /* Sidebar width: 12px insets around a row of glyph and label. */
   --sidebar-rail: 224px;
   --header-h: 56px;
-  --header-grid: minmax(min-content, 1fr) minmax(12rem, 32rem)
-    minmax(min-content, 1fr);
+  /* Brand over the sidebar, search from the content gutter, actions last. */
+  --header-grid: var(--sidebar-rail) minmax(0, 1fr) auto;
   --bottomnav-h: 60px;
 
   --background: var(--neutral-0);
@@ -212,11 +212,11 @@
   --foreground-muted: var(--neutral-700);
   --foreground-dim: var(--neutral-600);
   /* Decoupled from --neutral-500 (0.58) — that was the right step on the
-     neutral scale but too low-contrast for UI copy. 0.70 stays visibly
-     subordinate to --foreground-dim (0.75) while staying comfortably
+     neutral scale but too low-contrast for UI copy. 0.75 stays visibly
+     subordinate to --foreground-dim (0.78) while staying comfortably
      legible against --background (0.135) for meta labels, timestamps, and
      separators across the app. */
-  --foreground-faint: oklch(0.72 0.01 285);
+  --foreground-faint: oklch(0.75 0.01 285);
 
   --border: var(--neutral-200);
   --border-strong: var(--neutral-300);

@@ -138,6 +138,8 @@ function AppHeaderSearch({
       data-expanded={expanded ? "true" : undefined}
       className={cn(
         "relative w-full min-w-0 justify-self-stretch",
+        // Starts on the content column's left edge, in line with page titles.
+        "md:ml-[var(--app-content-padding)] md:max-w-[32rem] md:justify-self-start",
         "max-sm:data-[expanded=true]:z-30",
         containerClassName,
       )}
