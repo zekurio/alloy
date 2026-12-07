@@ -243,9 +243,10 @@ function ClipViewerDialogBody({
         // Below lg this branch is normally hidden by MobileClipViewerBody, but
         // we keep a sensible fallback in case the breakpoint check disagrees.
         "h-auto max-h-[calc(100dvh-32px)] w-[calc(100dvw-32px)] overflow-visible rounded-xl bg-surface",
-        // Theater sheet: as tall as the viewport allows, as wide as the side
-        // arrows leave room for, capped so huge screens keep a sane line.
-        "lg:h-[calc(100dvh-var(--clip-modal-margin-y)*2)]",
+        // Theater sheet: as wide as the side arrows leave room for, capped so
+        // huge screens keep a sane line, and only as tall as the player and
+        // its details need, so no empty band trails under them.
+        "lg:h-auto lg:max-h-[calc(100dvh-var(--clip-modal-margin-y)*2)]",
         "lg:w-[min(1440px,calc(100dvw-var(--clip-modal-margin-x)*2-var(--clip-modal-nav-gutter)*2))]",
       )}
     >
@@ -297,7 +298,7 @@ function ClipViewerDialogBody({
       >
         <XIcon />
       </DialogClose>
-      <div className="bg-surface h-full min-h-0 overflow-hidden rounded-xl">
+      <div className="bg-surface flex h-full min-h-0 flex-col overflow-hidden rounded-xl lg:max-h-[calc(100dvh-var(--clip-modal-margin-y)*2)]">
         <ClipDetailsPanel
           key={row.id}
           media={

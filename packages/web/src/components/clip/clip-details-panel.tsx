@@ -66,7 +66,7 @@ export function ClipDetailsPanel({
   }
 
   return (
-    <div className="grid h-full min-h-0 lg:grid-cols-[minmax(0,1fr)_var(--clip-modal-sidebar)]">
+    <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_var(--clip-modal-sidebar)] lg:grid-rows-[minmax(0,1fr)]">
       {/* Theater column: the media at full width, then everything about the
           clip below it. The column scrolls as one, so a long description
           never squeezes the player. */}
@@ -115,9 +115,10 @@ export function ClipDetailsPanel({
         </div>
       </div>
       {/* "More clips" runs the dialog's full height beside the theater
-          column, so it never ends in a half-cut row under a short player. */}
+          column. Size containment keeps its list from setting that height:
+          the theater column decides it, and the list scrolls within. */}
       <section
-        className="border-border flex min-h-0 flex-col border-l max-lg:border-t max-lg:border-l-0"
+        className="border-border flex min-h-0 flex-col border-l max-lg:border-t max-lg:border-l-0 lg:[contain:size]"
         aria-label={t("More clips")}
       >
         {/* pr-16 keeps the heading clear of the dialog's corner close

@@ -301,7 +301,7 @@ function ClipCard({
               {gameLabel}
             </div>
           ) : null}
-          <div className="text-foreground-faint flex max-w-full min-w-0 items-center gap-1.5 text-sm leading-5 tabular-nums">
+          <div className="text-foreground-faint flex max-w-full min-w-0 items-center gap-1.5 text-[13px] leading-5 tabular-nums">
             {metaContent ?? (
               <ClipCardStats
                 views={viewsLabel}

@@ -108,34 +108,87 @@ function ClipMeta({
   } as const
 
   return (
-    <section className="flex flex-col gap-4">
-      <div
-        className={cn(
-          "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3",
-          // The viewer's own close button sits over this corner on wide
-          // layouts.
-          closeAction && "lg:pr-10",
-        )}
-      >
+    <section className="flex flex-col gap-3">
+      {/* Title and the clip's actions share one row, so the block reads as
+          a heading with its controls, then a single line of context. */}
+      <div className="flex min-w-0 items-start gap-3">
         <ClipTitleWithVisibility
           title={title}
           privacy={privacy}
           heading="h1"
+          className="min-w-0 flex-1 pt-0.5"
           titleClassName="text-foreground min-w-0 text-xl leading-7 font-semibold tracking-[-0.01em] wrap-break-word"
         />
-        {closeAction ? (
-          <div className="col-start-2 row-start-1 -my-1.5 -mr-2 flex shrink-0 self-start">
-            {closeAction}
-          </div>
-        ) : null}
+        <div className="flex shrink-0 items-center gap-2">
+          <FeedbackButton
+            variant="primary"
+            onClick={share.share}
+            state={share.feedback.state}
+            pendingLabel={t("Sharing…")}
+            successLabel={t("Link copied")}
+            errorLabel={t("Try again")}
+            disabled={privacy === "private"}
+            aria-label={
+              privacy === "private"
+                ? t("Clip link is disabled")
+                : t("Share clip")
+            }
+            title={
+              privacy === "private" ? t("Clip link is disabled") : undefined
+            }
+          >
+            <Share2Icon className="size-4" />
+            {t("Share")}
+          </FeedbackButton>
+          <ClipActionsMenu
+            trigger={
+              <Button
+                variant="secondary"
+                size="icon"
+                aria-label={t("Clip actions")}
+              >
+                <MoreVerticalIcon className="size-4" />
+              </Button>
+            }
+            canManage={canManage}
+            deleting={deletePending}
+            downloadAction={downloadAction}
+            adminActions={
+              isAdmin ? (
+                <>
+                  {status === "failed" || status === "ready" ? (
+                    <DropdownMenuItem
+                      onClick={() => reEncodeMutation.mutate({ clipId })}
+                      disabled={encodeActive || reEncodeMutation.isPending}
+                    >
+                      <RefreshCwIcon
+                        className={cn(encodeActive && "animate-spin")}
+                      />
+                      {encodeActive ? t("Re-encoding") : t("Re-encode")}
+                    </DropdownMenuItem>
+                  ) : null}
+                  {status === "ready" && privacy === "public" ? (
+                    <ClipReannounceMenuItem
+                      clipId={clipId}
+                      disabled={encodeActive}
+                    />
+                  ) : null}
+                </>
+              ) : null
+            }
+            onEdit={onEdit}
+            onDelete={onRequestDelete}
+          />
+          {closeAction ? <div className="-mr-2 flex">{closeAction}</div> : null}
+        </div>
       </div>
 
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="text-foreground-dim flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-5">
         <Link
           to="/u/$username"
           params={{ username: uploader.handle }}
           aria-label={t("Open {name}'s profile", { name: uploader.name })}
-          className="text-foreground hover:text-accent focus-visible:ring-ring flex min-w-0 items-center gap-2 rounded-sm text-sm font-medium focus-visible:ring-2 focus-visible:outline-none"
+          className="text-foreground hover:text-accent focus-visible:ring-ring flex min-w-0 items-center gap-2 rounded-sm font-medium focus-visible:ring-2 focus-visible:outline-none"
         >
           <Avatar size="md" style={avatarStyle}>
             {uploader.avatar.src ? (
@@ -145,78 +198,14 @@ function ClipMeta({
           </Avatar>
           <span className="truncate">{uploader.name}</span>
         </Link>
-        <span aria-hidden="true" className="text-foreground-faint shrink-0">
-          ·
-        </span>
+        <MetaDot />
         <ClipGameLink game={game} gameRef={gameRef} />
-      </div>
-
-      <div className="text-foreground-dim -mt-2 flex flex-wrap items-center gap-x-1.5 text-sm leading-5 tabular-nums">
-        <span>
+        <MetaDot />
+        <span className="tabular-nums">
           {views} {tp(viewCount, "view", "views")}
         </span>
-        <span aria-hidden="true" className="text-foreground-faint">
-          ·
-        </span>
+        <MetaDot />
         <span>{postedAt}</span>
-      </div>
-
-      <div className="flex items-center gap-2">
-        <FeedbackButton
-          variant="primary"
-          onClick={share.share}
-          state={share.feedback.state}
-          pendingLabel={t("Sharing…")}
-          successLabel={t("Link copied")}
-          errorLabel={t("Try again")}
-          disabled={privacy === "private"}
-          aria-label={
-            privacy === "private" ? t("Clip link is disabled") : t("Share clip")
-          }
-          title={privacy === "private" ? t("Clip link is disabled") : undefined}
-        >
-          <Share2Icon className="size-4" />
-          {t("Share")}
-        </FeedbackButton>
-        <ClipActionsMenu
-          trigger={
-            <Button
-              variant="secondary"
-              size="icon"
-              aria-label={t("Clip actions")}
-            >
-              <MoreVerticalIcon className="size-4" />
-            </Button>
-          }
-          canManage={canManage}
-          deleting={deletePending}
-          downloadAction={downloadAction}
-          adminActions={
-            isAdmin ? (
-              <>
-                {status === "failed" || status === "ready" ? (
-                  <DropdownMenuItem
-                    onClick={() => reEncodeMutation.mutate({ clipId })}
-                    disabled={encodeActive || reEncodeMutation.isPending}
-                  >
-                    <RefreshCwIcon
-                      className={cn(encodeActive && "animate-spin")}
-                    />
-                    {encodeActive ? t("Re-encoding") : t("Re-encode")}
-                  </DropdownMenuItem>
-                ) : null}
-                {status === "ready" && privacy === "public" ? (
-                  <ClipReannounceMenuItem
-                    clipId={clipId}
-                    disabled={encodeActive}
-                  />
-                ) : null}
-              </>
-            ) : null
-          }
-          onEdit={onEdit}
-          onDelete={onRequestDelete}
-        />
       </div>
 
       {mentions.length > 0 ? <ClipMentionsRow mentions={mentions} /> : null}
@@ -229,6 +218,14 @@ function ClipMeta({
 
       <ClipTagsRow tags={tags} className="pt-0.5" />
     </section>
+  )
+}
+
+function MetaDot() {
+  return (
+    <span aria-hidden="true" className="text-foreground-faint shrink-0">
+      ·
+    </span>
   )
 }
 

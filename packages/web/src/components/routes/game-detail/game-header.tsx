@@ -110,14 +110,10 @@ function GameHeroBanner({ game }: { game: GameDetail }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] font-medium text-white/80 drop-shadow-[0_1px_6px_oklch(0_0_0_/_0.6)]">
-            {/* The logo art shows the name as artwork; the heading repeats it
-                as text, so the page title never depends on an image. */}
-            {logoUrl ? (
-              <>
-                <h1 className="font-semibold text-white">{name}</h1>
-                <HeroDot />
-              </>
-            ) : null}
+            {/* The logo art shows the name as artwork; the heading carries it
+                for assistive tech, so the page title never depends on an
+                image and the name isn't printed twice. */}
+            {logoUrl ? <h1 className="sr-only">{name}</h1> : null}
             <HeroStat
               value={game.clipCount}
               label={tp(game.clipCount, "post", "posts")}

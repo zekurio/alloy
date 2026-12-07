@@ -185,8 +185,8 @@ export const ACCOUNT_MESSAGES = {
   "Set up your profile": "Richte dein Profil ein",
   "Show profile": "Profil anzeigen",
   "Show this profile?": "Dieses Profil anzeigen?",
-  "Shown instead of your username. Leave empty to show your username.":
-    "Wird anstelle deines Nutzernamens angezeigt. Leer lassen, um deinen Nutzernamen anzuzeigen.",
+  "Shown instead of your username.":
+    "Wird anstelle deines Nutzernamens angezeigt.",
   "Shown instead of your username. Leave empty to use it.":
     "Wird anstelle deines Nutzernamens angezeigt. Leer lassen, um ihn zu verwenden.",
   "Sign in": "Anmelden",

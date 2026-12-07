@@ -32,10 +32,16 @@ export function SettingsSubsection({
   navLabel,
   description,
   action,
+  titleHidden = false,
   children,
 }: {
   id: string
   title: ReactNode
+  /**
+   * Keeps the title for the sidebar and assistive tech but doesn't print
+   * it, for a panel whose only section would repeat the panel's heading.
+   */
+  titleHidden?: boolean
   /** Sidebar label; defaults to `title` when that is plain text. */
   navLabel?: string
   description?: ReactNode
@@ -56,7 +62,12 @@ export function SettingsSubsection({
       className="flex scroll-mt-6 flex-col gap-4 sm:scroll-mt-8"
     >
       <SettingsIntro action={action}>
-        <h3 className="text-foreground text-lg font-semibold tracking-[var(--tracking-tight)]">
+        <h3
+          className={cn(
+            "text-foreground text-lg font-semibold tracking-[var(--tracking-tight)]",
+            titleHidden && "sr-only",
+          )}
+        >
           {title}
         </h3>
         {description ? (

@@ -215,9 +215,7 @@ export function ProfileCard({
   const identityTextFields: ReadonlyArray<IdentityTextFieldConfig> = [
     {
       autoComplete: "nickname",
-      description: t(
-        "Shown instead of your username. Leave empty to show your username.",
-      ),
+      description: t("Shown instead of your username."),
       label: t("Display name"),
       name: "displayName",
       placeholder: t("Optional"),

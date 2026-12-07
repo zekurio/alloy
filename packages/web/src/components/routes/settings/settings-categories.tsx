@@ -153,6 +153,7 @@ function ProfilePanel() {
       <SettingsSubsection
         id="identity"
         title={t("Identity")}
+        titleHidden
         description={t(
           "How you appear to everyone else on this server. Click the banner or picture to change it.",
         )}

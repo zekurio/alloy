@@ -22,7 +22,7 @@ function FieldRequiredMarker() {
       <span
         aria-hidden="true"
         data-slot="field-required-marker"
-        className="text-foreground-muted group-has-[:user-invalid]/field:text-destructive group-has-[[aria-invalid=true]]/field:text-destructive group-data-[invalid=true]/field:text-destructive text-base leading-none font-semibold transition-colors"
+        className="text-foreground-muted group-has-[:user-invalid]/field:text-destructive group-has-[[aria-invalid=true]]/field:text-destructive group-data-[invalid=true]/field:text-destructive font-semibold transition-colors"
       >
         {"*"}
       </span>
@@ -42,7 +42,7 @@ function FieldHeaderContent({
 }) {
   return (
     <>
-      <span className="flex min-w-0 items-center gap-1.5">
+      <span className="flex min-w-0 items-baseline gap-0.5">
         <span className="min-w-0">{children}</span>
         {required ? <FieldRequiredMarker /> : null}
       </span>
