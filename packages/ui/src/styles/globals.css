@@ -199,10 +199,10 @@
   /* Sidebar width: 12px insets around a row of glyph and label. */
   --sidebar-rail: 224px;
   --header-h: 56px;
-  /* Brand over the sidebar, then the search centred over the content area
-     between two equal tracks. The actions sit in the last one, which never
-     shrinks below them, so a narrow window narrows the search instead. */
-  --header-grid: var(--sidebar-rail) 1fr minmax(0, 36rem) 1fr;
+  /* Brand, search, actions: two equal outer tracks centre the search on the
+     window. Neither outer track shrinks below its content, so a narrow window
+     narrows the search instead of overlapping the brand or the actions. */
+  --header-grid: 1fr minmax(0, 36rem) 1fr;
   --bottomnav-h: 60px;
 
   --background: var(--neutral-0);

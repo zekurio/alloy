@@ -52,7 +52,7 @@ function AppHeaderBrand({
       data-slot="app-header-brand"
       className={cn(
         // pl-5 centres the 28px mark over the sidebar's item glyphs.
-        "flex min-w-0 items-center justify-self-start md:pl-5",
+        "flex min-w-0 items-center justify-self-start md:min-w-max md:pl-5",
         className,
       )}
       {...props}
@@ -138,10 +138,9 @@ function AppHeaderSearch({
       data-expanded={expanded ? "true" : undefined}
       className={cn(
         "relative w-full min-w-0 justify-self-stretch",
-        // Centred over the content area: the header has no gaps or padding on
-        // wide screens, so the two tracks beside the search start and end on
-        // the content area's edges. Equal margins keep it off the neighbours.
-        "md:col-start-3 md:mx-3 md:w-auto",
+        // Centred on the window between two equal tracks. Equal margins keep
+        // it off the neighbours without moving its centre.
+        "md:col-start-2 md:mx-3 md:w-auto",
         "max-sm:data-[expanded=true]:z-30",
         containerClassName,
       )}
@@ -248,7 +247,7 @@ function AppHeaderActions({ className, ...props }: ComponentProps<"div">) {
     <div
       data-slot="app-header-actions"
       className={cn(
-        "flex items-center justify-self-end gap-1 md:col-start-4 md:pr-[var(--app-content-padding)]",
+        "flex items-center justify-self-end gap-1 md:col-start-3 md:pr-[var(--app-content-padding)]",
         className,
       )}
       {...props}

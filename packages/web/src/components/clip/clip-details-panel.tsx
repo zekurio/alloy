@@ -35,7 +35,7 @@ export function ClipDetailsPanel({
   deletePending,
   onNavigate,
   closeAction,
-  gameInHeader = false,
+  contextInHeader = false,
   media,
 }: {
   row: ClipRow
@@ -44,8 +44,8 @@ export function ClipDetailsPanel({
   onNavigate?: ((entry: ClipListEntry) => void) | null
   /** Viewer dialog close button, slotted into the ClipMeta header row. */
   closeAction?: ReactNode
-  /** The viewer's header names the game on wide layouts. */
-  gameInHeader?: boolean
+  /** The viewer's header holds the game, stats and actions on wide layouts. */
+  contextInHeader?: boolean
   /**
    * The player or image. It heads the left column, with the clip's details
    * scrolling under it, while "More clips" takes the full height beside it.
@@ -112,7 +112,7 @@ export function ClipDetailsPanel({
               })
             }}
             closeAction={closeAction}
-            gameInHeader={gameInHeader}
+            contextInHeader={contextInHeader}
             onRequestDelete={onRequestDelete}
             deletePending={deletePending}
           />
