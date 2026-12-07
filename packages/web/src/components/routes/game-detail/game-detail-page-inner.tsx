@@ -10,7 +10,6 @@ import {
 import { PageToolbar } from "@alloy/ui/components/page-toolbar"
 import { Spinner } from "@alloy/ui/components/spinner"
 import { Link, useNavigate, useSearch } from "@tanstack/react-router"
-import { UsersIcon } from "lucide-react"
 
 import {
   FilterChipRail,
@@ -158,7 +157,7 @@ function GameCreatorChips({
   if (creators.length === 0) return null
 
   const options: FilterChipOption<string>[] = [
-    { key: ALL_CREATORS, label: t("All users"), icon: <UsersIcon /> },
+    { key: ALL_CREATORS, label: t("All users") },
     ...creators.map((row) => {
       const chip = userChipData(row)
       return {

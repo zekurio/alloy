@@ -17,9 +17,9 @@ import type {
 import { ClipCardThumb } from "./clip-card-thumb"
 
 // `auto` sizes a lazy image from its laid-out width where browsers support
-// it; the others use the list after it. Grid columns are 380-776 px wide from
+// it; the others use the list after it. Grid columns are 300-600 px wide from
 // md up and span the screen below; the compact row's thumbnail is 7rem.
-const GRID_THUMBNAIL_SIZES = "auto, (min-width: 768px) 560px, 100vw"
+const GRID_THUMBNAIL_SIZES = "auto, (min-width: 768px) 480px, 100vw"
 const COMPACT_THUMBNAIL_SIZES = "auto, 112px"
 
 /**
@@ -49,6 +49,8 @@ type ClipCardProps = ComponentProps<"article"> &
     postedAt?: string
     /** Replaces the views and posted-at row. */
     metaContent?: ReactNode
+    /** Formatted length, shown over the thumbnail's corner. */
+    duration?: string
     thumbnail?: string
     /** Resized copies of `thumbnail`; never applied to the fallback. */
     thumbnailSrcSet?: string
@@ -112,6 +114,7 @@ function ClipCard({
   viewCount,
   postedAt,
   metaContent,
+  duration,
   thumbnail,
   thumbnailSrcSet,
   thumbnailFallback,
@@ -216,6 +219,7 @@ function ClipCard({
           onIntent={onThumbnailIntent}
           onPreviewError={onPreviewError}
           label={thumbnailLabel ?? title}
+          badge={duration}
         />
       </div>
       {compact ? (

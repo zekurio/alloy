@@ -84,7 +84,7 @@ export function LibraryPage({
     <AppMainColumn>
       <PageHeader
         title={t("Library")}
-        meta={t("Everything you've uploaded, public or not")}
+        description={t("Everything you've uploaded, public or not")}
       />
       <PageToolbar pinned rail={false}>
         <LibraryToolbar

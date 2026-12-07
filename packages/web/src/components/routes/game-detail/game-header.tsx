@@ -61,7 +61,9 @@ function GameHeroBanner({ game }: { game: GameDetail }) {
       ) : null}
       <div
         aria-hidden
-        className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/95 via-black/60 to-transparent"
+        // Dark themes fade the hero into the page itself so no seam shows
+        // above the toolbar; light ones keep a dark scrim under white text.
+        className="dark:from-background dark:via-background/60 absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/90 via-black/50 to-transparent"
       />
 
       <div className="absolute inset-x-0 bottom-0 flex items-end gap-3 p-4 sm:gap-4 sm:p-6">

@@ -12,7 +12,7 @@ export const CLIP_SORT_OPTIONS: ReadonlyArray<{
   key: ClipFeedSort
   label: string
 }> = [
-  { key: "recent", label: t("Recent") },
+  { key: "recent", label: t("Newest") },
   { key: "recommended", label: t("Recommended") },
   { key: "top", label: t("Top") },
 ]

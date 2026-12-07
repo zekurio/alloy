@@ -114,7 +114,7 @@ function ClipMeta({
           title={title}
           privacy={privacy}
           heading="h1"
-          titleClassName="text-foreground min-w-0 text-lg leading-6 font-semibold wrap-anywhere"
+          titleClassName="text-foreground min-w-0 text-lg leading-6 font-semibold wrap-break-word"
         />
         <div className="text-foreground-dim col-start-1 row-start-2 flex flex-wrap items-center gap-x-1.5 text-xs leading-4">
           <span>
@@ -124,68 +124,11 @@ function ClipMeta({
           <span>{postedAt}</span>
         </div>
 
-        <div className="col-start-2 row-start-1 -my-1.5 flex shrink-0 items-center gap-1 self-start sm:-my-1">
-          <FeedbackButton
-            variant="ghost"
-            size="icon"
-            onClick={share.share}
-            state={share.feedback.state}
-            pendingLabel={<span className="sr-only">{t("Sharing…")}</span>}
-            successLabel={<span className="sr-only">{t("Link copied")}</span>}
-            errorLabel={<span className="sr-only">{t("Try again")}</span>}
-            disabled={privacy === "private"}
-            aria-label={
-              privacy === "private"
-                ? t("Clip link is disabled")
-                : t("Share clip")
-            }
-            title={
-              privacy === "private" ? t("Clip link is disabled") : undefined
-            }
-          >
-            <Share2Icon className="size-4" />
-          </FeedbackButton>
-          <ClipActionsMenu
-            trigger={
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={t("Clip actions")}
-              >
-                <MoreVerticalIcon className="size-4" />
-              </Button>
-            }
-            canManage={canManage}
-            deleting={deletePending}
-            downloadAction={downloadAction}
-            adminActions={
-              isAdmin ? (
-                <>
-                  {status === "failed" || status === "ready" ? (
-                    <DropdownMenuItem
-                      onClick={() => reEncodeMutation.mutate({ clipId })}
-                      disabled={encodeActive || reEncodeMutation.isPending}
-                    >
-                      <RefreshCwIcon
-                        className={cn(encodeActive && "animate-spin")}
-                      />
-                      {encodeActive ? t("Re-encoding") : t("Re-encode")}
-                    </DropdownMenuItem>
-                  ) : null}
-                  {status === "ready" && privacy === "public" ? (
-                    <ClipReannounceMenuItem
-                      clipId={clipId}
-                      disabled={encodeActive}
-                    />
-                  ) : null}
-                </>
-              ) : null
-            }
-            onEdit={onEdit}
-            onDelete={onRequestDelete}
-          />
-          {closeAction}
-        </div>
+        {closeAction ? (
+          <div className="col-start-2 row-start-1 -my-1.5 -mr-2 flex shrink-0 self-start">
+            {closeAction}
+          </div>
+        ) : null}
       </div>
 
       <div className="flex min-w-0 items-center gap-2">
@@ -207,6 +150,64 @@ function ClipMeta({
           ·
         </span>
         <ClipGameLink game={game} gameRef={gameRef} />
+      </div>
+
+      <div className="flex items-center gap-2">
+        <FeedbackButton
+          variant="secondary"
+          onClick={share.share}
+          state={share.feedback.state}
+          pendingLabel={t("Sharing…")}
+          successLabel={t("Link copied")}
+          errorLabel={t("Try again")}
+          disabled={privacy === "private"}
+          aria-label={
+            privacy === "private" ? t("Clip link is disabled") : t("Share clip")
+          }
+          title={privacy === "private" ? t("Clip link is disabled") : undefined}
+        >
+          <Share2Icon className="size-4" />
+          {t("Share")}
+        </FeedbackButton>
+        <ClipActionsMenu
+          trigger={
+            <Button
+              variant="secondary"
+              size="icon"
+              aria-label={t("Clip actions")}
+            >
+              <MoreVerticalIcon className="size-4" />
+            </Button>
+          }
+          canManage={canManage}
+          deleting={deletePending}
+          downloadAction={downloadAction}
+          adminActions={
+            isAdmin ? (
+              <>
+                {status === "failed" || status === "ready" ? (
+                  <DropdownMenuItem
+                    onClick={() => reEncodeMutation.mutate({ clipId })}
+                    disabled={encodeActive || reEncodeMutation.isPending}
+                  >
+                    <RefreshCwIcon
+                      className={cn(encodeActive && "animate-spin")}
+                    />
+                    {encodeActive ? t("Re-encoding") : t("Re-encode")}
+                  </DropdownMenuItem>
+                ) : null}
+                {status === "ready" && privacy === "public" ? (
+                  <ClipReannounceMenuItem
+                    clipId={clipId}
+                    disabled={encodeActive}
+                  />
+                ) : null}
+              </>
+            ) : null
+          }
+          onEdit={onEdit}
+          onDelete={onRequestDelete}
+        />
       </div>
 
       {mentions.length > 0 ? <ClipMentionsRow mentions={mentions} /> : null}

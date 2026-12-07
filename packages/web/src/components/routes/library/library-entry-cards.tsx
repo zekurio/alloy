@@ -1,13 +1,14 @@
 import { type ClipRow } from "@alloy/api"
 import { t } from "@alloy/i18n"
 import { ClipCard } from "@alloy/ui/components/clip-card"
+import { cn } from "@alloy/ui/lib/utils"
 import { GlobeIcon, Link2Icon, LockIcon } from "lucide-react"
 import { useMemo } from "react"
 import type { ComponentType } from "react"
 
 import type { QueueItem } from "@/components/upload/upload-queue-types"
 import { gameHref } from "@/lib/app-paths"
-import { toClipCardData } from "@/lib/clip-format"
+import { clipCardDuration, toClipCardData } from "@/lib/clip-format"
 import { formatRelativeTime } from "@/lib/date-format"
 
 import { useClipCardGameLink } from "../../clip/clip-card-links"
@@ -42,7 +43,12 @@ function LibrarySourceBadge({ source }: { source: LibrarySource }) {
   const { icon: SourceIcon, label } = SOURCE_META[source]
   return (
     <span
-      className="text-foreground-muted inline-flex shrink-0 items-center gap-1 whitespace-nowrap opacity-80"
+      className={cn(
+        "inline-flex h-5 shrink-0 items-center gap-1 rounded-full px-2 text-xs font-medium whitespace-nowrap",
+        source === "on-profile"
+          ? "bg-surface-raised text-foreground-muted"
+          : "bg-accent-soft text-accent",
+      )}
       title={label}
       aria-label={label}
     >
@@ -100,6 +106,7 @@ export function UploadedClipCard({
       renderGameLink={renderGameLink}
       views={card.views}
       viewCount={card.viewCount}
+      duration={clipCardDuration(row)}
       thumbnail={thumbnail}
       thumbnailSrcSet={
         thumbnail === transfer?.thumbUrl

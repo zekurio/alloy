@@ -112,12 +112,12 @@ export function GameCard({ game, link, className }: GameCardProps) {
           className="ring-accent pointer-events-none absolute inset-0 rounded-[inherit] ring-0 transition-[box-shadow] duration-[var(--duration-fast)] ease-[var(--ease-out)] ring-inset group-hover/game-card:ring-2"
         />
       </div>
-      <div className="flex min-w-0 items-baseline justify-between gap-3 px-0.5">
+      <div className="flex min-w-0 flex-col gap-0.5 px-0.5">
         <span className="text-foreground text-md truncate leading-5 font-semibold tracking-[-0.01em]">
           {name}
         </span>
         {game.clipCount !== undefined ? (
-          <span className="text-foreground-faint shrink-0 text-sm tabular-nums">
+          <span className="text-foreground-faint text-sm leading-5 tabular-nums">
             {tp(game.clipCount, "{count} post", "{count} posts", {
               count: formatCount(game.clipCount),
             })}

@@ -8,18 +8,25 @@ import { memo, useCallback, useMemo } from "react"
 import { clipHref, gameHref, userProfileHref } from "@/lib/app-paths"
 import { clientLogger } from "@/lib/client-log"
 import { PRIVACY_BY_VALUE } from "@/lib/clip-fields"
-import { toClipCardData } from "@/lib/clip-format"
+import { clipCardDuration, toClipCardData } from "@/lib/clip-format"
 import { useOpenClipDialog } from "@/lib/clip-navigation"
 import { warmClipDetailCache } from "@/lib/clip-queries"
 
 import { useClipCardAuthorLink, useClipCardGameLink } from "./clip-card-links"
 import { setActiveClipList, useClipList } from "./clip-list-context"
 
+export type ClipCardHiddenField = "author" | "game"
+
 interface ClipCardTriggerProps {
   row: ClipRow
   className?: string
   metaVariant?: "default" | "gallery" | "compact"
   showVisibilityStatus?: boolean
+  /**
+   * Leaves out an attribution the page already states: the author on a
+   * profile, the game on a game page.
+   */
+  hide?: ClipCardHiddenField
   onOpen?: (row: ClipRow) => void
 }
 
@@ -28,6 +35,7 @@ export const ClipCardTrigger = memo(function ClipCardTrigger({
   className,
   metaVariant = "default",
   showVisibilityStatus = false,
+  hide,
   onOpen,
 }: ClipCardTriggerProps) {
   const queryClient = useQueryClient()
@@ -72,19 +80,20 @@ export const ClipCardTrigger = memo(function ClipCardTrigger({
       }
       className={className}
       title={card.title}
-      author={card.author}
+      author={hide === "author" ? undefined : card.author}
       authorImage={card.authorImage}
       authorAvatarBg={card.authorAvatar.bg}
       authorAvatarFg={card.authorAvatar.fg}
       authorHref={authorHref}
       renderAuthorLink={renderAuthorLink}
-      game={card.game}
+      game={hide === "game" ? "" : card.game}
       gameIcon={card.gameRef?.iconUrl ?? null}
       gameHref={gameLink}
       renderGameLink={renderGameLink}
       views={card.views}
       viewCount={card.viewCount}
       postedAt={card.postedAt}
+      duration={clipCardDuration(row)}
       thumbnail={card.thumbnail}
       thumbnailSrcSet={card.thumbnailSrcSet}
       thumbnailBlurHash={card.thumbnailBlurHash}

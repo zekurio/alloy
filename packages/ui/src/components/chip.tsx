@@ -8,7 +8,7 @@ const chipClassName = cn(
   "cursor-pointer text-sm leading-4 font-medium whitespace-nowrap text-foreground-muted select-none",
   "transition-[background-color,border-color,color] duration-[var(--duration-fast)] ease-[var(--ease-out)]",
   "hover:bg-surface-raised hover:text-foreground",
-  "data-active:bg-foreground data-active:font-semibold data-active:text-background data-active:hover:bg-foreground",
+  "data-active:bg-accent-soft data-active:font-semibold data-active:text-accent data-active:hover:bg-accent-soft",
   "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background focus-visible:outline-none",
   "disabled:pointer-events-none disabled:opacity-50",
   "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",

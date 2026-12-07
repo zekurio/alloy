@@ -131,6 +131,9 @@ function SettingsDialogRoot({
 
   const dirty = useSettingsSave(selectSettingsDirty)
   const requestAttention = useSettingsSave((state) => state.requestAttention)
+  // Opening lands focus on the sheet itself rather than the search field, so
+  // the first thing on screen is the section, not a focus ring.
+  const popupRef = useRef<HTMLDivElement | null>(null)
   useBlockUnsavedNavigation()
   // Mounted while closed too, so the panels are ready before it first opens.
   usePreloadSettingsPanels(categories)
@@ -161,6 +164,8 @@ function SettingsDialogRoot({
       }}
     >
       <DialogContent
+        ref={popupRef}
+        initialFocus={popupRef}
         variant="secondary"
         disableZoom
         className={cn(
@@ -451,7 +456,7 @@ function SettingsSectionView({
         {search.groups.map((group) => (
           <div key={group.id} className="flex flex-col gap-0.5">
             {group.id !== "account" ? (
-              <div className="text-foreground-faint px-2.5 pt-5 pb-1.5 text-xs font-medium">
+              <div className="text-foreground-faint px-2.5 pt-6 pb-1.5 text-xs font-semibold">
                 {group.label}
               </div>
             ) : null}
@@ -466,8 +471,8 @@ function SettingsSectionView({
                     className={cn(
                       "flex items-center gap-2.5 rounded-md px-2.5 py-2.5 text-left text-sm transition-colors",
                       isActive
-                        ? "bg-surface-raised text-foreground"
-                        : "text-foreground-dim hover:text-foreground hover:bg-white/[0.03]",
+                        ? "bg-accent-soft text-accent font-medium"
+                        : "text-foreground-dim hover:text-foreground hover:bg-surface",
                     )}
                   >
                     <Icon className="size-4 shrink-0" />

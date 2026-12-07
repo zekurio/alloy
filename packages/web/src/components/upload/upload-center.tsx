@@ -36,6 +36,10 @@ export function UploadCenter() {
   const failedOnly =
     summary !== null && summary.activeCount === 0 && summary.failedCount > 0
 
+  // An empty queue has nothing to show, so the header keeps just the upload
+  // button until the first file is queued.
+  if (itemCount === 0 && !open) return null
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger

@@ -3,6 +3,7 @@ import { LoadingState } from "@alloy/ui/components/loading-state"
 import { AlertCircleIcon } from "lucide-react"
 
 import { ClipCardList } from "@/components/clip/clip-card-list"
+import type { ClipCardHiddenField } from "@/components/clip/clip-card-trigger"
 import {
   ContentEmptyState,
   EmptyState,
@@ -21,6 +22,7 @@ type ClipSectionContentProps = {
   emptySize?: EmptyStateSize
   listKey: string
   isOwnedByViewer: (row: ClipRow) => boolean
+  hide?: ClipCardHiddenField
 }
 
 export function ClipSectionContent({
@@ -34,6 +36,7 @@ export function ClipSectionContent({
   emptySize = "lg",
   listKey,
   isOwnedByViewer,
+  hide,
 }: ClipSectionContentProps) {
   if (rows !== null) {
     if (rows.length === 0) {
@@ -52,6 +55,7 @@ export function ClipSectionContent({
         rows={rows}
         isOwnedByViewer={isOwnedByViewer}
         listKey={listKey}
+        hide={hide}
       />
     )
   }

@@ -122,6 +122,7 @@ export function ProfileClipsSection({
         }
         listKey={`profile:${username}:${tab}:${sort}:${gameSlug ?? ""}:${media}`}
         isOwnedByViewer={() => isSelf}
+        hide="author"
       />
       {query.hasNextPage ? (
         <Button

@@ -52,7 +52,7 @@ export function ProfileTextField({
   const hintId = description ? `${field.name}-hint` : undefined
 
   return (
-    <Field>
+    <Field className="max-w-[440px]">
       <FieldLabel htmlFor={field.name} required={required}>
         {label}
       </FieldLabel>

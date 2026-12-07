@@ -36,6 +36,8 @@ interface ClipCardThumbProps {
   onIntent?: () => void
   onPreviewError?: (cause: unknown) => void
   label?: string
+  /** Short overlay in the bottom-right corner, such as a clip's duration. */
+  badge?: string
 }
 
 export function ClipCardThumb({
@@ -55,6 +57,7 @@ export function ClipCardThumb({
   onIntent,
   onPreviewError,
   label,
+  badge,
 }: ClipCardThumbProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const timerRef = useRef<number | null>(null)
@@ -283,6 +286,19 @@ export function ClipCardThumb({
             previewing ? "opacity-100" : "pointer-events-none opacity-0",
           )}
         />
+      ) : null}
+      {badge ? (
+        <span
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute right-2 bottom-2 z-10 rounded-md bg-black/75 px-1.5 py-0.5",
+            "text-xs leading-4 font-semibold text-white tabular-nums",
+            "transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-out)]",
+            previewing && "opacity-0",
+          )}
+        >
+          {badge}
+        </span>
       ) : null}
       {/* A hairline keeps dark stills from melting into the page. */}
       <span
