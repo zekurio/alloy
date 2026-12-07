@@ -13,6 +13,6 @@ export const CLIP_MEDIA_CLASS =
 // rounded overflow on the same element gives them the antialiased clip, with
 // the clip-path kept as the hard backstop.
 export const CLIP_MEDIA_ROUNDED_CLASS =
-  "isolate overflow-hidden rounded-md [clip-path:inset(0_round_var(--radius-md))]"
+  "isolate overflow-hidden rounded-lg [clip-path:inset(0_round_var(--radius-lg))]"
 
 export const CLIP_VIDEO_MEDIA_CLASS = `${CLIP_MEDIA_CLASS} [clip-path:inset(1px)]`

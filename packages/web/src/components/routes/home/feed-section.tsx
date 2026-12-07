@@ -130,6 +130,7 @@ function FeedSectionBody({
       rows={rows}
       isOwnedByViewer={(row) => row.authorId === viewerId}
       listKey={`home:feed:${feedId}`}
+      hide={filter.kind === "game" ? "game" : undefined}
     />
   )
 }

@@ -29,11 +29,12 @@ function AlloyLogo({
       <AlloyLogoMark size={size} />
       <span
         className={cn(
-          "font-mono inline-flex items-center font-bold tracking-normal text-foreground",
+          "inline-flex items-center font-extrabold tracking-[-0.035em] text-foreground",
           textClassName,
         )}
         style={{
-          fontSize: Math.round(size * 0.56),
+          fontSize: Math.round(size * 0.72),
+          fontStretch: "125%",
           lineHeight: `${size}px`,
         }}
       >

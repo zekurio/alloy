@@ -36,17 +36,18 @@ function ProfileAllTab() {
 
   const sort: ProfileClipSort = search.sort ?? "recent"
   const gameSlug = search.game ?? null
+  const media = search.media ?? "all"
 
   return (
     <ProfileClipsSection
       username={username}
-      tab="all"
+      media={media}
       clips={clips}
       error={clipsError}
-      errorTitle={t("Couldn't load clips")}
+      errorTitle={t("Couldn't load posts")}
       emptySeed="profile-all-empty"
-      emptyTitle={t("No clips uploaded yet")}
-      emptyHint={t("Clips from this user will show up here once they upload.")}
+      emptyTitle={t("No posts yet")}
+      emptyHint={t("Clips and screenshots from this user will show up here.")}
       isSelf={isSelf}
       sort={sort}
       gameSlug={gameSlug}

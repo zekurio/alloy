@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="192" height="72" viewBox="0 0 192 72" role="img" aria-label="Alloy">
   <style>
     .word { fill: #303030; }
-    .mark { stroke: #5d4f96; }
+    .mark { stroke: #654abb; }
     @media (prefers-color-scheme: dark) {
       .word { fill: #fafafa; }
-      .mark { stroke: #d0c4eb; }
+      .mark { stroke: #b4a1fc; }
     }
   </style>
   <svg class="mark" width="72" height="72" viewBox="-20.29 -18.29 292.57 292.57" fill="none" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">

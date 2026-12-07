@@ -6,6 +6,7 @@ import {
 } from "@alloy/ui/components/dropdown-menu"
 import { cn } from "@alloy/ui/lib/utils"
 import {
+  ArrowDownUpIcon,
   CheckIcon,
   Clock3Icon,
   EyeIcon,
@@ -48,7 +49,6 @@ export function SortDropdown<K extends string>({
   renderOptionLink,
 }: SortDropdownProps<K>) {
   const current = options.find((o) => o.key === value) ?? options[0]
-  const currentIcon = current?.icon ?? defaultSortIcon(current?.key)
 
   return (
     <div className="flex items-center gap-1.5">
@@ -56,7 +56,12 @@ export function SortDropdown<K extends string>({
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <ToolbarChipTrigger icon={currentIcon} label={current?.label} />
+            // One sort glyph on the trigger says what the control does; the
+            // menu's own icons tell the orders apart.
+            <ToolbarChipTrigger
+              icon={<ArrowDownUpIcon />}
+              label={current?.label}
+            />
           }
         />
         <DropdownMenuContent

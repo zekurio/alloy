@@ -104,12 +104,15 @@ export const ACCOUNT_MESSAGES = {
     "Blende dein Profil und deine Clips aus, bis du dein Konto reaktivierst.",
   "How you appear to everyone else on this server.":
     "Wie du für alle anderen auf diesem Server erscheinst.",
+  "How you appear to everyone else on this server. Click the banner or picture to change it.":
+    "Wie du für alle anderen auf diesem Server erscheinst. Klicke auf das Banner oder Bild, um es zu ändern.",
   "I've saved it": "Ich habe ihn gespeichert",
   Identity: "Identität",
   "If you lose every passkey, open {url} and enter your username and this key.":
     "Wenn du alle Passkeys verlierst, öffne {url} und gib deinen Nutzernamen und diesen Schlüssel ein.",
   "It has expired or was already used. Ask an admin for a new one.":
     "Er ist abgelaufen oder wurde schon benutzt. Bitte einen Admin um einen neuen.",
+  "Joined {date}": "Dabei seit {date}",
   "Keep it somewhere safe, like a password manager or a printout.":
     "Bewahre ihn sicher auf, etwa in einem Passwortmanager oder ausgedruckt.",
   "Last active {time}": "Zuletzt aktiv {time}",
@@ -182,6 +185,8 @@ export const ACCOUNT_MESSAGES = {
   "Set up your profile": "Richte dein Profil ein",
   "Show profile": "Profil anzeigen",
   "Show this profile?": "Dieses Profil anzeigen?",
+  "Shown instead of your username.":
+    "Wird anstelle deines Nutzernamens angezeigt.",
   "Shown instead of your username. Leave empty to use it.":
     "Wird anstelle deines Nutzernamens angezeigt. Leer lassen, um ihn zu verwenden.",
   "Sign in": "Anmelden",
@@ -290,6 +295,8 @@ export const ACCOUNT_MESSAGES = {
     "Dein Profil und deine Clips sind ausgeblendet, solange dein Konto deaktiviert ist.",
   "Your profile and clips will be hidden until you sign back in and reactivate.":
     "Dein Profil und deine Clips werden ausgeblendet, bis du dich wieder anmeldest und reaktivierst.",
+  "Your profile lives at /u/{username}.":
+    "Dein Profil findest du unter /u/{username}.",
   "Your recovery key": "Dein Wiederherstellungsschlüssel",
   "Your username is managed by your sign-in provider.":
     "Dein Nutzername wird von deinem Anmeldeanbieter verwaltet.",

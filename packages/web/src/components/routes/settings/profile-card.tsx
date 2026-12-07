@@ -12,7 +12,7 @@ import {
 import { Section, SectionContent } from "@alloy/ui/components/section"
 import { cn } from "@alloy/ui/lib/utils"
 import { useForm, useStore } from "@tanstack/react-form"
-import { CircleAlertIcon, ImageIcon, Pencil } from "lucide-react"
+import { CircleAlertIcon, ImageIcon } from "lucide-react"
 import type { ReactNode } from "react"
 
 import type { useClickAnchor } from "@/hooks/use-click-anchor"
@@ -58,6 +58,8 @@ type IdentityTextFieldConfig = {
   label: string
   name: "username" | "displayName"
   onChangeValue?: (value: string) => string
+  placeholder?: string
+  required?: boolean
   validate: (value: string) => string | undefined
 }
 
@@ -85,12 +87,27 @@ function ProfileAvatarPreview({
   )
 }
 
-/** Centered pencil overlay shown on hover for the banner and avatar zones. */
-const CENTER_EDIT_OVERLAY = (
-  <MediaEditOverlay>
-    <Pencil className="size-4 text-white" />
-  </MediaEditOverlay>
-)
+/** Hover overlay for the banner and avatar zones: a shade and what a click does. */
+function EditOverlay({ label }: { label: string }) {
+  return (
+    <MediaEditOverlay>
+      <span className="text-xs font-semibold text-white">{label}</span>
+    </MediaEditOverlay>
+  )
+}
+
+function BannerEditOverlay() {
+  return (
+    <>
+      {/* Fades into the card like the profile page's banner. */}
+      <span
+        aria-hidden
+        className="from-surface-sunken via-surface-sunken/35 pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t to-transparent"
+      />
+      <EditOverlay label={t("Edit banner")} />
+    </>
+  )
+}
 
 export function ProfileCard({
   userId,
@@ -192,15 +209,17 @@ export function ProfileCard({
   const identityTextFields: ReadonlyArray<IdentityTextFieldConfig> = [
     {
       autoComplete: "nickname",
-      description: t("Shown instead of your username. Leave empty to use it."),
+      description: t("Shown instead of your username."),
       label: t("Display name"),
       name: "displayName",
+      placeholder: t("Optional"),
       validate: validateDisplayName,
     },
     {
       autoComplete: "username",
       label: t("Username"),
       name: "username",
+      required: true,
       ...(usernameManaged
         ? {
             description: oidcUsernameNote(providerName),
@@ -208,7 +227,12 @@ export function ProfileCard({
             // The provider picked it; nothing here can make it invalid.
             validate: () => undefined,
           }
-        : { validate: validateUsername }),
+        : {
+            description: t("Your profile lives at /u/{username}.", {
+              username: initialUsername,
+            }),
+            validate: validateUsername,
+          }),
     },
   ]
 
@@ -226,19 +250,10 @@ export function ProfileCard({
         }}
       >
         <Section>
-          <SectionContent className="flex flex-col gap-3 py-0">
+          <SectionContent className="flex flex-col gap-6 py-0">
             {/* Live profile preview — a miniature of the real profile header.
                 Click the banner or avatar to change or remove it. */}
             <div>
-              <div className="mb-2 flex items-baseline justify-between gap-3">
-                <h3 className="text-foreground text-sm font-semibold">
-                  {t("Profile preview")}
-                </h3>
-                <p className="text-foreground-dim hidden text-xs sm:block">
-                  {t("Click media to edit.")}
-                </p>
-              </div>
-
               <form.Subscribe
                 selector={(state) =>
                   [state.values.username, state.values.displayName] as const
@@ -270,12 +285,12 @@ export function ProfileCard({
                           "relative block w-full",
                           PROFILE_BANNER_ASPECT_CLASS,
                         ),
-                        overlay: CENTER_EDIT_OVERLAY,
+                        overlay: <BannerEditOverlay />,
                         children: media.hasBanner ? (
                           <UserBanner user={bannerUser} />
                         ) : (
                           // Fades out on hover so it doesn't collide with the
-                          // centered pencil affordance.
+                          // hover label.
                           <span className="text-foreground-faint absolute inset-0 flex items-center justify-center gap-1.5 text-xs opacity-100 transition-opacity group-hover:opacity-0">
                             <ImageIcon className="size-4" />
                             {t("Add banner")}
@@ -291,7 +306,7 @@ export function ProfileCard({
                           anchor: media.avatarAnchor,
                           className:
                             "ring-background relative -mt-8 inline-flex size-16 shrink-0 overflow-hidden rounded-full ring-[3px] sm:-mt-12 sm:size-24 sm:ring-4",
-                          overlay: CENTER_EDIT_OVERLAY,
+                          overlay: <EditOverlay label={t("Edit avatar")} />,
                           children: (
                             <ProfileAvatarPreview
                               avatar={avatar}
@@ -300,13 +315,15 @@ export function ProfileCard({
                             />
                           ),
                         })}
-                        <div className="min-w-0 flex-1 pb-0.5">
-                          <div className="text-foreground truncate text-sm font-semibold sm:text-base">
+                        <div className="min-w-0 flex-1 pb-0.5 pl-1.5">
+                          <div className="text-foreground truncate text-base font-semibold sm:text-lg">
                             {previewName}
                           </div>
-                          <div className="text-foreground-faint truncate text-xs">
-                            {normalizedIdentity.username}
-                          </div>
+                          {normalizedIdentity.displayName ? (
+                            <div className="text-foreground-faint truncate text-xs">
+                              {normalizedIdentity.username}
+                            </div>
+                          ) : null}
                         </div>
                       </div>
                     </div>
@@ -322,28 +339,35 @@ export function ProfileCard({
               </Callout>
             ) : null}
 
-            {identityTextFields.map((config) => (
-              <form.Field
-                key={config.name}
-                name={config.name}
-                validators={{
-                  onChange: ({ value }) => config.validate(value),
-                }}
-              >
-                {(field) => (
-                  <ProfileTextField
-                    field={field}
-                    label={config.label}
-                    autoComplete={config.autoComplete}
-                    isSubmitting={form.state.isSubmitting}
-                    submissionAttempts={form.state.submissionAttempts}
-                    onChangeValue={config.onChangeValue}
-                    description={config.description}
-                    disabled={config.disabled}
-                  />
-                )}
-              </form.Field>
-            ))}
+            {/* The two names sit side by side, under the preview they
+                feed, instead of a narrow column with the panel empty
+                beside it. */}
+            <div className="grid gap-6 sm:grid-cols-2">
+              {identityTextFields.map((config) => (
+                <form.Field
+                  key={config.name}
+                  name={config.name}
+                  validators={{
+                    onChange: ({ value }) => config.validate(value),
+                  }}
+                >
+                  {(field) => (
+                    <ProfileTextField
+                      field={field}
+                      label={config.label}
+                      autoComplete={config.autoComplete}
+                      isSubmitting={form.state.isSubmitting}
+                      submissionAttempts={form.state.submissionAttempts}
+                      onChangeValue={config.onChangeValue}
+                      description={config.description}
+                      disabled={config.disabled}
+                      placeholder={config.placeholder}
+                      required={config.required}
+                    />
+                  )}
+                </form.Field>
+              ))}
+            </div>
           </SectionContent>
         </Section>
       </form>

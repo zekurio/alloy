@@ -8,12 +8,13 @@ import {
 } from "@alloy/ui/lib/media-frame"
 import { cn } from "@alloy/ui/lib/utils"
 import { useCallback, useEffect, useRef, useState } from "react"
-import type { MouseEvent, PointerEvent } from "react"
+import type { MouseEvent, PointerEvent, ReactNode } from "react"
 
 const HOVER_PREVIEW_DELAY_MS = 250
 
 interface ClipCardThumbProps {
-  imageAspectRatio?: number
+  /** Fills the frame's letterbox bands with a blurred copy of the still. */
+  fillBands?: boolean
   title: string
   thumbnail: string | undefined
   /** `srcset` for `thumbnail`; the fallback has no resized copies. */
@@ -36,10 +37,14 @@ interface ClipCardThumbProps {
   onIntent?: () => void
   onPreviewError?: (cause: unknown) => void
   label?: string
+  /** Short overlay in the bottom-right corner, such as a clip's duration. */
+  badge?: string
+  /** Status overlay in the top-left corner, such as "Unlisted". */
+  tag?: ReactNode
 }
 
 export function ClipCardThumb({
-  imageAspectRatio,
+  fillBands = false,
   title,
   thumbnail,
   thumbnailSrcSet,
@@ -55,6 +60,8 @@ export function ClipCardThumb({
   onIntent,
   onPreviewError,
   label,
+  badge,
+  tag,
 }: ClipCardThumbProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const timerRef = useRef<number | null>(null)
@@ -188,7 +195,7 @@ export function ClipCardThumb({
 
   const interactive = Boolean(onClick)
   const surfaceClass = cn(
-    "group/clip-thumb w-full appearance-none rounded-none border-0 p-0 text-left md:rounded-md",
+    "group/clip-thumb w-full appearance-none rounded-none border-0 p-0 text-left md:rounded-lg",
     CLIP_MEDIA_VIEWPORT_CLASS,
     "transition-[transform] duration-[var(--duration-fast)] ease-[var(--ease-out)]",
     interactive &&
@@ -238,6 +245,15 @@ export function ClipCardThumb({
         )}
       />
 
+      {fillBands && activeThumbnail && thumbnailLoaded ? (
+        <img
+          src={activeThumbnail}
+          alt=""
+          aria-hidden
+          decoding="async"
+          className="pointer-events-none absolute inset-0 size-full scale-125 object-cover opacity-50 blur-2xl"
+        />
+      ) : null}
       {activeThumbnail ? (
         <img
           ref={image.ref}
@@ -284,6 +300,36 @@ export function ClipCardThumb({
           )}
         />
       ) : null}
+      {badge ? (
+        <span
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute right-2 bottom-2 z-10 rounded-md bg-black/75 px-1.5 py-0.5",
+            "text-xs leading-4 font-semibold text-white tabular-nums",
+            // Small list thumbnails get a smaller pill.
+            "group-data-[compact=true]/clip-card:right-1 group-data-[compact=true]/clip-card:bottom-1 group-data-[compact=true]/clip-card:rounded-sm group-data-[compact=true]/clip-card:px-1 group-data-[compact=true]/clip-card:py-0 group-data-[compact=true]/clip-card:text-2xs",
+            "transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-out)]",
+            previewing && "opacity-0",
+          )}
+        >
+          {badge}
+        </span>
+      ) : null}
+      {tag ? (
+        <span
+          className={cn(
+            "pointer-events-none absolute top-2 left-2 z-10 inline-flex items-center gap-1 rounded-md bg-black/75 px-1.5 py-0.5",
+            "text-xs leading-4 font-semibold text-white [&_svg]:size-3",
+          )}
+        >
+          {tag}
+        </span>
+      ) : null}
+      {/* A hairline keeps dark stills from melting into the page. */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-white/[0.1] ring-inset max-md:hidden"
+      />
     </div>
   )
 
@@ -299,7 +345,6 @@ export function ClipCardThumb({
         aria-label={label}
         data-pointer-activated={pointerActivated ? "true" : undefined}
         className={cn(surfaceClass, "block")}
-        style={imageAspectRatio ? { aspectRatio: imageAspectRatio } : undefined}
         {...hoverHandlers}
       >
         {body}
@@ -315,7 +360,6 @@ export function ClipCardThumb({
         aria-label={label}
         data-pointer-activated={pointerActivated ? "true" : undefined}
         className={surfaceClass}
-        style={imageAspectRatio ? { aspectRatio: imageAspectRatio } : undefined}
         {...hoverHandlers}
       >
         {body}
@@ -324,11 +368,7 @@ export function ClipCardThumb({
   }
 
   return (
-    <div
-      className={surfaceClass}
-      style={imageAspectRatio ? { aspectRatio: imageAspectRatio } : undefined}
-      {...hoverHandlers}
-    >
+    <div className={surfaceClass} {...hoverHandlers}>
       {body}
     </div>
   )

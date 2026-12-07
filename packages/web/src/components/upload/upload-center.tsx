@@ -8,35 +8,36 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@alloy/ui/components/popover"
+import { Spinner } from "@alloy/ui/components/spinner"
 import { cssVariables } from "@alloy/ui/lib/css-properties"
 import { cn } from "@alloy/ui/lib/utils"
 import { Link } from "@tanstack/react-router"
-import {
-  ArrowRightIcon,
-  PlusIcon,
-  TriangleAlertIcon,
-  UploadCloudIcon,
-} from "lucide-react"
+import { ArrowRightIcon, CheckIcon, TriangleAlertIcon } from "lucide-react"
 import { useState } from "react"
 
-import { bottomRightAppCornerAnchor } from "@/components/layout/corner-anchors"
-
 import { GlobalUploadControl } from "./global-upload-control"
-import { QueueItemRow } from "./queue-progress"
+import { QueueItemRow, QueueProgressBar } from "./queue-progress"
 import { useUploadQueueSummary } from "./use-upload-queue-summary"
 
 /**
- * The desktop upload entry point and activity center. It uses the bottom-right
- * content corner. Its popover keeps transfer and server-side processing
- * progress together.
+ * The header's one upload control. Idle, it is the Upload button. While
+ * anything transfers, processes or has failed, it turns into a status pill
+ * with a progress line, and opens the queue, which has its own Upload
+ * button.
  */
 export function UploadCenter() {
   const [open, setOpen] = useState(false)
   const summary = useUploadQueueSummary()
   const activeCount = summary?.activeCount ?? 0
+  const failedCount = summary?.failedCount ?? 0
   const itemCount = summary?.items.length ?? 0
-  const failedOnly =
-    summary !== null && summary.activeCount === 0 && summary.failedCount > 0
+  const progress = summary?.progress ?? null
+
+  // Finished clips are in the Library, so only live or failed work takes
+  // the button over.
+  if (activeCount === 0 && failedCount === 0 && !open) {
+    return <GlobalUploadControl variant="header" />
+  }
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -50,42 +51,51 @@ export function UploadCenter() {
                 : t("Upload center")
             }
             title={t("Upload center")}
-            aria-hidden={open ? true : undefined}
-            tabIndex={open ? -1 : undefined}
-            style={{ transformOrigin: "bottom right" }}
             className={cn(
-              "relative flex appearance-none items-center justify-center border outline-none",
-              "transition-[background-color,color,box-shadow,transform,opacity] duration-[280ms] ease-[var(--ease-out)]",
+              "relative inline-flex h-9 shrink-0 appearance-none items-center gap-2 overflow-hidden rounded-lg border px-3.5 text-sm font-semibold outline-none",
+              "border-border-strong text-foreground transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)]",
+              "hover:bg-surface-raised data-[popup-open]:bg-surface-raised",
               "focus-visible:ring-ring focus-visible:ring-offset-background focus-visible:ring-2 focus-visible:ring-offset-2",
-              open
-                ? "pointer-events-none scale-0 -rotate-12 opacity-0 duration-[160ms]"
-                : "scale-100 rotate-0 opacity-100",
-              "border-accent bg-accent text-accent-foreground hover:bg-accent-hover active:bg-accent-active size-12 rounded-full shadow-lg shadow-black/40 hover:shadow-xl",
             )}
           />
         }
       >
-        {failedOnly ? (
-          <TriangleAlertIcon className="text-accent-foreground size-[22px]" />
-        ) : summary?.activeCount ? (
-          <UploadCloudIcon className="size-[22px]" />
-        ) : (
-          <PlusIcon className="size-[22px]" />
-        )}
         {activeCount > 0 ? (
-          <NumberBadge aria-hidden className="absolute -top-1 -right-1">
+          <Spinner className="text-accent size-4" />
+        ) : failedCount > 0 ? (
+          <TriangleAlertIcon className="text-warning size-4" />
+        ) : (
+          <CheckIcon className="text-success size-4" />
+        )}
+        <span>
+          {activeCount > 0 || failedCount > 0 ? summary?.label : t("Uploads")}
+        </span>
+        {activeCount > 0 && progress !== null ? (
+          <span className="text-foreground-dim tabular-nums">
+            {Math.round(progress)}%
+          </span>
+        ) : null}
+        {activeCount > 1 ? (
+          <NumberBadge aria-hidden>
             {activeCount > 99 ? "99+" : activeCount}
           </NumberBadge>
         ) : null}
+        {activeCount > 0 ? (
+          // The pill's bottom edge doubles as the overall progress.
+          <QueueProgressBar
+            value={progress ?? 0}
+            indeterminate={progress === null}
+            className="pointer-events-none absolute inset-x-0 bottom-0 [&>div]:h-0.5 [&>div]:rounded-none [&>div]:bg-transparent"
+          />
+        ) : null}
       </PopoverTrigger>
       <PopoverContent
-        anchor={bottomRightAppCornerAnchor}
         align="end"
-        side="top"
-        sideOffset={0}
+        side="bottom"
+        sideOffset={10}
         className="max-h-[calc(100dvh-var(--header-h)-var(--app-content-padding)-var(--app-content-padding))] w-[420px] max-w-[calc(100vw-var(--sidebar-rail)-var(--app-content-padding)-var(--app-content-padding))] gap-0 overflow-hidden border p-0 ring-0"
         style={cssVariables({
-          transformOrigin: "bottom right",
+          transformOrigin: "top right",
         })}
       >
         <PopoverHeader>

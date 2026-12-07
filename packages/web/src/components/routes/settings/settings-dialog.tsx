@@ -46,7 +46,10 @@ import {
   SettingsSaveProvider,
   useSettingsSave,
 } from "@/components/routes/settings/settings-save-context"
-import { SettingsSaveHeader } from "@/components/routes/settings/settings-save-header"
+import {
+  SettingsSaveFooter,
+  SettingsSaveHeader,
+} from "@/components/routes/settings/settings-save-header"
 import { searchSettingsCategories } from "@/components/routes/settings/settings-search"
 import { SettingsSectionNav } from "@/components/routes/settings/settings-section-nav"
 import { SettingsSectionsProvider } from "@/components/routes/settings/settings-sections-context"
@@ -131,6 +134,9 @@ function SettingsDialogRoot({
 
   const dirty = useSettingsSave(selectSettingsDirty)
   const requestAttention = useSettingsSave((state) => state.requestAttention)
+  // Opening lands focus on the sheet itself rather than the search field, so
+  // the first thing on screen is the section, not a focus ring.
+  const popupRef = useRef<HTMLDivElement | null>(null)
   useBlockUnsavedNavigation()
   // Mounted while closed too, so the panels are ready before it first opens.
   usePreloadSettingsPanels(categories)
@@ -161,10 +167,12 @@ function SettingsDialogRoot({
       }}
     >
       <DialogContent
+        ref={popupRef}
+        initialFocus={popupRef}
         variant="secondary"
         disableZoom
         className={cn(
-          "flex h-[94vh] max-h-[1040px] w-[calc(100vw-2rem)] max-w-7xl gap-0 overflow-hidden p-0",
+          "flex h-[min(780px,92vh)] w-[calc(100vw-2rem)] max-w-5xl gap-0 overflow-hidden bg-background p-0",
           "settings-sheet max-md:top-0 max-md:left-0 max-md:h-dvh max-md:max-h-none max-md:w-screen max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-none max-md:border-0",
         )}
       >
@@ -434,69 +442,80 @@ function SettingsSectionView({
 
   return (
     <SettingsSectionsProvider>
-      <ScrollArea
-        render={<nav />}
-        className="border-border bg-background hidden w-64 shrink-0 border-r md:flex"
-        viewportClassName="flex flex-col gap-1 p-5"
-      >
-        <div className="text-foreground px-2.5 pb-3 text-lg font-semibold tracking-[var(--tracking-tight)]">
-          {t("Settings")}
-        </div>
-        <SettingsSearchField
-          value={search.query}
-          onChange={search.setQuery}
-          className="mb-1"
-          iconClassName="size-3.5"
-        />
-        {search.groups.map((group) => (
-          <div key={group.id} className="flex flex-col gap-0.5">
-            {group.id !== "account" ? (
-              <div className="text-foreground-faint px-2.5 pt-5 pb-1.5 text-xs font-medium">
-                {group.label}
-              </div>
-            ) : null}
-            {group.items.map(({ category, hint }) => {
-              const Icon = category.icon
-              const isActive = category.id === active.id
-              return (
-                <div key={category.id} className="flex flex-col">
-                  <button
-                    type="button"
-                    onClick={() => navigateTo(category.id)}
-                    className={cn(
-                      "flex items-center gap-2.5 rounded-md px-2.5 py-2.5 text-left text-sm transition-colors",
-                      isActive
-                        ? "bg-surface-raised text-foreground"
-                        : "text-foreground-dim hover:text-foreground hover:bg-white/[0.03]",
-                    )}
-                  >
-                    <Icon className="size-4 shrink-0" />
-                    <span className="flex min-w-0 flex-col">
-                      <span className="truncate">{category.label}</span>
-                      {hint ? (
-                        <span className="text-foreground-faint truncate text-xs">
-                          {hint}
-                        </span>
-                      ) : null}
-                    </span>
-                  </button>
-                  {/* Searching filters the list down to what matched; the
-                        subsections of one tab would only bury that. */}
-                  {isActive && !search.query.trim() ? (
-                    <SettingsSectionNav scrollRef={scrollRef} />
-                  ) : null}
-                </div>
-              )
-            })}
+      {/* The build line sits under the scrolling menu, so a long menu can't
+          push it out of view. */}
+      <div className="border-border bg-surface hidden w-64 shrink-0 flex-col border-r md:flex">
+        <ScrollArea
+          render={<nav />}
+          className="min-h-0 flex-1"
+          viewportClassName="flex flex-col gap-1 p-5"
+        >
+          {/* Level with the content pane's 57px header band, without its
+            rule: the menu reads as one column under its own title. */}
+          <div className="text-foreground -mx-5 -mt-5 mb-1 flex h-[57px] shrink-0 items-center px-7 text-lg leading-7 font-semibold tracking-[-0.01em]">
+            {t("Settings")}
           </div>
-        ))}
-        {search.groups.length === 0 ? (
-          <p className="text-foreground-faint px-2.5 pt-3 text-sm">
-            {t("No settings found.")}
-          </p>
-        ) : null}
-        <SettingsBuildInfo className="mt-auto px-2.5 pt-8" />
-      </ScrollArea>
+          <SettingsSearchField
+            value={search.query}
+            onChange={search.setQuery}
+            className="mb-1"
+            iconClassName="size-3.5"
+          />
+          {search.groups.map((group) => (
+            <div key={group.id} className="flex flex-col gap-0.5">
+              {/* Both groups get a heading; the first one's "Settings" label
+                would only repeat the sidebar title. */}
+              <div
+                className={cn(
+                  "text-foreground-muted px-2.5 pb-1.5 text-2xs font-semibold tracking-[0.02em]",
+                  group.id === "account" ? "pt-2" : "pt-6",
+                )}
+              >
+                {group.id === "account" ? t("Personal") : group.label}
+              </div>
+              {group.items.map(({ category, hint }) => {
+                const Icon = category.icon
+                const isActive = category.id === active.id
+                return (
+                  <div key={category.id} className="flex flex-col">
+                    <button
+                      type="button"
+                      onClick={() => navigateTo(category.id)}
+                      className={cn(
+                        "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm transition-colors",
+                        isActive
+                          ? "bg-surface-raised text-foreground [&>svg]:text-accent"
+                          : "text-foreground-dim hover:text-foreground hover:bg-surface-raised/60",
+                      )}
+                    >
+                      <Icon className="size-4 shrink-0" />
+                      <span className="flex min-w-0 flex-col">
+                        <span className="truncate">{category.label}</span>
+                        {hint ? (
+                          <span className="text-foreground-faint truncate text-xs">
+                            {hint}
+                          </span>
+                        ) : null}
+                      </span>
+                    </button>
+                    {/* Searching filters the list down to what matched; the
+                        subsections of one tab would only bury that. */}
+                    {isActive && !search.query.trim() ? (
+                      <SettingsSectionNav scrollRef={scrollRef} />
+                    ) : null}
+                  </div>
+                )
+              })}
+            </div>
+          ))}
+          {search.groups.length === 0 ? (
+            <p className="text-foreground-faint px-2.5 pt-3 text-sm">
+              {t("No settings found.")}
+            </p>
+          ) : null}
+        </ScrollArea>
+        <SettingsBuildInfo className="border-border shrink-0 border-t px-7 py-3" />
+      </div>
 
       {/* On a phone a section replaces the menu, so it pushes in over it. */}
       <div className="max-md:animate-in max-md:fade-in-0 max-md:slide-in-from-right-4 animation-duration-200 flex min-w-0 flex-1 flex-col motion-reduce:animate-none">
@@ -521,20 +540,19 @@ function SettingsSectionView({
             }
           />
         ) : (
-          <SettingsSaveHeader
-            className="px-10 py-3"
-            titleClassName="flex items-center justify-between gap-4"
-          >
-            <h2 className="text-foreground truncate text-xl font-semibold tracking-[var(--tracking-tight)]">
+          <header className="border-border bg-background flex shrink-0 items-center justify-between gap-4 border-b px-10 py-3">
+            <h2 className="text-foreground truncate text-xl leading-7 font-semibold tracking-[-0.015em]">
               {title}
             </h2>
             <DialogClose
               aria-label={t("Close settings")}
-              className="text-foreground-muted hover:text-foreground focus-visible:ring-ring ml-auto grid size-7 shrink-0 place-items-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              // The clip viewer's quiet round close button, so every sheet
+              // closes the same way.
+              className="text-foreground-dim hover:bg-surface-raised hover:text-foreground focus-visible:ring-ring grid size-8 shrink-0 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none"
             >
-              <XIcon className="size-4" />
+              <XIcon className="size-4.5" />
             </DialogClose>
-          </SettingsSaveHeader>
+          </header>
         )}
 
         <ScrollArea
@@ -553,6 +571,7 @@ function SettingsSectionView({
             </Suspense>
           </div>
         </ScrollArea>
+        {isMobile ? null : <SettingsSaveFooter />}
       </div>
     </SettingsSectionsProvider>
   )

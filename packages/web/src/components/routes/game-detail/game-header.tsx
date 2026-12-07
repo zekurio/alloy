@@ -61,11 +61,25 @@ function GameHeroBanner({ game }: { game: GameDetail }) {
       ) : null}
       <div
         aria-hidden
-        className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/95 via-black/60 to-transparent"
+        // Dark themes fade the hero into the page itself so no seam shows
+        // above the toolbar; light ones keep a dark scrim under white text.
+        className="dark:from-background dark:via-background/60 absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/90 via-black/50 to-transparent"
+      />
+      {/* Shades the corner behind the logo and stats, so they hold up over
+          bright key art. */}
+      <div
+        aria-hidden
+        className="absolute inset-y-0 left-0 w-2/3 bg-gradient-to-r from-black/60 via-black/25 to-transparent"
+      />
+      {/* A matching edge on the right, so key art with dark bands reads as
+          framed rather than letterboxed. */}
+      <div
+        aria-hidden
+        className="absolute inset-y-0 right-0 w-1/4 bg-gradient-to-l from-black/45 to-transparent"
       />
 
-      <div className="absolute inset-x-0 bottom-0 flex items-end gap-3 p-4 sm:gap-4 sm:p-6">
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
+      <div className="absolute inset-x-0 bottom-0 flex items-end gap-3 px-[var(--app-content-padding)] pb-7 sm:gap-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className="flex min-w-0 items-center gap-3">
             {logoUrl ? (
               <GameLogo
@@ -77,7 +91,7 @@ function GameHeroBanner({ game }: { game: GameDetail }) {
             ) : (
               <h1
                 className={cn(
-                  "min-w-0 truncate text-2xl font-semibold tracking-[-0.02em] text-white",
+                  "font-display min-w-0 truncate text-2xl text-white",
                   "drop-shadow-[0_2px_12px_oklch(0_0_0_/_0.65)] max-sm:text-xl sm:text-3xl",
                 )}
               >
@@ -86,7 +100,11 @@ function GameHeroBanner({ game }: { game: GameDetail }) {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-white/75">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] font-medium text-white/80 drop-shadow-[0_1px_6px_oklch(0_0_0_/_0.6)]">
+            {/* The logo art shows the name as artwork; the heading carries it
+                for assistive tech, so the page title never depends on an
+                image and the name isn't printed twice. */}
+            {logoUrl ? <h1 className="sr-only">{name}</h1> : null}
             <HeroStat
               value={game.clipCount}
               label={tp(game.clipCount, "post", "posts")}
@@ -109,9 +127,7 @@ function GameHeroBanner({ game }: { game: GameDetail }) {
 function HeroStat({ value, label }: { value: number; label: string }) {
   return (
     <span className="inline-flex items-baseline gap-1">
-      <span className="font-semibold text-white tabular-nums">
-        {formatCount(value)}
-      </span>
+      <span className="tabular-nums">{formatCount(value)}</span>
       <span>{label}</span>
     </span>
   )

@@ -19,6 +19,7 @@ export const SETTINGS_MESSAGES = {
   "Add variant": "Variante hinzufügen",
   "Added {count} theme": "{count} Theme hinzugefügt",
   "Added {count} themes": "{count} Themes hinzugefügt",
+  "All changes saved": "Alle Änderungen gespeichert",
   "Announce my clips": "Meine Clips ankündigen",
   "Another theme file has the same name.":
     "Eine andere Theme-Datei hat denselben Namen.",
@@ -93,6 +94,7 @@ export const SETTINGS_MESSAGES = {
   "Muted text": "Gedämpfter Text",
   "No settings found.": "Keine Einstellungen gefunden.",
   "Open themes folder": "Theme-Ordner öffnen",
+  Personal: "Persönlich",
   "Pick a color for {label}": "Farbe für {label} wählen",
   "Pick a theme for both modes, or one of its swatches for just light or dark.":
     "Wähle ein Theme für beide Modi oder eines seiner Farbfelder nur für hell oder dunkel.",
@@ -101,6 +103,7 @@ export const SETTINGS_MESSAGES = {
   Preferences: "Einstellungen",
   "Raised surface": "Erhöhte Fläche",
   "Remove variant": "Variante entfernen",
+  "Save changes": "Änderungen speichern",
   "Save theme": "Theme speichern",
   "Search settings": "Einstellungen durchsuchen",
   Settings: "Einstellungen",

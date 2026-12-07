@@ -11,7 +11,9 @@ function AppShell({ className, children, ...props }: ComponentProps<"div">) {
       data-slot="app-shell"
       className={cn(
         "relative grid h-dvh w-full overflow-hidden bg-background",
-        "[--app-content-padding:0.75rem]",
+        // Desktop gutters match the header's right edge, so the grid, the
+        // toolbar, and the header controls end on one line.
+        "[--app-content-padding:0.75rem] md:[--app-content-padding:1.5rem] xl:[--app-content-padding:2rem]",
         "[--app-popover-anchor-inset:calc(var(--app-content-padding)+5px)]",
         // Mobile: single column; navigation lives in a fixed bottom nav.
         "[grid-template-columns:1fr]",

@@ -56,6 +56,12 @@ interface ClipViewerDialogProps {
   onNavigate: (entry: ClipListEntry) => void
 }
 
+// Prev/next sit on the dimmed backdrop beside the sheet as bare chevrons,
+// like the library editor's. h/w carry the lg: prefix so they beat the
+// icon-size default; the buttons only render at lg+.
+const BACKDROP_ARROW_CLASS =
+  "lg:h-12 lg:w-10 rounded-none border-transparent bg-transparent text-white/70 shadow-none drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] hover:border-transparent hover:bg-transparent hover:text-white [&_svg]:!size-8 [&_svg]:stroke-[2.5]"
+
 export function ClipViewerDialog({
   clipId,
   onClose,
@@ -230,24 +236,24 @@ function ClipViewerDialogBody({
       initialFocus={initialFocusRef}
       style={cssVariables({
         "--clip-modal-margin-x": "24px",
-        "--clip-modal-margin-y": "24px",
-        "--clip-modal-nav-gutter": "56px",
-        "--clip-modal-sidebar": "360px",
+        "--clip-modal-margin-y": "40px",
+        "--clip-modal-nav-gutter": "64px",
+        "--clip-modal-sidebar": "clamp(360px, 24vw, 420px)",
         "--clip-modal-ratio": aspectRatio,
+        // The media sets the sheet's height, so it can use all of it.
         "--clip-modal-media-height":
-          "min(calc(100dvh - var(--clip-modal-margin-y)*2), calc((100dvw - var(--clip-modal-margin-x)*2 - var(--clip-modal-nav-gutter)*2 - var(--clip-modal-sidebar))/var(--clip-modal-ratio)))",
+          "calc(100dvh - var(--clip-modal-margin-y)*2)",
       })}
       className={cn(
         // Below lg this branch is normally hidden by MobileClipViewerBody, but
         // we keep a sensible fallback in case the breakpoint check disagrees.
         "h-auto max-h-[calc(100dvh-32px)] w-[calc(100dvw-32px)] overflow-visible rounded-xl bg-surface",
-        "lg:h-[calc(min(calc(100dvh-var(--clip-modal-margin-y)*2),calc((100dvw-var(--clip-modal-margin-x)*2-var(--clip-modal-nav-gutter)*2-var(--clip-modal-sidebar))/var(--clip-modal-ratio))))]",
-        "lg:max-h-[calc(100dvh-var(--clip-modal-margin-y)*2)]",
-        "lg:min-h-[min(480px,calc(100dvh-var(--clip-modal-margin-y)*2))]",
-        "lg:w-[calc(min(calc(100dvw-var(--clip-modal-margin-x)*2-var(--clip-modal-nav-gutter)*2-var(--clip-modal-sidebar)),calc((100dvh-var(--clip-modal-margin-y)*2)*var(--clip-modal-ratio)))+var(--clip-modal-sidebar))]",
-        "lg:max-w-[calc(100dvw-var(--clip-modal-margin-x)*2-var(--clip-modal-nav-gutter)*2)]",
-        row.mediaKind === "image" &&
-          "lg:min-w-[min(840px,calc(100dvw-var(--clip-modal-margin-x)*2-var(--clip-modal-nav-gutter)*2))]",
+        // Theater sheet: as wide as the side arrows leave room for, or as wide
+        // as a 16:9 player of the tallest media height plus the clip's panel,
+        // whichever is narrower. The media sets the height; the panel
+        // scrolls beside it.
+        "lg:h-auto lg:max-h-[calc(100dvh-var(--clip-modal-margin-y)*2)]",
+        "lg:w-[min(calc(100dvw-var(--clip-modal-margin-x)*2-var(--clip-modal-nav-gutter)*2),calc(var(--clip-modal-media-height)*16/9+var(--clip-modal-sidebar)))]",
       )}
     >
       <Button
@@ -260,11 +266,9 @@ function ClipViewerDialogBody({
         aria-label={t("Previous clip")}
         disabled={!prev}
         className={cn(
-          // h/w carry the lg: prefix so they beat the icon-size default
-          // (sm:size-8) in the cascade; the buttons only render at lg+.
-          "absolute top-1/2 left-[calc(50%-50dvw+24px)] z-40 lg:size-12 -translate-y-1/2 rounded-none border-transparent bg-transparent text-white/70 shadow-none drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] hover:border-transparent hover:bg-transparent hover:text-white hover:shadow-none hover:drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] [&_svg]:!size-8 [&_svg]:stroke-[2.5]",
-          "disabled:cursor-default disabled:text-white/25 disabled:hover:text-white/25",
-          "hidden lg:inline-flex",
+          "absolute top-1/2 right-full z-40 mr-3 -translate-y-1/2",
+          BACKDROP_ARROW_CLASS,
+          "hidden disabled:invisible lg:inline-flex",
         )}
       >
         <ChevronLeftIcon />
@@ -279,65 +283,73 @@ function ClipViewerDialogBody({
         aria-label={t("Next clip")}
         disabled={!next}
         className={cn(
-          "absolute top-1/2 right-[calc(50%-50dvw+24px)] z-40 lg:size-12 -translate-y-1/2 rounded-none border-transparent bg-transparent text-white/70 shadow-none drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] hover:border-transparent hover:bg-transparent hover:text-white hover:shadow-none hover:drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] [&_svg]:!size-8 [&_svg]:stroke-[2.5]",
-          "disabled:cursor-default disabled:text-white/25 disabled:hover:text-white/25",
-          "hidden lg:inline-flex",
+          "absolute top-1/2 left-full z-40 ml-3 -translate-y-1/2",
+          BACKDROP_ARROW_CLASS,
+          "hidden disabled:invisible lg:inline-flex",
         )}
       >
         <ChevronRightIcon />
       </Button>
-      <div
-        className={cn(
-          "grid h-full min-h-0 overflow-hidden rounded-xl bg-surface",
-          "lg:grid-cols-[minmax(0,1fr)_var(--clip-modal-sidebar)]",
-        )}
-      >
-        <div className="flex min-h-0 items-center justify-center overflow-hidden bg-black">
-          <div
-            ref={initialFocusRef}
-            tabIndex={-1}
-            className={cn(
-              "relative w-full overflow-hidden outline-none",
-              row.mediaKind === "image" &&
-                "lg:h-(--clip-modal-media-height) lg:aspect-auto",
-            )}
-            style={{ aspectRatio }}
-          >
-            <ClipPlayer
-              clipId={row.id}
-              playbackContentType={row.playbackContentType}
-              sourceCodecs={row.sourceCodecs}
-              sourceVersion={row.sourceVersion}
-              renditions={row.renditions}
-              durationMs={row.durationMs}
-              thumbnail={thumbnail}
-              thumbnailBlurHash={row.thumbBlurHash}
-              fallbackSeed={row.gameId ?? row.id}
-              status={row.status}
-              encodeProgress={row.encodeProgress}
-              encodeStage={row.encodeStage}
-              encodeTier={row.encodeTier}
-              encodeTierIndex={row.encodeTierIndex}
-              encodeTierCount={row.encodeTierCount}
-              failureReason={row.failureReason}
-              canRetry={retry.canRetry}
-              onRetry={retry.onRetry}
-              retryPending={retry.retryPending}
-              aspectRatio={aspectRatio}
-              maxDisplayHeight={
-                row.mediaKind === "image"
-                  ? "var(--clip-modal-media-height)"
-                  : "100%"
-              }
-              className="h-full w-full overflow-hidden rounded-lg shadow-[0_30px_90px_-42px_rgba(0,0,0,0.92)] ring-1 ring-white/10 ring-inset lg:rounded-none lg:shadow-none lg:ring-0"
-              onPlayThreshold={() => recordClipViewBestEffort(row.id)}
-              autoPlay
-              enableHorizontalSeekShortcuts={false}
-            />
-          </div>
-        </div>
+      <div className="bg-surface flex h-full min-h-0 flex-col overflow-hidden rounded-xl lg:max-h-[calc(100dvh-var(--clip-modal-margin-y)*2)]">
         <ClipDetailsPanel
           key={row.id}
+          media={
+            <div className="relative isolate flex items-center justify-center overflow-hidden bg-black">
+              {/* A blurred wash of the clip's own still fills the bands a taller
+                  dialog leaves around the video, instead of flat black. */}
+              {thumbnail ? (
+                <img
+                  src={thumbnail}
+                  alt=""
+                  aria-hidden
+                  decoding="async"
+                  className="pointer-events-none absolute inset-0 -z-10 size-full scale-125 object-cover opacity-45 blur-3xl"
+                />
+              ) : null}
+              <div
+                ref={initialFocusRef}
+                tabIndex={-1}
+                className={cn(
+                  "relative w-full overflow-hidden outline-none",
+                  row.mediaKind === "image" &&
+                    "lg:h-(--clip-modal-media-height) lg:aspect-auto",
+                )}
+                style={{ aspectRatio }}
+              >
+                <ClipPlayer
+                  clipId={row.id}
+                  playbackContentType={row.playbackContentType}
+                  sourceCodecs={row.sourceCodecs}
+                  sourceVersion={row.sourceVersion}
+                  renditions={row.renditions}
+                  durationMs={row.durationMs}
+                  thumbnail={thumbnail}
+                  thumbnailBlurHash={row.thumbBlurHash}
+                  fallbackSeed={row.gameId ?? row.id}
+                  status={row.status}
+                  encodeProgress={row.encodeProgress}
+                  encodeStage={row.encodeStage}
+                  encodeTier={row.encodeTier}
+                  encodeTierIndex={row.encodeTierIndex}
+                  encodeTierCount={row.encodeTierCount}
+                  failureReason={row.failureReason}
+                  canRetry={retry.canRetry}
+                  onRetry={retry.onRetry}
+                  retryPending={retry.retryPending}
+                  aspectRatio={aspectRatio}
+                  maxDisplayHeight={
+                    row.mediaKind === "image"
+                      ? "var(--clip-modal-media-height)"
+                      : "100%"
+                  }
+                  className="h-full w-full overflow-hidden rounded-lg shadow-[0_30px_90px_-42px_rgba(0,0,0,0.92)] ring-1 ring-white/10 ring-inset lg:rounded-none lg:shadow-none lg:ring-0"
+                  onPlayThreshold={() => recordClipViewBestEffort(row.id)}
+                  autoPlay
+                  enableHorizontalSeekShortcuts={false}
+                />
+              </div>
+            </div>
+          }
           row={row}
           onRequestDelete={deleteFlow.openDialog}
           deletePending={deleteFlow.pending}

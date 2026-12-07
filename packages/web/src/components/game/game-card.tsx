@@ -1,4 +1,4 @@
-import { t } from "@alloy/i18n"
+import { t, tp } from "@alloy/i18n"
 import { MediaPlaceholder } from "@alloy/ui/components/media-placeholder"
 import { useImageLoaded } from "@alloy/ui/hooks/use-image-loaded"
 import { cn } from "@alloy/ui/lib/utils"
@@ -6,6 +6,7 @@ import { Link } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { gameDisplayName } from "@/lib/game-display-name"
+import { formatCount } from "@/lib/number-format"
 
 import { GameLogo } from "./game-logo"
 
@@ -17,6 +18,8 @@ type GameCardData = {
   heroBlurHash: string | null
   gridBlurHash: string | null
   logoUrl: string | null
+  /** Public posts for the game; shown under the banner when present. */
+  clipCount?: number
 }
 
 type GameCardLink =
@@ -91,10 +94,37 @@ function GameCardBody({ game, name }: { game: GameCardData; name: string }) {
 export function GameCard({ game, link, className }: GameCardProps) {
   const name = gameDisplayName(game)
   const surface = cn(
-    "group/game-card relative block aspect-[16/5] overflow-hidden rounded-lg",
-    "transition-[box-shadow,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)]",
-    "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+    "group/game-card flex min-w-0 flex-col gap-2.5 rounded-lg",
+    "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background focus-visible:outline-none",
     className,
+  )
+  const content = (
+    <>
+      <div
+        className={cn(
+          "relative isolate aspect-video overflow-hidden rounded-lg",
+          "ring-1 ring-white/[0.1] ring-inset",
+        )}
+      >
+        <GameCardBody game={game} name={name} />
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-white/10 transition-[box-shadow] duration-[var(--duration-fast)] ease-[var(--ease-out)] ring-inset group-hover/game-card:ring-2 group-hover/game-card:ring-white/35"
+        />
+      </div>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-foreground text-md truncate leading-5 font-semibold tracking-[-0.01em]">
+          {name}
+        </span>
+        {game.clipCount !== undefined ? (
+          <span className="text-foreground-faint text-sm leading-5 tabular-nums">
+            {tp(game.clipCount, "{count} post", "{count} posts", {
+              count: formatCount(game.clipCount),
+            })}
+          </span>
+        ) : null}
+      </div>
+    </>
   )
 
   if (link?.kind === "game") {
@@ -105,7 +135,7 @@ export function GameCard({ game, link, className }: GameCardProps) {
         aria-label={name}
         className={surface}
       >
-        <GameCardBody game={game} name={name} />
+        {content}
       </Link>
     )
   }
@@ -119,14 +149,14 @@ export function GameCard({ game, link, className }: GameCardProps) {
         aria-label={t("Show clips for {game}", { game: name })}
         className={surface}
       >
-        <GameCardBody game={game} name={name} />
+        {content}
       </Link>
     )
   }
 
   return (
     <article className={surface} aria-label={name}>
-      <GameCardBody game={game} name={name} />
+      {content}
     </article>
   )
 }

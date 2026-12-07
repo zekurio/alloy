@@ -11,23 +11,21 @@ type ProfileTabsNavProps = {
   counts?: ProfileCounts
 }
 
-type TabSegment = "all" | "screenshots" | "games"
+type TabSegment = "all" | "games"
 type Tab = {
   segment: TabSegment
   label: string
-  to: "/u/$username/all" | "/u/$username/screenshots" | "/u/$username/games"
+  to: "/u/$username/all" | "/u/$username/games"
 }
 
+// Tabs switch whole views. Clips and screenshots are one view, "Posts",
+// narrowed by the same All / Clips / Screenshots control as Library and the
+// game pages.
 const TABS: ReadonlyArray<Tab> = [
   {
     segment: "all",
-    label: t("Clips"),
+    label: t("Posts"),
     to: "/u/$username/all",
-  },
-  {
-    segment: "screenshots",
-    label: t("Screenshots"),
-    to: "/u/$username/screenshots",
   },
   {
     segment: "games",
@@ -39,8 +37,15 @@ const TABS: ReadonlyArray<Tab> = [
 function activeProfileSegment(pathname: string, username: string): TabSegment {
   const parsed = parseProfilePathname(pathname)
   if (!parsed || parsed.username !== username) return "all"
-  const segment = parsed.segment
-  return TABS.find((tab) => tab.segment === segment)?.segment ?? "all"
+  return parsed.segment === "games" ? "games" : "all"
+}
+
+function tabCount(
+  counts: ProfileCounts | undefined,
+  segment: TabSegment,
+): number | undefined {
+  if (!counts) return undefined
+  return segment === "games" ? counts.games : counts.clips + counts.screenshots
 }
 
 export function ProfileTabsNav({ username, counts }: ProfileTabsNavProps) {
@@ -58,27 +63,30 @@ export function ProfileTabsNav({ username, counts }: ProfileTabsNavProps) {
     >
       {TABS.map((tab) => {
         const isActive = tab.segment === active
-        const count = counts?.[tab.segment === "all" ? "clips" : tab.segment]
+        const count = tabCount(counts, tab.segment)
         return (
           <Link
             key={tab.segment}
             to={tab.to}
             params={{ username }}
             data-active={isActive ? "true" : undefined}
+            data-empty={count === 0 && !isActive ? "true" : undefined}
             className={cn(
               // Underline tab: plain label, accent underline when active. The
               // -mb-px pulls the active border onto the nav's bottom rule.
-              "relative -mb-px inline-flex h-10 shrink-0 items-center gap-1.5 border-b-2 px-0.5",
+              "group relative -mb-px inline-flex h-10 shrink-0 items-center gap-1.5 border-b-2 px-0.5",
               "border-transparent text-sm font-bold whitespace-nowrap text-foreground-muted",
               "transition-[color,border-color] duration-[var(--duration-fast)] ease-[var(--ease-out)]",
               "outline-none hover:text-foreground",
               "focus-visible:text-foreground",
               "data-active:border-accent data-active:text-foreground",
+              // A section with nothing in it stays reachable but recedes.
+              "data-empty:text-foreground-faint",
             )}
           >
             {tab.label}
-            {count !== undefined && count > 0 ? (
-              <span className="text-foreground-muted text-xs font-semibold tabular-nums">
+            {count !== undefined ? (
+              <span className="text-foreground-faint group-data-active:text-foreground-dim text-sm font-medium tabular-nums">
                 {formatCount(count)}
               </span>
             ) : null}

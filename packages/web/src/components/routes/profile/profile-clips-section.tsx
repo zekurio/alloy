@@ -1,4 +1,5 @@
 import type { UserClip } from "@alloy/api"
+import type { MediaFilter } from "@alloy/contracts"
 import { t } from "@alloy/i18n"
 import { Button } from "@alloy/ui/components/button"
 import { PageToolbar } from "@alloy/ui/components/page-toolbar"
@@ -9,11 +10,11 @@ import { ClipSectionContent } from "@/components/clip/clip-section-content"
 import { profileMediaQueryOptions } from "@/lib/clip-queries"
 import type { ProfileClipSort } from "@/lib/profile-all-search"
 
-import { ClipsFilterBar, type ProfileClipTab } from "./clips-filter-bar"
+import { ClipsFilterBar } from "./clips-filter-bar"
 
 type ProfileClipsSectionProps = {
   username: string
-  tab: ProfileClipTab
+  media: MediaFilter
   clips: UserClip[] | null
   error: Error | null
   errorTitle: string
@@ -27,7 +28,7 @@ type ProfileClipsSectionProps = {
 
 export function ProfileClipsSection({
   username,
-  tab,
+  media,
   clips,
   error,
   errorTitle,
@@ -38,7 +39,6 @@ export function ProfileClipsSection({
   sort,
   gameSlug,
 }: ProfileClipsSectionProps) {
-  const media = tab === "screenshots" ? "image" : "video"
   const query = useInfiniteQuery(
     profileMediaQueryOptions(username, {
       tab: "all",
@@ -56,23 +56,36 @@ export function ProfileClipsSection({
         name: string
         iconUrl: string | null
         logoUrl: string | null
+        count: number
       }
     >()
+    // Both lists can hold the same clip; count each one once.
+    const seen = new Set<string>()
     for (const clip of [
       ...(clips ?? []),
       ...(query.data?.pages.flatMap((page) => page.items) ?? []),
     ]) {
+      if (seen.has(clip.id)) continue
+      seen.add(clip.id)
       const ref = clip.gameRef
       if (!ref) continue
-      if (map.has(ref.slug)) continue
+      const existing = map.get(ref.slug)
+      if (existing) {
+        existing.count += 1
+        continue
+      }
       map.set(ref.slug, {
         slug: ref.slug,
         name: ref.name,
         iconUrl: ref.iconUrl,
         logoUrl: ref.logoUrl,
+        count: 1,
       })
     }
-    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name))
+    // Most-posted first, like the home and Library chip rows.
+    return [...map.values()].sort(
+      (a, b) => b.count - a.count || a.name.localeCompare(b.name),
+    )
   }, [clips, query.data])
 
   const selectedGame = useMemo(() => {
@@ -83,9 +96,11 @@ export function ProfileClipsSection({
   const visible = query.data
     ? query.data.pages.flatMap((page) => page.items)
     : null
-  // With no posts and no game filter to clear, the toolbar has nothing to do.
+  // With no posts and no game or media filter to clear, the toolbar has
+  // nothing to do.
   const showToolbar =
     gameSlug !== null ||
+    media !== "all" ||
     visible === null ||
     query.isPlaceholderData ||
     visible.length > 0
@@ -96,7 +111,7 @@ export function ProfileClipsSection({
         <PageToolbar rail={false} className="-mt-4 sm:-mt-6">
           <ClipsFilterBar
             username={username}
-            tab={tab}
+            media={media}
             sort={sort}
             gameSlug={gameSlug}
             gameOptions={gameOptions}
@@ -115,13 +130,16 @@ export function ProfileClipsSection({
               })
             : media === "image"
               ? t("No screenshots yet")
-              : emptyTitle
+              : media === "video"
+                ? t("No clips uploaded yet")
+                : emptyTitle
         }
         emptyHint={
           gameSlug ? t("Try a different game or clear the filter.") : emptyHint
         }
-        listKey={`profile:${username}:${tab}:${sort}:${gameSlug ?? ""}:${media}`}
+        listKey={`profile:${username}:${sort}:${gameSlug ?? ""}:${media}`}
         isOwnedByViewer={() => isSelf}
+        hide="author"
       />
       {query.hasNextPage ? (
         <Button

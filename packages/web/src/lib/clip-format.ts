@@ -11,6 +11,7 @@ import { t } from "@alloy/i18n"
 
 import { formatRelativeTime } from "./date-format"
 import { canPlaySource } from "./media-capability"
+import { formatMediaDurationMs } from "./media-time"
 import { formatCount } from "./number-format"
 import { displayName, type UserAvatar, userAvatar } from "./user-display"
 
@@ -119,4 +120,10 @@ export function toClipCardData(row: ClipRow, now?: number): ClipCardData {
     privacy: row.privacy,
     description: row.description,
   }
+}
+
+/** A video's length for its card's thumbnail badge; stills have none. */
+export function clipCardDuration(row: ClipRow): string | undefined {
+  if (row.mediaKind !== "video" || row.durationMs === null) return undefined
+  return formatMediaDurationMs(row.durationMs)
 }

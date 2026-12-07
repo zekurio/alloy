@@ -9,7 +9,7 @@ const gameIconVariants = cva(
   {
     variants: {
       size: {
-        sm: "size-3.5",
+        sm: "size-[18px]",
         md: "size-4",
         lg: "size-5",
       },
@@ -45,7 +45,7 @@ function GameIcon({ src, name, size, className, ...props }: GameIconProps) {
           ref={image.ref}
           src={src}
           alt=""
-          className="block size-full object-contain"
+          className="block size-full rounded-[3px] object-contain"
           onLoad={image.markLoaded}
           onError={image.markError}
         />

@@ -1,93 +1,102 @@
 import { t } from "@alloy/i18n"
 import {
   AppSidebar,
+  AppSidebarGroup,
   AppSidebarItem,
-  AppSidebarItemTooltip,
+  AppSidebarItemIcon,
+  AppSidebarItemLabel,
   AppSidebarNav,
+  AppSidebarSeparator,
 } from "@alloy/ui/components/app-sidebar"
-import { TooltipProvider } from "@alloy/ui/components/tooltip"
 import { Link } from "@tanstack/react-router"
 import {
-  GamepadIcon,
   ClapperboardIcon,
-  LibraryIcon,
+  GamepadIcon,
   ImageIcon,
+  LayersIcon,
 } from "lucide-react"
 import { Suspense } from "react"
 import type { ComponentProps, ReactNode } from "react"
 
+import { useSuspenseSession } from "@/lib/session-suspense"
+
 import { useNavFlags } from "./use-nav-flags"
+import { SidebarUserMenu } from "./user-menu"
 
 /**
- * Permanent icon-only navigation rail. Labels live in tooltips; the user menu
- * moved to the header, so the rail only carries navigation.
+ * Permanent navigation: what everyone on the server shares, then the viewer's
+ * Library, with the account row (which leads to the profile) pinned to the
+ * bottom. Each row pairs a glyph with its label and highlights as a whole for
+ * the current page.
  */
 export function HomeSidebar() {
   return (
     <AppSidebar className="hidden md:flex">
-      <TooltipProvider delay={300}>
-        <AppSidebarNav aria-label={t("Primary")}>
-          <Suspense fallback={<SidebarNavFallback />}>
-            <SidebarNav />
-          </Suspense>
-        </AppSidebarNav>
-      </TooltipProvider>
+      <AppSidebarNav aria-label={t("Primary")}>
+        <Suspense fallback={<BrowseItems />}>
+          <BrowseNav />
+        </Suspense>
+      </AppSidebarNav>
+      <Suspense fallback={null}>
+        <PersonalNav />
+      </Suspense>
+      <AppSidebarGroup className="mt-auto">
+        <SidebarUserMenu />
+      </AppSidebarGroup>
     </AppSidebar>
   )
 }
 
-function SidebarNav() {
+function BrowseNav() {
   const flags = useNavFlags()
+  return <BrowseItems flags={flags} />
+}
 
+function BrowseItems({ flags }: { flags?: ReturnType<typeof useNavFlags> }) {
   return (
     <>
       <SidebarNavItem
-        active={flags.isHome}
+        active={flags?.isHome}
         label={t("Clips")}
         render={<Link to="/" />}
       >
         <ClapperboardIcon />
       </SidebarNavItem>
       <SidebarNavItem
-        active={flags.isScreenshots}
+        active={flags?.isScreenshots}
         label={t("Screenshots")}
         render={<Link to="/screenshots" />}
       >
         <ImageIcon />
       </SidebarNavItem>
       <SidebarNavItem
-        active={flags.isGames}
+        active={flags?.isGames}
         label={t("Games")}
         render={<Link to="/games" />}
       >
         <GamepadIcon />
       </SidebarNavItem>
-      <SidebarNavItem
-        active={flags.isLibrary}
-        label={t("Library")}
-        render={<Link to="/library" />}
-      >
-        <LibraryIcon />
-      </SidebarNavItem>
     </>
   )
 }
 
-function SidebarNavFallback() {
+function PersonalNav() {
+  const session = useSuspenseSession()
+  const flags = useNavFlags()
+  if (!session) return null
+
   return (
     <>
-      <SidebarNavItem label={t("Clips")}>
-        <ClapperboardIcon />
-      </SidebarNavItem>
-      <SidebarNavItem label={t("Screenshots")}>
-        <ImageIcon />
-      </SidebarNavItem>
-      <SidebarNavItem label={t("Games")}>
-        <GamepadIcon />
-      </SidebarNavItem>
-      <SidebarNavItem label={t("Library")}>
-        <LibraryIcon />
-      </SidebarNavItem>
+      <AppSidebarSeparator />
+      <AppSidebarNav aria-label={t("Your content")}>
+        <SidebarNavItem
+          active={flags.isLibrary}
+          label={t("Library")}
+          render={<Link to="/library" />}
+        >
+          <LayersIcon />
+        </SidebarNavItem>
+      </AppSidebarNav>
     </>
   )
 }
@@ -96,21 +105,19 @@ function SidebarNavItem({
   active,
   label,
   render,
+  onClick,
   children,
 }: {
   active?: boolean
   label: string
   render?: ComponentProps<typeof AppSidebarItem>["render"]
+  onClick?: () => void
   children: ReactNode
 }) {
   return (
-    <AppSidebarItemTooltip
-      label={label}
-      render={
-        <AppSidebarItem active={active} aria-label={label} render={render}>
-          {children}
-        </AppSidebarItem>
-      }
-    />
+    <AppSidebarItem active={active} render={render} onClick={onClick}>
+      <AppSidebarItemIcon>{children}</AppSidebarItemIcon>
+      <AppSidebarItemLabel>{label}</AppSidebarItemLabel>
+    </AppSidebarItem>
   )
 }

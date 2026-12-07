@@ -1,6 +1,5 @@
 import { t } from "@alloy/i18n"
 import { GameIcon } from "@alloy/ui/components/game-icon"
-import { GlobeIcon } from "lucide-react"
 import type { ReactElement } from "react"
 
 import {
@@ -33,7 +32,7 @@ export function GameFilterRail<G extends GameChip>({
   renderLink: (game: string | undefined) => ReactElement
 }) {
   const options: FilterChipOption<string>[] = [
-    { key: ALL_GAMES, label: t("All games"), icon: <GlobeIcon /> },
+    { key: ALL_GAMES, label: t("All games") },
     ...games.map((game) => ({
       key: gameKey(game),
       label: game.name,

@@ -15,8 +15,8 @@ import { Spinner } from "@alloy/ui/components/spinner"
 import { useIsMobile } from "@alloy/ui/hooks/use-mobile"
 import { buttonVariants } from "@alloy/ui/lib/button-variants"
 import { cn } from "@alloy/ui/lib/utils"
-import { Link } from "@tanstack/react-router"
-import { ChevronDownIcon, LogInIcon } from "lucide-react"
+import { Link, useRouterState } from "@tanstack/react-router"
+import { ChevronDownIcon, LogInIcon, SettingsIcon } from "lucide-react"
 import { Suspense, useState } from "react"
 
 import {
@@ -24,6 +24,7 @@ import {
   MobileDrawerHandle,
 } from "@/components/app/mobile-drawer-surface"
 import { useSuspenseSession } from "@/lib/session-suspense"
+import { useOpenSettings } from "@/lib/use-open-settings"
 import { TintedAvatar, userChipData } from "@/lib/user-display"
 
 import { AccountMenuItems, AccountSheetItems } from "./account-menu"
@@ -161,6 +162,121 @@ function UserMenuSkeleton({ className }: { className?: string }) {
       aria-hidden
     >
       <Spinner className="size-4" />
+    </div>
+  )
+}
+
+/**
+ * The sidebar's account row: avatar, name and handle at the foot of the
+ * navigation, with the account menu opening upwards from it.
+ */
+export function SidebarUserMenu() {
+  return (
+    <Suspense fallback={<UserMenuSkeleton className="w-full" />}>
+      <SidebarUserMenuInner />
+    </Suspense>
+  )
+}
+
+function SidebarUserMenuInner() {
+  const session = useSuspenseSession()
+  const chip = userChipData(session?.user)
+  const openSettings = useOpenSettings()
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+
+  if (!session) {
+    return (
+      <Link
+        to="/login"
+        className={buttonVariants({
+          variant: "secondary",
+          className: "w-full",
+        })}
+      >
+        <LogInIcon />
+        {t("Sign in")}
+      </Link>
+    )
+  }
+
+  const handle = session.user.username ?? null
+  const secondaryLabel = handle && handle !== chip.name ? handle : null
+  // The account row stands in for a profile link, so it lights up like a nav
+  // row while you are on your own profile.
+  const onOwnProfile =
+    handle !== null &&
+    (pathname === `/u/${handle}` || pathname.startsWith(`/u/${handle}/`))
+
+  return (
+    // The whole row lights up on your own profile, gear included, so it
+    // matches the width of the nav rows above.
+    <div
+      data-active={onOwnProfile ? "" : undefined}
+      className="data-active:bg-surface-raised flex items-center gap-1 rounded-lg"
+    >
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <button
+              type="button"
+              aria-label={t("Open account menu for {name}", {
+                name: chip.name,
+              })}
+              className={cn(
+                "flex h-12 min-w-0 flex-1 items-center gap-3 rounded-lg px-2 text-left",
+                "hover:bg-surface-raised data-[popup-open]:bg-surface-raised",
+                "transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)]",
+                "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
+              )}
+            />
+          }
+        >
+          <TintedAvatar
+            avatar={chip.avatar}
+            size="nav"
+            // An accent ring stands in for the nav rows' accent glyph.
+            className={cn(
+              "shrink-0",
+              onOwnProfile &&
+                "ring-accent ring-offset-surface-raised ring-2 ring-offset-2",
+            )}
+          />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-foreground truncate text-sm leading-5 font-semibold">
+              {chip.name}
+            </span>
+            {secondaryLabel ? (
+              <span className="text-foreground-faint truncate text-xs leading-4">
+                @{secondaryLabel}
+              </span>
+            ) : null}
+          </span>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          side="top"
+          align="start"
+          sideOffset={8}
+          className="text-foreground w-(--anchor-width) min-w-[200px]"
+        >
+          <AccountMenuItems handle={handle} />
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {/* Settings gets its own door, so nobody has to guess it lives in the
+          account menu. */}
+      <button
+        type="button"
+        aria-label={t("Settings")}
+        title={t("Settings")}
+        onClick={openSettings}
+        className={cn(
+          "text-foreground-dim grid size-10 shrink-0 place-items-center rounded-lg",
+          "hover:bg-surface-raised hover:text-foreground",
+          "transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)]",
+          "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
+        )}
+      >
+        <SettingsIcon className="size-[18px]" />
+      </button>
     </div>
   )
 }

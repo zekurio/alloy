@@ -12,11 +12,16 @@ import {
 } from "@alloy/ui/components/avatar"
 import { Button } from "@alloy/ui/components/button"
 import { DropdownMenuItem } from "@alloy/ui/components/dropdown-menu"
-import { FeedbackButton } from "@alloy/ui/components/feedback-button"
 import { GameIcon } from "@alloy/ui/components/game-icon"
 import { cn } from "@alloy/ui/lib/utils"
 import { Link } from "@tanstack/react-router"
-import { MoreVerticalIcon, RefreshCwIcon, Share2Icon } from "lucide-react"
+import {
+  CheckIcon,
+  CircleAlertIcon,
+  MoreVerticalIcon,
+  RefreshCwIcon,
+  Share2Icon,
+} from "lucide-react"
 import type { ReactNode } from "react"
 
 import { PRIVACY_BY_VALUE } from "@/lib/clip-fields"
@@ -65,7 +70,7 @@ interface ClipMetaProps {
   onEdit: () => void
   /** Download action for any viewer who can access the clip. */
   downloadAction?: ReactNode
-  /** Viewer dialog close button, rendered as the trailing header action. */
+  /** Viewer dialog close button, level with the title in the panel's corner. */
   closeAction?: ReactNode
 }
 
@@ -91,128 +96,77 @@ function ClipMeta({
   downloadAction,
   closeAction,
 }: ClipMetaProps) {
-  const { isAdmin, canManage } = useClipAccess(authorId)
   const hasDescription = Boolean(description && description.trim().length > 0)
-
-  const reEncodeMutation = useReEncodeClipMutation()
-  const share = useClipShare({
-    clipId,
-    gameSlug: gameRef?.slug ?? null,
-    title,
-    privacy,
-  })
-
   const avatarStyle = {
     background: uploader.avatar.bg ?? "var(--neutral-200)",
     color: uploader.avatar.fg ?? "var(--foreground)",
   } as const
 
   return (
-    <section className="flex flex-col gap-4">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5">
-        <ClipTitleWithVisibility
-          title={title}
-          privacy={privacy}
-          heading="h1"
-          titleClassName="text-foreground min-w-0 text-lg leading-6 font-semibold wrap-anywhere"
-        />
-        <div className="text-foreground-dim col-start-1 row-start-2 flex flex-wrap items-center gap-x-1.5 text-xs leading-4">
-          <span>
-            {views} {tp(viewCount, "view", "views")}
-          </span>
-          <span aria-hidden="true">·</span>
-          <span>{postedAt}</span>
-        </div>
-
-        <div className="col-start-2 row-start-1 -my-1.5 flex shrink-0 items-center gap-1 self-start sm:-my-1">
-          <FeedbackButton
-            variant="ghost"
-            size="icon"
-            onClick={share.share}
-            state={share.feedback.state}
-            pendingLabel={<span className="sr-only">{t("Sharing…")}</span>}
-            successLabel={<span className="sr-only">{t("Link copied")}</span>}
-            errorLabel={<span className="sr-only">{t("Try again")}</span>}
-            disabled={privacy === "private"}
-            aria-label={
-              privacy === "private"
-                ? t("Clip link is disabled")
-                : t("Share clip")
-            }
-            title={
-              privacy === "private" ? t("Clip link is disabled") : undefined
-            }
-          >
-            <Share2Icon className="size-4" />
-          </FeedbackButton>
-          <ClipActionsMenu
-            trigger={
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={t("Clip actions")}
-              >
-                <MoreVerticalIcon className="size-4" />
-              </Button>
-            }
-            canManage={canManage}
-            deleting={deletePending}
-            downloadAction={downloadAction}
-            adminActions={
-              isAdmin ? (
-                <>
-                  {status === "failed" || status === "ready" ? (
-                    <DropdownMenuItem
-                      onClick={() => reEncodeMutation.mutate({ clipId })}
-                      disabled={encodeActive || reEncodeMutation.isPending}
-                    >
-                      <RefreshCwIcon
-                        className={cn(encodeActive && "animate-spin")}
-                      />
-                      {encodeActive ? t("Re-encoding") : t("Re-encode")}
-                    </DropdownMenuItem>
-                  ) : null}
-                  {status === "ready" && privacy === "public" ? (
-                    <ClipReannounceMenuItem
-                      clipId={clipId}
-                      disabled={encodeActive}
-                    />
-                  ) : null}
-                </>
-              ) : null
-            }
-            onEdit={onEdit}
-            onDelete={onRequestDelete}
-          />
-          {closeAction}
-        </div>
-      </div>
-
-      <div className="flex min-w-0 items-center gap-2">
+    <section className="flex flex-col gap-3">
+      {/* Who posted it and in which game on the left, everything you can do
+          on the right, then the clip itself: its title, views and age, then
+          the author's words. */}
+      <div className="flex min-w-0 items-center gap-3">
         <Link
           to="/u/$username"
           params={{ username: uploader.handle }}
           aria-label={t("Open {name}'s profile", { name: uploader.name })}
-          className="text-foreground hover:text-accent focus-visible:ring-ring flex min-w-0 items-center gap-2 rounded-sm text-sm font-medium focus-visible:ring-2 focus-visible:outline-none"
+          className="focus-visible:ring-ring flex shrink-0 rounded-full focus-visible:ring-2 focus-visible:outline-none"
         >
-          <Avatar size="md" style={avatarStyle}>
+          <Avatar size="lg" style={avatarStyle}>
             {uploader.avatar.src ? (
               <AvatarImage src={uploader.avatar.src} alt="" />
             ) : null}
             <AvatarFallback style={avatarStyle} />
           </Avatar>
-          <span className="truncate">{uploader.name}</span>
         </Link>
-        <span aria-hidden="true" className="text-foreground-faint shrink-0">
-          ·
-        </span>
-        <ClipGameLink game={game} gameRef={gameRef} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* Two 18px lines, so the pair is exactly the avatar's height. */}
+          <Link
+            to="/u/$username"
+            params={{ username: uploader.handle }}
+            tabIndex={-1}
+            className="text-foreground hover:text-accent min-w-0 truncate text-[14px] leading-[18px] font-semibold"
+          >
+            {uploader.name}
+          </Link>
+          <ClipGameLink game={game} gameRef={gameRef} compact />
+        </div>
+        <div className="flex shrink-0 items-center gap-0.5">
+          <ClipMetaActions
+            clipId={clipId}
+            status={status}
+            encodeActive={encodeActive}
+            authorId={authorId}
+            title={title}
+            gameRef={gameRef}
+            privacy={privacy}
+            onRequestDelete={onRequestDelete}
+            deletePending={deletePending}
+            onEdit={onEdit}
+            downloadAction={downloadAction}
+          />
+          {closeAction}
+        </div>
+      </div>
+      <div className="flex min-w-0 flex-col gap-1 pt-1">
+        <ClipTitleWithVisibility
+          title={title}
+          privacy={privacy}
+          heading="h1"
+          className="min-w-0"
+          titleClassName="text-foreground min-w-0 text-lg leading-6 font-semibold tracking-[-0.01em] wrap-break-word"
+        />
+        <div className="text-foreground-dim flex items-center gap-x-1.5 text-xs leading-5">
+          <ClipStats views={views} viewCount={viewCount} postedAt={postedAt} />
+        </div>
       </div>
 
       {mentions.length > 0 ? <ClipMentionsRow mentions={mentions} /> : null}
 
       {hasDescription ? (
-        <p className="text-foreground-muted max-w-3xl text-sm leading-relaxed whitespace-pre-wrap">
+        <p className="text-foreground-muted text-sm leading-relaxed wrap-break-word whitespace-pre-wrap">
           {renderHashtagTokens(description ?? "")}
         </p>
       ) : null}
@@ -222,25 +176,169 @@ function ClipMeta({
   )
 }
 
+interface ClipMetaActionsProps {
+  clipId: string
+  status: ClipStatus
+  encodeActive: boolean
+  authorId: string
+  title: string
+  gameRef: ClipGameRef | null
+  privacy: ClipPrivacy
+  onRequestDelete: () => void
+  deletePending: boolean
+  onEdit: () => void
+  downloadAction?: ReactNode
+}
+
+/** Share and the ⋮ menu, beside the title or in the viewer's header. */
+function ClipMetaActions({
+  clipId,
+  status,
+  encodeActive,
+  authorId,
+  title,
+  gameRef,
+  privacy,
+  onRequestDelete,
+  deletePending,
+  onEdit,
+  downloadAction,
+}: ClipMetaActionsProps) {
+  const { isAdmin, canManage } = useClipAccess(authorId)
+  const reEncodeMutation = useReEncodeClipMutation()
+  const share = useClipShare({
+    clipId,
+    gameSlug: gameRef?.slug ?? null,
+    title,
+    privacy,
+  })
+  // Icon-only, so the glyph carries the outcome and the label names it.
+  const shareState = share.feedback.state
+  const shareLabel =
+    privacy === "private"
+      ? t("Clip link is disabled")
+      : shareState === "success"
+        ? t("Link copied")
+        : t("Share clip")
+
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={share.share}
+        disabled={privacy === "private" || shareState === "pending"}
+        aria-label={shareLabel}
+        title={shareLabel}
+      >
+        {shareState === "success" ? (
+          <CheckIcon className="text-success size-4" />
+        ) : shareState === "error" ? (
+          <CircleAlertIcon className="text-danger size-4" />
+        ) : (
+          <Share2Icon className="size-4" />
+        )}
+      </Button>
+      <span className="sr-only" role="status">
+        {shareState === "success"
+          ? t("Link copied")
+          : shareState === "error"
+            ? t("Try again")
+            : ""}
+      </span>
+      <ClipActionsMenu
+        trigger={
+          <Button variant="ghost" size="icon" aria-label={t("Clip actions")}>
+            <MoreVerticalIcon className="size-4" />
+          </Button>
+        }
+        canManage={canManage}
+        deleting={deletePending}
+        downloadAction={downloadAction}
+        adminActions={
+          isAdmin ? (
+            <>
+              {status === "failed" || status === "ready" ? (
+                <DropdownMenuItem
+                  onClick={() => reEncodeMutation.mutate({ clipId })}
+                  disabled={encodeActive || reEncodeMutation.isPending}
+                >
+                  <RefreshCwIcon
+                    className={cn(encodeActive && "animate-spin")}
+                  />
+                  {encodeActive ? t("Re-encoding") : t("Re-encode")}
+                </DropdownMenuItem>
+              ) : null}
+              {status === "ready" && privacy === "public" ? (
+                <ClipReannounceMenuItem
+                  clipId={clipId}
+                  disabled={encodeActive}
+                />
+              ) : null}
+            </>
+          ) : null
+        }
+        onEdit={onEdit}
+        onDelete={onRequestDelete}
+      />
+    </>
+  )
+}
+
+function ClipStats({
+  views,
+  viewCount,
+  postedAt,
+}: {
+  views: string
+  viewCount: number
+  postedAt: string
+}) {
+  return (
+    <>
+      <span className="tabular-nums">
+        {views} {tp(viewCount, "view", "views")}
+      </span>
+      <MetaDot />
+      <span>{postedAt}</span>
+    </>
+  )
+}
+
+function MetaDot() {
+  return (
+    <span aria-hidden="true" className="text-foreground-faint shrink-0">
+      ·
+    </span>
+  )
+}
+
 function ClipGameLink({
   game,
   gameRef,
+  compact = false,
 }: {
   game: string
   gameRef: ClipGameRef | null
+  /** A smaller icon and type, for a secondary line. */
+  compact?: boolean
 }) {
   const body = (
     <>
       <GameIcon
         src={gameRef?.iconUrl ?? gameRef?.logoUrl ?? null}
         name={game}
-        size="sm"
+        size={compact ? "md" : "sm"}
       />
       <span className="truncate">{game}</span>
     </>
   )
-  const className =
-    "inline-flex min-w-0 max-w-[50%] items-center gap-1.5 text-sm leading-4 text-foreground-muted"
+  const className = cn(
+    "inline-flex min-w-0 items-center gap-1.5 font-medium text-foreground",
+    compact
+      ? "text-foreground-dim self-start text-[13px] leading-[18px] font-normal"
+      : "max-w-[50%] text-sm leading-4",
+  )
   return gameRef ? (
     <Link
       to="/games/$gameId"
@@ -313,4 +411,4 @@ function ClipTitleWithVisibility({
   )
 }
 
-export { ClipMeta, ClipTitleWithVisibility, ClipVisibilityBadge }
+export { ClipGameLink, ClipMeta, ClipTitleWithVisibility, ClipVisibilityBadge }

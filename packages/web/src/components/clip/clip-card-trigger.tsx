@@ -1,6 +1,6 @@
 import type { ClipRow } from "@alloy/api"
 import { UNCATEGORISED_GAME_SLUG } from "@alloy/contracts"
-import { t, tp } from "@alloy/i18n"
+import { t } from "@alloy/i18n"
 import { ClipCard } from "@alloy/ui/components/clip-card"
 import { useQueryClient } from "@tanstack/react-query"
 import { memo, useCallback, useMemo } from "react"
@@ -8,18 +8,25 @@ import { memo, useCallback, useMemo } from "react"
 import { clipHref, gameHref, userProfileHref } from "@/lib/app-paths"
 import { clientLogger } from "@/lib/client-log"
 import { PRIVACY_BY_VALUE } from "@/lib/clip-fields"
-import { toClipCardData } from "@/lib/clip-format"
+import { clipCardDuration, toClipCardData } from "@/lib/clip-format"
 import { useOpenClipDialog } from "@/lib/clip-navigation"
 import { warmClipDetailCache } from "@/lib/clip-queries"
 
 import { useClipCardAuthorLink, useClipCardGameLink } from "./clip-card-links"
 import { setActiveClipList, useClipList } from "./clip-list-context"
 
+export type ClipCardHiddenField = "author" | "game"
+
 interface ClipCardTriggerProps {
   row: ClipRow
   className?: string
-  metaVariant?: "default" | "gallery" | "compact"
+  metaVariant?: "default" | "compact"
   showVisibilityStatus?: boolean
+  /**
+   * Leaves out an attribution the page already states: the author on a
+   * profile, the game on a game page.
+   */
+  hide?: ClipCardHiddenField
   onOpen?: (row: ClipRow) => void
 }
 
@@ -28,6 +35,7 @@ export const ClipCardTrigger = memo(function ClipCardTrigger({
   className,
   metaVariant = "default",
   showVisibilityStatus = false,
+  hide,
   onOpen,
 }: ClipCardTriggerProps) {
   const queryClient = useQueryClient()
@@ -65,26 +73,26 @@ export const ClipCardTrigger = memo(function ClipCardTrigger({
 
   return (
     <ClipCard
-      imageAspectRatio={
-        row.mediaKind === "image"
-          ? (row.width ?? 16) / (row.height ?? 9)
-          : undefined
+      fillThumbnailBands={
+        row.mediaKind === "image" &&
+        Math.abs((row.width ?? 16) / (row.height ?? 9) - 16 / 9) > 0.02
       }
       className={className}
       title={card.title}
-      author={card.author}
+      author={hide === "author" ? undefined : card.author}
       authorImage={card.authorImage}
       authorAvatarBg={card.authorAvatar.bg}
       authorAvatarFg={card.authorAvatar.fg}
       authorHref={authorHref}
       renderAuthorLink={renderAuthorLink}
-      game={card.game}
-      gameIcon={card.gameRef?.iconUrl ?? null}
+      game={hide === "game" ? "" : card.game}
+      gameIcon={card.gameRef?.iconUrl ?? card.gameRef?.logoUrl ?? null}
       gameHref={gameLink}
       renderGameLink={renderGameLink}
       views={card.views}
       viewCount={card.viewCount}
       postedAt={card.postedAt}
+      duration={clipCardDuration(row)}
       thumbnail={card.thumbnail}
       thumbnailSrcSet={card.thumbnailSrcSet}
       thumbnailBlurHash={card.thumbnailBlurHash}
@@ -103,43 +111,14 @@ export const ClipCardTrigger = memo(function ClipCardTrigger({
           : t("Play clip: {title}", { title: card.title })
       }
       titleLabel={t("Open clip: {title}", { title: card.title })}
-      metaContent={
+      thumbnailTag={
         showVisibilityStatus && card.privacy !== "public" ? (
-          <ClipCardMetaWithVisibility
-            privacy={card.privacy}
-            views={card.views}
-            viewCount={card.viewCount}
-            postedAt={card.postedAt}
-          />
-        ) : null
+          <ClipCardVisibilityStatus privacy={card.privacy} />
+        ) : undefined
       }
     />
   )
 })
-
-function ClipCardMetaWithVisibility({
-  privacy,
-  views,
-  viewCount,
-  postedAt,
-}: {
-  privacy: Exclude<ClipRow["privacy"], "public">
-  views: string
-  viewCount: number
-  postedAt: string
-}) {
-  return (
-    <>
-      <span className="shrink-0">
-        {views} {tp(viewCount, "view", "views")}
-      </span>
-      <span className="shrink-0">{"·"}</span>
-      <ClipCardVisibilityStatus privacy={privacy} />
-      <span className="shrink-0">{"·"}</span>
-      <span className="shrink-0">{postedAt}</span>
-    </>
-  )
-}
 
 function ClipCardVisibilityStatus({
   privacy,
@@ -150,13 +129,9 @@ function ClipCardVisibilityStatus({
   const Icon = display.icon
 
   return (
-    <span
-      className="text-foreground-muted inline-flex shrink-0 items-center gap-1 whitespace-nowrap opacity-80"
-      title={display.label}
-      aria-label={display.label}
-    >
-      <Icon className="size-3" aria-hidden />
-      <span>{display.label}</span>
-    </span>
+    <>
+      <Icon aria-hidden />
+      {display.label}
+    </>
   )
 }

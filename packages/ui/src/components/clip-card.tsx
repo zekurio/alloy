@@ -17,9 +17,9 @@ import type {
 import { ClipCardThumb } from "./clip-card-thumb"
 
 // `auto` sizes a lazy image from its laid-out width where browsers support
-// it; the others use the list after it. Grid columns are 380-776 px wide from
+// it; the others use the list after it. Grid columns are 300-600 px wide from
 // md up and span the screen below; the compact row's thumbnail is 7rem.
-const GRID_THUMBNAIL_SIZES = "auto, (min-width: 768px) 560px, 100vw"
+const GRID_THUMBNAIL_SIZES = "auto, (min-width: 768px) 480px, 100vw"
 const COMPACT_THUMBNAIL_SIZES = "auto, 112px"
 
 /**
@@ -32,7 +32,11 @@ type ClipCardViews =
 
 type ClipCardProps = ComponentProps<"article"> &
   ClipCardViews & {
-    imageAspectRatio?: number
+    /**
+     * The still isn't 16:9 (a screenshot), so the bands the 16:9 frame leaves
+     * around it get a blurred copy of it instead of empty space.
+     */
+    fillThumbnailBands?: boolean
     title: string
     titleContent?: ReactNode
     /** Omit for cards without an owner, such as local library entries. */
@@ -49,6 +53,10 @@ type ClipCardProps = ComponentProps<"article"> &
     postedAt?: string
     /** Replaces the views and posted-at row. */
     metaContent?: ReactNode
+    /** Formatted length, shown over the thumbnail's corner. */
+    duration?: string
+    /** Status shown over the thumbnail's top-left corner, such as "Unlisted". */
+    thumbnailTag?: ReactNode
     thumbnail?: string
     /** Resized copies of `thumbnail`; never applied to the fallback. */
     thumbnailSrcSet?: string
@@ -80,7 +88,7 @@ type ClipCardProps = ComponentProps<"article"> &
     thumbnailLabel?: string
     /** Accessible label for the title button. */
     titleLabel?: string
-    metaVariant?: "default" | "gallery" | "compact"
+    metaVariant?: "default" | "compact"
   }
 
 type ClipCardLabelLinkProps = {
@@ -94,7 +102,7 @@ type ClipCardLabelLinkProps = {
 type ClipCardLabelLinkRenderer = (props: ClipCardLabelLinkProps) => ReactNode
 
 function ClipCard({
-  imageAspectRatio,
+  fillThumbnailBands,
   className,
   title,
   titleContent,
@@ -112,6 +120,8 @@ function ClipCard({
   viewCount,
   postedAt,
   metaContent,
+  duration,
+  thumbnailTag,
   thumbnail,
   thumbnailSrcSet,
   thumbnailFallback,
@@ -169,20 +179,36 @@ function ClipCard({
       renderLink={renderGameLink}
     />
   ) : null
-  const gallery = metaVariant === "gallery"
   const compact = metaVariant === "compact"
   const showAttributionRow = Boolean(author || game)
   const viewsLabel =
     views === undefined ? null : `${views} ${tp(viewCount, "view", "views")}`
+  const attributionContent = (
+    <>
+      {smallAuthor ? (
+        <span className="flex min-w-0 shrink items-center gap-1.5 overflow-hidden">
+          {smallAuthor}
+        </span>
+      ) : null}
+      {smallAuthor && gameLabel ? (
+        <MetaSeparator className="text-foreground-faint" />
+      ) : null}
+      {gameLabel}
+    </>
+  )
+  const attributionRow = (
+    <div className="text-foreground-muted flex max-w-full min-w-0 items-center gap-1.5 text-sm leading-5">
+      {attributionContent}
+    </div>
+  )
 
   return (
     <article
       data-slot="clip-card"
-      data-gallery={gallery || undefined}
       data-compact={compact || undefined}
       className={cn(
         "group/clip-card relative flex flex-col",
-        gallery ? "overflow-hidden rounded-md" : "gap-1.5",
+        "gap-2.5",
         compact && "grid grid-cols-[7rem_minmax(0,1fr)] items-stretch gap-3",
         className,
       )}
@@ -190,15 +216,14 @@ function ClipCard({
     >
       <div
         className={cn(
-          gallery ? "relative flex" : "relative",
-          !gallery &&
-            !compact &&
-            "-mx-[var(--app-content-padding,0.75rem)] md:mx-0",
-          compact && "flex min-w-0 overflow-hidden rounded-md",
+          "relative",
+          !compact && "-mx-[var(--app-content-padding,0.75rem)] md:mx-0",
+          compact &&
+            "flex min-w-0 overflow-hidden rounded-md after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-white/10 after:ring-inset",
         )}
       >
         <ClipCardThumb
-          imageAspectRatio={compact ? 16 / 9 : imageAspectRatio}
+          fillBands={fillThumbnailBands}
           title={title}
           thumbnail={thumbnail}
           thumbnailSrcSet={thumbnailSrcSet}
@@ -216,151 +241,88 @@ function ClipCard({
           onIntent={onThumbnailIntent}
           onPreviewError={onPreviewError}
           label={thumbnailLabel ?? title}
+          badge={duration}
+          tag={thumbnailTag}
         />
       </div>
       {compact ? (
-        <div className="flex h-full min-w-0 flex-1 flex-col justify-between">
-          <div className="text-foreground truncate text-sm leading-5 font-semibold">
+        <div className="flex min-w-0 flex-1 flex-col gap-1 py-0.5">
+          <div className="text-foreground line-clamp-2 text-sm leading-5 font-semibold">
             {titleButton}
           </div>
-          <div className="flex min-w-0 items-center gap-1.5 text-xs leading-5">
-            {smallAuthor ? (
-              <div className="flex min-w-0 items-center gap-1.5">
-                {smallAuthor}
-              </div>
-            ) : null}
-            {smallAuthor && gameLabel ? (
-              <MetaSeparator className="text-foreground-faint" />
-            ) : null}
-            {gameLabel}
-          </div>
-          <div className="text-foreground-dim flex min-w-0 items-center gap-1.5 overflow-hidden text-xs leading-4 whitespace-nowrap tabular-nums">
+          {/* One meta line pinned to the thumbnail's lower edge, so every row
+              lines up: who and which game. The narrow column leaves the date
+              to the clip itself rather than cutting the game short. */}
+          <div className="text-foreground-dim flex min-w-0 items-center gap-1.5 overflow-hidden text-xs leading-4 whitespace-nowrap">
             {metaContent ?? (
-              <ClipCardStats
-                views={viewsLabel}
-                postedAt={postedAt}
-                postedAtClassName="truncate"
-              />
-            )}
-          </div>
-        </div>
-      ) : gallery ? (
-        <div className="pointer-events-none invisible absolute inset-x-0 bottom-0 z-10 flex flex-col gap-1 bg-gradient-to-t from-black/95 via-black/70 to-transparent px-3 pt-10 pb-3 text-white opacity-0 transition-opacity duration-150 group-hover/clip-card:visible group-hover/clip-card:opacity-100 group-has-[:focus-visible]/clip-card:visible group-has-[:focus-visible]/clip-card:opacity-100 motion-reduce:transition-none [&_a]:pointer-events-auto [&_button]:pointer-events-auto">
-          <div className="truncate text-sm leading-5 font-semibold">
-            {titleButton}
-          </div>
-          {showAttributionRow ? (
-            <div className="flex min-w-0 items-center gap-2 text-xs">
-              {smallAuthor ? (
-                <span className="flex min-w-0 items-center gap-1.5 overflow-hidden">
-                  {smallAuthor}
-                </span>
-              ) : null}
-              {smallAuthor && gameLabel ? (
-                <MetaSeparator className="text-white/50" />
-              ) : null}
-              {gameLabel}
-            </div>
-          ) : null}
-          <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs leading-4 text-white/70 [&_span]:text-inherit">
-            {metaContent ?? (
-              <ClipCardStats views={viewsLabel} postedAt={postedAt} />
-            )}
-          </div>
-        </div>
-      ) : (
-        <div
-          className={cn(
-            "grid grid-rows-[auto_auto] gap-x-2 md:grid-rows-[auto_auto_auto]",
-            author
-              ? "grid-cols-[auto_minmax(0,1fr)_auto]"
-              : "grid-cols-[minmax(0,1fr)_auto]",
-          )}
-        >
-          {author ? (
-            <ClipCardAvatar
-              author={author}
-              authorImage={authorImage}
-              authorAvatarBg={authorAvatarBg}
-              authorAvatarFg={authorAvatarFg}
-              href={authorHref}
-              renderLink={renderAuthorLink}
-              className="row-span-2 mt-0.5 size-9"
-            />
-          ) : null}
-          <div className="text-foreground col-span-2 truncate text-lg leading-6 font-semibold">
-            {titleButton}
-          </div>
-          {/* Phones share one line between the attribution and the stats,
-              and drop the stats to a line of their own when both don't fit,
-              rather than squeezing the names down to an ellipsis. Wider
-              layouts give the stats their own row. */}
-          <div
-            className={cn(
-              "col-span-2 flex min-w-0 flex-wrap items-center justify-between gap-x-3 md:contents",
-              author ? "col-start-2" : "col-start-1",
-            )}
-          >
-            {showAttributionRow ? (
-              <div className="text-foreground-dim flex max-w-full min-w-0 items-center gap-1.5 text-base leading-5">
+              <>
                 {author ? (
-                  <span className="flex min-w-0 items-center gap-1.5 overflow-hidden">
+                  <span className="text-foreground-muted flex max-w-[50%] shrink-0 items-center gap-1.5 overflow-hidden">
+                    <ClipCardAvatar
+                      author={author}
+                      authorImage={authorImage}
+                      authorAvatarBg={authorAvatarBg}
+                      authorAvatarFg={authorAvatarFg}
+                      href={authorHref}
+                      renderLink={renderAuthorLink}
+                      size="sm"
+                      className="flex size-5 shrink-0"
+                    />
                     <AuthorLabel
                       author={author}
                       href={authorHref}
                       renderLink={renderAuthorLink}
                     />
-                    {gameLabel ? (
-                      <>
-                        <MetaSeparator className="text-foreground-faint" />
-                        {gameLabel}
-                      </>
-                    ) : null}
                   </span>
-                ) : (
-                  gameLabel
-                )}
-              </div>
-            ) : null}
-            <div
-              className={cn(
-                "text-foreground-faint flex max-w-full min-w-0 items-center gap-1.5 text-sm leading-5 tabular-nums md:mt-0.5",
-                author
-                  ? "md:col-span-2 md:col-start-2 md:row-start-3"
-                  : "md:col-span-2 md:col-start-1 md:row-start-3",
-              )}
-            >
-              {metaContent ?? (
-                <ClipCardStats
-                  views={viewsLabel}
-                  postedAt={postedAt}
-                  postedAtClassName="shrink-0"
-                />
-              )}
-            </div>
+                ) : null}
+                {author && gameLabel ? (
+                  <MetaSeparator className="text-foreground-faint" />
+                ) : null}
+                {gameLabel ? (
+                  <span className="flex min-w-0 shrink items-center overflow-hidden">
+                    {gameLabel}
+                  </span>
+                ) : null}
+              </>
+            )}
           </div>
+        </div>
+      ) : (
+        // Every grid card shares one flush-left stack: the title, then who,
+        // which game and when. A scoped page drops the author or game
+        // without moving anything else.
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="text-foreground text-md truncate leading-5 font-semibold tracking-[-0.01em]">
+            {titleButton}
+          </div>
+          {metaContent ? (
+            <>
+              {showAttributionRow ? attributionRow : null}
+              <div className="text-foreground-faint flex max-w-full min-w-0 items-center gap-1.5 text-[13px] leading-5 tabular-nums">
+                {metaContent}
+              </div>
+            </>
+          ) : (
+            // Who, which game and when share one line. View counts stay on
+            // the clip page, where they mean something.
+            <div className="text-foreground-muted flex max-w-full min-w-0 items-center gap-1.5 text-sm leading-5">
+              {attributionContent}
+              {showAttributionRow && postedAt ? (
+                <MetaSeparator className="text-foreground-faint" />
+              ) : null}
+              {postedAt ? (
+                <span className="text-foreground-faint shrink-0 whitespace-nowrap">
+                  {postedAt}
+                </span>
+              ) : null}
+              {viewsLabel ? (
+                <span className="sr-only">{viewsLabel}</span>
+              ) : null}
+            </div>
+          )}
         </div>
       )}
     </article>
-  )
-}
-
-/** Default meta row: "12 views · 3 days ago", skipping whichever is absent. */
-function ClipCardStats({
-  views,
-  postedAt,
-  postedAtClassName,
-}: {
-  views: string | null
-  postedAt: string | undefined
-  postedAtClassName?: string
-}) {
-  return (
-    <>
-      {views ? <span className="shrink-0">{views}</span> : null}
-      {views && postedAt ? <MetaSeparator /> : null}
-      {postedAt ? <span className={postedAtClassName}>{postedAt}</span> : null}
-    </>
   )
 }
 
@@ -411,7 +373,7 @@ function AuthorLabel({
   renderLink: ClipCardLabelLinkRenderer | undefined
 }) {
   const className = cn(
-    "min-w-0 shrink truncate leading-5 font-medium text-foreground-muted group-data-[gallery=true]/clip-card:text-white/85",
+    "min-w-0 shrink truncate leading-5 font-medium text-foreground-muted",
     href &&
       "hover:underline focus-visible:underline focus-visible:outline-none",
   )
@@ -485,7 +447,7 @@ function ClipCardTitleButton({
   if (!onClick) return children
 
   const className =
-    "block max-w-full truncate text-left hover:underline focus-visible:underline focus-visible:outline-none"
+    "block max-w-full truncate text-left hover:underline focus-visible:underline focus-visible:outline-none group-data-[compact=true]/clip-card:line-clamp-2 group-data-[compact=true]/clip-card:whitespace-normal"
 
   if (href) {
     return (
@@ -532,13 +494,13 @@ function GameLabel({
   renderLink: ClipCardLabelLinkRenderer | undefined
 }) {
   const className = cn(
-    "inline-flex min-w-0 items-center gap-1.5 truncate leading-5 text-accent group-data-[gallery=true]/clip-card:text-white/85 group-data-[compact=true]/clip-card:text-foreground-muted group-data-[compact=true]/clip-card:hover:text-accent",
+    "inline-flex min-w-0 items-center gap-1.5 truncate leading-5 text-foreground-dim hover:text-foreground group-data-[compact=true]/clip-card:text-foreground-muted",
     href &&
       "hover:underline focus-visible:underline focus-visible:outline-none",
   )
   const content = (
     <>
-      <GameIcon src={icon} name={game} size="sm" />
+      <GameIcon src={icon} name={game} />
       <span className="truncate">{game}</span>
     </>
   )

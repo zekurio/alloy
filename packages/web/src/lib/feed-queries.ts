@@ -90,7 +90,7 @@ export function recommendedClipsQueryOptions(
         filter: { kind: "all", media: "video" },
         sort: "recommended",
         excludeClipId: clipId,
-        limit: 8,
+        limit: 12,
       }),
     staleTime: 30_000,
   })

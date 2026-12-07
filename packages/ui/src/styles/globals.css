@@ -1,7 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./shadcn-compat.css";
-@import "@fontsource-variable/dm-sans/wght.css";
+@import "@fontsource-variable/mona-sans/standard.css";
+@import "@fontsource-variable/archivo/standard.css";
 @import "@fontsource/ibm-plex-mono/latin-400.css";
 @import "@fontsource/ibm-plex-mono/latin-500.css";
 @import "@fontsource/ibm-plex-mono/latin-600.css";
@@ -148,10 +149,14 @@
 
   /* Fonts */
   --font-sans:
-    "DM Sans Variable", ui-sans-serif, system-ui, -apple-system, Segoe UI,
+    "Mona Sans Variable", ui-sans-serif, system-ui, -apple-system, Segoe UI,
     Helvetica, Arial, sans-serif;
   --font-mono:
     "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Titles only: Archivo opened to its widest, with the stance of a match
+     broadcast's lower third, against Mona Sans for everything people read
+     and click. */
+  --font-display: "Archivo Variable", var(--font-sans);
 
   /* Radius */
   --radius: 6px;
@@ -160,21 +165,23 @@
   --radius-lg: 8px;
   --radius-full: 9999px;
 
-  /* Neutral scale — dark, pure-grey. Themes replace it at runtime (see
-     lib/theme.ts). Steps 0-300 stay ~0.04-0.06 apart so surfaces, inputs,
-     and borders remain distinguishable. */
-  --neutral-0: oklch(0.19 0 0);
-  --neutral-50: oklch(0.23 0 0);
-  --neutral-100: oklch(0.27 0 0);
-  --neutral-150: oklch(0.31 0 0);
-  --neutral-200: oklch(0.35 0 0);
-  --neutral-300: oklch(0.41 0 0);
-  --neutral-400: oklch(0.5 0 0);
-  --neutral-500: oklch(0.59 0 0);
-  --neutral-600: oklch(0.68 0 0);
-  --neutral-700: oklch(0.79 0 0);
-  --neutral-800: oklch(0.9 0 0);
-  --neutral-900: oklch(0.98 0 0);
+  /* Neutral scale — dark graphite with a faint cool-violet cast, so long
+     sessions sit easier on the eyes than pure grey and the surfaces share the
+     accent's temperature. Themes replace it at runtime (see lib/theme.ts).
+     Steps 0-300 stay ~0.03-0.04 apart so surfaces, inputs, and borders remain
+     distinguishable without drawing boxes around everything. */
+  --neutral-0: oklch(0.135 0.004 285);
+  --neutral-50: oklch(0.16 0.005 285);
+  --neutral-100: oklch(0.19 0.006 285);
+  --neutral-150: oklch(0.215 0.007 285);
+  --neutral-200: oklch(0.25 0.008 285);
+  --neutral-300: oklch(0.32 0.01 285);
+  --neutral-400: oklch(0.42 0.011 285);
+  --neutral-500: oklch(0.58 0.012 285);
+  --neutral-600: oklch(0.78 0.01 285);
+  --neutral-700: oklch(0.8 0.008 285);
+  --neutral-800: oklch(0.9 0.005 285);
+  --neutral-900: oklch(0.96 0.003 285);
 
   /* Motion */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -189,28 +196,29 @@
   --shadow-lg: 0 16px 40px -8px oklch(0 0 0 / 0.6);
 
   /* Layout dims */
-  /* Rail width = 6px inset + 40px hit target + 5px inset + 1px border. */
-  --sidebar-rail: 52px;
-  /* Matches the rail width so the header/rail corner is square. */
-  --header-h: 52px;
-  --header-grid: minmax(min-content, 1fr) minmax(12rem, 32rem)
-    minmax(min-content, 1fr);
+  /* Sidebar width: 12px insets around a row of glyph and label. */
+  --sidebar-rail: 224px;
+  --header-h: 56px;
+  /* Brand, search, actions: two equal outer tracks centre the search on the
+     window. Neither outer track shrinks below its content, so a narrow window
+     narrows the search instead of overlapping the brand or the actions. */
+  --header-grid: 1fr minmax(0, 36rem) 1fr;
   --bottomnav-h: 60px;
 
   --background: var(--neutral-0);
   --surface: var(--neutral-50);
   --surface-raised: var(--neutral-100);
-  --surface-sunken: oklch(0.15 0 0);
+  --surface-sunken: oklch(0.11 0.003 285);
 
   --foreground: var(--neutral-900);
   --foreground-muted: var(--neutral-700);
   --foreground-dim: var(--neutral-600);
-  /* Decoupled from --neutral-500 (0.59) — that was the right step on the
-     neutral scale but too low-contrast for UI copy. 0.63 stays visibly
-     subordinate to --foreground-dim (0.68) while remaining readable
-     against --background (0.19) for meta labels, timestamps, and
+  /* Decoupled from --neutral-500 (0.58) — that was the right step on the
+     neutral scale but too low-contrast for UI copy. 0.75 stays visibly
+     subordinate to --foreground-dim (0.78) while staying comfortably
+     legible against --background (0.135) for meta labels, timestamps, and
      separators across the app. */
-  --foreground-faint: oklch(0.63 0 0);
+  --foreground-faint: oklch(0.75 0.01 285);
 
   --border: var(--neutral-200);
   --border-strong: var(--neutral-300);
@@ -221,24 +229,25 @@
   --popover: var(--surface-raised);
   --popover-foreground: var(--foreground);
 
-  /* primary = lavender */
-  --primary: #d0c4eb;
-  --primary-foreground: #0b0a0f;
+  /* primary = iris */
+  --primary: oklch(0.76 0.13 293);
+  --primary-foreground: oklch(0.17 0.03 293);
 
   /* secondary = raised neutral */
 
   --muted: var(--surface-raised);
   --muted-foreground: var(--foreground-dim);
 
-  /* accent variants — lavender */
-  --accent: #d0c4eb;
-  --accent-hover: #e3daf5;
-  --accent-active: #b3a8cf;
-  --accent-foreground: #0b0a0f;
-  --accent-soft: rgba(208, 196, 235, 0.22);
-  --accent-border: rgba(208, 196, 235, 0.55);
-  --accent-glow: rgba(208, 196, 235, 0.38);
-  --accent-dim: #5d5572;
+  /* accent variants — iris: Alloy's lavender, saturated enough to read as a
+     brand colour rather than a tint, on neutrals of the same hue. */
+  --accent: oklch(0.76 0.13 293);
+  --accent-hover: oklch(0.82 0.11 293);
+  --accent-active: oklch(0.7 0.14 293);
+  --accent-foreground: oklch(0.17 0.03 293);
+  --accent-soft: color-mix(in oklab, var(--accent) 16%, transparent);
+  --accent-border: color-mix(in oklab, var(--accent) 50%, transparent);
+  --accent-glow: color-mix(in oklab, var(--accent) 36%, transparent);
+  --accent-dim: oklch(0.45 0.07 293);
 
   --destructive: oklch(0.65 0.24 25);
 
@@ -266,21 +275,21 @@
   color-scheme: light;
 
   /* Inverted neutral scale: 0 = lightest (background), 900 = darkest (text) */
-  --neutral-0: oklch(0.99 0 0);
-  --neutral-50: oklch(0.975 0 0);
-  --neutral-100: oklch(0.96 0 0);
-  --neutral-150: oklch(0.94 0 0);
-  --neutral-200: oklch(0.9 0 0);
-  --neutral-300: oklch(0.84 0 0);
-  --neutral-400: oklch(0.7 0 0);
-  --neutral-500: oklch(0.6 0 0);
-  --neutral-600: oklch(0.5 0 0);
-  --neutral-700: oklch(0.4 0 0);
-  --neutral-800: oklch(0.3 0 0);
-  --neutral-900: oklch(0.2 0 0);
+  --neutral-0: oklch(0.99 0.002 285);
+  --neutral-50: oklch(0.975 0.003 285);
+  --neutral-100: oklch(0.96 0.004 285);
+  --neutral-150: oklch(0.94 0.005 285);
+  --neutral-200: oklch(0.9 0.006 285);
+  --neutral-300: oklch(0.84 0.007 285);
+  --neutral-400: oklch(0.7 0.008 285);
+  --neutral-500: oklch(0.6 0.009 285);
+  --neutral-600: oklch(0.5 0.01 285);
+  --neutral-700: oklch(0.4 0.01 285);
+  --neutral-800: oklch(0.3 0.01 285);
+  --neutral-900: oklch(0.2 0.01 285);
 
-  --surface-sunken: oklch(0.94 0 0);
-  --foreground-faint: oklch(0.5 0 0);
+  --surface-sunken: oklch(0.955 0.004 285);
+  --foreground-faint: oklch(0.5 0.01 285);
 
   /* Status: the dark-theme warning yellow (0.82) is illegible on white, so
      darken it to a readable amber. The rest carry over fine from :root. */
@@ -291,17 +300,17 @@
   --shadow-md: 0 4px 12px -2px oklch(0 0 0 / 0.1);
   --shadow-lg: 0 16px 40px -8px oklch(0 0 0 / 0.14);
 
-  /* Deepen the lavender accent so it stays legible on white surfaces. */
-  --primary: #5d4f96;
+  /* Deepen the iris accent so it stays legible on white surfaces. */
+  --primary: oklch(0.5 0.17 290);
   --primary-foreground: #ffffff;
-  --accent: #5d4f96;
-  --accent-hover: #4d4180;
-  --accent-active: #6e5fad;
+  --accent: oklch(0.5 0.17 290);
+  --accent-hover: oklch(0.44 0.16 290);
+  --accent-active: oklch(0.56 0.17 290);
   --accent-foreground: #ffffff;
-  --accent-soft: rgba(93, 79, 150, 0.12);
-  --accent-border: rgba(93, 79, 150, 0.4);
-  --accent-glow: rgba(93, 79, 150, 0.28);
-  --accent-dim: #b3a8cf;
+  --accent-soft: color-mix(in oklab, var(--accent) 12%, transparent);
+  --accent-border: color-mix(in oklab, var(--accent) 40%, transparent);
+  --accent-glow: color-mix(in oklab, var(--accent) 28%, transparent);
+  --accent-dim: oklch(0.78 0.06 290);
 }
 
 /* The theme editor's inspector swaps tokens to find which one paints an
@@ -334,7 +343,6 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
     font-family: var(--font-sans);
     font-size: var(--text-base);
     line-height: var(--leading-normal);
-    font-feature-settings: "ss01", "cv11";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -362,6 +370,20 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
     scrollbar-width: thin;
     scrollbar-color: var(--neutral-200) transparent;
   }
+}
+
+/* Display voice: Archivo opened up wide and set heavy, kept for the few
+   headings that name a whole page: page titles and hero names. */
+@utility font-display {
+  font-family: var(--font-display);
+  font-stretch: 125%;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* Narrow voice for tight UI labels (the navigation rail). */
+@utility font-narrow {
+  font-stretch: 87.5%;
 }
 
 @layer utilities {
@@ -564,46 +586,40 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
   }
 }
 
-/* Toast card — status icon on the header line, description tiered under it,
-   and the action button where the old inline Close used to sit. Dismissal is
-   always the round corner button sonner renders for non-custom toasts. */
+/* Toast card — status icon and title on the header line, the description
+   hanging from the title's left edge, and any actions in a column on the
+   right, centred on the card's height so they never add a row. Dismissal is
+   the round button on the card's top-right corner. */
 
 .alloy-toast {
   display: grid !important;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   grid-template-areas:
-    "icon content content content"
-    "icon .       cancel  action";
+    "icon title action cancel"
+    ".    desc  action cancel";
   align-items: start !important;
   column-gap: 10px !important;
   row-gap: 0 !important;
   width: 100%;
-  padding: 12px 14px !important;
+  padding: 14px !important;
   background: var(--surface-raised);
   color: var(--foreground);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md) !important;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg, var(--shadow-md)) !important;
 }
 
 /* Custom and message toasts have no status icon; do not reserve its column. */
 .alloy-toast:not(:has(> [data-icon])) {
   grid-template-columns: minmax(0, 1fr) auto auto;
   grid-template-areas:
-    "content content content"
-    ".       cancel  action";
-}
-
-/* The header row stays tight; only a real button opens the bottom row. */
-.alloy-toast:has(> [data-button]),
-.alloy-toast:has(> [data-cancel]),
-.alloy-toast:has(> [data-slot="button"]) {
-  row-gap: 8px !important;
+    "title action cancel"
+    "desc  action cancel";
 }
 
 .alloy-toast-icon {
   grid-area: icon;
-  align-self: start;
+  align-self: center;
   display: inline-flex;
   align-items: center;
   justify-content: center !important;
@@ -620,9 +636,22 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
   margin: 0 !important;
 }
 
+/* Title and description join the card's grid, so the action column can
+   span both rows. */
 .alloy-toast > [data-content] {
-  grid-area: content;
+  display: contents !important;
+}
+
+.alloy-toast > [data-content] > .alloy-toast-title {
+  grid-area: title;
   min-width: 0;
+  align-self: center;
+}
+
+.alloy-toast > [data-content] > .alloy-toast-description {
+  grid-area: desc;
+  min-width: 0;
+  margin-top: 2px;
 }
 
 .alloy-toast[data-type="success"] .alloy-toast-icon {
@@ -654,7 +683,7 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
 }
 
 /* Round dismiss button hanging off the card's top-right corner, clear of the
-   status icon. */
+   text. */
 .alloy-toast[data-styled="true"] > [data-close-button] {
   left: auto !important;
   right: 0 !important;
@@ -682,12 +711,13 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
   box-shadow: 0 0 0 2px var(--accent);
 }
 
-/* The action takes the primary sm button so an action toast keeps one clear
-   button in the slot the inline Close used to occupy. */
+/* The action takes the primary sm button, centred on the card's height. */
 .alloy-toast > [data-button],
 .alloy-toast > [data-slot="button"] {
   grid-area: action;
-  justify-self: end;
+  align-self: center;
+  /* A little more room from the text than the grid gap gives. */
+  margin: 0 0 0 6px !important;
   flex: none;
 }
 
@@ -724,6 +754,12 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
     0 0 0 4px var(--accent);
 }
 
+.alloy-toast > [data-cancel] {
+  grid-area: cancel;
+  align-self: center;
+  margin: 0 !important;
+}
+
 .alloy-toast[data-styled="true"] > [data-cancel] {
   border-color: var(--border-strong) !important;
   background: transparent !important;
@@ -734,7 +770,7 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
 @media (width >= 40rem) {
   .alloy-toast {
     column-gap: 8px !important;
-    padding: 10px 12px !important;
+    padding: 12px 14px !important;
   }
 
   .alloy-toast-icon {

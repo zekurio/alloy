@@ -10,6 +10,11 @@ export interface UploadQueueSummary {
   activeCount: number
   failedCount: number
   label: string
+  /**
+   * Mean progress (0-100) of the active jobs that report a number, or null
+   * when none do yet.
+   */
+  progress: number | null
 }
 
 /**
@@ -26,12 +31,20 @@ export function useUploadQueueSummary(): UploadQueueSummary | null {
         item.status !== "failed" && !isCompletedQueueStatus(item.status),
     )
     const failedCount = queue.filter((item) => item.status === "failed").length
+    const measured = active.filter(
+      (item) => item.showProgress !== false && !item.indeterminate,
+    )
 
     return {
       items: queue,
       activeCount: active.length,
       failedCount,
       label: summaryLabel(active, failedCount),
+      progress:
+        measured.length > 0
+          ? measured.reduce((sum, item) => sum + item.progress, 0) /
+            measured.length
+          : null,
     }
   }, [queue])
 }

@@ -11,9 +11,9 @@ function InputGroup({ className, ...props }: ComponentProps<"div">) {
       data-slot="input-group"
       role="group"
       className={cn(
-        "group/input-group relative flex h-9 w-full min-w-0 items-center rounded-lg border border-border bg-input outline-none sm:h-8",
+        "group/input-group relative flex h-9 w-full min-w-0 items-center rounded-lg border border-border-strong bg-input outline-none sm:h-8",
         fieldControlTransitionClassName,
-        "hover:border-border-strong hover:bg-surface-raised",
+        "hover:border-border-emphasis hover:bg-surface-raised",
         "in-data-[slot=combobox-content]:focus-within:border-inherit in-data-[slot=combobox-content]:focus-within:ring-0",
         "has-disabled:cursor-not-allowed has-disabled:bg-input/50 has-disabled:opacity-50",
         "has-[[data-slot=input-group-control]:focus-visible]:border-accent-border has-[[data-slot=input-group-control]:focus-visible]:bg-surface-raised has-[[data-slot=input-group-control]:focus-visible]:ring-2 has-[[data-slot=input-group-control]:focus-visible]:ring-accent-border/20 has-[[data-slot=input-group-control]:focus-visible]:ring-inset",

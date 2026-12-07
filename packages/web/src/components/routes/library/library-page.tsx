@@ -12,9 +12,9 @@ import { Link, useNavigate } from "@tanstack/react-router"
 import {
   AlertCircleIcon,
   BanIcon,
-  GlobeIcon,
-  LibraryIcon,
+  LayersIcon,
   SearchXIcon,
+  SquareCheckIcon,
 } from "lucide-react"
 import { useCallback, useMemo, useState } from "react"
 
@@ -28,6 +28,7 @@ import {
   SortDropdown,
   type SortDropdownOption,
 } from "@/components/clip/sort-dropdown"
+import { ToolbarChipButton } from "@/components/clip/toolbar-controls"
 import { EmptyState } from "@/components/feedback/empty-state"
 import { useDeferredSearchQuery } from "@/components/search/app-search"
 import { useUploadQueue } from "@/components/upload/upload-flow-context"
@@ -42,8 +43,15 @@ import { type LibrarySort, toLibrarySearch } from "@/lib/library-search"
 import { useInfiniteScrollSentinel } from "@/lib/use-infinite-scroll-sentinel"
 
 import { buildLibraryGroups, type LibraryGroupView } from "./library-data"
-import { filterLibraryClips } from "./library-entries"
+import { filterLibraryClips, type LibraryVisibility } from "./library-entries"
 import { UploadedClipCard } from "./library-entry-cards"
+import {
+  LibrarySelectionBar,
+  SelectableClip,
+  useLibrarySelection,
+  type LibrarySelection,
+} from "./library-selection"
+import { LibraryVisibilityFilter } from "./library-visibility-filter"
 
 const LIBRARY_SORT_OPTIONS: ReadonlyArray<SortDropdownOption<LibrarySort>> = [
   { key: "recent", label: t("Newest") },
@@ -61,9 +69,11 @@ export function LibraryPage({
   const queryClient = useQueryClient()
   const deferredQuery = useDeferredSearchQuery()
   const [groupKey, setGroupKey] = useState<string | null>(null)
+  const [visibility, setVisibility] = useState<LibraryVisibility>("any")
   const { queue } = useUploadQueue()
   const model = useLibraryContentModel({
     media,
+    visibility,
     query: deferredQuery,
     groupKey,
     sort,
@@ -79,9 +89,10 @@ export function LibraryPage({
     () => new Map(queue.map((item) => [item.id, item])),
     [queue],
   )
+  const selection = useLibrarySelection(model.rows)
 
   return (
-    <AppMainColumn>
+    <AppMainColumn className="relative">
       <PageToolbar pinned rail={false}>
         <LibraryToolbar
           groups={model.groups}
@@ -98,6 +109,17 @@ export function LibraryPage({
               })
             }}
           />
+          <LibraryVisibilityFilter
+            value={visibility}
+            onChange={setVisibility}
+          />
+          {selection.selecting ? null : (
+            <ToolbarChipButton
+              icon={<SquareCheckIcon />}
+              label={t("Select")}
+              onClick={() => selection.setPicking(true)}
+            />
+          )}
           <SortDropdown
             value={sort}
             options={LIBRARY_SORT_OPTIONS}
@@ -111,7 +133,9 @@ export function LibraryPage({
           />
         </div>
       </PageToolbar>
-      <AppMainScroll className="!pt-0">
+      {/* While picking, the scroll end clears the floating action bar so the
+          last row's pick boxes stay reachable. */}
+      <AppMainScroll className={selection.selecting ? "!pt-0 !pb-24" : "!pt-0"}>
         <section className="flex w-full flex-col gap-6">
           <LibraryBody
             rows={model.rows}
@@ -119,6 +143,7 @@ export function LibraryPage({
             loading={model.loading}
             hasAnything={model.hasAnything}
             query={deferredQuery}
+            selection={selection}
             onOpen={(row) => {
               warmCloudClip(row)
               void navigate({
@@ -132,17 +157,20 @@ export function LibraryPage({
           <LibraryPagingSentinel paging={model.paging} />
         </section>
       </AppMainScroll>
+      <LibrarySelectionBar selection={selection} total={model.rows.length} />
     </AppMainColumn>
   )
 }
 
 function useLibraryContentModel({
   media,
+  visibility,
   query,
   groupKey,
   sort,
 }: {
   media: MediaFilter
+  visibility: LibraryVisibility
   query: string
   groupKey: string | null
   sort: LibrarySort
@@ -164,8 +192,8 @@ function useLibraryContentModel({
     const active = groupKey
       ? (groups.find((group) => group.key === groupKey) ?? null)
       : null
-    return filterLibraryClips(uploaded, { active, media, query })
-  }, [uploaded, groups, groupKey, media, query])
+    return filterLibraryClips(uploaded, { active, media, visibility, query })
+  }, [uploaded, groups, groupKey, media, visibility, query])
   const pagingError = uploadedQuery.isFetchNextPageError
   // A filter can hide every loaded clip while older pages may still match;
   // keep loading rather than claiming the library has nothing here.
@@ -248,7 +276,7 @@ function LibraryToolbar({
 }) {
   const ALL_GAMES = "__all"
   const options: FilterChipOption<string>[] = [
-    { key: ALL_GAMES, label: t("All games"), icon: <GlobeIcon /> },
+    { key: ALL_GAMES, label: t("All games") },
     ...groups.map((group) => ({
       key: group.key,
       label: group.label,
@@ -276,6 +304,7 @@ function LibraryBody({
   loading,
   hasAnything,
   query,
+  selection,
   onOpen,
   onIntent,
 }: {
@@ -284,6 +313,7 @@ function LibraryBody({
   loading: boolean
   hasAnything: boolean
   query: string
+  selection: LibrarySelection
   onOpen: (row: ClipRow) => void
   onIntent: (row: ClipRow) => void
 }) {
@@ -295,7 +325,7 @@ function LibraryBody({
     if (!hasAnything) {
       return (
         <EmptyState
-          icon={LibraryIcon}
+          icon={LayersIcon}
           size="lg"
           fill
           title={t("Your library is empty")}
@@ -322,13 +352,20 @@ function LibraryBody({
   return (
     <ClipGrid>
       {rows.map((row) => (
-        <UploadedClipCard
+        <SelectableClip
           key={row.id}
-          row={row}
-          transfer={transferByClipId.get(row.id)}
-          onOpen={() => onOpen(row)}
-          onIntent={() => onIntent(row)}
-        />
+          title={row.title}
+          selected={selection.ids.has(row.id)}
+          selecting={selection.selecting}
+          onToggle={() => selection.toggle(row.id)}
+        >
+          <UploadedClipCard
+            row={row}
+            transfer={transferByClipId.get(row.id)}
+            onOpen={() => onOpen(row)}
+            onIntent={() => onIntent(row)}
+          />
+        </SelectableClip>
       ))}
     </ClipGrid>
   )

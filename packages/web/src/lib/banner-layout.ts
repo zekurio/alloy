@@ -1,4 +1,11 @@
-export const APP_BANNER_HEIGHT_CLASS = "aspect-[4/1] min-h-[96px] max-h-[375px]"
+export const APP_BANNER_HEIGHT_CLASS = "aspect-[4/1] min-h-[96px] max-h-[260px]"
+
+/**
+ * The profile page's banner: shorter than a game hero, so the person's clips
+ * start above the fold instead of under a wall of artwork.
+ */
+export const PROFILE_PAGE_BANNER_HEIGHT_CLASS =
+  "aspect-[7/1] min-h-[88px] max-h-[160px]"
 
 /**
  * Strictly fixed banner aspect for the floating profile card and its settings

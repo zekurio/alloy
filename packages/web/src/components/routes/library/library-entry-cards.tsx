@@ -7,7 +7,7 @@ import type { ComponentType } from "react"
 
 import type { QueueItem } from "@/components/upload/upload-queue-types"
 import { gameHref } from "@/lib/app-paths"
-import { toClipCardData } from "@/lib/clip-format"
+import { clipCardDuration, toClipCardData } from "@/lib/clip-format"
 import { formatRelativeTime } from "@/lib/date-format"
 
 import { useClipCardGameLink } from "../../clip/clip-card-links"
@@ -38,33 +38,13 @@ function LibraryCardTitle({ title }: { title: string }) {
   )
 }
 
-function LibrarySourceBadge({ source }: { source: LibrarySource }) {
+/** The thumbnail's tag for a clip that isn't public. Public goes unmarked. */
+function LibrarySourceTag({ source }: { source: LibrarySource }) {
   const { icon: SourceIcon, label } = SOURCE_META[source]
   return (
-    <span
-      className="text-foreground-muted inline-flex shrink-0 items-center gap-1 whitespace-nowrap opacity-80"
-      title={label}
-      aria-label={label}
-    >
-      <SourceIcon className="size-3" aria-hidden />
-      <span>{label}</span>
-    </span>
-  )
-}
-
-/** Shared meta line for library cards: visibility · age. */
-function LibraryCardMeta({
-  source,
-  createdAt,
-}: {
-  source: LibrarySource
-  createdAt: string
-}) {
-  return (
     <>
-      <LibrarySourceBadge source={source} />
-      <span className="shrink-0">{"·"}</span>
-      <span className="truncate">{formatRelativeTime(createdAt)}</span>
+      <SourceIcon aria-hidden />
+      {label}
     </>
   )
 }
@@ -95,11 +75,12 @@ export function UploadedClipCard({
       titleContent={<LibraryCardTitle title={card.title} />}
       author=""
       game={card.game}
-      gameIcon={card.gameRef?.iconUrl ?? null}
+      gameIcon={card.gameRef?.iconUrl ?? card.gameRef?.logoUrl ?? null}
       gameHref={gameUrl}
       renderGameLink={renderGameLink}
       views={card.views}
       viewCount={card.viewCount}
+      duration={clipCardDuration(row)}
       thumbnail={thumbnail}
       thumbnailSrcSet={
         thumbnail === transfer?.thumbUrl
@@ -114,9 +95,13 @@ export function UploadedClipCard({
       thumbnailLabel={t("Edit {title}", { title: card.title })}
       onThumbnailClick={onOpen}
       onThumbnailIntent={onIntent}
-      metaContent={
-        <LibraryCardMeta source={source} createdAt={row.createdAt} />
+      thumbnailTag={
+        source === "on-profile" ? undefined : (
+          <LibrarySourceTag source={source} />
+        )
       }
+      // Published, or uploaded if it never was, as other cards date it.
+      postedAt={formatRelativeTime(row.publishedAt ?? row.createdAt)}
     />
   )
 }

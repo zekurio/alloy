@@ -20,6 +20,8 @@ type ZoomState = {
   view: ImageZoomView
   setView: Dispatch<SetStateAction<ImageZoomView>>
   onPinchStart?: () => void
+  /** The wheel zooms without Ctrl, for a viewer with nothing to scroll. */
+  plainWheel?: boolean
 }
 
 type ZoomRefs = {
@@ -39,9 +41,26 @@ export function useImageZoomInteractions(state: ZoomState) {
     pinching: refs.pinching,
     drag: refs.drag,
   })
+  const zoomAt = (next: number, clientX: number, clientY: number) => {
+    const viewport = refs.viewportRef.current
+    const content = refs.contentRef.current
+    if (!viewport || !content) return
+    state.setView((current) =>
+      zoomAtPoint(
+        viewport,
+        content,
+        current.zoom,
+        current.offset,
+        next,
+        clientX,
+        clientY,
+      ),
+    )
+  }
   return {
     viewportRef: refs.viewportRef,
     contentRef: refs.contentRef,
+    zoomAt,
     ...pan,
   }
 }
@@ -50,6 +69,7 @@ function useImageZoomGestureState({
   view: { zoom, offset },
   setView,
   onPinchStart,
+  plainWheel = false,
 }: ZoomState): ZoomRefs {
   const viewportRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
@@ -67,9 +87,12 @@ function useImageZoomGestureState({
     },
   )
   const wheelZoom = useEffectEvent((event: WheelEvent) => {
-    if (!event.ctrlKey) return
+    if (!event.ctrlKey && !plainWheel) return
     event.preventDefault()
-    zoomAt(zoom * Math.exp(-event.deltaY * 0.01), event.clientX, event.clientY)
+    // A trackpad pinch arrives as Ctrl+wheel in small steps; a mouse wheel
+    // notch is ~100px, so it gets a gentler rate (about 1.2× a notch).
+    const rate = event.ctrlKey ? 0.01 : 0.002
+    zoomAt(zoom * Math.exp(-event.deltaY * rate), event.clientX, event.clientY)
   })
   const touchZoom = useEffectEvent((event: TouchEvent) => {
     if (event.touches.length !== 2) return
@@ -147,13 +170,11 @@ function useImageZoomPan({
       const content = contentRef.current
       if (!start || start.id !== event.pointerId || !viewport || !content)
         return
-      const maxX = Math.max(
-        0,
-        (content.offsetWidth * zoom - viewport.clientWidth) / 2,
-      )
+      const shown = shownSize(content)
+      const maxX = Math.max(0, (shown.width * zoom - viewport.clientWidth) / 2)
       const maxY = Math.max(
         0,
-        (content.offsetHeight * zoom - viewport.clientHeight) / 2,
+        (shown.height * zoom - viewport.clientHeight) / 2,
       )
       const nextOffset = {
         x: Math.max(
@@ -189,13 +210,33 @@ function zoomAtPoint(
   const factor = target / zoom
   const x = clientX - rect.left - rect.width / 2
   const y = clientY - rect.top - rect.height / 2
-  const maxX = Math.max(0, (content.offsetWidth * target - rect.width) / 2)
-  const maxY = Math.max(0, (content.offsetHeight * target - rect.height) / 2)
+  const shown = shownSize(content)
+  const maxX = Math.max(0, (shown.width * target - rect.width) / 2)
+  const maxY = Math.max(0, (shown.height * target - rect.height) / 2)
   return {
     zoom: target,
     offset: {
       x: Math.max(-maxX, Math.min(maxX, x - (x - offset.x) * factor)),
       y: Math.max(-maxY, Math.min(maxY, y - (y - offset.y) * factor)),
     },
+  }
+}
+
+/**
+ * The size of what's actually visible in `content`: an `object-contain` image
+ * leaves bands that panning shouldn't reach, so its fitted box counts, not
+ * the box around it.
+ */
+function shownSize(content: HTMLDivElement) {
+  const box = { width: content.offsetWidth, height: content.offsetHeight }
+  const image = content.querySelector("img")
+  if (!image || !image.naturalWidth || !image.naturalHeight) return box
+  const scale = Math.min(
+    box.width / image.naturalWidth,
+    box.height / image.naturalHeight,
+  )
+  return {
+    width: image.naturalWidth * scale,
+    height: image.naturalHeight * scale,
   }
 }

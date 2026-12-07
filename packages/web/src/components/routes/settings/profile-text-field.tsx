@@ -31,6 +31,8 @@ export function ProfileTextField({
   isSubmitting,
   label,
   onChangeValue,
+  placeholder,
+  required = false,
   submissionAttempts,
 }: {
   autoComplete: string
@@ -41,6 +43,8 @@ export function ProfileTextField({
   isSubmitting: boolean
   label: string
   onChangeValue?: (value: string) => string
+  placeholder?: string
+  required?: boolean
   submissionAttempts: number
 }) {
   const { errors, invalid } = fieldErrorState(
@@ -51,7 +55,7 @@ export function ProfileTextField({
 
   return (
     <Field>
-      <FieldLabel htmlFor={field.name} required>
+      <FieldLabel htmlFor={field.name} required={required}>
         {label}
       </FieldLabel>
       <Input
@@ -63,6 +67,7 @@ export function ProfileTextField({
         autoCorrect="off"
         spellCheck={false}
         value={field.state.value}
+        placeholder={placeholder}
         onBlur={field.handleBlur}
         onChange={(e) =>
           field.handleChange(onChangeValue?.(e.target.value) ?? e.target.value)

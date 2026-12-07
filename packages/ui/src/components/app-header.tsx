@@ -13,11 +13,11 @@ function AppHeader({ className, ...props }: ComponentProps<"header">) {
     <header
       data-slot="app-header"
       className={cn(
-        "relative grid min-w-0 grid-flow-col auto-cols-auto items-center gap-2 px-2 sm:gap-3 sm:px-5 md:pl-0",
+        "relative grid min-w-0 grid-flow-col auto-cols-auto items-center gap-2 px-2 sm:gap-3 sm:px-5 md:gap-0 md:px-0",
         "[grid-template-columns:auto_minmax(0,1fr)]",
         // Desktop: left cluster / centered search / right cluster.
         "md:[grid-template-columns:var(--header-grid)]",
-        "h-[var(--header-h)] border-b border-border bg-surface",
+        "h-[var(--header-h)] border-b border-border bg-background",
         className,
       )}
       {...props}
@@ -27,7 +27,7 @@ function AppHeader({ className, ...props }: ComponentProps<"header">) {
 
 function AppHeaderBrand({
   className,
-  size = 32,
+  size = 28,
   showText = false,
   renderLogo,
   children,
@@ -51,8 +51,8 @@ function AppHeaderBrand({
     <div
       data-slot="app-header-brand"
       className={cn(
-        // pl-2.5 optically centers the 32px mark over the 52px sidebar rail.
-        "flex min-w-0 items-center justify-self-start md:pl-2.5",
+        // pl-5 centres the 28px mark over the sidebar's item glyphs.
+        "flex min-w-0 items-center justify-self-start md:min-w-max md:pl-5",
         className,
       )}
       {...props}
@@ -61,7 +61,7 @@ function AppHeaderBrand({
       {children ? (
         // Extra controls (e.g. back/forward navigation) sit directly next to
         // the wordmark.
-        <div className="flex items-center gap-1 pl-2">{children}</div>
+        <div className="flex items-center gap-1 pl-4">{children}</div>
       ) : null}
     </div>
   )
@@ -138,20 +138,23 @@ function AppHeaderSearch({
       data-expanded={expanded ? "true" : undefined}
       className={cn(
         "relative w-full min-w-0 justify-self-stretch",
+        // Centred on the window between two equal tracks. Equal margins keep
+        // it off the neighbours without moving its centre.
+        "md:col-start-2 md:mx-3 md:w-auto",
         "max-sm:data-[expanded=true]:z-30",
         containerClassName,
       )}
     >
-      <div className="group/search relative flex h-11 w-full items-center md:h-8">
+      <div className="group/search relative flex h-11 w-full items-center md:h-9">
         <span
           aria-hidden
           className={cn(
-            "pointer-events-none absolute top-1/2 left-3 z-10 -translate-y-1/2 md:left-2.5",
+            "pointer-events-none absolute top-1/2 left-3 z-10 -translate-y-1/2 md:left-3",
             // Leading icon picks up the accent colour while the input is
             // focused — another visual cue the field is active. On mobile the
             // input sits on a transparent surface, so lift the resting glyph a
             // step brighter to stay legible against the dark header.
-            "text-foreground-faint max-md:text-foreground-muted [&_svg]:size-5 md:[&_svg]:size-3.5",
+            "text-foreground-dim max-md:text-foreground-muted [&_svg]:size-5 md:[&_svg]:size-4",
             "transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)]",
             "group-focus-within/search:text-accent",
           )}
@@ -178,7 +181,8 @@ function AppHeaderSearch({
             onFocus?.(event)
           }}
           className={cn(
-            "h-full w-full min-w-0 rounded-lg border border-border bg-transparent pr-12 pl-10 md:pr-11 md:pl-8",
+            "h-full w-full min-w-0 rounded-lg border border-border bg-surface pr-12 pl-10 md:pr-11 md:pl-9",
+            "hover:border-border-strong hover:bg-surface-raised",
             "max-md:border-transparent",
             "text-base text-foreground placeholder:text-foreground-faint max-md:placeholder:text-foreground-muted md:text-sm",
             "transition-[border-color,background-color,box-shadow,border-radius] duration-[var(--duration-fast)] ease-[var(--ease-out)]",
@@ -242,7 +246,10 @@ function AppHeaderActions({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="app-header-actions"
-      className={cn("flex items-center justify-self-end gap-1", className)}
+      className={cn(
+        "flex items-center justify-self-end gap-1 md:col-start-3 md:pr-[var(--app-content-padding)]",
+        className,
+      )}
       {...props}
     />
   )

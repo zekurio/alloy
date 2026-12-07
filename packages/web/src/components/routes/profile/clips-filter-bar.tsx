@@ -1,6 +1,8 @@
+import type { MediaFilter } from "@alloy/contracts"
 import { t } from "@alloy/i18n"
-import { Link } from "@tanstack/react-router"
+import { Link, useNavigate } from "@tanstack/react-router"
 
+import { MediaFilterControl } from "@/components/clip/media-filter-control"
 import {
   SortDropdown,
   type SortDropdownOption,
@@ -11,8 +13,6 @@ import {
   type ProfileClipSort,
 } from "@/lib/profile-all-search"
 
-export type ProfileClipTab = "all" | "screenshots"
-
 type GameOption = {
   slug: string
   name: string
@@ -22,7 +22,7 @@ type GameOption = {
 
 type ClipsFilterBarProps = {
   username: string
-  tab: ProfileClipTab
+  media: MediaFilter
   sort: ProfileClipSort
   gameSlug: string | null
   gameOptions: GameOption[]
@@ -36,13 +36,15 @@ const SORT_OPTIONS: ReadonlyArray<SortDropdownOption<ProfileClipSort>> = [
 
 export function ClipsFilterBar({
   username,
-  tab,
+  media,
   sort,
   gameSlug,
   gameOptions,
 }: ClipsFilterBarProps) {
-  const media = tab === "screenshots" ? "image" : "video"
-  const to = PROFILE_CLIP_ROUTES[tab]
+  const navigate = useNavigate()
+  const to = "/u/$username/all"
+  // "All" is the default and stays out of the URL.
+  const mediaParam = media === "all" ? undefined : media
 
   return (
     <>
@@ -55,13 +57,27 @@ export function ClipsFilterBar({
             <Link
               to={to}
               params={{ username }}
-              search={profileClipSearchFor(sort, game ?? null, media)}
+              search={profileClipSearchFor(sort, game ?? null, mediaParam)}
             />
           )}
         />
       ) : null}
 
       <div className="ml-auto flex shrink-0 items-center gap-2">
+        <MediaFilterControl
+          value={media}
+          onChange={(next) => {
+            void navigate({
+              to,
+              params: { username },
+              search: profileClipSearchFor(
+                sort,
+                gameSlug,
+                next === "all" ? undefined : next,
+              ),
+            })
+          }}
+        />
         <SortDropdown
           value={sort}
           options={SORT_OPTIONS}
@@ -69,7 +85,7 @@ export function ClipsFilterBar({
             <Link
               to={to}
               params={{ username }}
-              search={profileClipSearchFor(opt.key, gameSlug, media)}
+              search={profileClipSearchFor(opt.key, gameSlug, mediaParam)}
               data-active={active ? "true" : undefined}
             />
           )}
@@ -78,8 +94,3 @@ export function ClipsFilterBar({
     </>
   )
 }
-
-const PROFILE_CLIP_ROUTES = {
-  all: "/u/$username/all",
-  screenshots: "/u/$username/screenshots",
-} as const

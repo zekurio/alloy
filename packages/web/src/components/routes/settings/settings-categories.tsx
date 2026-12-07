@@ -19,13 +19,13 @@ import {
   DatabaseIcon,
   FilmIcon,
   Gamepad2Icon,
-  LanguagesIcon,
+  Settings2Icon,
   KeyRoundIcon,
   PaintbrushIcon,
   type LucideIcon,
   PaletteIcon,
   ShieldUserIcon,
-  SlidersHorizontalIcon,
+  GaugeIcon,
   UserIcon,
   UsersIcon,
   WebhookIcon,
@@ -153,7 +153,10 @@ function ProfilePanel() {
       <SettingsSubsection
         id="identity"
         title={t("Identity")}
-        description={t("How you appear to everyone else on this server.")}
+        titleHidden
+        description={t(
+          "How you appear to everyone else on this server. Click the banner or picture to change it.",
+        )}
       >
         <ProfileCard
           key={user.id}
@@ -255,12 +258,12 @@ const CATEGORY_PANELS = {
   profile: { icon: UserIcon, Panel: ProfilePanel },
   account: { icon: ShieldUserIcon, Panel: AccountPanel },
   appearance: { icon: PaletteIcon, Panel: AppearancePanel },
-  general: { icon: LanguagesIcon, Panel: GeneralPanel },
+  general: { icon: Settings2Icon, Panel: GeneralPanel },
   storage: { icon: DatabaseIcon, Panel: StoragePanel },
   "admin/branding": { icon: PaintbrushIcon, Panel: AdminAppearancePanel },
   "admin/authentication": { icon: KeyRoundIcon, Panel: AdminAuthPanel },
   "admin/upload-limits": {
-    icon: SlidersHorizontalIcon,
+    icon: GaugeIcon,
     Panel: AdminUploadLimitsPanel,
   },
   "admin/transcoding": { icon: FilmIcon, Panel: AdminTranscodingPanel },

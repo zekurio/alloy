@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router"
 import {
   GamepadIcon,
   ClapperboardIcon,
-  LibraryIcon,
+  LayersIcon,
   ImageIcon,
 } from "lucide-react"
 import type { ReactNode } from "react"
@@ -59,7 +59,7 @@ export function MobileBottomNav({ session }: { session: boolean }) {
           to="/library"
           active={isLibrary}
           label={t("Library")}
-          icon={<LibraryIcon />}
+          icon={<LayersIcon />}
         />
       </div>
     </nav>

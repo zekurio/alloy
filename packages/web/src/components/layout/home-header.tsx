@@ -20,10 +20,15 @@ import type { ReactNode } from "react"
 
 import { useAppSearchStore } from "@/components/search/app-search"
 import { SearchResultsPopover } from "@/components/search/search-results-popover"
+import { UploadCenter } from "@/components/upload/upload-center"
 
 import { UserMenu } from "./user-menu"
 
-export function HomeHeader() {
+/**
+ * `uploads` adds the Upload button and the upload activity center; the shell
+ * passes it for signed-in viewers while no editor is open.
+ */
+export function HomeHeader({ uploads = false }: { uploads?: boolean }) {
   const query = useAppSearchStore((state) => state.query)
   const { setQuery, clear, setOpen } = useAppSearchStore.getState()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -90,8 +95,14 @@ export function HomeHeader() {
       >
         <SearchResultsPopover />
       </AppHeaderSearch>
-      <AppHeaderActions className="h-full gap-1.5">
-        <UserMenu />
+      <AppHeaderActions className="h-full gap-2">
+        {uploads ? (
+          <div className="hidden items-center md:flex">
+            <UploadCenter />
+          </div>
+        ) : null}
+        {/* Wide layouts keep the account menu at the foot of the sidebar. */}
+        <UserMenu className="md:hidden" />
       </AppHeaderActions>
     </AppHeader>
   )
@@ -99,6 +110,9 @@ export function HomeHeader() {
 
 function HeaderNavigation() {
   const history = useHeaderNavigationHistory()
+  // A fresh tab has nowhere to go; two greyed-out arrows would only read as
+  // broken controls, so they appear once there is history to move through.
+  if (!history.canGoBack && !history.canGoForward) return null
 
   return (
     <TooltipProvider delay={300}>
@@ -209,7 +223,7 @@ function HeaderNavigationButton({
             aria-label={label}
             disabled={disabled}
             onClick={onClick}
-            className="text-foreground-muted hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background active:text-foreground-muted disabled:text-foreground-faint grid size-9 place-items-center rounded-md border-0 bg-transparent p-0 transition-colors outline-none hover:bg-transparent focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-5"
+            className="text-foreground hover:bg-surface-raised focus-visible:ring-ring focus-visible:ring-offset-background active:text-foreground-dim disabled:text-foreground-faint grid size-9 place-items-center rounded-full border-0 bg-transparent p-0 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-5"
           >
             {children}
           </button>
