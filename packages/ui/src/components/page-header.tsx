@@ -43,7 +43,9 @@ function PageHeader({
           ) : null}
         </div>
         {description ? (
-          <p className="text-foreground-dim truncate text-sm">{description}</p>
+          <p className="text-foreground-muted truncate text-[14px] leading-5">
+            {description}
+          </p>
         ) : null}
       </div>
       {actions ? (

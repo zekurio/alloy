@@ -210,7 +210,8 @@ function ClipCard({
           !gallery &&
             !compact &&
             "-mx-[var(--app-content-padding,0.75rem)] md:mx-0",
-          compact && "flex min-w-0 overflow-hidden rounded-md",
+          compact &&
+            "flex min-w-0 overflow-hidden rounded-md after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-white/10 after:ring-inset",
         )}
       >
         <ClipCardThumb

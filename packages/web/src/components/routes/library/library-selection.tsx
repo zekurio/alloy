@@ -140,7 +140,7 @@ export function SelectableClip({
           "focus-visible:ring-ring focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none",
           selected
             ? "border-accent bg-accent text-accent-foreground"
-            : "border-white/90 bg-black/50 text-transparent shadow-[0_0_0_1px_oklch(0_0_0/0.4)] hover:border-white",
+            : "border-[1.5px] border-white/75 bg-black/65 text-transparent shadow-[0_0_0_1px_oklch(0_0_0/0.4)] hover:border-white",
           selecting || selected
             ? "opacity-100"
             : "opacity-0 group-hover/select:opacity-100",
@@ -236,7 +236,7 @@ export function LibrarySelectionBar({
         aria-label={t("Selected clips")}
         className={cn(
           "absolute bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-xl border p-1.5 pl-4",
-          "border-border-strong bg-surface-raised shadow-[0_0_0_1px_oklch(0_0_0/0.5),0_18px_48px_-8px_oklch(0_0_0/0.9)]",
+          "border-white/15 bg-surface-raised/95 shadow-[0_0_0_1px_oklch(0_0_0/0.6),0_24px_56px_-8px_oklch(0_0_0/0.95)] backdrop-blur-md",
           "animate-in fade-in-0 slide-in-from-bottom-2 duration-[var(--duration-base)]",
           "max-md:bottom-[calc(var(--bottomnav-h)+env(safe-area-inset-bottom)+12px)]",
         )}
@@ -279,7 +279,7 @@ export function LibrarySelectionBar({
         <span aria-hidden className="bg-border mx-1 h-5 w-px" />
         <Button
           variant="ghost"
-          className="text-danger hover:bg-danger-soft hover:text-danger"
+          className="hover:bg-danger-soft text-[color-mix(in_oklab,var(--danger)_75%,white)] hover:text-[color-mix(in_oklab,var(--danger)_75%,white)]"
           disabled={busy || count === 0}
           onClick={() => setConfirmOpen(true)}
         >
