@@ -27,6 +27,7 @@ use crate::settings::panel::{
 use crate::theme::ActivePalette;
 use crate::ui::controls::{Select, SelectOption, Slider, Switch, Tone, callout, setting_rows};
 use crate::ui::dialog::{self, ConfirmDialog, ModalView};
+use crate::ui::smooth_scroll::SmoothScrollExt as _;
 use crate::ui::text_field::TextField;
 use crate::ui::toast;
 use crate::ui::{
@@ -1165,6 +1166,7 @@ impl Render for ProcessPicker {
                             .flex_1()
                             .min_h_0()
                             .overflow_y_scroll()
+                            .smooth_scroll(None)
                             .child(content),
                     ),
             )

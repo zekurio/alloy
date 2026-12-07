@@ -45,6 +45,7 @@ use crate::shell;
 use crate::theme::ActivePalette;
 use crate::ui::dialog;
 use crate::ui::menu::{MenuEntry, Popup};
+use crate::ui::smooth_scroll::SmoothScrollExt as _;
 use crate::ui::toast;
 use crate::ui::{Button, RADIUS_LG, TextScale, spinner};
 use crate::upload;
@@ -1110,6 +1111,7 @@ impl ClipEditor {
         sheet(cx)
             .id("clip-sheet")
             .overflow_y_scroll()
+            .smooth_scroll(None)
             .p_4()
             .gap_5()
             .child(metadata)

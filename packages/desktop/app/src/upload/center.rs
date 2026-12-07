@@ -14,6 +14,7 @@ use crate::desktop::Desktop;
 use crate::i18n::{t, tp};
 use crate::router::Route;
 use crate::theme::ActivePalette;
+use crate::ui::smooth_scroll::SmoothScrollExt as _;
 use crate::ui::{
     Button, CONTENT_PADDING, HEADER_HEIGHT, RADIUS_LG, RADIUS_MD, RADIUS_SM, TextScale,
     avatar_colors, icon, icon_sized, remote_image,
@@ -296,6 +297,7 @@ impl UploadCenter {
                     .min_h_0()
                     .max_h(px(LIST_MAX_HEIGHT))
                     .overflow_y_scroll()
+                    .smooth_scroll(None)
                     .p_2()
                     .map(|this| match summary {
                         Some(summary) => {

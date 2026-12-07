@@ -19,6 +19,7 @@ use crate::pages::feed::opener;
 use crate::runtime;
 use crate::theme::ActivePalette;
 use crate::ui::menu::Popup;
+use crate::ui::smooth_scroll::SmoothScrollExt as _;
 use crate::ui::{
     Button, CONTENT_PADDING, EmptySize, RADIUS_LG, TextScale, empty_state_with, icon_sized, spinner,
 };
@@ -402,7 +403,7 @@ impl Render for TagPage {
                     .flex()
                     .flex_col()
                     .overflow_y_scroll()
-                    .track_scroll(&self.scroll)
+                    .smooth_scroll(&self.scroll)
                     .py(px(CONTENT_PADDING))
                     .child(div().px(px(CONTENT_PADDING)).child(self.render_header(cx)))
                     .child(in_flow)

@@ -21,6 +21,7 @@ use crate::router::{ProfileTab, Route};
 use crate::runtime;
 use crate::shell::navigate;
 use crate::theme::{ActivePalette, Appearance};
+use crate::ui::smooth_scroll::SmoothScrollExt as _;
 use crate::ui::{RADIUS_MD, RADIUS_SM, TextScale, avatar, icon_sized};
 
 /// `SEARCH_DEBOUNCE_MS`.
@@ -673,7 +674,7 @@ impl SearchPopover {
             .flex_col()
             .max_h(window.viewport_size().height * 0.7)
             .overflow_y_scroll()
-            .track_scroll(&self.scroll)
+            .smooth_scroll(&self.scroll)
             .pt(px(2.))
             .children(
                 sections

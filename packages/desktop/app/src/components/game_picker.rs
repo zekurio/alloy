@@ -17,6 +17,7 @@ use crate::i18n::{t, tp};
 use crate::runtime;
 use crate::settings::panel::error_message;
 use crate::theme::ActivePalette;
+use crate::ui::smooth_scroll::SmoothScrollExt as _;
 use crate::ui::toast;
 use crate::ui::{Button, ButtonSize, RADIUS_LG, RADIUS_MD, TextScale, game_icon, icon_sized};
 
@@ -472,6 +473,7 @@ impl GameCombobox {
                         .flex_col()
                         .max_h(px(LIST_MAX_HEIGHT))
                         .overflow_y_scroll()
+                        .smooth_scroll(None)
                         .p_1()
                         .children(items.into_iter().enumerate().map(|(index, item)| {
                             let active = index == highlighted;
