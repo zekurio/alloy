@@ -39,6 +39,12 @@ import { useInfiniteScrollSentinel } from "@/lib/use-infinite-scroll-sentinel"
 import { buildLibraryGroups, type LibraryGroupView } from "./library-data"
 import { filterLibraryClips, type LibraryVisibility } from "./library-entries"
 import { UploadedClipCard } from "./library-entry-cards"
+import {
+  LibrarySelectionBar,
+  SelectableClip,
+  useLibrarySelection,
+  type LibrarySelection,
+} from "./library-selection"
 import { LibraryVisibilityFilter } from "./library-visibility-filter"
 
 const LIBRARY_SORT_OPTIONS: ReadonlyArray<SortDropdownOption<LibrarySort>> = [
@@ -77,9 +83,10 @@ export function LibraryPage({
     () => new Map(queue.map((item) => [item.id, item])),
     [queue],
   )
+  const selection = useLibrarySelection(model.rows)
 
   return (
-    <AppMainColumn>
+    <AppMainColumn className="relative">
       <PageHeader
         title={t("Library")}
         description={t("Everything you've uploaded, public or not")}
@@ -125,6 +132,7 @@ export function LibraryPage({
             loading={model.loading}
             hasAnything={model.hasAnything}
             query={deferredQuery}
+            selection={selection}
             onOpen={(row) => {
               warmCloudClip(row)
               void navigate({
@@ -138,6 +146,7 @@ export function LibraryPage({
           <LibraryPagingSentinel paging={model.paging} />
         </section>
       </AppMainScroll>
+      <LibrarySelectionBar selection={selection} total={model.rows.length} />
     </AppMainColumn>
   )
 }
@@ -284,6 +293,7 @@ function LibraryBody({
   loading,
   hasAnything,
   query,
+  selection,
   onOpen,
   onIntent,
 }: {
@@ -292,6 +302,7 @@ function LibraryBody({
   loading: boolean
   hasAnything: boolean
   query: string
+  selection: LibrarySelection
   onOpen: (row: ClipRow) => void
   onIntent: (row: ClipRow) => void
 }) {
@@ -330,13 +341,20 @@ function LibraryBody({
   return (
     <ClipGrid>
       {rows.map((row) => (
-        <UploadedClipCard
+        <SelectableClip
           key={row.id}
-          row={row}
-          transfer={transferByClipId.get(row.id)}
-          onOpen={() => onOpen(row)}
-          onIntent={() => onIntent(row)}
-        />
+          title={row.title}
+          selected={selection.ids.has(row.id)}
+          selecting={selection.selecting}
+          onToggle={() => selection.toggle(row.id)}
+        >
+          <UploadedClipCard
+            row={row}
+            transfer={transferByClipId.get(row.id)}
+            onOpen={() => onOpen(row)}
+            onIntent={() => onIntent(row)}
+          />
+        </SelectableClip>
       ))}
     </ClipGrid>
   )

@@ -30,6 +30,7 @@ export const MEDIA_MESSAGES = {
     "Wähle ein MP4-Video oder ein Bild im Format PNG, JPEG oder WebP.",
   "Choose date": "Datum wählen",
   "Clear date": "Datum löschen",
+  "Clear selection": "Auswahl aufheben",
   "Click media to edit.": "Medien zum Bearbeiten anklicken.",
   "Click the avatar or banner to add media.":
     "Klicke auf Avatar oder Banner, um Medien hinzuzufügen.",
@@ -62,6 +63,9 @@ export const MEDIA_MESSAGES = {
   "Couldn't delete clip": "Clip konnte nicht gelöscht werden",
   "Couldn't delete clips": "Clips konnten nicht gelöscht werden",
   "Couldn't delete game": "Spiel konnte nicht gelöscht werden",
+  "Couldn't delete {count} clip": "{count} Clip konnte nicht gelöscht werden",
+  "Couldn't delete {count} clips":
+    "{count} Clips konnten nicht gelöscht werden",
   "Couldn't load clips": "Clips konnten nicht geladen werden",
   "Couldn't load feed": "Feed konnte nicht geladen werden",
   "Couldn't load games": "Spiele konnten nicht geladen werden",
@@ -80,6 +84,9 @@ export const MEDIA_MESSAGES = {
   "Couldn't trim the clip": "Clip konnte nicht zugeschnitten werden",
   "Couldn't update the poster": "Poster konnte nicht aktualisiert werden",
   "Couldn't update visibility": "Sichtbarkeit konnte nicht aktualisiert werden",
+  "Couldn't update {count} clip": "{count} Clip konnte nicht geändert werden",
+  "Couldn't update {count} clips":
+    "{count} Clips konnten nicht geändert werden",
   Cover: "Cover",
   "Create Link": "Link erstellen",
   "Create custom games and manage their artwork.":
@@ -91,6 +98,8 @@ export const MEDIA_MESSAGES = {
   "Delete clips": "Clips löschen",
   "Delete game": "Spiel löschen",
   "Delete this clip?": "Diesen Clip löschen?",
+  "Delete {count} clip?": "{count} Clip löschen?",
+  "Delete {count} clips?": "{count} Clips löschen?",
   "Deleting...": "Wird gelöscht...",
   "Description can be at most {max} characters":
     "Die Beschreibung darf höchstens {max} Zeichen lang sein",
@@ -233,6 +242,9 @@ export const MEDIA_MESSAGES = {
   "Search clips and games...": "Clips und Spiele suchen...",
   "Search failed": "Suche fehlgeschlagen",
   "Search...": "Suchen...",
+  "Select all": "Alle auswählen",
+  "Select {title}": "{title} auswählen",
+  "Selected clips": "Ausgewählte Clips",
   Share: "Teilen",
   "Share clip": "Clip teilen",
   "Show clips for {game}": "Clips für {game} anzeigen",
@@ -248,6 +260,8 @@ export const MEDIA_MESSAGES = {
   "Swipe to navigate": "Zum Navigieren wischen",
   "The browser could not decode this video.":
     "Der Browser konnte dieses Video nicht dekodieren.",
+  "They will be removed from the server. This can't be undone.":
+    "Sie werden vom Server entfernt. Das kann nicht rückgängig gemacht werden.",
   "This clip is no longer available.": "Dieser Clip ist nicht mehr verfügbar.",
   "This game doesn't exist.": "Dieses Spiel gibt es nicht.",
   "This key can't be used in a shortcut.":
@@ -318,6 +332,10 @@ export const MEDIA_MESSAGES = {
   views: "Aufrufe",
   "Everything you've uploaded, public or not":
     "Alles, was du hochgeladen hast, ob öffentlich oder nicht",
+  "{count} clip deleted": "{count} Clip gelöscht",
+  "{count} clip set to {visibility}": "{count} Clip auf {visibility} gesetzt",
+  "{count} clips deleted": "{count} Clips gelöscht",
+  "{count} clips set to {visibility}": "{count} Clips auf {visibility} gesetzt",
   "{count} failed": "{count} fehlgeschlagen",
   "{count} game": "{count} Spiel",
   "{count} games": "{count} Spiele",

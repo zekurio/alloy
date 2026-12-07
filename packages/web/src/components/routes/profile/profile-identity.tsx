@@ -7,7 +7,7 @@ import {
 } from "@alloy/ui/components/avatar"
 import { Button } from "@alloy/ui/components/button"
 import { cn } from "@alloy/ui/lib/utils"
-import { PencilIcon } from "lucide-react"
+import { UserRoundCogIcon } from "lucide-react"
 
 import { ProfileActions } from "@/components/profile/profile-actions"
 import { PROFILE_PAGE_BANNER_HEIGHT_CLASS } from "@/lib/banner-layout"
@@ -37,7 +37,7 @@ export function ProfileIdentity({
   const editProfile = useOpenSettings("profile")
   const actionNode = viewer?.isSelf ? (
     <Button variant="secondary" onClick={editProfile}>
-      <PencilIcon />
+      <UserRoundCogIcon />
       {t("Edit profile")}
     </Button>
   ) : viewer?.isBlocked && !viewer.isBlockedBy ? (

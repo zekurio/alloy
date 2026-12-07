@@ -16,7 +16,7 @@ import { useIsMobile } from "@alloy/ui/hooks/use-mobile"
 import { buttonVariants } from "@alloy/ui/lib/button-variants"
 import { cn } from "@alloy/ui/lib/utils"
 import { Link } from "@tanstack/react-router"
-import { ChevronDownIcon, LogInIcon } from "lucide-react"
+import { ChevronDownIcon, ChevronsUpDownIcon, LogInIcon } from "lucide-react"
 import { Suspense, useState } from "react"
 
 import {
@@ -162,5 +162,83 @@ function UserMenuSkeleton({ className }: { className?: string }) {
     >
       <Spinner className="size-4" />
     </div>
+  )
+}
+
+/**
+ * The sidebar's account row: avatar, name and handle at the foot of the
+ * navigation, with the account menu opening upwards from it.
+ */
+export function SidebarUserMenu() {
+  return (
+    <Suspense fallback={<UserMenuSkeleton className="w-full" />}>
+      <SidebarUserMenuInner />
+    </Suspense>
+  )
+}
+
+function SidebarUserMenuInner() {
+  const session = useSuspenseSession()
+  const chip = userChipData(session?.user)
+
+  if (!session) {
+    return (
+      <Link
+        to="/login"
+        className={buttonVariants({
+          variant: "secondary",
+          className: "w-full",
+        })}
+      >
+        <LogInIcon />
+        {t("Sign in")}
+      </Link>
+    )
+  }
+
+  const handle = session.user.username ?? null
+  const secondaryLabel = handle && handle !== chip.name ? handle : null
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <button
+            type="button"
+            aria-label={t("Open account menu for {name}", { name: chip.name })}
+            className={cn(
+              "flex h-12 w-full items-center gap-3 rounded-lg px-2 text-left",
+              "hover:bg-surface-raised data-[popup-open]:bg-surface-raised",
+              "transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)]",
+              "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
+            )}
+          />
+        }
+      >
+        <TintedAvatar avatar={chip.avatar} size="nav" className="shrink-0" />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-foreground truncate text-sm leading-5 font-semibold">
+            {chip.name}
+          </span>
+          {secondaryLabel ? (
+            <span className="text-foreground-faint truncate text-xs leading-4">
+              @{secondaryLabel}
+            </span>
+          ) : null}
+        </span>
+        <ChevronsUpDownIcon
+          aria-hidden
+          className="text-foreground-faint size-4 shrink-0"
+        />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        side="top"
+        align="start"
+        sideOffset={8}
+        className="text-foreground w-(--anchor-width) min-w-[200px]"
+      >
+        <AccountMenuItems handle={handle} />
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

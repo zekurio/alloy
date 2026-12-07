@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from "@alloy/ui/components/dialog"
 import { cn } from "@alloy/ui/lib/utils"
-import { ImageIcon, Pencil } from "lucide-react"
+import { CameraIcon, ImageIcon } from "lucide-react"
 import { useRef, useState } from "react"
 import type { ReactNode } from "react"
 
@@ -123,7 +123,7 @@ function WelcomeProfileDialogContent({
                   </span>
                 )}
                 <MediaEditOverlay>
-                  <Pencil className="size-4 text-white" />
+                  <CameraIcon className="size-4 text-white" />
                 </MediaEditOverlay>
               </ProfileMediaButton>
 
@@ -141,7 +141,7 @@ function WelcomeProfileDialogContent({
                     className="!size-full"
                   />
                   <MediaEditOverlay>
-                    <Pencil className="size-4 text-white" />
+                    <CameraIcon className="size-4 text-white" />
                   </MediaEditOverlay>
                 </ProfileMediaButton>
                 <div className="min-w-0 flex-1 pb-1">

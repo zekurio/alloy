@@ -17,31 +17,7 @@ import {
 const LAYER_CLASS_NAME =
   "col-start-1 row-start-1 min-w-0 transition-[opacity,visibility] duration-[var(--duration-base)] ease-[var(--ease-out)] motion-reduce:transition-none"
 
-/**
- * A settings section's title bar, which turns into the Cancel/Save banner
- * while any registered form has unsaved edits. Title and banner share one
- * grid cell and crossfade, so the panel below never moves. When a close or
- * tab switch gets blocked, the bar flashes and shakes.
- *
- * The banner only ever holds a short status. A failed save's own message can
- * be any length, so it opens in a strip under the header instead of being
- * cut off beside the buttons.
- */
-export function SettingsSaveHeader({
-  className,
-  titleClassName,
-  bannerClassName,
-  compact = false,
-  children,
-}: {
-  className?: string
-  /** Layout of the title row passed as `children`. */
-  titleClassName?: string
-  bannerClassName?: string
-  /** Phone layout: shorter copy, so it fits beside Cancel and Save. */
-  compact?: boolean
-  children: ReactNode
-}) {
+function useSaveBarState(compact: boolean) {
   const dirty = useSettingsSave(selectSettingsDirty)
   const saving = useSettingsSave(selectSettingsSaving)
   const valid = useSettingsSave(selectSettingsValid)
@@ -102,6 +78,59 @@ export function SettingsSaveHeader({
       : null
   const [heldDetail, setHeldDetail] = useState(detail)
   if (detail !== null && detail !== heldDetail) setHeldDetail(detail)
+
+  return {
+    dirty,
+    saving,
+    valid,
+    attention,
+    saveAll,
+    discardAll,
+    visible,
+    flashing,
+    banner,
+    detail,
+    heldDetail,
+  }
+}
+
+/**
+ * A settings section's title bar, which turns into the Cancel/Save banner
+ * while any registered form has unsaved edits. Title and banner share one
+ * grid cell and crossfade, so the panel below never moves. When a close or
+ * tab switch gets blocked, the bar flashes and shakes.
+ *
+ * The banner only ever holds a short status. A failed save's own message can
+ * be any length, so it opens in a strip under the header instead of being
+ * cut off beside the buttons.
+ */
+export function SettingsSaveHeader({
+  className,
+  titleClassName,
+  bannerClassName,
+  compact = false,
+  children,
+}: {
+  className?: string
+  /** Layout of the title row passed as `children`. */
+  titleClassName?: string
+  bannerClassName?: string
+  /** Phone layout: shorter copy, so it fits beside Cancel and Save. */
+  compact?: boolean
+  children: ReactNode
+}) {
+  const {
+    saving,
+    valid,
+    attention,
+    saveAll,
+    discardAll,
+    visible,
+    flashing,
+    banner,
+    detail,
+    heldDetail,
+  } = useSaveBarState(compact)
 
   return (
     <>
@@ -201,5 +230,97 @@ export function SettingsSaveHeader({
         </div>
       </div>
     </>
+  )
+}
+
+/**
+ * The wide layout's save footer. It stays put under any section with a form,
+ * so how changes persist is always visible: Save and Cancel wake up once
+ * something is edited, and a blocked close flashes the bar.
+ */
+export function SettingsSaveFooter({ className }: { className?: string }) {
+  const formCount = useSettingsSave((state) => state.forms.size)
+  const {
+    dirty,
+    saving,
+    valid,
+    attention,
+    saveAll,
+    discardAll,
+    visible,
+    flashing,
+    banner,
+    detail,
+    heldDetail,
+  } = useSaveBarState(false)
+  if (formCount === 0) return null
+
+  return (
+    <footer
+      className={cn(
+        "shrink-0 border-t",
+        "transition-[background-color,border-color,color] duration-[var(--duration-base)] ease-[var(--ease-out)] motion-reduce:transition-none",
+        flashing ? "border-danger bg-danger text-white" : "border-border",
+        className,
+      )}
+    >
+      {detail !== null || heldDetail !== null ? (
+        <p
+          role="alert"
+          hidden={detail === null}
+          className="border-destructive/30 bg-danger-soft text-destructive border-b px-10 py-2.5 text-sm leading-snug"
+        >
+          {heldDetail}
+        </p>
+      ) : null}
+      <div
+        key={attention}
+        className={cn(
+          "flex min-w-0 items-center gap-3 px-10 py-3",
+          flashing && "animate-attention-shake",
+        )}
+      >
+        <p
+          role="status"
+          className={cn(
+            "min-w-0 flex-1 truncate text-sm leading-5",
+            flashing
+              ? "font-medium"
+              : visible
+                ? "text-foreground font-medium"
+                : "text-foreground-faint",
+          )}
+        >
+          {visible ? banner.message : t("Edits apply when you save.")}
+        </p>
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={saving || !dirty}
+          className={cn(flashing && "text-white hover:text-white")}
+          onClick={discardAll}
+        >
+          {t("Cancel")}
+        </Button>
+        <FeedbackButton
+          type="button"
+          variant="primary"
+          state={banner.saveState}
+          pendingLabel={t("Saving…")}
+          successLabel={t("Saved")}
+          errorLabel={t("Try again")}
+          disabled={
+            saving ||
+            (!dirty && banner.saveState !== "success") ||
+            !valid ||
+            banner.saveState === "success"
+          }
+          onClick={() => void saveAll()}
+        >
+          <SaveIcon />
+          {t("Save changes")}
+        </FeedbackButton>
+      </div>
+    </footer>
   )
 }

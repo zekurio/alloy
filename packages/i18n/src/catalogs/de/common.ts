@@ -73,6 +73,8 @@ export const COMMON_MESSAGES = {
   "Updating…": "Wird aktualisiert…",
   You: "Du",
   "You have unsaved changes.": "Du hast ungespeicherte Änderungen.",
+  "Your content": "Deine Inhalte",
+  "Your profile": "Dein Profil",
   or: "oder",
   other: "weiterer Nutzer",
   others: "weitere Nutzer",

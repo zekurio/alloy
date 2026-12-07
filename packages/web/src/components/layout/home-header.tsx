@@ -103,7 +103,8 @@ export function HomeHeader({ uploads = false }: { uploads?: boolean }) {
             <GlobalUploadControl variant="header" />
           </div>
         ) : null}
-        <UserMenu />
+        {/* Wide layouts keep the account menu at the foot of the sidebar. */}
+        <UserMenu className="md:hidden" />
       </AppHeaderActions>
     </AppHeader>
   )

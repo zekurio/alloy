@@ -70,7 +70,7 @@ const THEME_STYLE_ID = "alloy-theme"
 const THEME_CSS_CACHE_KEY = "alloy.theme-css"
 /**
  * The server's accents as of its last config. The config arrives after the
- * first theme pass, which would otherwise paint (and cache) Alloy's lavender
+ * first theme pass, which would otherwise paint (and cache) Alloy's own brass
  * in the meantime.
  */
 const SERVER_ACCENTS_CACHE_KEY = "alloy.server-accents"

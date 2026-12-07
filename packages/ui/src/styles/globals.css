@@ -196,8 +196,8 @@
   --shadow-lg: 0 16px 40px -8px oklch(0 0 0 / 0.6);
 
   /* Layout dims */
-  /* Rail width: 4px insets around a 64px labelled item. */
-  --sidebar-rail: 100px;
+  /* Sidebar width: 12px insets around a row of glyph and label. */
+  --sidebar-rail: 224px;
   --header-h: 56px;
   --header-grid: minmax(min-content, 1fr) minmax(12rem, 32rem)
     minmax(min-content, 1fr);
@@ -227,25 +227,25 @@
   --popover: var(--surface-raised);
   --popover-foreground: var(--foreground);
 
-  /* primary = iris */
-  --primary: oklch(0.76 0.13 293);
-  --primary-foreground: oklch(0.17 0.03 293);
+  /* primary = brass */
+  --primary: oklch(0.8 0.15 72);
+  --primary-foreground: oklch(0.2 0.04 60);
 
   /* secondary = raised neutral */
 
   --muted: var(--surface-raised);
   --muted-foreground: var(--foreground-dim);
 
-  /* accent variants — iris: Alloy's lavender, saturated enough to read as a
-     brand colour rather than a tint. */
-  --accent: oklch(0.76 0.13 293);
-  --accent-hover: oklch(0.82 0.11 293);
-  --accent-active: oklch(0.7 0.14 293);
-  --accent-foreground: oklch(0.17 0.03 293);
+  /* accent variants — brass: a molten amber that names the brand, set against
+     the cool graphite neutrals. */
+  --accent: oklch(0.8 0.15 72);
+  --accent-hover: oklch(0.85 0.13 76);
+  --accent-active: oklch(0.74 0.155 66);
+  --accent-foreground: oklch(0.2 0.04 60);
   --accent-soft: color-mix(in oklab, var(--accent) 16%, transparent);
   --accent-border: color-mix(in oklab, var(--accent) 50%, transparent);
   --accent-glow: color-mix(in oklab, var(--accent) 36%, transparent);
-  --accent-dim: oklch(0.45 0.07 293);
+  --accent-dim: oklch(0.46 0.08 66);
 
   --destructive: oklch(0.65 0.24 25);
 
@@ -298,17 +298,17 @@
   --shadow-md: 0 4px 12px -2px oklch(0 0 0 / 0.1);
   --shadow-lg: 0 16px 40px -8px oklch(0 0 0 / 0.14);
 
-  /* Deepen the iris accent so it stays legible on white surfaces. */
-  --primary: oklch(0.5 0.17 290);
+  /* Deepen the brass accent so it stays legible on white surfaces. */
+  --primary: oklch(0.55 0.13 58);
   --primary-foreground: #ffffff;
-  --accent: oklch(0.5 0.17 290);
-  --accent-hover: oklch(0.44 0.16 290);
-  --accent-active: oklch(0.56 0.17 290);
+  --accent: oklch(0.55 0.13 58);
+  --accent-hover: oklch(0.49 0.12 56);
+  --accent-active: oklch(0.6 0.13 60);
   --accent-foreground: #ffffff;
   --accent-soft: color-mix(in oklab, var(--accent) 12%, transparent);
   --accent-border: color-mix(in oklab, var(--accent) 40%, transparent);
   --accent-glow: color-mix(in oklab, var(--accent) 28%, transparent);
-  --accent-dim: oklch(0.78 0.06 290);
+  --accent-dim: oklch(0.82 0.07 70);
 }
 
 /* The theme editor's inspector swaps tokens to find which one paints an

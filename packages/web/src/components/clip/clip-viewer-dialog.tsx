@@ -293,19 +293,6 @@ function ClipViewerDialogBody({
       >
         <ChevronRightIcon />
       </Button>
-      {/* Sits on the backdrop above the next arrow, outside the sheet, so it
-          plainly closes the whole viewer rather than one of its panels. */}
-      <DialogClose
-        render={<Button type="button" variant="ghost" size="icon" />}
-        aria-label={t("Close")}
-        className={cn(
-          "absolute top-0 right-[calc(50%-50dvw+24px)] z-40",
-          BACKDROP_BUTTON_CLASS,
-          "hidden lg:inline-flex",
-        )}
-      >
-        <XIcon />
-      </DialogClose>
       <div className="bg-surface flex h-full min-h-0 flex-col overflow-hidden rounded-xl lg:max-h-[calc(100dvh-var(--clip-modal-margin-y)*2)]">
         <ClipDetailsPanel
           key={row.id}
@@ -370,8 +357,23 @@ function ClipViewerDialogBody({
           onRequestDelete={deleteFlow.openDialog}
           deletePending={deleteFlow.pending}
           onNavigate={onNavigate}
+          headerAction={
+            <DialogClose
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="text-foreground-dim hover:bg-surface-raised hover:text-foreground -mr-1.5 hidden size-8 rounded-full lg:inline-flex"
+                />
+              }
+              aria-label={t("Close")}
+            >
+              <XIcon className="size-4" />
+            </DialogClose>
+          }
           closeAction={
-            // Wide layouts close from the corner of the screen instead.
+            // Wide layouts close from the "More clips" header instead.
             <DialogClose
               render={
                 <Button

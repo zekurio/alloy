@@ -46,7 +46,10 @@ import {
   SettingsSaveProvider,
   useSettingsSave,
 } from "@/components/routes/settings/settings-save-context"
-import { SettingsSaveHeader } from "@/components/routes/settings/settings-save-header"
+import {
+  SettingsSaveFooter,
+  SettingsSaveHeader,
+} from "@/components/routes/settings/settings-save-header"
 import { searchSettingsCategories } from "@/components/routes/settings/settings-search"
 import { SettingsSectionNav } from "@/components/routes/settings/settings-section-nav"
 import { SettingsSectionsProvider } from "@/components/routes/settings/settings-sections-context"
@@ -478,7 +481,7 @@ function SettingsSectionView({
                     className={cn(
                       "flex items-center gap-2.5 rounded-md px-2.5 py-2.5 text-left text-sm transition-colors",
                       isActive
-                        ? "bg-accent-soft text-accent font-medium"
+                        ? "bg-surface-raised text-foreground font-semibold [&>svg]:text-accent"
                         : "text-foreground-dim hover:text-foreground hover:bg-surface",
                     )}
                   >
@@ -533,10 +536,7 @@ function SettingsSectionView({
             }
           />
         ) : (
-          <SettingsSaveHeader
-            className="px-10 py-3"
-            titleClassName="flex items-center justify-between gap-4"
-          >
+          <header className="border-border bg-background flex shrink-0 items-center justify-between gap-4 border-b px-10 py-3">
             <h2 className="text-foreground truncate text-lg font-semibold tracking-[-0.01em]">
               {title}
             </h2>
@@ -548,7 +548,7 @@ function SettingsSectionView({
             >
               <XIcon className="size-4.5" />
             </DialogClose>
-          </SettingsSaveHeader>
+          </header>
         )}
 
         <ScrollArea
@@ -567,6 +567,7 @@ function SettingsSectionView({
             </Suspense>
           </div>
         </ScrollArea>
+        {isMobile ? null : <SettingsSaveFooter />}
       </div>
     </SettingsSectionsProvider>
   )

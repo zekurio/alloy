@@ -245,32 +245,33 @@ function ClipCard({
         />
       </div>
       {compact ? (
-        <div className="flex h-full min-w-0 flex-1 flex-col justify-between">
-          <div className="text-foreground truncate text-sm leading-5 font-semibold">
+        <div className="flex min-w-0 flex-1 flex-col gap-1 py-0.5">
+          <div className="text-foreground line-clamp-2 text-sm leading-5 font-semibold">
             {titleButton}
           </div>
-          {/* A narrow column: the author gets a line to itself, then the
-              game and age, so neither has to truncate against the other. */}
-          <div className="flex min-w-0 items-center text-xs leading-5">
-            {author ? (
-              <AuthorLabel
-                author={author}
-                href={authorHref}
-                renderLink={renderAuthorLink}
-              />
-            ) : (
-              gameLabel
-            )}
-          </div>
+          {/* One meta line, like the grid cards: who, which game, when. The
+              game gives way first in the narrow column. */}
           <div className="text-foreground-dim flex min-w-0 items-center gap-1.5 overflow-hidden text-xs leading-4 whitespace-nowrap">
             {metaContent ?? (
               <>
+                {author ? (
+                  <span className="text-foreground-muted flex max-w-[50%] shrink-0 items-center overflow-hidden">
+                    <AuthorLabel
+                      author={author}
+                      href={authorHref}
+                      renderLink={renderAuthorLink}
+                    />
+                  </span>
+                ) : null}
                 {author && gameLabel ? (
+                  <MetaSeparator className="text-foreground-faint" />
+                ) : null}
+                {gameLabel ? (
                   <span className="flex min-w-0 shrink items-center overflow-hidden">
                     {gameLabel}
                   </span>
                 ) : null}
-                {author && gameLabel && postedAt ? (
+                {(author || gameLabel) && postedAt ? (
                   <MetaSeparator className="text-foreground-faint" />
                 ) : null}
                 {postedAt ? <span className="shrink-0">{postedAt}</span> : null}
