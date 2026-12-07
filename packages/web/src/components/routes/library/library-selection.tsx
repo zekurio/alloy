@@ -87,8 +87,8 @@ export function useLibrarySelection(rows: ClipRow[]): LibrarySelection {
 }
 
 /**
- * A library card with its pick box. Once anything is picked, the whole
- * thumbnail toggles the pick instead of opening the editor.
+ * A library card with its pick box, shown only while Select is on. Then the
+ * whole thumbnail toggles the pick instead of opening the editor.
  */
 export function SelectableClip({
   title,
@@ -128,26 +128,25 @@ export function SelectableClip({
             : selecting && "bg-black/25",
         )}
       />
-      <button
-        type="button"
-        role="checkbox"
-        aria-checked={selected}
-        aria-label={t("Select {title}", { title })}
-        onClick={onToggle}
-        className={cn(
-          "absolute top-2 right-2 z-30 grid size-7 place-items-center rounded-full border-2 backdrop-blur-sm",
-          "transition-[opacity,background-color,border-color] duration-[var(--duration-fast)] ease-[var(--ease-out)]",
-          "focus-visible:ring-ring focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none",
-          selected
-            ? "border-accent bg-accent text-accent-foreground"
-            : "border-[1.5px] border-white/75 bg-black/65 text-transparent shadow-[0_0_0_1px_oklch(0_0_0/0.4)] hover:border-white",
-          selecting || selected
-            ? "opacity-100"
-            : "opacity-0 group-hover/select:opacity-100",
-        )}
-      >
-        <CheckIcon className="size-4" strokeWidth={3} />
-      </button>
+      {selecting ? (
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={selected}
+          aria-label={t("Select {title}", { title })}
+          onClick={onToggle}
+          className={cn(
+            "absolute top-2 right-2 z-30 grid size-5 place-items-center rounded-full backdrop-blur-sm",
+            "transition-[background-color,border-color] duration-[var(--duration-fast)] ease-[var(--ease-out)]",
+            "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
+            selected
+              ? "border-accent bg-accent text-accent-foreground border-2"
+              : "border-[1.5px] border-white/80 bg-black/55 text-transparent shadow-[0_0_0_1px_oklch(0_0_0/0.4)] hover:border-white",
+          )}
+        >
+          <CheckIcon className="size-3" strokeWidth={3.5} />
+        </button>
+      ) : null}
     </div>
   )
 }

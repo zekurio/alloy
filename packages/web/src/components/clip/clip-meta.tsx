@@ -12,11 +12,16 @@ import {
 } from "@alloy/ui/components/avatar"
 import { Button } from "@alloy/ui/components/button"
 import { DropdownMenuItem } from "@alloy/ui/components/dropdown-menu"
-import { FeedbackButton } from "@alloy/ui/components/feedback-button"
 import { GameIcon } from "@alloy/ui/components/game-icon"
 import { cn } from "@alloy/ui/lib/utils"
 import { Link } from "@tanstack/react-router"
-import { MoreVerticalIcon, RefreshCwIcon, Share2Icon } from "lucide-react"
+import {
+  CheckIcon,
+  CircleAlertIcon,
+  MoreVerticalIcon,
+  RefreshCwIcon,
+  Share2Icon,
+} from "lucide-react"
 import type { ReactNode } from "react"
 
 import { PRIVACY_BY_VALUE } from "@/lib/clip-fields"
@@ -107,7 +112,7 @@ function ClipMeta({
           to="/u/$username"
           params={{ username: uploader.handle }}
           aria-label={t("Open {name}'s profile", { name: uploader.name })}
-          className="focus-visible:ring-ring shrink-0 rounded-full focus-visible:ring-2 focus-visible:outline-none"
+          className="focus-visible:ring-ring flex shrink-0 rounded-full focus-visible:ring-2 focus-visible:outline-none"
         >
           <Avatar size="lg" style={avatarStyle}>
             {uploader.avatar.src ? (
@@ -117,19 +122,19 @@ function ClipMeta({
           </Avatar>
         </Link>
         <div className="flex min-w-0 flex-1 flex-col">
+          {/* Two 18px lines, so the pair is exactly the avatar's height and
+              both names start on the same edge. */}
           <Link
             to="/u/$username"
             params={{ username: uploader.handle }}
             tabIndex={-1}
-            className="text-foreground hover:text-accent min-w-0 truncate text-sm leading-5 font-semibold"
+            className="text-foreground hover:text-accent min-w-0 truncate text-[14px] leading-[18px] font-semibold"
           >
             {uploader.name}
           </Link>
-          <div className="flex min-w-0 leading-5">
-            <ClipGameLink game={game} gameRef={gameRef} compact />
-          </div>
+          <ClipGameLink game={game} gameRef={gameRef} compact />
         </div>
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-0.5">
           <ClipMetaActions
             clipId={clipId}
             status={status}
@@ -208,25 +213,40 @@ function ClipMetaActions({
     title,
     privacy,
   })
+  // Icon-only, so the glyph carries the outcome and the label names it.
+  const shareState = share.feedback.state
+  const shareLabel =
+    privacy === "private"
+      ? t("Clip link is disabled")
+      : shareState === "success"
+        ? t("Link copied")
+        : t("Share clip")
 
   return (
     <>
-      <FeedbackButton
-        variant="primary"
+      <Button
+        variant="ghost"
+        size="icon"
         onClick={share.share}
-        state={share.feedback.state}
-        pendingLabel={t("Sharing…")}
-        successLabel={t("Link copied")}
-        errorLabel={t("Try again")}
-        disabled={privacy === "private"}
-        aria-label={
-          privacy === "private" ? t("Clip link is disabled") : t("Share clip")
-        }
-        title={privacy === "private" ? t("Clip link is disabled") : undefined}
+        disabled={privacy === "private" || shareState === "pending"}
+        aria-label={shareLabel}
+        title={shareLabel}
       >
-        <Share2Icon className="size-4" />
-        {t("Share")}
-      </FeedbackButton>
+        {shareState === "success" ? (
+          <CheckIcon className="text-success size-4" />
+        ) : shareState === "error" ? (
+          <CircleAlertIcon className="text-danger size-4" />
+        ) : (
+          <Share2Icon className="size-4" />
+        )}
+      </Button>
+      <span className="sr-only" role="status">
+        {shareState === "success"
+          ? t("Link copied")
+          : shareState === "error"
+            ? t("Try again")
+            : ""}
+      </span>
       <ClipActionsMenu
         trigger={
           <Button variant="ghost" size="icon" aria-label={t("Clip actions")}>
@@ -304,20 +324,24 @@ function ClipGameLink({
   /** A smaller icon and type, for a secondary line. */
   compact?: boolean
 }) {
+  // The compact line sits under a name, so it drops the icon to keep both
+  // names on one left edge.
   const body = (
     <>
-      <GameIcon
-        src={gameRef?.iconUrl ?? gameRef?.logoUrl ?? null}
-        name={game}
-        size={compact ? "md" : "sm"}
-      />
+      {compact ? null : (
+        <GameIcon
+          src={gameRef?.iconUrl ?? gameRef?.logoUrl ?? null}
+          name={game}
+          size="sm"
+        />
+      )}
       <span className="truncate">{game}</span>
     </>
   )
   const className = cn(
     "inline-flex min-w-0 items-center gap-1.5 font-medium text-foreground",
     compact
-      ? "text-foreground-dim text-xs leading-4"
+      ? "text-foreground-dim self-start text-[13px] leading-[18px] font-normal"
       : "max-w-[50%] text-sm leading-4",
   )
   return gameRef ? (
