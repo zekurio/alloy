@@ -13,6 +13,12 @@ pub fn banner_height(width: f32) -> f32 {
     (width / 4.).clamp(96., 375.)
 }
 
+/// `PROFILE_PAGE_BANNER_HEIGHT_CLASS`: a 4:1 banner capped at the 375 px upload
+/// height so wider windows center the whole upload over a blurred backdrop.
+pub fn profile_banner_height(width: f32) -> f32 {
+    (width / 4.).clamp(0., 375.)
+}
+
 fn oklch(lightness: f32, chroma: f32, hue: u32) -> Hsla {
     color::color_or(
         &format!("oklch({lightness} {chroma} {})", hue % 360),

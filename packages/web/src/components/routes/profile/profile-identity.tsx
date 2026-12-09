@@ -51,18 +51,18 @@ export function ProfileIdentity({
           PROFILE_PAGE_BANNER_HEIGHT_CLASS,
         )}
       >
-        <UserBanner user={user} />
+        <UserBanner user={user} fit="contain" />
         {/* A light shade under the header, so bright artwork doesn't glare
             against the chrome above it. */}
         <div
           aria-hidden
-          className="from-background/85 pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b to-transparent"
+          className="from-background/70 pointer-events-none absolute inset-x-0 top-0 h-1/4 max-h-16 bg-gradient-to-b to-transparent"
         />
         {/* Fades the banner into the page so bright artwork doesn't end in
             a hard edge under the avatar. */}
         <div
           aria-hidden
-          className="from-background via-background/20 pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t to-transparent"
+          className="from-background via-background/20 pointer-events-none absolute inset-x-0 bottom-0 h-1/3 max-h-24 bg-gradient-to-t to-transparent"
         />
       </section>
 
