@@ -81,5 +81,4 @@ export const COMMON_MESSAGES = {
   with: "mit",
   "{count} selected": "{count} ausgewählt",
   "{label} · No longer configured": "{label} · Nicht mehr konfiguriert",
-  "{size} GiB": "{size} GiB",
 } satisfies TranslationCatalog

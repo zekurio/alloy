@@ -14,7 +14,6 @@ import { useForm, useStore } from "@tanstack/react-form"
 import { useEffect, useEffectEvent } from "react"
 
 import { useAdminConfigMutation } from "@/components/routes/settings/admin-config-context"
-import { ResetToDefaultButton } from "@/components/routes/settings/admin-reset-default"
 import { SettingsSubsection } from "@/components/routes/settings/settings-panel"
 import { useSettingsSaveBar } from "@/components/routes/settings/settings-save-context"
 import { api } from "@/lib/api"
@@ -48,7 +47,6 @@ export function AdminAccentSettings({
   config: AdminRuntimeConfig
 }) {
   const saved = config.appearance.accentColors
-  const defaults = config.defaults.appearance.accentColors
   const saveAccents = useAdminConfigMutation(
     (accentColors: ThemeAccents) =>
       api.admin.updateAppearanceConfig({ accentColors }),
@@ -157,27 +155,10 @@ export function AdminAccentSettings({
               />
             </div>
           ))}
-          <ResetToDefaultButton
-            value={draft}
-            defaultValue={defaults}
-            label={accentLabel(defaults)}
-            disabled={saveAccents.isPending}
-            onReset={() => {
-              form.setFieldValue("light", defaults.light)
-              form.setFieldValue("dark", defaults.dark)
-            }}
-          />
         </div>
       </div>
     </SettingsSubsection>
   )
-}
-
-function accentLabel(accents: ThemeAccents): string {
-  if (!accents.light && !accents.dark) return t("Alloy default")
-  return THEME_APPEARANCES.map(
-    (appearance) => accents[appearance] ?? defaultThemeAccent(appearance),
-  ).join(" / ")
 }
 
 /** Alloy's own accent is stored as none, so the server keeps following it. */

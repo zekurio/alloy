@@ -9,13 +9,13 @@ import {
 } from "@alloy/contracts"
 import { message, t } from "@alloy/i18n"
 import { Callout } from "@alloy/ui/components/callout"
+import { Input } from "@alloy/ui/components/input"
 import { SettingRow, SettingRows } from "@alloy/ui/components/setting-row"
 import { useForm, useStore } from "@tanstack/react-form"
 
 import { api } from "@/lib/api"
 
 import { useAdminConfigMutation } from "./admin-config-context"
-import { ResettableInput } from "./admin-reset-default"
 import { SettingsSections, SettingsSubsection } from "./settings-panel"
 import { useSettingsSaveBar } from "./settings-save-context"
 
@@ -90,7 +90,6 @@ export function UploadLimitsSettingsContent({
   config: AdminRuntimeConfig
 }) {
   const saved = config.uploadLimits
-  const defaults = config.defaults.uploadLimits
   const saveLimits = useAdminConfigMutation(api.admin.updateUploadLimits)
   const saving = saveLimits.isPending
   const form = useForm({
@@ -129,18 +128,7 @@ export function UploadLimitsSettingsContent({
               description={t(field.description)}
               htmlFor={field.key}
             >
-              <ResettableInput
-                reset={{
-                  value,
-                  defaultValue: defaults[field.key],
-                  label: String(defaults[field.key] / field.scale),
-                  disabled: saving,
-                  onReset: () =>
-                    form.setFieldValue(
-                      field.key,
-                      String(defaults[field.key] / field.scale),
-                    ),
-                }}
+              <Input
                 id={field.key}
                 type="number"
                 inputMode="decimal"
@@ -218,15 +206,8 @@ function limitsFromStorageDraft(draft: StorageLimitsDraft) {
   }
 }
 
-function quotaLabel(bytes: number | null): string {
-  return bytes === null
-    ? t("Unlimited")
-    : t("{size} GiB", { size: bytes / GIB })
-}
-
 function StorageLimitsSettings({ config }: { config: AdminRuntimeConfig }) {
   const saved = config.limits
-  const defaults = config.defaults.limits
   const saveLimits = useAdminConfigMutation(api.admin.updateLimits)
   const saving = saveLimits.isPending
   const form = useForm({
@@ -264,15 +245,7 @@ function StorageLimitsSettings({ config }: { config: AdminRuntimeConfig }) {
           )}
           htmlFor="default-storage-quota"
         >
-          <ResettableInput
-            reset={{
-              value: next.defaultStorageQuotaBytes,
-              defaultValue: defaults.defaultStorageQuotaBytes,
-              label: quotaLabel(defaults.defaultStorageQuotaBytes),
-              disabled: saving,
-              onReset: () =>
-                form.setFieldValue("quotaGib", storageDraft(defaults).quotaGib),
-            }}
+          <Input
             id="default-storage-quota"
             type="number"
             inputMode="decimal"
@@ -294,18 +267,7 @@ function StorageLimitsSettings({ config }: { config: AdminRuntimeConfig }) {
           )}
           htmlFor="upload-ttl"
         >
-          <ResettableInput
-            reset={{
-              value: next.uploadTtlSec,
-              defaultValue: defaults.uploadTtlSec,
-              label: String(defaults.uploadTtlSec / 60),
-              disabled: saving,
-              onReset: () =>
-                form.setFieldValue(
-                  "uploadTtlMinutes",
-                  storageDraft(defaults).uploadTtlMinutes,
-                ),
-            }}
+          <Input
             id="upload-ttl"
             type="number"
             inputMode="decimal"

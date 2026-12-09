@@ -9,7 +9,6 @@ import { useMemo } from "react"
 import { LoginAppearancePreview } from "@/components/routes/admin-settings/login-appearance-preview"
 import { AdminAccentSettings } from "@/components/routes/settings/admin-accent-settings"
 import { useAdminConfigMutation } from "@/components/routes/settings/admin-config-context"
-import { ResetToDefaultButton } from "@/components/routes/settings/admin-reset-default"
 import {
   SettingsSections,
   SettingsSubsection,
@@ -35,7 +34,6 @@ export function AppearanceSettingsContent({
   )
   const treatmentPending = saveSplashTreatment.isPending
   const splash = config.appearance.loginSplash
-  const defaultSplash = config.defaults.appearance.loginSplash
   // The enabled switch applies immediately; only the blur/darkening treatment
   // is deferred, so that's what goes through the unified save bar.
   const form = useForm({
@@ -108,33 +106,6 @@ export function AppearanceSettingsContent({
               splash={previewSplash}
               blurPx={treatment.blurPx}
               darkenOpacity={treatment.darkenOpacity}
-              blurReset={
-                <ResetToDefaultButton
-                  value={treatment.blurPx}
-                  defaultValue={defaultSplash.blurPx}
-                  label={`${defaultSplash.blurPx}${t("px")}`}
-                  disabled={treatmentPending}
-                  onReset={() =>
-                    form.setFieldValue("blurPx", defaultSplash.blurPx)
-                  }
-                  className="-my-1"
-                />
-              }
-              darkenReset={
-                <ResetToDefaultButton
-                  value={treatment.darkenOpacity}
-                  defaultValue={defaultSplash.darkenOpacity}
-                  label={`${Math.round(defaultSplash.darkenOpacity * 100)}%`}
-                  disabled={treatmentPending}
-                  onReset={() =>
-                    form.setFieldValue(
-                      "darkenOpacity",
-                      defaultSplash.darkenOpacity,
-                    )
-                  }
-                  className="-my-1"
-                />
-              }
               controlsDisabled={treatmentPending}
               onBlurPxChange={(value) => form.setFieldValue("blurPx", value)}
               onDarkenOpacityChange={(value) =>

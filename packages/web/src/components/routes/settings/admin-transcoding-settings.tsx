@@ -4,15 +4,17 @@ import {
   HARDWARE_ACCELERATIONS,
   TRANSCODE_VIDEO_CODECS,
 } from "@alloy/api"
-import { t, tp } from "@alloy/i18n"
+import { t } from "@alloy/i18n"
 import { Badge } from "@alloy/ui/components/badge"
 import { Callout } from "@alloy/ui/components/callout"
 import { FeedbackButton } from "@alloy/ui/components/feedback-button"
+import { Input } from "@alloy/ui/components/input"
 import { Section, SectionContent } from "@alloy/ui/components/section"
 import {
   Select,
   SelectContent,
   SelectItem,
+  SelectTrigger,
   SelectValue,
 } from "@alloy/ui/components/select"
 import { SettingRow, SettingRows } from "@alloy/ui/components/setting-row"
@@ -22,12 +24,6 @@ import { RefreshCwIcon, TriangleAlertIcon } from "lucide-react"
 import { useMemo } from "react"
 
 import { useAdminConfigMutation } from "@/components/routes/settings/admin-config-context"
-import {
-  type ResetToDefault,
-  ResettableInput,
-  ResettableSelectTrigger,
-  ResetToDefaultButton,
-} from "@/components/routes/settings/admin-reset-default"
 import { TranscodingLadder } from "@/components/routes/settings/admin-transcoding-ladder"
 import {
   ffmpegBadgeLabel,
@@ -60,10 +56,6 @@ export function TranscodingSettingsContent({
   config: AdminRuntimeConfig
 }) {
   const saved = config.transcoding
-  const defaults = useMemo(
-    () => formFromConfig(config.defaults.transcoding),
-    [config.defaults.transcoding],
-  )
   const saveTranscoding = useAdminConfigMutation(
     api.admin.updateTranscodingConfig,
   )
@@ -199,13 +191,6 @@ export function TranscodingSettingsContent({
                 onChange={(videoCodec) =>
                   form.setFieldValue("videoCodec", videoCodec)
                 }
-                reset={{
-                  value: values.videoCodec,
-                  defaultValue: defaults.videoCodec,
-                  label: VIDEO_CODEC_LABELS[defaults.videoCodec],
-                  onReset: () =>
-                    form.setFieldValue("videoCodec", defaults.videoCodec),
-                }}
               />
 
               <SettingRow
@@ -232,20 +217,7 @@ export function TranscodingSettingsContent({
                     if (accel) form.setFieldValue("hardwareAcceleration", accel)
                   }}
                 >
-                  <ResettableSelectTrigger
-                    reset={{
-                      value: values.hardwareAcceleration,
-                      defaultValue: defaults.hardwareAcceleration,
-                      label:
-                        HARDWARE_ACCELERATION_LABELS[
-                          defaults.hardwareAcceleration
-                        ],
-                      onReset: () =>
-                        form.setFieldValue(
-                          "hardwareAcceleration",
-                          defaults.hardwareAcceleration,
-                        ),
-                    }}
+                  <SelectTrigger
                     id="transcoding-hwaccel"
                     size="sm"
                     className="w-full @lg:w-56"
@@ -257,7 +229,7 @@ export function TranscodingSettingsContent({
                         ]
                       }
                     </SelectValue>
-                  </ResettableSelectTrigger>
+                  </SelectTrigger>
                   <SelectContent align="end">
                     {HARDWARE_ACCELERATIONS.map((accel) => {
                       const probe =
@@ -294,17 +266,7 @@ export function TranscodingSettingsContent({
                   stack
                 >
                   <div className="flex w-full flex-col gap-1.5 @lg:w-56">
-                    <ResettableInput
-                      reset={{
-                        value: values.vaapiDevice.trim(),
-                        defaultValue: defaults.vaapiDevice,
-                        label: defaults.vaapiDevice,
-                        onReset: () =>
-                          form.setFieldValue(
-                            "vaapiDevice",
-                            defaults.vaapiDevice,
-                          ),
-                      }}
+                    <Input
                       id="transcoding-vaapi-device"
                       value={values.vaapiDevice}
                       onChange={(event) =>
@@ -340,16 +302,6 @@ export function TranscodingSettingsContent({
                 onChange={(audioBitrateKbps) =>
                   form.setFieldValue("audioBitrateKbps", audioBitrateKbps)
                 }
-                reset={{
-                  value: values.audioBitrateKbps,
-                  defaultValue: defaults.audioBitrateKbps,
-                  label: t("{kbps} kbps", { kbps: defaults.audioBitrateKbps }),
-                  onReset: () =>
-                    form.setFieldValue(
-                      "audioBitrateKbps",
-                      defaults.audioBitrateKbps,
-                    ),
-                }}
               />
             </SettingRows>
           </SettingsSubsection>
@@ -358,18 +310,6 @@ export function TranscodingSettingsContent({
             values={values}
             validation={validation}
             setTiers={(update) => form.setFieldValue("tiers", update)}
-            reset={
-              <ResetToDefaultButton
-                value={comparableTiers(values.tiers)}
-                defaultValue={comparableTiers(defaults.tiers)}
-                label={tp(
-                  defaults.tiers.length,
-                  "{count} rendition",
-                  "{count} renditions",
-                )}
-                onReset={() => form.setFieldValue("tiers", defaults.tiers)}
-              />
-            }
           />
 
           <p className="text-foreground-dim text-xs">
@@ -383,15 +323,9 @@ export function TranscodingSettingsContent({
   )
 }
 
-/** Ladder tiers without their row ids, in display order. */
-function comparableTiers(tiers: TranscodingForm["tiers"]) {
-  return sortTiers(tiers).map(({ id: _id, ...tier }) => tier)
-}
-
 function TranscodingChoiceSetting<T extends string | number>({
   title,
   description,
-  reset,
   id,
   value,
   options,
@@ -400,7 +334,6 @@ function TranscodingChoiceSetting<T extends string | number>({
 }: {
   title: string
   description: string
-  reset: ResetToDefault<T>
   id: string
   value: T
   options: readonly T[]
@@ -422,14 +355,9 @@ function TranscodingChoiceSetting<T extends string | number>({
           if (option !== undefined) onChange(option)
         }}
       >
-        <ResettableSelectTrigger
-          reset={reset}
-          id={id}
-          size="sm"
-          className="w-full @lg:w-48"
-        >
+        <SelectTrigger id={id} size="sm" className="w-full @lg:w-48">
           <SelectValue>{getOptionLabel(value)}</SelectValue>
-        </ResettableSelectTrigger>
+        </SelectTrigger>
         <SelectContent align="end">
           {options.map((option) => (
             <SelectItem key={String(option)} value={String(option)}>

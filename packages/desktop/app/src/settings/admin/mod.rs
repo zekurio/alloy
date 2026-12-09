@@ -1,8 +1,8 @@
 //! The administration group's panels, shown to admins, and what the config
 //! panels share: the loaded runtime config (`AdminConfigProvider`,
 //! `useAdminConfigMutation`), the wrapper that waits for it
-//! (`withAdminConfig`), reset buttons (`ResetToDefaultButton`), and a form's
-//! place in the save bar (`useSettingsSaveBar`).
+//! (`withAdminConfig`), and a form's place in the save bar
+//! (`useSettingsSaveBar`).
 
 pub mod authentication;
 pub mod branding;
@@ -14,22 +14,19 @@ pub mod webhooks;
 
 use std::rc::Rc;
 
-use gpui_kit::component::input::InputState;
-use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use reqwest::Method;
 use serde_json::Value;
 
 use crate::api::admin::AdminConfig;
 use crate::app::AppState;
-use crate::i18n::{t, tf};
+use crate::i18n::t;
 use crate::runtime;
 use crate::settings::panel::loading;
 use crate::settings::save::{FormSnapshot, SettingsSave};
-use crate::theme::{ActivePalette, AlloyTheme, ServerAccents};
-use crate::ui::controls::{Select, Tone, callout};
-use crate::ui::text_field::TextField;
-use crate::ui::{Button, ButtonSize, TextScale};
+use crate::theme::{AlloyTheme, ServerAccents};
+use crate::ui::TextScale;
+use crate::ui::controls::{Tone, callout};
 
 /// Saves a form's edits; the save bar waits on the task.
 type SaveForm<V> = fn(&mut V, &mut Window, &mut Context<V>) -> Task<Result<(), String>>;
@@ -163,20 +160,6 @@ pub fn refresh_auth_config(cx: &mut App) {
     .detach();
 }
 
-/// `withAdminConfig`'s loaded state: the note on where defaults come from,
-/// above the panel.
-pub fn frame(body: impl IntoElement, cx: &App) -> AnyElement {
-    div()
-        .flex()
-        .flex_col()
-        .gap_8()
-        .child(div().fs_xs().text_color(cx.palette().foreground_dim).child(t(
-            "ALLOY_* environment variables override Alloy's defaults, and values saved here override both. Reset a field to return it to its default.",
-        )))
-        .child(body)
-        .into_any_element()
-}
-
 /// `withAdminConfig` before the config has loaded: the load error, or a
 /// spinner.
 pub fn pending(cx: &App) -> AnyElement {
@@ -189,61 +172,6 @@ pub fn pending(cx: &App) -> AnyElement {
         }
         None => loading(cx).into_any_element(),
     }
-}
-
-/// `ResetToDefaultButton`: restores a setting to its default, the
-/// environment's value or else Alloy's own. Nothing while it already is.
-pub fn reset_button(
-    id: impl Into<ElementId>,
-    changed: bool,
-    label: &str,
-    disabled: bool,
-    on_reset: impl Fn(&mut Window, &mut App) + 'static,
-) -> Option<AnyElement> {
-    changed.then(|| {
-        Button::new(id)
-            .ghost()
-            .size(ButtonSize::IconSm)
-            .icon("rotate-ccw")
-            .tooltip(tf("Reset to default ({value})", &[("value", &label)]))
-            .disabled(disabled)
-            .on_click(move |_, window, cx| on_reset(window, cx))
-            .into_any_element()
-    })
-}
-
-/// `ResettableInput`: a text field with its reset button at the end.
-pub fn resettable_input(state: &Entity<InputState>, reset: Option<AnyElement>) -> TextField {
-    let field = TextField::new(state);
-    match reset {
-        Some(reset) => field.suffix(div().mr(px(-8.)).child(reset)),
-        None => field,
-    }
-}
-
-/// `ResettableSelectTrigger`: a select `width` wide with its reset button
-/// beside the chevron.
-pub fn resettable_select<K: Clone + PartialEq + 'static>(
-    select: Select<K>,
-    width: f32,
-    reset: Option<AnyElement>,
-) -> Div {
-    div()
-        .relative()
-        .w(px(width))
-        .child(select.width(relative(1.)))
-        .when_some(reset, |this, reset| {
-            this.child(
-                div()
-                    .absolute()
-                    .top_0()
-                    .bottom_0()
-                    .right_8()
-                    .flex()
-                    .items_center()
-                    .child(reset),
-            )
-        })
 }
 
 /// A form's place in the shared save bar (`useSettingsSaveBar`). The view

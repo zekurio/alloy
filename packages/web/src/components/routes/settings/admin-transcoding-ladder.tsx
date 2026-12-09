@@ -50,13 +50,10 @@ export function TranscodingLadder({
   values,
   validation,
   setTiers,
-  reset,
 }: {
   values: TranscodingForm
   validation: ReturnType<typeof validateForm>
   setTiers: (update: (tiers: LadderTier[]) => LadderTier[]) => void
-  /** Shown beside Add tier, such as a reset-to-default button. */
-  reset?: ReactNode
 }) {
   const tierNames = useMemo(
     () =>
@@ -118,19 +115,16 @@ export function TranscodingLadder({
         "Every upload is encoded into these renditions. Tiers above the source resolution are skipped, and the selected link preview tier powers social embeds.",
       )}
       action={
-        <div className="flex items-center gap-2">
-          {reset}
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={addTier}
-            disabled={values.tiers.length >= 6}
-            className="flex-1 @xl:flex-none"
-          >
-            <PlusIcon />
-            {t("Add tier")}
-          </Button>
-        </div>
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={addTier}
+          disabled={values.tiers.length >= 6}
+          className="flex-1 @xl:flex-none"
+        >
+          <PlusIcon />
+          {t("Add tier")}
+        </Button>
       }
     >
       <div className="border-border @container overflow-hidden rounded-lg border">
