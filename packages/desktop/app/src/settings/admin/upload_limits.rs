@@ -10,7 +10,7 @@ use gpui_kit::*;
 use reqwest::Method;
 use serde_json::{Map, Value, json};
 
-use super::{SaveBarForm, frame, pending, reset_button, resettable_input};
+use super::{SaveBarForm, pending};
 use crate::api::UploadLimits;
 use crate::api::admin::{AdminConfig, LimitsConfig};
 use crate::i18n::{t, tf};
@@ -19,6 +19,7 @@ use crate::settings::panel::{Row, sections, subsection, text};
 use crate::settings::save::FormSnapshot;
 use crate::ui::TextScale;
 use crate::ui::controls::{Tone, callout, setting_rows};
+use crate::ui::text_field::TextField;
 
 const MIB: f64 = 1024. * 1024.;
 const GIB: f64 = 1024. * MIB;
@@ -282,43 +283,19 @@ impl AdminUploadLimitsPanel {
         }
     }
 
-    fn limit_rows(
-        &self,
-        config: &AdminConfig,
-        range: std::ops::Range<usize>,
-        draft: &[Option<f64>],
-        cx: &App,
-    ) -> Div {
-        let defaults = &config.defaults.upload_limits;
+    fn limit_rows(&self, range: std::ops::Range<usize>, draft: &[Option<f64>], cx: &App) -> Div {
         setting_rows(
             range.map(|index| {
                 let field = &FIELDS[index];
-                let input = self.fields[index].clone();
-                let default = (field.value)(defaults);
-                let label = scaled(default, field.scale);
                 let value = draft[index];
-                let reset_label = label.clone();
                 Row::new(t(field.label))
                     .label()
                     .description(t(field.description))
                     .control(
                         div().w_32().child(
-                            resettable_input(
-                                &self.fields[index],
-                                reset_button(
-                                    ("upload-limit-reset", index),
-                                    value != Some(default as f64),
-                                    &label,
-                                    self.saving_limits,
-                                    move |window, cx| {
-                                        input.update(cx, |input, cx| {
-                                            input.set_value(reset_label.clone(), window, cx)
-                                        })
-                                    },
-                                ),
-                            )
-                            .disabled(self.saving_limits)
-                            .invalid(!value.is_some_and(|value| valid_limit(value, field.max))),
+                            TextField::new(&self.fields[index])
+                                .disabled(self.saving_limits)
+                                .invalid(!value.is_some_and(|value| valid_limit(value, field.max))),
                         ),
                     )
                     .into_any_element()
@@ -328,13 +305,9 @@ impl AdminUploadLimitsPanel {
     }
 
     /// `StorageLimitsSettings`.
-    fn storage(&self, config: &AdminConfig, cx: &App) -> Div {
-        let defaults = &config.defaults.limits;
+    fn storage(&self, cx: &App) -> Div {
         let (quota, ttl) = self.draft_storage(cx);
         let valid = matches!((quota, ttl), (Some(quota), Some(ttl)) if valid_storage(quota, ttl));
-        let (default_quota, default_ttl) = storage_draft(defaults);
-        let quota_input = self.quota.clone();
-        let ttl_input = self.ttl.clone();
         subsection(
             t("Storage & uploads"),
             text(t("Applies to accounts created from now on and to upload links issued after saving.")),
@@ -348,42 +321,18 @@ impl AdminUploadLimitsPanel {
                         "Storage each new account starts with. Leave empty for unlimited; admins can change it per user.",
                     ))
                     .control(
-                        div().w_32().child(
-                            resettable_input(
-                                &self.quota,
-                                reset_button(
-                                    "storage-quota-reset",
-                                    quota != Some(defaults.default_storage_quota_bytes.map(|bytes| bytes as f64)),
-                                    &quota_label(defaults.default_storage_quota_bytes),
-                                    self.saving_storage,
-                                    move |window, cx| {
-                                        quota_input
-                                            .update(cx, |input, cx| input.set_value(default_quota.clone(), window, cx))
-                                    },
-                                ),
-                            )
-                            .disabled(self.saving_storage),
-                        ),
+                        div()
+                            .w_32()
+                            .child(TextField::new(&self.quota).disabled(self.saving_storage)),
                     )
                     .into_any_element(),
                 Row::new(t("Upload link lifetime (minutes)")).label()
                     .description(t("How long a clip upload has to finish before its upload link expires."))
                     .control(
                         div().w_32().child(
-                            resettable_input(
-                                &self.ttl,
-                                reset_button(
-                                    "upload-ttl-reset",
-                                    ttl != Some(defaults.upload_ttl_sec as f64),
-                                    &scaled(defaults.upload_ttl_sec, 60.),
-                                    self.saving_storage,
-                                    move |window, cx| {
-                                        ttl_input.update(cx, |input, cx| input.set_value(default_ttl.clone(), window, cx))
-                                    },
-                                ),
-                            )
-                            .disabled(self.saving_storage)
-                            .invalid(!valid),
+                            TextField::new(&self.ttl)
+                                .disabled(self.saving_storage)
+                                .invalid(!valid),
                         ),
                     )
                     .into_any_element(),
@@ -409,9 +358,9 @@ impl AdminUploadLimitsPanel {
 
 impl Render for AdminUploadLimitsPanel {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let Some(config) = self.config.clone() else {
+        if self.config.is_none() {
             return pending(cx);
-        };
+        }
         let draft = self.draft_limits(cx);
         let limits_valid = FIELDS
             .iter()
@@ -434,47 +383,45 @@ impl Render for AdminUploadLimitsPanel {
             .sync(limits, Self::save_limits, Self::discard_limits, cx);
         self.storage_form
             .sync(storage, Self::save_storage, Self::discard_storage, cx);
-        frame(
-            sections()
-                .child(
-                    subsection(
-                        t("Screenshots"),
-                        text(t(
-                            "Changes apply immediately to new uploads, screenshot edits, and queued screenshots when processing starts.",
-                        )),
-                        None,
-                        cx,
-                    )
-                    .child(self.limit_rows(&config, 0..2, &draft, cx)),
+        sections()
+            .child(
+                subsection(
+                    t("Screenshots"),
+                    text(t(
+                        "Changes apply immediately to new uploads, screenshot edits, and queued screenshots when processing starts.",
+                    )),
+                    None,
+                    cx,
                 )
-                .child(
-                    subsection(
-                        t("Profile images & artwork"),
-                        text(t(
-                            "File size limits before resizing. These images also have a 24-megapixel decoding limit.",
-                        )),
-                        None,
-                        cx,
-                    )
-                    .child(self.limit_rows(&config, 2..5, &draft, cx)),
+                .child(self.limit_rows(0..2, &draft, cx)),
+            )
+            .child(
+                subsection(
+                    t("Profile images & artwork"),
+                    text(t(
+                        "File size limits before resizing. These images also have a 24-megapixel decoding limit.",
+                    )),
+                    None,
+                    cx,
                 )
-                .when(!limits_valid, |this| {
-                    this.child(callout(
-                        Tone::Danger,
-                        None,
-                        div().fs_xs().child(tf(
-                            "Enter positive limits up to {size} MiB or {pixels} megapixels.",
-                            &[
-                                ("size", &(UPLOAD_MAX_BYTES as f64 / MIB)),
-                                ("pixels", &(UPLOAD_MAX_PIXELS / 1_000_000)),
-                            ],
-                        )),
-                        cx,
-                    ))
-                })
-                .child(self.storage(&config, cx)),
-            cx,
-        )
+                .child(self.limit_rows(2..5, &draft, cx)),
+            )
+            .when(!limits_valid, |this| {
+                this.child(callout(
+                    Tone::Danger,
+                    None,
+                    div().fs_xs().child(tf(
+                        "Enter positive limits up to {size} MiB or {pixels} megapixels.",
+                        &[
+                            ("size", &(UPLOAD_MAX_BYTES as f64 / MIB)),
+                            ("pixels", &(UPLOAD_MAX_PIXELS / 1_000_000)),
+                        ],
+                    )),
+                    cx,
+                ))
+            })
+            .child(self.storage(cx))
+        .into_any_element()
     }
 }
 
@@ -510,11 +457,4 @@ fn storage_draft(limits: &LimitsConfig) -> (String, String) {
             .unwrap_or_default(),
         scaled(limits.upload_ttl_sec, 60.),
     )
-}
-
-fn quota_label(bytes: Option<u64>) -> String {
-    match bytes {
-        None => t("Unlimited").to_string(),
-        Some(bytes) => tf("{size} GiB", &[("size", &scaled(bytes, GIB))]).to_string(),
-    }
 }

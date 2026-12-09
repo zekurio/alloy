@@ -24,9 +24,7 @@ import {
   TextRow,
   ToggleRow,
   TokenAuthMethodRow,
-  tokenAuthMethodLabel,
 } from "./admin-oidc-fields"
-import { sameConfigValue } from "./admin-reset-default"
 
 /** Text fields hold only a saved value; empty shows the default instead. */
 const TEXT_FIELDS = [
@@ -92,6 +90,11 @@ function draftFromConfig(
   }
 }
 
+function sameDraft(a: OidcDraft, b: OidcDraft): boolean {
+  const other: Record<string, string | boolean> = b
+  return Object.entries(a).every(([key, value]) => other[key] === value)
+}
+
 /** The submitted provider. A field left empty falls back to its default. */
 function patchFromDraft(draft: OidcDraft): AdminOidcConfigPatch {
   const patch: AdminOidcConfigPatch = {
@@ -139,7 +142,7 @@ export function OidcSettings({ config }: { config: AdminRuntimeConfig }) {
   ) => form.setFieldValue(key, value)
 
   useSettingsSaveBar(form, {
-    dirty: !sameConfigValue(draft, saved),
+    dirty: !sameDraft(draft, saved),
     saving: saveOidc.isPending,
   })
 
@@ -279,13 +282,6 @@ export function OidcSettings({ config }: { config: AdminRuntimeConfig }) {
             <TokenAuthMethodRow
               id="oidc-token-auth"
               value={draft.tokenAuthMethod}
-              reset={{
-                value: draft.tokenAuthMethod,
-                defaultValue: defaults.tokenAuthMethod,
-                label: tokenAuthMethodLabel(defaults.tokenAuthMethod),
-                onReset: () =>
-                  setField("tokenAuthMethod", defaults.tokenAuthMethod),
-              }}
               onChange={(method) => setField("tokenAuthMethod", method)}
             />
             <ToggleRow

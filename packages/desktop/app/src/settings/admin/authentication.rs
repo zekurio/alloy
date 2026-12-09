@@ -11,7 +11,7 @@ use gpui_kit::*;
 use reqwest::Method;
 use serde_json::{Map, Value, json};
 
-use super::{SaveBarForm, frame, pending, reset_button, resettable_select};
+use super::{SaveBarForm, pending};
 use crate::api::admin::{AdminConfig, OidcConfig};
 use crate::i18n::{t, tf};
 use crate::settings::admin as admin_config;
@@ -440,31 +440,17 @@ impl AdminAuthPanel {
     }
 
     /// `TokenAuthMethodRow`.
-    fn token_auth_row(&self, defaults: &OidcConfig, cx: &mut Context<Self>) -> AnyElement {
+    fn token_auth_row(&self, cx: &mut Context<Self>) -> AnyElement {
         let value = self.choices.token_auth_method.clone();
-        let default = defaults.token_auth_method.clone();
-        let view = cx.weak_entity();
-        let reset = reset_button(
-            "oidc-token-auth-reset",
-            value != default,
-            &token_auth_label(&default),
-            false,
-            move |_, cx| {
-                let default = default.clone();
-                view.update(cx, |this, cx| {
-                    this.set_choice(|choices| choices.token_auth_method = default, cx)
-                })
-                .ok();
-            },
-        );
         let view = cx.weak_entity();
         Row::new(t("Token auth method"))
             .label()
             .description(t(
                 "How Alloy sends the client secret to the token endpoint.",
             ))
-            .control(resettable_select(
+            .control(
                 select("oidc-token-auth", Some(value), &self.popups, cx)
+                    .width(px(224.))
                     .options([CLIENT_SECRET_POST, CLIENT_SECRET_BASIC].map(|method| {
                         SelectOption::new(method.to_owned(), token_auth_label(method))
                     }))
@@ -474,9 +460,7 @@ impl AdminAuthPanel {
                         })
                         .ok();
                     }),
-                224.,
-                reset,
-            ))
+            )
             .into_any_element()
     }
 
@@ -631,7 +615,7 @@ impl Render for AdminAuthPanel {
                 self.text_row(TOKEN_URL, t("Token URL"), None, true).into_any_element(),
                 self.text_row(USER_INFO_URL, t("User info URL"), None, true).into_any_element(),
                 text_row(&self.scopes, t("Scopes"), text(t("Separate scopes with spaces.")), false).into_any_element(),
-                self.token_auth_row(&defaults, cx),
+                self.token_auth_row(cx),
                 self.toggle_row(
                     "oidc-pkce",
                     t("PKCE"),
@@ -684,13 +668,11 @@ impl Render for AdminAuthPanel {
             this.child(setting_rows(rows, cx))
         });
 
-        frame(
-            sections()
-                .child(sign_in)
-                .child(single_sign_on)
-                .child(advanced),
-            cx,
-        )
+        sections()
+            .child(sign_in)
+            .child(single_sign_on)
+            .child(advanced)
+            .into_any_element()
     }
 }
 

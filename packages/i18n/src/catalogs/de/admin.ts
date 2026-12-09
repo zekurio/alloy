@@ -1,8 +1,6 @@
 import type { TranslationCatalog } from "../catalog"
 
 export const ADMIN_MESSAGES = {
-  "ALLOY_* environment variables override Alloy's defaults, and values saved here override both. Reset a field to return it to its default.":
-    "ALLOY_*-Umgebungsvariablen überschreiben Alloys Standardwerte, hier gespeicherte Werte überschreiben beide. Setze ein Feld zurück, um wieder seinen Standard zu nutzen.",
   "Add hashtag": "Hashtag hinzufügen",
   "Add tier": "Stufe hinzufügen",
   "Add webhook": "Webhook hinzufügen",
@@ -226,7 +224,6 @@ export const ADMIN_MESSAGES = {
   "Rendition ladder": "Qualitätsstufen-Leiter",
   "Require sign-in to browse": "Anmeldung zum Browsen erforderlich",
   "Reserving slot…": "Slot wird reserviert…",
-  "Reset to default ({value})": "Auf Standard zurücksetzen ({value})",
   Role: "Rolle",
   "Role claim": "Rollen-Claim",
   Scopes: "Scopes",
@@ -353,8 +350,6 @@ export const ADMIN_MESSAGES = {
   kbps: "kbps",
   "{codec} isn't available with {backend} on this server.":
     "{codec} ist auf diesem Server nicht mit {backend} verfügbar.",
-  "{count} rendition": "{count} Qualitätsstufe",
-  "{count} renditions": "{count} Qualitätsstufen",
   "{provider} renders the clip link as a playable preview.":
     "{provider} zeigt den Clip-Link als abspielbare Vorschau an.",
 } satisfies TranslationCatalog

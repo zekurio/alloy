@@ -14,7 +14,7 @@ use gpui_kit::*;
 use reqwest::Method;
 use serde_json::json;
 
-use super::{SaveBarForm, frame, pending, reset_button};
+use super::{SaveBarForm, pending};
 use crate::api::AccentColors;
 use crate::api::admin::{AdminConfig, LoginBackdrop};
 use crate::app::AppState;
@@ -273,9 +273,8 @@ impl AdminBrandingPanel {
     }
 
     /// `AdminAccentSettings`.
-    fn accent_settings(&self, config: &AdminConfig, cx: &mut Context<Self>) -> Div {
+    fn accent_settings(&self, cx: &mut Context<Self>) -> Div {
         let p = cx.palette().clone();
-        let defaults = &config.defaults.appearance.accent_colors;
         let light_default = default_accent(Appearance::Light, cx);
         let dark_default = default_accent(Appearance::Dark, cx);
         let accent = |appearance: Appearance| match appearance {
@@ -388,19 +387,6 @@ impl AdminBrandingPanel {
                     }),
                 )
         };
-        let reset_to = defaults.clone();
-        let view = cx.weak_entity();
-        let reset = reset_button(
-            "accent-reset",
-            self.accents != *defaults,
-            &accent_label(defaults, &light_default, &dark_default),
-            self.saving_accents,
-            move |_, cx| {
-                let accents = reset_to.clone();
-                view.update(cx, |this, cx| this.set_accents(accents, cx))
-                    .ok();
-            },
-        );
         subsection(
             t("Accent color"),
             text(t(
@@ -423,8 +409,7 @@ impl AdminBrandingPanel {
                         .items_center()
                         .gap_4()
                         .child(picker(Appearance::Light, cx))
-                        .child(picker(Appearance::Dark, cx))
-                        .children(reset),
+                        .child(picker(Appearance::Dark, cx)),
                 ),
         )
     }
@@ -511,8 +496,6 @@ impl AdminBrandingPanel {
                     })
                     .child(label)
             };
-        let blur_default = config.defaults.appearance.login_splash.blur_px;
-        let darken_default = config.defaults.appearance.login_splash.darken_opacity;
         div()
             .flex()
             .flex_col()
@@ -608,22 +591,6 @@ impl AdminBrandingPanel {
                         t("Blur"),
                         format!("{}{}", self.blur_px, t("px")),
                         (self.blur_px, 0., 48., 1.),
-                        reset_button(
-                            "splash-blur-reset",
-                            self.blur_px != blur_default,
-                            &format!("{blur_default}{}", t("px")),
-                            self.saving_splash,
-                            {
-                                let view = cx.weak_entity();
-                                move |_, cx| {
-                                    view.update(cx, |this, cx| {
-                                        this.blur_px = blur_default;
-                                        cx.notify();
-                                    })
-                                    .ok();
-                                }
-                            },
-                        ),
                         |this, value| this.blur_px = value.round(),
                         cx,
                     ))
@@ -632,37 +599,19 @@ impl AdminBrandingPanel {
                         t("Fade"),
                         format!("{}%", (self.darken_opacity * 100.).round()),
                         (self.darken_opacity, 0., 1., 0.01),
-                        reset_button(
-                            "splash-fade-reset",
-                            self.darken_opacity != darken_default,
-                            &format!("{}%", (darken_default * 100.).round()),
-                            self.saving_splash,
-                            {
-                                let view = cx.weak_entity();
-                                move |_, cx| {
-                                    view.update(cx, |this, cx| {
-                                        this.darken_opacity = darken_default;
-                                        cx.notify();
-                                    })
-                                    .ok();
-                                }
-                            },
-                        ),
                         |this, value| this.darken_opacity = (value * 100.).round() / 100.,
                         cx,
                     )),
             )
     }
 
-    /// One treatment slider with its label, value, and reset.
-    #[allow(clippy::too_many_arguments)]
+    /// One treatment slider with its label and value.
     fn treatment(
         &self,
         id: &'static str,
         label: SharedString,
         value_label: String,
         (value, min, max, step): (f32, f32, f32, f32),
-        reset: Option<AnyElement>,
         set: fn(&mut Self, f32),
         cx: &mut Context<Self>,
     ) -> Div {
@@ -685,16 +634,9 @@ impl AdminBrandingPanel {
                     .child(label)
                     .child(
                         div()
-                            .flex()
-                            .items_center()
-                            .gap_1()
-                            .children(reset.map(|reset| div().my(px(-4.)).child(reset)))
-                            .child(
-                                div()
-                                    .fs_xs()
-                                    .text_color(p.foreground_dim)
-                                    .child(value_label),
-                            ),
+                            .fs_xs()
+                            .text_color(p.foreground_dim)
+                            .child(value_label),
                     ),
             )
             .child(
@@ -827,12 +769,10 @@ impl Render for AdminBrandingPanel {
             .sync(accents, Self::save_accents, Self::discard_accents, cx);
         self.splash_form
             .sync(splash, Self::save_splash, Self::discard_splash, cx);
-        frame(
-            sections()
-                .child(self.accent_settings(&config, cx))
-                .child(self.backdrop_settings(&config, window, cx)),
-            cx,
-        )
+        sections()
+            .child(self.accent_settings(cx))
+            .child(self.backdrop_settings(&config, window, cx))
+            .into_any_element()
     }
 }
 
@@ -1041,16 +981,4 @@ fn stored_accent(value: &str, cx: &App, appearance: Appearance) -> Option<String
     color::parse(value)
         .map(Rgba::hex)
         .filter(|hex| *hex != default)
-}
-
-/// `accentLabel`.
-fn accent_label(accents: &AccentColors, light_default: &str, dark_default: &str) -> String {
-    if accents.light.is_none() && accents.dark.is_none() {
-        return t("Alloy default").to_string();
-    }
-    format!(
-        "{} / {}",
-        accents.light.as_deref().unwrap_or(light_default),
-        accents.dark.as_deref().unwrap_or(dark_default)
-    )
 }

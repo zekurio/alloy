@@ -10,6 +10,7 @@ import {
   Select,
   SelectContent,
   SelectItem,
+  SelectTrigger,
   SelectValue,
 } from "@alloy/ui/components/select"
 import { SettingRow } from "@alloy/ui/components/setting-row"
@@ -20,11 +21,6 @@ import type { ComponentProps, ReactNode } from "react"
 
 import { copyTextToClipboard } from "@/lib/clipboard"
 import { useActionFeedback } from "@/lib/use-action-feedback"
-
-import {
-  type ResetToDefault,
-  ResettableSelectTrigger,
-} from "./admin-reset-default"
 
 const TOKEN_AUTH_METHODS = [
   OAUTH_CLIENT_SECRET_POST_AUTH_METHOD,
@@ -94,12 +90,10 @@ export function ToggleRow({
 export function TokenAuthMethodRow({
   id,
   value,
-  reset,
   onChange,
 }: {
   id: string
   value: OAuthTokenAuthMethod
-  reset: ResetToDefault<OAuthTokenAuthMethod>
   onChange: (value: OAuthTokenAuthMethod) => void
 }) {
   return (
@@ -118,14 +112,9 @@ export function TokenAuthMethodRow({
           if (method) onChange(method)
         }}
       >
-        <ResettableSelectTrigger
-          reset={reset}
-          id={id}
-          size="sm"
-          className="w-full @lg:w-56"
-        >
+        <SelectTrigger id={id} size="sm" className="w-full @lg:w-56">
           <SelectValue>{tokenAuthMethodLabel(value)}</SelectValue>
-        </ResettableSelectTrigger>
+        </SelectTrigger>
         <SelectContent align="end">
           {TOKEN_AUTH_METHODS.map((method) => (
             <SelectItem key={method} value={method}>

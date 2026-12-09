@@ -11,13 +11,13 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use reqwest::Method;
 
-use super::{SaveBarForm, frame, pending, reset_button, resettable_input, resettable_select};
+use super::{SaveBarForm, pending};
 use crate::api::admin::{
     AdminConfig, EncoderProbe, HardwareAcceleration, ProbeStatus, RenditionTier,
     TranscodingCapabilities, TranscodingConfig, VideoCodec,
 };
 use crate::app::AppState;
-use crate::i18n::{t, tf, tp};
+use crate::i18n::{t, tf};
 use crate::runtime;
 use crate::settings::admin as admin_config;
 use crate::settings::panel::{
@@ -389,21 +389,18 @@ impl AdminTranscodingPanel {
         title: SharedString,
         description: SharedString,
         value: K,
-        default: K,
         options: Vec<SelectOption<K>>,
-        label: impl Fn(&K) -> SharedString,
         set: fn(&mut Self, K),
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let view = cx.weak_entity();
-        let reset_view = view.clone();
-        let reset_value = default.clone();
         Row::new(title)
             .label()
             .description(description)
             .align_start()
-            .control(resettable_select(
-                select(id, Some(value.clone()), &self.popups, cx)
+            .control(
+                select(id, Some(value), &self.popups, cx)
+                    .width(px(192.))
                     .options(options)
                     .on_select(move |value, _, cx| {
                         view.update(cx, |this, cx| {
@@ -412,28 +409,12 @@ impl AdminTranscodingPanel {
                         })
                         .ok();
                     }),
-                192.,
-                reset_button(
-                    SharedString::from(format!("{id}-reset")),
-                    value != default,
-                    &label(&default),
-                    false,
-                    move |_, cx| {
-                        let value = reset_value.clone();
-                        reset_view
-                            .update(cx, |this, cx| {
-                                set(this, value);
-                                cx.notify();
-                            })
-                            .ok();
-                    },
-                ),
-            ))
+            )
             .into_any_element()
     }
 
     /// The hardware acceleration row, with its note on a failed probe.
-    fn acceleration_row(&self, form: &Form, defaults: &Form, cx: &mut Context<Self>) -> AnyElement {
+    fn acceleration_row(&self, form: &Form, cx: &mut Context<Self>) -> AnyElement {
         let capabilities = self.capabilities();
         let options = ACCELERATIONS.map(|acceleration| {
             let unavailable = acceleration != HardwareAcceleration::None
@@ -456,8 +437,6 @@ impl AdminTranscodingPanel {
             option
         });
         let view = cx.weak_entity();
-        let reset_view = view.clone();
-        let default = defaults.acceleration;
         let probe = capabilities
             .filter(|_| form.acceleration != HardwareAcceleration::None)
             .and_then(|capabilities| find_probe(capabilities, form.video_codec, form.acceleration))
@@ -468,8 +447,9 @@ impl AdminTranscodingPanel {
                 "Encoder used for GPU-accelerated encoding. Decoding and scaling always stay on the CPU.",
             ))
             .align_start()
-            .control(resettable_select(
+            .control(
                 select("transcoding-hwaccel", Some(form.acceleration), &self.popups, cx)
+                    .width(px(224.))
                     .options(options)
                     .on_select(move |acceleration, _, cx| {
                         view.update(cx, |this, cx| {
@@ -478,22 +458,7 @@ impl AdminTranscodingPanel {
                         })
                         .ok();
                     }),
-                224.,
-                reset_button(
-                    "transcoding-hwaccel-reset",
-                    form.acceleration != default,
-                    &acceleration_label(default),
-                    false,
-                    move |_, cx| {
-                        reset_view
-                            .update(cx, |this, cx| {
-                                this.acceleration = default;
-                                cx.notify();
-                            })
-                            .ok();
-                    },
-                ),
-            ))
+            )
             .when_some(probe, |row, probe| {
                 let values: [(&str, &dyn std::fmt::Display); 2] = [
                     ("backend", &acceleration_label(form.acceleration)),
@@ -522,17 +487,8 @@ impl AdminTranscodingPanel {
             .into_any_element()
     }
 
-    fn vaapi_row(
-        &self,
-        form: &Form,
-        defaults: &Form,
-        validation: &Validation,
-        cx: &App,
-    ) -> AnyElement {
+    fn vaapi_row(&self, validation: &Validation, cx: &App) -> AnyElement {
         let p = cx.palette();
-        let input = self.vaapi.clone();
-        let default = defaults.vaapi_device.clone();
-        let reset_value = default.clone();
         Row::new(t("VA-API device"))
             .label()
             .description(t("Render node passed to ffmpeg for VA-API encoding."))
@@ -543,23 +499,7 @@ impl AdminTranscodingPanel {
                     .flex_col()
                     .w_56()
                     .gap(px(6.))
-                    .child(
-                        resettable_input(
-                            &self.vaapi,
-                            reset_button(
-                                "transcoding-vaapi-reset",
-                                form.vaapi_device.trim() != default,
-                                &default,
-                                false,
-                                move |window, cx| {
-                                    input.update(cx, |input, cx| {
-                                        input.set_value(reset_value.clone(), window, cx)
-                                    })
-                                },
-                            ),
-                        )
-                        .invalid(validation.vaapi_message.is_some()),
-                    )
+                    .child(TextField::new(&self.vaapi).invalid(validation.vaapi_message.is_some()))
                     .when_some(validation.vaapi_message.clone(), |this, message| {
                         this.child(div().fs_2xs().text_color(p.danger).child(message))
                     }),
@@ -568,13 +508,7 @@ impl AdminTranscodingPanel {
     }
 
     /// `TranscodingLadder`.
-    fn ladder(
-        &self,
-        form: &Form,
-        defaults: &Form,
-        validation: &Validation,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
+    fn ladder(&self, form: &Form, validation: &Validation, cx: &mut Context<Self>) -> AnyElement {
         let p = cx.palette().clone();
         let names = rendition_names(form);
         let og = effective_og_index(&form.tiers);
@@ -718,26 +652,6 @@ impl AdminTranscodingPanel {
                     .child(t("Link preview")),
             )
             .child(div().w(px(COLUMNS[5])).flex_none());
-        let defaults_tiers = defaults.tiers.clone();
-        let reset = reset_button(
-            "ladder-reset",
-            sort_tiers(form.tiers.clone()) != sort_tiers(defaults.tiers.clone()),
-            &tp(
-                defaults.tiers.len() as u64,
-                "{count} rendition",
-                "{count} renditions",
-                &[],
-            ),
-            false,
-            {
-                let view = cx.weak_entity();
-                move |window, cx| {
-                    let tiers = defaults_tiers.clone();
-                    view.update(cx, |this, cx| this.set_tiers(tiers, window, cx))
-                        .ok();
-                }
-            },
-        );
         subsection(
             t("Rendition ladder"),
             Some(
@@ -745,19 +659,12 @@ impl AdminTranscodingPanel {
                     .into_any_element(),
             ),
             Some(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .children(reset)
-                    .child(
-                        Button::new("ladder-add")
-                            .secondary()
-                            .icon("plus")
-                            .label(t("Add tier"))
-                            .disabled(self.tiers.len() >= MAX_TIERS)
-                            .on_click(cx.listener(|this, _, window, cx| this.add_tier(window, cx))),
-                    )
+                Button::new("ladder-add")
+                    .secondary()
+                    .icon("plus")
+                    .label(t("Add tier"))
+                    .disabled(self.tiers.len() >= MAX_TIERS)
+                    .on_click(cx.listener(|this, _, window, cx| this.add_tier(window, cx)))
                     .into_any_element(),
             ),
             cx,
@@ -780,12 +687,11 @@ impl AdminTranscodingPanel {
 
 impl Render for AdminTranscodingPanel {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let Some(config) = self.config.clone() else {
+        if self.config.is_none() {
             return pending(cx);
-        };
+        }
         let p = cx.palette().clone();
         let form = self.values(cx);
-        let defaults = form_from_config(&config.defaults.transcoding);
         let validation = validate(&form, self.capabilities());
         let snapshot = FormSnapshot {
             dirty: self.dirty(cx),
@@ -848,16 +754,14 @@ impl Render for AdminTranscodingPanel {
                 t("Video codec"),
                 t("Default codec for every rendition. Individual tiers in the ladder can override it."),
                 form.video_codec,
-                defaults.video_codec,
                 options(&VIDEO_CODECS, |codec| codec_label(*codec)),
-                |codec| codec_label(*codec),
                 |this, codec| this.video_codec = codec,
                 cx,
             ),
-            self.acceleration_row(&form, &defaults, cx),
+            self.acceleration_row(&form, cx),
         ];
         if form.acceleration == HardwareAcceleration::Vaapi {
-            codec_rows.push(self.vaapi_row(&form, &defaults, &validation, cx));
+            codec_rows.push(self.vaapi_row(&validation, cx));
         }
         let kbps = |kbps: &u32| tf("{kbps} kbps", &[("kbps", kbps)]);
         let audio = self.choice(
@@ -865,26 +769,22 @@ impl Render for AdminTranscodingPanel {
             t("Audio bitrate"),
             t("Stereo AAC bitrate applied to every rendition."),
             form.audio_bitrate,
-            defaults.audio_bitrate,
             options(&AUDIO_BITRATES, kbps),
-            kbps,
             |this, kbps| this.audio_bitrate = kbps,
             cx,
         );
 
-        frame(
-            sections()
-                .child(
-                    subsection(t("Codec & encoding"), Some(description), Some(action.into_any_element()), cx)
-                        .child(setting_rows(codec_rows, cx)),
-                )
-                .child(subsection(t("Audio"), None, None, cx).child(setting_rows([audio], cx)))
-                .child(self.ladder(&form, &defaults, &validation, cx))
-                .child(div().fs_xs().text_color(p.foreground_dim).child(t(
-                    "Changes apply to new uploads. Existing clips re-encode in the background and keep playing their current renditions until replacements are ready.",
-                ))),
-            cx,
-        )
+        sections()
+            .child(
+                subsection(t("Codec & encoding"), Some(description), Some(action.into_any_element()), cx)
+                    .child(setting_rows(codec_rows, cx)),
+            )
+            .child(subsection(t("Audio"), None, None, cx).child(setting_rows([audio], cx)))
+            .child(self.ladder(&form, &validation, cx))
+            .child(div().fs_xs().text_color(p.foreground_dim).child(t(
+                "Changes apply to new uploads. Existing clips re-encode in the background and keep playing their current renditions until replacements are ready.",
+            )))
+            .into_any_element()
     }
 }
 
