@@ -121,9 +121,11 @@ export function TintedAvatar({
 
 export function UserBanner({
   user,
+  fit = "cover",
   className,
 }: {
   user: DisplayUser | null | undefined
+  fit?: "cover" | "contain"
   className?: string
 }) {
   // Only a dedicated banner image is rendered — there is no avatar-derived
@@ -134,39 +136,80 @@ export function UserBanner({
     <div
       aria-hidden
       className={cn(
-        "absolute inset-0 overflow-hidden rounded-[inherit]",
+        "absolute inset-0 isolate overflow-hidden rounded-[inherit]",
         className,
       )}
       style={{
         background: pastelBannerGradient(user?.id ?? displayName(user)),
       }}
     >
-      {bannerSrc ? <UserBannerImage src={bannerSrc} /> : null}
+      {bannerSrc ? <UserBannerImage src={bannerSrc} fit={fit} /> : null}
     </div>
   )
 }
 
-function UserBannerImage({ src }: { src: string }) {
+function UserBannerImage({
+  src,
+  fit,
+}: {
+  src: string
+  fit: "cover" | "contain"
+}) {
   const image = useImageLoaded(src)
+  const loaded = image.status === "loaded"
 
   return (
     <>
-      <img
-        key={src}
-        ref={image.ref}
-        src={src}
-        alt=""
-        aria-hidden
-        decoding="async"
-        fetchPriority="high"
-        loading="eager"
-        onLoad={image.markLoaded}
-        onError={image.markError}
-        className={cn(
-          "absolute inset-0 size-full rounded-[inherit] object-cover brightness-90 transition-opacity duration-150",
-          image.status === "loaded" ? "opacity-100" : "opacity-0",
-        )}
-      />
+      {fit === "contain" ? (
+        <div
+          key={src}
+          className={cn(
+            "bg-background absolute inset-0 flex items-center justify-center rounded-[inherit] transition-opacity duration-150",
+            loaded ? "opacity-100" : "opacity-0",
+          )}
+        >
+          {/* Blurred full-bleed wash fills the side edges when the viewport is
+              wider than the 1500x375 upload, so the banner stays whole. */}
+          <img
+            src={src}
+            alt=""
+            aria-hidden
+            decoding="async"
+            fetchPriority="high"
+            loading="eager"
+            className="pointer-events-none absolute inset-0 size-full scale-125 object-cover opacity-50 blur-3xl"
+          />
+          <img
+            ref={image.ref}
+            src={src}
+            alt=""
+            aria-hidden
+            decoding="async"
+            fetchPriority="high"
+            loading="eager"
+            onLoad={image.markLoaded}
+            onError={image.markError}
+            className="relative h-full w-auto max-w-full object-contain shadow-[0_0_48px_rgb(0_0_0/0.45)] brightness-90"
+          />
+        </div>
+      ) : (
+        <img
+          key={src}
+          ref={image.ref}
+          src={src}
+          alt=""
+          aria-hidden
+          decoding="async"
+          fetchPriority="high"
+          loading="eager"
+          onLoad={image.markLoaded}
+          onError={image.markError}
+          className={cn(
+            "absolute inset-0 size-full rounded-[inherit] object-cover brightness-90 transition-opacity duration-150",
+            loaded ? "opacity-100" : "opacity-0",
+          )}
+        />
+      )}
       {image.status === "loading" ? (
         <div
           aria-hidden

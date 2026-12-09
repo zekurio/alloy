@@ -13,7 +13,7 @@ use crate::app::AppState;
 use crate::components::browse::{FilterChip, filter_chip_rail, pinned, route_not_found};
 use crate::components::clip_card::{clip_grid, load_error, loading_state};
 use crate::components::game_card::{game_card, games_grid};
-use crate::components::media::{banner_gradient, banner_height, skeleton};
+use crate::components::media::{banner_gradient, profile_banner_height, skeleton};
 use crate::components::paged::{Page, Paged, Request, spawn_page};
 use crate::components::toolbar::{SortOption, sort_menu, toolbar};
 use crate::format;
@@ -398,7 +398,16 @@ impl ProfilePage {
             path.as_deref()
                 .and_then(|path| api.as_ref().map(|api| api.resolve(path)))
         };
-        let banner = resolve(&user.banner).and_then(|url| crate::images::remote(&url, cx));
+        let banner_url = resolve(&user.banner);
+        let banner = banner_url
+            .as_deref()
+            .and_then(|url| crate::images::remote(url, cx));
+        let banner_backdrop = banner_url
+            .as_deref()
+            .filter(|_| banner.is_some())
+            .and_then(|url| crate::images::remote_blurred(url, cx));
+        let banner_h = profile_banner_height(width);
+        let banner_w = (banner_h * 4.).min(width);
         let image = resolve(&user.image);
         let counts = self.counts().unwrap_or_default();
         let posts = counts.clips + counts.screenshots;
@@ -414,20 +423,81 @@ impl ProfilePage {
                 div()
                     .relative()
                     .w_full()
-                    .h(px(banner_height(width)))
+                    .h(px(banner_h))
                     .overflow_hidden()
                     .child(banner_gradient(&user.id))
                     .when_some(banner, |this, banner| {
-                        // `brightness-90` over the image.
                         this.child(
-                            img(banner)
+                            div()
                                 .absolute()
                                 .inset_0()
-                                .size_full()
-                                .object_fit(ObjectFit::Cover),
+                                .bg(p.background)
+                                .when_some(banner_backdrop, |this, backdrop| {
+                                    this.child(div().absolute().inset_0().opacity(0.5).child(
+                                        img(backdrop).size_full().object_fit(ObjectFit::Cover),
+                                    ))
+                                })
+                                .child(
+                                    div()
+                                        .absolute()
+                                        .inset_0()
+                                        .flex()
+                                        .items_center()
+                                        .justify_center()
+                                        .child(
+                                            div()
+                                                .relative()
+                                                .w(px(banner_w))
+                                                .h(px(banner_h))
+                                                .shadow(vec![BoxShadow {
+                                                    color: black().opacity(0.45),
+                                                    offset: point(px(0.), px(0.)),
+                                                    blur_radius: px(48.),
+                                                    spread_radius: px(0.),
+                                                    inset: false,
+                                                }])
+                                                .child(
+                                                    img(banner)
+                                                        .size_full()
+                                                        .object_fit(ObjectFit::Contain),
+                                                )
+                                                // `brightness-90` over the image.
+                                                .child(
+                                                    div()
+                                                        .absolute()
+                                                        .inset_0()
+                                                        .bg(black().opacity(0.1)),
+                                                ),
+                                        ),
+                                ),
                         )
-                        .child(div().absolute().inset_0().bg(black().opacity(0.1)))
-                    }),
+                    })
+                    .child(
+                        div()
+                            .absolute()
+                            .top_0()
+                            .left_0()
+                            .right_0()
+                            .h(px((banner_h * 0.25).min(64.)))
+                            .bg(linear_gradient(
+                                180.,
+                                linear_color_stop(p.background.opacity(0.7), 0.),
+                                linear_color_stop(p.background.opacity(0.), 1.),
+                            )),
+                    )
+                    .child(
+                        div()
+                            .absolute()
+                            .bottom_0()
+                            .left_0()
+                            .right_0()
+                            .h(px((banner_h / 3.).min(96.)))
+                            .bg(linear_gradient(
+                                0.,
+                                linear_color_stop(p.background, 0.),
+                                linear_color_stop(p.background.opacity(0.), 1.),
+                            )),
+                    ),
             )
             .child(
                 div().px(px(24.)).pb(px(16.)).child(
@@ -496,7 +566,7 @@ impl ProfilePage {
             .child(
                 div()
                     .w_full()
-                    .h(px(banner_height(width)))
+                    .h(px(profile_banner_height(width)))
                     .bg(p.surface_raised),
             )
             .child(

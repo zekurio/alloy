@@ -18,10 +18,17 @@ enum Slot {
     Failed,
 }
 
+enum BlurredSlot {
+    Pending,
+    Ready(Arc<RenderImage>),
+    Failed,
+}
+
 #[derive(Default)]
 struct ImageCache {
     api: Option<Api>,
     slots: HashMap<String, Slot>,
+    blurred: HashMap<String, BlurredSlot>,
     blurhashes: HashMap<String, Option<Arc<RenderImage>>>,
     /// Arrivals since the last repaint, so a page of thumbnails repaints in
     /// a few batches rather than once per image.
@@ -35,6 +42,7 @@ pub fn set_api(api: Option<Api>, cx: &mut App) {
     let cache = cx.default_global::<ImageCache>();
     cache.api = api;
     cache.slots.clear();
+    cache.blurred.clear();
 }
 
 /// The image at `url`, once downloaded. The first call starts the download;
@@ -67,6 +75,52 @@ pub fn remote(url: &str, cx: &mut App) -> Option<Arc<Image>> {
     })
     .detach();
     None
+}
+
+/// A soft blurred version of a downloaded image at `url`, cached for ambient
+/// backdrops behind contained banners. Returns once `remote(url)` has landed
+/// and the background blur finishes.
+pub fn remote_blurred(url: &str, cx: &mut App) -> Option<Arc<RenderImage>> {
+    let image = {
+        let cache = cx.default_global::<ImageCache>();
+        match cache.blurred.get(url) {
+            Some(BlurredSlot::Ready(image)) => return Some(image.clone()),
+            Some(BlurredSlot::Pending | BlurredSlot::Failed) => return None,
+            None => {}
+        }
+        match cache.slots.get(url) {
+            Some(Slot::Ready(image)) => {
+                cache.blurred.insert(url.to_owned(), BlurredSlot::Pending);
+                image.clone()
+            }
+            _ => return None,
+        }
+    };
+    let key = url.to_owned();
+    let work = cx
+        .background_executor()
+        .spawn(async move { blur_encoded(image.bytes()) });
+    cx.spawn(async move |cx| {
+        let result = work.await;
+        cx.update(|cx| {
+            let cache = cx.default_global::<ImageCache>();
+            let slot = match result {
+                Some(image) => BlurredSlot::Ready(image),
+                None => BlurredSlot::Failed,
+            };
+            cache.blurred.insert(key, slot);
+            schedule_repaint(cx);
+        });
+    })
+    .detach();
+    None
+}
+
+fn blur_encoded(bytes: &[u8]) -> Option<Arc<RenderImage>> {
+    let decoded = image::load_from_memory(bytes).ok()?;
+    let small = decoded.resize(128, 128, image::imageops::FilterType::Triangle);
+    let blurred = image::imageops::blur(&small.to_rgba8(), 6.0);
+    render_image(blurred.width(), blurred.height(), blurred.into_raw())
 }
 
 /// Whether `url` failed to download.
