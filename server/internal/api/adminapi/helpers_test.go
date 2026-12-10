@@ -380,3 +380,16 @@ func keyOf(t *testing.T, url *string) string {
 	key, _, _ := bytes.Cut(rest, []byte("?"))
 	return string(key)
 }
+
+// expectBadParam checks a 400 validation_failed whose issues name the path
+// parameter param.
+func expectBadParam(t *testing.T, res *testutil.Response, operationID, param string) {
+	t.Helper()
+	expectError(t, res, operationID, http.StatusBadRequest, "validation_failed")
+	for _, path := range issuePaths(t, res) {
+		if path == param {
+			return
+		}
+	}
+	t.Fatalf("%s: issues of %s do not name %q", operationID, res.Body, param)
+}

@@ -173,7 +173,7 @@ func TestUpdateAdminWebhook(t *testing.T) {
 		t.Fatalf("code %s", res.ErrorCode())
 	}
 	res = f.admin.Do("PATCH", "/api/v1/admin/webhooks/not-a-uuid", map[string]any{"name": "x"})
-	spectest.Check(t, res.Expect(t, 400), "updateAdminWebhook")
+	expectBadParam(t, spectest.Check(t, res, "updateAdminWebhook"), "webhookId")
 	res = f.admin.Do("PATCH", "/api/v1/admin/webhooks/00000000-0000-4000-8000-000000000001", map[string]any{"name": "x"})
 	spectest.Check(t, res.Expect(t, 404), "updateAdminWebhook")
 
@@ -194,7 +194,7 @@ func TestDeleteAdminWebhook(t *testing.T) {
 	spectest.Check(t, f.user.Do("DELETE", path, nil).Expect(t, 403), "deleteAdminWebhook")
 	spectest.Check(t, f.admin.Do("DELETE", path, nil).Expect(t, 204), "deleteAdminWebhook")
 	spectest.Check(t, f.admin.Do("DELETE", path, nil).Expect(t, 404), "deleteAdminWebhook")
-	spectest.Check(t, f.admin.Do("DELETE", "/api/v1/admin/webhooks/x", nil).Expect(t, 400), "deleteAdminWebhook")
+	expectBadParam(t, spectest.Check(t, f.admin.Do("DELETE", "/api/v1/admin/webhooks/x", nil), "deleteAdminWebhook"), "webhookId")
 }
 
 func TestTestAdminWebhook(t *testing.T) {
@@ -228,5 +228,29 @@ func TestTestAdminWebhook(t *testing.T) {
 	spectest.Check(t, f.anon.Do("POST", path, nil).Expect(t, 401), "testAdminWebhook")
 	spectest.Check(t, f.user.Do("POST", path, nil).Expect(t, 403), "testAdminWebhook")
 	spectest.Check(t, f.admin.Do("POST", "/api/v1/admin/webhooks/00000000-0000-4000-8000-000000000001/test", nil).Expect(t, 404), "testAdminWebhook")
-	spectest.Check(t, f.admin.Do("POST", "/api/v1/admin/webhooks/nope/test", nil).Expect(t, 400), "testAdminWebhook")
+	expectBadParam(t, spectest.Check(t, f.admin.Do("POST", "/api/v1/admin/webhooks/nope/test", nil), "testAdminWebhook"), "webhookId")
+}
+
+// expectBadParam checks a 400 validation_failed whose issues name the path
+// parameter param.
+func expectBadParam(t *testing.T, res *testutil.Response, param string) {
+	t.Helper()
+	res.Expect(t, 400)
+	var body struct {
+		Error struct {
+			Code    string `json:"code"`
+			Details struct {
+				Issues []httpx.Issue `json:"issues"`
+			} `json:"details"`
+		} `json:"error"`
+	}
+	res.JSON(t, &body)
+	if body.Error.Code == "validation_failed" {
+		for _, issue := range body.Error.Details.Issues {
+			if issue.Path == param {
+				return
+			}
+		}
+	}
+	t.Fatalf("%s %s: want validation_failed naming %q, got %s", res.Request.Method, res.Request.URL.Path, param, res.Body)
 }

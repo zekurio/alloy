@@ -41,7 +41,6 @@ type fixture struct {
 	storage  *storage.Storage
 	hub      *clips.Hub
 	media    *clipopstest.Media
-	uploads  *clipopstest.Uploads
 	hooks    *clipopstest.Webhooks
 	ops      *clipops.Service
 	sessions *auth.Sessions
@@ -84,14 +83,13 @@ func newFixtureWith(t *testing.T, heartbeat time.Duration) *fixture {
 		storage:  st,
 		hub:      clips.NewHub(pool, log),
 		media:    &clipopstest.Media{},
-		uploads:  &clipopstest.Uploads{},
 		hooks:    &clipopstest.Webhooks{},
 		sessions: testutil.Sessions(pool),
 		shutdown: make(chan struct{}),
 	}
 	f.ops = clipops.New(clipops.Deps{
 		Pool: pool, Storage: st, Games: gameService, Hub: f.hub,
-		Media: f.media, Uploads: f.uploads, Webhooks: f.hooks, Log: log,
+		Media: f.media, Uploads: clipopstest.NewUploads(pool, st, f.hub, f.media, log), Webhooks: f.hooks, Log: log,
 	})
 	api := clipsapi.New(clipsapi.Deps{
 		Pool: pool, Sessions: f.sessions, Clips: clips.NewStore(pool), Hub: f.hub, Ops: f.ops,

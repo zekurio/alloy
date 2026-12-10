@@ -1,6 +1,8 @@
-// Package users owns what the rest of the server needs to know about an
-// account besides its credentials: the public shapes other domains embed,
-// profile assets, saved themes, and account deletion.
+// Package users holds the public shapes of a user that other domains embed
+// in their responses (UserSummary and PublicUser), with the columns and scan
+// targets to read them in the same query as the row that references the
+// user. Account management (profile assets, themes, deletion) lives in
+// internal/accounts, credentials and sign-in in internal/identity.
 package users
 
 import "github.com/zekurio/alloy/server/internal/httpx"

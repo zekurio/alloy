@@ -440,7 +440,7 @@ func TestUpdateAdminUserFields(t *testing.T) {
 	}
 
 	expectCode(t, f.patch(f.admin, unknownID, map[string]any{"role": "user"}), 404, "not_found")
-	expectCode(t, f.patch(f.admin, "not-a-uuid", map[string]any{"role": "user"}), 404, "not_found")
+	expectBadParam(t, f.patch(f.admin, "not-a-uuid", map[string]any{"role": "user"}), "userId")
 	expectCode(t, f.patch(f.admin, unknownID, map[string]any{"status": "active"}), 404, "not_found")
 
 	big := bytes.Repeat([]byte(" "), 1<<20+1)
@@ -602,7 +602,7 @@ func TestDeleteAdminUser(t *testing.T) {
 	// Not idempotent.
 	expectCode(t, del(f.userID), 404, "not_found")
 	expectCode(t, del(unknownID), 404, "not_found")
-	expectCode(t, del("nope"), 404, "not_found")
+	expectBadParam(t, del("nope"), "userId")
 
 	// The last admin who can sign in cannot be deleted, not even by
 	// themselves.
@@ -708,10 +708,37 @@ func TestCreateAdminUserPasskeyLink(t *testing.T) {
 	create(f.userID).Expect(t, 200)
 
 	expectCode(t, create(unknownID), 404, "not_found")
-	expectCode(t, create("not-a-uuid"), 404, "not_found")
+	expectBadParam(t, create("not-a-uuid"), "userId")
 
 	// passkeys_disabled comes before the lookup.
 	f.settings.setPasskeys(false)
 	expectCode(t, create(f.userID), 400, "passkeys_disabled")
 	expectCode(t, create(unknownID), 400, "passkeys_disabled")
+	// A malformed id is refused first, as the legacy route's parameter
+	// validator did.
+	expectBadParam(t, create("not-a-uuid"), "userId")
+}
+
+// expectBadParam checks a 400 validation_failed whose issues name the path
+// parameter param.
+func expectBadParam(t *testing.T, res *testutil.Response, param string) {
+	t.Helper()
+	res.Expect(t, 400)
+	var body struct {
+		Error struct {
+			Code    string `json:"code"`
+			Details struct {
+				Issues []httpx.Issue `json:"issues"`
+			} `json:"details"`
+		} `json:"error"`
+	}
+	res.JSON(t, &body)
+	if body.Error.Code == "validation_failed" {
+		for _, issue := range body.Error.Details.Issues {
+			if issue.Path == param {
+				return
+			}
+		}
+	}
+	t.Fatalf("%s %s: want validation_failed naming %q, got %s", res.Request.Method, res.Request.URL.Path, param, res.Body)
 }

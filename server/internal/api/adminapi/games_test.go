@@ -72,6 +72,8 @@ func TestUpdateAdminGame(t *testing.T) {
 		// The body is checked before the lookup.
 		{"invalid body, unknown game", "/api/v1/admin/games/" + unknownGame, map[string]any{"iconUrl": "nope"}, "iconUrl"},
 		{"malformed id", "/api/v1/admin/games/not-a-uuid", map[string]any{"name": "x"}, "gameId"},
+		// The path is checked before the body, as the legacy route did.
+		{"invalid body, malformed id", "/api/v1/admin/games/not-a-uuid", map[string]any{"iconUrl": "nope"}, "gameId"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -120,7 +122,7 @@ func TestDeleteAdminGame(t *testing.T) {
 	free := f.insertGame("Free", "free", 0)
 
 	expectError(t, f.admin.Do(http.MethodDelete, "/api/v1/admin/games/"+used, nil), op, http.StatusConflict, "game_has_clips")
-	expectError(t, f.admin.Do(http.MethodDelete, "/api/v1/admin/games/bad", nil), op, http.StatusBadRequest, "validation_failed")
+	expectBadParam(t, f.admin.Do(http.MethodDelete, "/api/v1/admin/games/bad", nil), op, "gameId")
 	spectest.Check(t, f.admin.Do(http.MethodDelete, "/api/v1/admin/games/"+free, nil).Expect(t, http.StatusNoContent), op)
 	expectError(t, f.admin.Do(http.MethodDelete, "/api/v1/admin/games/"+free, nil), op, http.StatusNotFound, "not_found")
 }
@@ -146,6 +148,7 @@ func TestListAdminGameArtwork(t *testing.T) {
 
 	expectError(t, f.admin.Get(url(custom, "hero")), op, http.StatusBadRequest, "game_not_on_steamgriddb")
 	expectError(t, f.admin.Get(url(unknownGame, "grid")), op, http.StatusNotFound, "not_found")
+	expectBadParam(t, f.admin.Get(url("not-a-uuid", "grid")), op, "gameId")
 	for _, query := range []string{"", "?role=banner"} {
 		res := expectError(t, f.admin.Get("/api/v1/admin/games/"+sgdb+"/artwork"+query), op, http.StatusBadRequest, "validation_failed")
 		if paths := issuePaths(t, res); !slices.Equal(paths, []string{"role"}) {
@@ -220,6 +223,8 @@ func TestReplaceAdminGameAsset(t *testing.T) {
 			op, http.StatusBadRequest, "invalid_image")
 		expectError(t, f.admin.Do(http.MethodPut, "/api/v1/admin/games/"+unknownGame+"/assets/hero", png, "Content-Type", "image/png"),
 			op, http.StatusNotFound, "not_found")
+		expectBadParam(t, f.admin.Do(http.MethodPut, "/api/v1/admin/games/not-a-uuid/assets/hero", png, "Content-Type", "image/png"),
+			op, "gameId")
 		res = expectError(t, f.admin.Do(http.MethodPut, path("banner"), png, "Content-Type", "image/png"),
 			op, http.StatusBadRequest, "validation_failed")
 		if paths := issuePaths(t, res); !slices.Equal(paths, []string{"role"}) {
@@ -270,6 +275,7 @@ func TestDeleteAdminGameAsset(t *testing.T) {
 	spectest.Check(t, f.admin.Do(http.MethodDelete, path, nil).Expect(t, http.StatusNoContent), op)
 
 	expectError(t, f.admin.Do(http.MethodDelete, "/api/v1/admin/games/"+unknownGame+"/assets/grid", nil), op, http.StatusNotFound, "not_found")
+	expectBadParam(t, f.admin.Do(http.MethodDelete, "/api/v1/admin/games/not-a-uuid/assets/grid", nil), op, "gameId")
 	expectError(t, f.admin.Do(http.MethodDelete, "/api/v1/admin/games/"+id+"/assets/poster", nil), op, http.StatusBadRequest, "validation_failed")
 }
 

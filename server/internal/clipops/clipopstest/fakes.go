@@ -4,9 +4,16 @@ package clipopstest
 
 import (
 	"context"
+	"log/slog"
 	"sync"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/zekurio/alloy/server/internal/clips"
 	"github.com/zekurio/alloy/server/internal/db"
+	"github.com/zekurio/alloy/server/internal/storage"
+	"github.com/zekurio/alloy/server/internal/uploads"
 )
 
 // MediaRequest is one RequestClipMedia call.
@@ -64,17 +71,17 @@ func (m *Media) Snapshot() (requests []MediaRequest, wakes int, stopped []string
 	return append([]MediaRequest(nil), m.Requests...), m.Wakes, append([]string(nil), m.Stopped...)
 }
 
-// Uploads is an UploadActivity that records which clips it stopped.
-type Uploads struct {
-	mu      sync.Mutex
-	Stopped []string
+// NewUploads builds a real upload service, for the clip deletion clipops
+// delegates to it, whose media gate is m.
+func NewUploads(pool *pgxpool.Pool, st *storage.Storage, hub *clips.Hub, m *Media, log *slog.Logger) *uploads.Service {
+	return uploads.New(uploads.Options{Pool: pool, Storage: st, Hub: hub, Media: uploadsMedia{m}, Logger: log})
 }
 
-func (u *Uploads) WithUploadActivityStopped(_ context.Context, clipID string, fn func() error) error {
-	u.mu.Lock()
-	u.Stopped = append(u.Stopped, clipID)
-	u.mu.Unlock()
-	return fn()
+// uploadsMedia adapts Media to uploads.MediaQueue.
+type uploadsMedia struct{ *Media }
+
+func (m uploadsMedia) RequestClipMedia(ctx context.Context, tx pgx.Tx, clipID string, force bool) (bool, error) {
+	return m.Media.RequestClipMedia(ctx, tx, clipID, force, false)
 }
 
 // Claim is one ClaimClipPublishedDeliveries call.

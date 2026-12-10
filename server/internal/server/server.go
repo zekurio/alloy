@@ -57,6 +57,10 @@ const APIPrefix = "/api/v1"
 // -ldflags "-X .../internal/server.Version=<version>".
 var Version = "dev"
 
+// steamGridDBBaseURL replaces the SteamGridDB API base when set. Only tests
+// set it, so the whole app never reaches the real service.
+var steamGridDBBaseURL string
+
 // App holds the long-lived subsystems.
 type App struct {
 	Env      *env.Env
@@ -135,7 +139,7 @@ func (a *App) build(ctx context.Context) error {
 
 	a.Games = games.New(games.Options{
 		Pool:        pool,
-		SteamGridDB: games.NewClient(games.ClientOptions{APIKey: e.SteamGridDBAPIKey}),
+		SteamGridDB: games.NewClient(games.ClientOptions{APIKey: e.SteamGridDBAPIKey, BaseURL: steamGridDBBaseURL}),
 		BlurHash: func(ctx context.Context, imageURL string) (string, error) {
 			return a.Media.RemoteImageBlurHash(ctx, imageURL, "game artwork")
 		},
@@ -221,7 +225,7 @@ func (a *App) build(ctx context.Context) error {
 		Media:    a.Media,
 		Identity: a.Identity,
 		Clips: accounts.ClipDeleterFunc(func(ctx context.Context, clipID string) (bool, error) {
-			return a.ClipOps.DeleteClip(ctx, clipID, clipops.DeleteOptions{})
+			return a.Uploads.DeleteClipRowAndAssets(ctx, clipID, uploads.DeleteOptions{})
 		}),
 		Avatars: oidc.NewAvatarFetcher(e.OAuthAvatarAllowPrivateURLs),
 		Log:     a.scoped("accounts"),
