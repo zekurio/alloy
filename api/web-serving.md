@@ -47,21 +47,21 @@ the API under `/api/v1/assets/users/...` and `/api/v1/assets/games/...`).
 - `Content-Type` is chosen from the extension of the requested path (not of
   a precompressed variant):
 
-  | Extension        | Content-Type                      |
-  | ---------------- | --------------------------------- |
-  | `.html`          | `text/html; charset=utf-8`        |
-  | `.css`           | `text/css; charset=utf-8`         |
-  | `.js`, `.mjs`    | `text/javascript; charset=utf-8`  |
-  | `.json`          | `application/json; charset=utf-8` |
-  | `.png`           | `image/png`                       |
-  | `.jpg`, `.jpeg`  | `image/jpeg`                      |
-  | `.svg`           | `image/svg+xml`                   |
-  | `.webp`          | `image/webp`                      |
-  | `.ico`           | `image/x-icon`                    |
-  | `.txt`           | `text/plain; charset=utf-8`       |
-  | `.woff2`         | `font/woff2`                      |
-  | `.woff`          | `font/woff`                       |
-  | anything else    | `application/octet-stream`        |
+  | Extension       | Content-Type                      |
+  | --------------- | --------------------------------- |
+  | `.html`         | `text/html; charset=utf-8`        |
+  | `.css`          | `text/css; charset=utf-8`         |
+  | `.js`, `.mjs`   | `text/javascript; charset=utf-8`  |
+  | `.json`         | `application/json; charset=utf-8` |
+  | `.png`          | `image/png`                       |
+  | `.jpg`, `.jpeg` | `image/jpeg`                      |
+  | `.svg`          | `image/svg+xml`                   |
+  | `.webp`         | `image/webp`                      |
+  | `.ico`          | `image/x-icon`                    |
+  | `.txt`          | `text/plain; charset=utf-8`       |
+  | `.woff2`        | `font/woff2`                      |
+  | `.woff`         | `font/woff`                       |
+  | anything else   | `application/octet-stream`        |
 
   `.webmanifest` is precompressible (below) but has no entry here, so it is
   served as `application/octet-stream`.
@@ -92,13 +92,13 @@ Each one answers `GET` and `HEAD` with `Cache-Control: public, max-age=86400`
 (these names carry no hash), the content type from the table above, and the
 same 404 rule if the file is missing.
 
-| Request path            | File served             |
-| ----------------------- | ----------------------- |
-| `/logo.png`             | `logo.png`              |
-| `/logo.svg`             | `logo.svg`              |
-| `/apple-touch-icon.png` | `apple-touch-icon.png`  |
+| Request path            | File served              |
+| ----------------------- | ------------------------ |
+| `/logo.png`             | `logo.png`               |
+| `/logo.svg`             | `logo.svg`               |
+| `/apple-touch-icon.png` | `apple-touch-icon.png`   |
 | `/favicon.ico`          | `logo.png` (`image/png`) |
-| `/robots.txt`           | `robots.txt`            |
+| `/robots.txt`           | `robots.txt`             |
 
 No other file in the build root is served directly: a request for
 `/alloy-wordmark.svg` or `/index.html` gets the app shell (section 4).
@@ -147,7 +147,9 @@ Steps, in order:
       end of `<body>`) with:
 
       ```html
-      <script nonce="NONCE">globalThis.__ALLOY_PUBLIC_CONFIG__=JSON</script>
+      <script nonce="NONCE">
+        globalThis.__ALLOY_PUBLIC_CONFIG__ = JSON
+      </script>
       ```
 
       `NONCE` is the same HTML-escaped nonce. `JSON` is the public auth
@@ -174,6 +176,7 @@ Steps, in order:
       inside the script. Only public, non-secret values go here. The web app
       reads `globalThis.__ALLOY_PUBLIC_CONFIG__` once at boot and deletes it,
       which saves a blocking config request on first paint.
+
    4. Replacement text is inserted literally. `$&`-style patterns in config
       or clip text must not be interpreted.
 6. Status `200`. The body is not precompressed.
@@ -206,16 +209,24 @@ escaped). In order:
 <meta property="og:type" content="video.other | website" />
 <meta property="og:url" content="{permalink}" />
 <meta property="og:title" content="{title}" />
-<meta property="og:image" content="{posterUrl}" />            <!-- only with a poster -->
-<meta property="og:video" content="{videoUrl}" />             <!-- only with a video -->
-<meta property="og:video:url" content="{videoUrl}" />         <!-- only with a video -->
-<meta property="og:video:secure_url" content="{videoUrl}" />  <!-- only with a video whose URL starts with https: -->
-<meta property="og:video:type" content="{videoType}" />       <!-- only with a video -->
-<meta property="og:video:width" content="{w}" />              <!-- only with a video and a non-zero, non-null width -->
-<meta property="og:video:height" content="{h}" />             <!-- only with a video and a non-zero, non-null height -->
+<meta property="og:image" content="{posterUrl}" />
+<!-- only with a poster -->
+<meta property="og:video" content="{videoUrl}" />
+<!-- only with a video -->
+<meta property="og:video:url" content="{videoUrl}" />
+<!-- only with a video -->
+<meta property="og:video:secure_url" content="{videoUrl}" />
+<!-- only with a video whose URL starts with https: -->
+<meta property="og:video:type" content="{videoType}" />
+<!-- only with a video -->
+<meta property="og:video:width" content="{w}" />
+<!-- only with a video and a non-zero, non-null width -->
+<meta property="og:video:height" content="{h}" />
+<!-- only with a video and a non-zero, non-null height -->
 <meta name="twitter:card" content="summary_large_image | summary" />
 <meta name="twitter:title" content="{title}" />
-<meta name="twitter:image" content="{posterUrl}" />           <!-- only with a poster -->
+<meta name="twitter:image" content="{posterUrl}" />
+<!-- only with a poster -->
 ```
 
 No description tags are emitted for clips.
@@ -307,16 +318,16 @@ static files, media, `/health`, errors and 404s:
   `Vary: Origin`.
 - Security headers:
 
-  | Header                              | Value          |
-  | ----------------------------------- | -------------- |
-  | `Content-Security-Policy`           | see below      |
-  | `Referrer-Policy`                   | `same-origin`  |
-  | `X-Content-Type-Options`            | `nosniff`      |
-  | `X-DNS-Prefetch-Control`            | `off`          |
-  | `X-Download-Options`                | `noopen`       |
-  | `X-Frame-Options`                   | `SAMEORIGIN`   |
-  | `X-Permitted-Cross-Domain-Policies` | `none`         |
-  | `X-XSS-Protection`                  | `0`            |
+  | Header                              | Value         |
+  | ----------------------------------- | ------------- |
+  | `Content-Security-Policy`           | see below     |
+  | `Referrer-Policy`                   | `same-origin` |
+  | `X-Content-Type-Options`            | `nosniff`     |
+  | `X-DNS-Prefetch-Control`            | `off`         |
+  | `X-Download-Options`                | `noopen`      |
+  | `X-Frame-Options`                   | `SAMEORIGIN`  |
+  | `X-Permitted-Cross-Domain-Policies` | `none`        |
+  | `X-XSS-Protection`                  | `0`           |
 
   `X-Powered-By` is removed. Deliberately absent:
   `Strict-Transport-Security` (the reverse proxy's job),
@@ -351,12 +362,12 @@ routes. The server must not open the file for a `HEAD`.
 
 ## 9. URLs written into HTML that changed in v1
 
-| Where                         | v1                                                                 | Legacy                                                        |
-| ----------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------- |
-| oEmbed discovery `<link>`     | `<origin>/api/v1/oembed?url=…`                                     | `<origin>/api/oembed?url=…`                                   |
-| `og:image`, `twitter:image`   | `<origin>/api/v1/clips/{id}/media/thumbnail?v=…`                   | `<origin>/api/clips/{id}/thumbnail?v=…`                       |
-| `og:video*` (og rendition)    | `<origin>/api/v1/clips/{id}/media/renditions/{name}?v=…`           | `<origin>/api/clips/{id}/rendition/{name}/file.mp4?v=…`       |
-| `og:video*` (source fallback) | `<origin>/api/v1/clips/{id}/media/source?v=…`                      | `<origin>/api/clips/{id}/source/file?v=…`                     |
+| Where                         | v1                                                       | Legacy                                                  |
+| ----------------------------- | -------------------------------------------------------- | ------------------------------------------------------- |
+| oEmbed discovery `<link>`     | `<origin>/api/v1/oembed?url=…`                           | `<origin>/api/oembed?url=…`                             |
+| `og:image`, `twitter:image`   | `<origin>/api/v1/clips/{id}/media/thumbnail?v=…`         | `<origin>/api/clips/{id}/thumbnail?v=…`                 |
+| `og:video*` (og rendition)    | `<origin>/api/v1/clips/{id}/media/renditions/{name}?v=…` | `<origin>/api/clips/{id}/rendition/{name}/file.mp4?v=…` |
+| `og:video*` (source fallback) | `<origin>/api/v1/clips/{id}/media/source?v=…`            | `<origin>/api/clips/{id}/source/file?v=…`               |
 
 The server writes only the v1 URLs into new HTML and webhook payloads. The
 legacy URLs stay served as read-only aliases ("Legacy aliases" in

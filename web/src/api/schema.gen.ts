@@ -137,9 +137,7 @@ export type AccountRecovery = {
  */
 export type WebAuthnRegistrationOptions = {
   challengeId: string
-  options: {
-    [key: string]: unknown
-  }
+  options: PublicKeyCredentialCreationOptions
 }
 
 /**
@@ -147,9 +145,61 @@ export type WebAuthnRegistrationOptions = {
  */
 export type WebAuthnAuthenticationOptions = {
   challengeId: string
-  options: {
-    [key: string]: unknown
+  options: PublicKeyCredentialRequestOptions
+}
+
+/**
+ * WebAuthn `PublicKeyCredentialCreationOptionsJSON`, to pass to
+ * `PublicKeyCredential.parseCreationOptionsFromJSON()` and
+ * `navigator.credentials.create()`. Binary members are base64url
+ * without padding.
+ */
+export type PublicKeyCredentialCreationOptions = {
+  challenge: string
+  rp: {
+    name: string
+    id: string
   }
+  user: {
+    id: string
+    name: string
+    displayName: string
+  }
+  pubKeyCredParams: {
+    alg: number
+    type: "public-key"
+  }[]
+  timeout: number
+  attestation: "none" | "indirect" | "direct" | "enterprise"
+  excludeCredentials: PublicKeyCredentialDescriptor[]
+  authenticatorSelection: {
+    residentKey: "discouraged" | "preferred" | "required"
+    requireResidentKey: boolean
+    userVerification: "discouraged" | "preferred" | "required"
+  }
+  extensions: {
+    credProps: boolean
+  }
+  hints: string[]
+}
+
+/**
+ * WebAuthn `PublicKeyCredentialRequestOptionsJSON`, to pass to
+ * `PublicKeyCredential.parseRequestOptionsFromJSON()` and
+ * `navigator.credentials.get()`. There is no `allowCredentials`:
+ * sign-in uses discoverable credentials.
+ */
+export type PublicKeyCredentialRequestOptions = {
+  rpId: string
+  challenge: string
+  timeout: number
+  userVerification: "discouraged" | "preferred" | "required"
+}
+
+export type PublicKeyCredentialDescriptor = {
+  id: string
+  type: "public-key"
+  transports?: string[]
 }
 
 export type WebAuthnRegistrationVerifyRequest = {
@@ -428,6 +478,21 @@ export type MediaKind = "video" | "image"
  * Media kind filter for listings. `all` matches both kinds.
  */
 export type MediaFilter = "all" | "video" | "image"
+
+/**
+ * Order of the home feed.
+ */
+export type FeedSort = "recent" | "top" | "recommended"
+
+/**
+ * Order of a tag's clips.
+ */
+export type TagClipSort = "top" | "recent"
+
+/**
+ * Order of a profile's clips.
+ */
+export type ProfileClipSort = "recent" | "oldest" | "views"
 
 /**
  * Stage of the active media run.
@@ -1774,7 +1839,7 @@ export interface Operations {
     query?: {
       filter?: "all" | "game"
       media?: MediaFilter
-      sort?: "recent" | "top" | "recommended"
+      sort?: FeedSort
       gameId?: string
       authorId?: string
       excludeClipId?: string
@@ -1812,7 +1877,7 @@ export interface Operations {
       tag: string
     }
     query?: {
-      sort?: "top" | "recent"
+      sort?: TagClipSort
       gameId?: string
       limit?: number
       cursor?: string
@@ -1910,7 +1975,7 @@ export interface Operations {
     query?: {
       tab?: "all" | "tagged"
       media?: MediaFilter
-      sort?: "recent" | "oldest" | "views"
+      sort?: ProfileClipSort
       game?: string
       limit?: number
       cursor?: string
