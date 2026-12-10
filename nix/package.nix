@@ -80,7 +80,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     done
 
     cp -R packages/web/dist "$out/share/alloy/web"
-    cp -R packages/db/drizzle "$out/share/alloy/migrations"
+    cp -R server/migrations "$out/share/alloy/migrations"
     install -Dm644 LICENSE "$out/share/doc/alloy/LICENSE"
 
     # Run on nodejs-slim: the full nodejs package retains node-gyp headers

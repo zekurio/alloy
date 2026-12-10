@@ -1,0 +1,348 @@
+package auth
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/zekurio/alloy/server/internal/db"
+	"github.com/zekurio/alloy/server/internal/httpx"
+)
+
+const (
+	// Sessions never rotate: a client keeps one token until it signs out or
+	// stops using it for this long. Every copy of the cookie stays valid, so a
+	// cookie write lost to a crash, or a request made outside the browser,
+	// cannot end the session.
+	sessionIdleTTL = 90 * 24 * time.Hour
+	// Activity moves the idle deadline at most this often, so ordinary
+	// requests stay read-only.
+	sessionTouchInterval = time.Hour
+	userAgentMaxLength   = 512
+)
+
+// User is a row of the "user" table.
+type User struct {
+	ID                       string
+	Username                 string
+	DisplayName              *string
+	Image                    *string
+	Banner                   *string
+	Role                     string // "user" | "admin"
+	Status                   string // "active" | "disabled"
+	DisabledAt               *time.Time
+	AdminSuspendedAt         *time.Time
+	StorageQuotaBytes        *int64
+	ClipAnnouncementsEnabled bool
+	// ThemePreferences is the stored JSON, or nil.
+	ThemePreferences json.RawMessage
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+}
+
+// Active reports whether the account may use the app.
+func (u *User) Active() bool { return u.Status == "active" }
+
+// IsAdmin reports whether the account has the admin role.
+func (u *User) IsAdmin() bool { return u.Role == "admin" }
+
+// UserColumns lists the "user" columns in the order ScanUser reads them,
+// qualified with the alias u.
+const UserColumns = `u.id, u.username, u.display_name, u.image, u.banner, u.role, u.status,
+	u.disabled_at, u.admin_suspended_at, u.storage_quota_bytes, u.clip_announcements_enabled,
+	u.theme_preferences, u.created_at, u.updated_at`
+
+// UserScanTargets returns the destinations for UserColumns.
+func UserScanTargets(u *User) []any {
+	return []any{
+		&u.ID, &u.Username, &u.DisplayName, &u.Image, &u.Banner, &u.Role, &u.Status,
+		&u.DisabledAt, &u.AdminSuspendedAt, &u.StorageQuotaBytes, &u.ClipAnnouncementsEnabled,
+		&u.ThemePreferences, &u.CreatedAt, &u.UpdatedAt,
+	}
+}
+
+// Session is a row of auth_session, without the token hash.
+type Session struct {
+	ID         string
+	UserID     string
+	ExpiresAt  time.Time
+	IPAddress  *string
+	UserAgent  *string
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+	LastSeenAt time.Time
+}
+
+const sessionColumns = `s.id, s.user_id, s.expires_at, s.ip_address, s.user_agent,
+	s.created_at, s.updated_at, s.last_seen_at`
+
+func sessionScanTargets(s *Session) []any {
+	return []any{
+		&s.ID, &s.UserID, &s.ExpiresAt, &s.IPAddress, &s.UserAgent,
+		&s.CreatedAt, &s.UpdatedAt, &s.LastSeenAt,
+	}
+}
+
+// SessionData is a live session with its account.
+type SessionData struct {
+	Session Session
+	User    User
+}
+
+// ErrInactiveAccount is returned when a session is requested for an account
+// that is not active.
+var ErrInactiveAccount = errors.New("account is not active")
+
+// Sessions is the session store.
+type Sessions struct {
+	pool    *pgxpool.Pool
+	ips     *httpx.ClientIPResolver
+	cookies Cookies
+	now     func() time.Time
+}
+
+// NewSessions builds the store. secureCookies marks cookies Secure; it is
+// true in production or whenever the public URL is https.
+func NewSessions(pool *pgxpool.Pool, ips *httpx.ClientIPResolver, secureCookies bool) *Sessions {
+	return &Sessions{
+		pool:    pool,
+		ips:     ips,
+		cookies: Cookies{Secure: secureCookies},
+		now:     time.Now,
+	}
+}
+
+// Cookies returns the cookie writer configured for this deployment.
+func (s *Sessions) Cookies() Cookies { return s.cookies }
+
+// ClientIP returns the request's client address (see httpx.ClientIPResolver).
+func (s *Sessions) ClientIP(r *http.Request) string { return s.ips.ClientIP(r) }
+
+type requestStateKey struct{}
+
+// requestState caches the session lookup for one request, so the browse gate
+// and the handler share a single query.
+type requestState struct {
+	resolved bool
+	data     *SessionData
+	err      error
+}
+
+// Attach gives each request a slot that caches its session lookup.
+func (s *Sessions) Attach(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), requestStateKey{}, &requestState{})
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+
+// Get returns the request's session, or nil when it has none: no cookie, an
+// unknown token, or an expired session. The account may be disabled; callers
+// that need an active one use ActiveUser or the Require middleware.
+func (s *Sessions) Get(r *http.Request) (*SessionData, error) {
+	state, _ := r.Context().Value(requestStateKey{}).(*requestState)
+	if state != nil && state.resolved {
+		return state.data, state.err
+	}
+	data, err := s.resolve(r)
+	if state != nil {
+		state.resolved, state.data, state.err = true, data, err
+	}
+	return data, err
+}
+
+// ActiveUser returns the signed-in user, or nil when signed out or the
+// account is not active.
+func (s *Sessions) ActiveUser(r *http.Request) (*User, error) {
+	data, err := s.Get(r)
+	if err != nil || data == nil || !data.User.Active() {
+		return nil, err
+	}
+	return &data.User, nil
+}
+
+// ViewerID returns the active signed-in user's id, or "" for an anonymous
+// (or disabled) viewer.
+func (s *Sessions) ViewerID(r *http.Request) (string, error) {
+	user, err := s.ActiveUser(r)
+	if err != nil || user == nil {
+		return "", err
+	}
+	return user.ID, nil
+}
+
+func (s *Sessions) resolve(r *http.Request) (*SessionData, error) {
+	token := s.cookies.SessionToken(r)
+	if token == "" {
+		return nil, nil
+	}
+	ctx := r.Context()
+	now := s.now()
+	var data SessionData
+	targets := append(sessionScanTargets(&data.Session), UserScanTargets(&data.User)...)
+	err := s.pool.QueryRow(ctx,
+		`select `+sessionColumns+`, `+UserColumns+`
+		 from auth_session s
+		 join "user" u on u.id = s.user_id
+		 where s.token_hash = $1 and s.expires_at > $2
+		 limit 1`,
+		HashToken(token), now,
+	).Scan(targets...)
+	if db.IsNoRows(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err := s.touch(ctx, &data.Session, now, s.ips.ClientIP(r)); err != nil {
+		return nil, err
+	}
+	return &data, nil
+}
+
+func (s *Sessions) touch(ctx context.Context, session *Session, now time.Time, ip string) error {
+	if !session.LastSeenAt.Add(sessionTouchInterval).Before(now) {
+		return nil
+	}
+	expiresAt := now.Add(sessionIdleTTL)
+	ipAddress := nullable(ip)
+	_, err := s.pool.Exec(ctx,
+		`update auth_session
+		 set last_seen_at = $2, expires_at = $3, ip_address = $4, updated_at = $2
+		 where id = $1`,
+		session.ID, now, expiresAt, ipAddress,
+	)
+	if err != nil {
+		return err
+	}
+	session.LastSeenAt, session.ExpiresAt, session.IPAddress, session.UpdatedAt = now, expiresAt, ipAddress, now
+	return nil
+}
+
+func nullable(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
+// Create signs userID in from this request and returns the new session's
+// token. It locks the account row, so it cannot race a disable or delete, and
+// fails with ErrInactiveAccount when the account is missing or not active.
+func (s *Sessions) Create(ctx context.Context, r *http.Request, userID string) (token string, data *SessionData, err error) {
+	token = RandomToken(32)
+	now := s.now()
+	userAgent := r.UserAgent()
+	if len(userAgent) > userAgentMaxLength {
+		userAgent = userAgent[:userAgentMaxLength]
+	}
+	data = &SessionData{}
+	err = db.Tx(ctx, s.pool, func(tx pgx.Tx) error {
+		err := tx.QueryRow(ctx,
+			`select `+UserColumns+` from "user" u where u.id = $1 limit 1 for update`, userID,
+		).Scan(UserScanTargets(&data.User)...)
+		if db.IsNoRows(err) || (err == nil && !data.User.Active()) {
+			return ErrInactiveAccount
+		}
+		if err != nil {
+			return err
+		}
+		return tx.QueryRow(ctx,
+			`insert into auth_session as s
+			   (token_hash, user_id, expires_at, ip_address, user_agent, last_seen_at)
+			 values ($1, $2, $3, $4, $5, $6)
+			 returning `+sessionColumns,
+			HashToken(token), userID, now.Add(sessionIdleTTL),
+			nullable(s.ips.ClientIP(r)), nullable(userAgent), now,
+		).Scan(sessionScanTargets(&data.Session)...)
+	})
+	if err != nil {
+		return "", nil, err
+	}
+	return token, data, nil
+}
+
+// IsActive reports whether a session is still signed in to an active
+// account. Long-lived requests such as event streams authenticate once, then
+// poll this to notice a sign-out, a revocation from another device, expiry,
+// or a disabled account.
+func (s *Sessions) IsActive(ctx context.Context, sessionID string) (bool, error) {
+	var found bool
+	err := s.pool.QueryRow(ctx,
+		`select exists (
+		   select 1 from auth_session s
+		   join "user" u on u.id = s.user_id
+		   where s.id = $1 and s.expires_at > $2 and u.status = 'active'
+		 )`, sessionID, s.now(),
+	).Scan(&found)
+	return found, err
+}
+
+// DeleteCurrent ends the session of the request's cookie, if any.
+func (s *Sessions) DeleteCurrent(ctx context.Context, r *http.Request) error {
+	token := s.cookies.SessionToken(r)
+	if token == "" {
+		return nil
+	}
+	_, err := s.pool.Exec(ctx, `delete from auth_session where token_hash = $1`, HashToken(token))
+	return err
+}
+
+// DeleteAllForUser ends every session of a user. q may be a transaction.
+func DeleteAllForUser(ctx context.Context, q db.Querier, userID string) error {
+	_, err := q.Exec(ctx, `delete from auth_session where user_id = $1`, userID)
+	return err
+}
+
+// ListForUser returns a user's live sessions: the current one first, then
+// most recently used.
+func (s *Sessions) ListForUser(ctx context.Context, userID, currentID string) ([]Session, error) {
+	rows, err := s.pool.Query(ctx,
+		`select `+sessionColumns+`
+		 from auth_session s
+		 where s.user_id = $1 and s.expires_at > $2
+		 order by (s.id = $3) desc, s.last_seen_at desc, s.created_at desc`,
+		userID, s.now(), currentID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (Session, error) {
+		var session Session
+		err := row.Scan(sessionScanTargets(&session)...)
+		return session, err
+	})
+}
+
+// DeleteOthers ends every other session of the user and returns how many
+// live ones it revoked. Expired rows go too but do not count.
+func (s *Sessions) DeleteOthers(ctx context.Context, userID, keepID string) (int, error) {
+	var revoked int
+	err := s.pool.QueryRow(ctx,
+		`with deleted as (
+		   delete from auth_session where user_id = $1 and id <> $2 returning expires_at
+		 )
+		 select count(*) filter (where expires_at > $3) from deleted`,
+		userID, keepID, s.now(),
+	).Scan(&revoked)
+	return revoked, err
+}
+
+// DeleteForUser ends one session of the user and reports whether it existed.
+func (s *Sessions) DeleteForUser(ctx context.Context, userID, sessionID string) (bool, error) {
+	tag, err := s.pool.Exec(ctx,
+		`delete from auth_session where id = $1 and user_id = $2`, sessionID, userID)
+	return tag.RowsAffected() > 0, err
+}
+
+// PruneExpired deletes sessions past their idle deadline. Lookups already
+// ignore them; this only reclaims the rows.
+func (s *Sessions) PruneExpired(ctx context.Context) (int64, error) {
+	tag, err := s.pool.Exec(ctx, `delete from auth_session where expires_at <= $1`, s.now())
+	return tag.RowsAffected(), err
+}

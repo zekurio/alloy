@@ -22,7 +22,7 @@ const env = createEnv(
 export default defineConfig({
   dialect: "postgresql",
   schema: ["./src/schema/index.ts", "./src/schema/auth.ts"],
-  out: "./drizzle",
+  out: "../../server/migrations",
   dbCredentials: {
     url: env.DATABASE_URL,
   },

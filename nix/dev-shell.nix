@@ -15,6 +15,8 @@
   nixd,
   nil,
   ffmpeg-headless,
+  go,
+  gopls,
 }:
 let
   pnpmPackage = import ./pnpm.nix { inherit pnpm_11; };
@@ -43,6 +45,9 @@ mkShell {
     nil
     # Rendition transcoding and poster extraction in the media pipeline.
     ffmpeg-headless
+    # The API server (server/).
+    go
+    gopls
     alloy-dotenv
     alloy-postgres
   ];
@@ -61,6 +66,10 @@ mkShell {
     # The PG* variables let psql and the pg_* tools connect without flags.
     PGUSER = "postgres";
     PGDATABASE = "alloy";
+    # The server is pure Go and ships as a static binary.
+    CGO_ENABLED = "0";
+    # Git worktrees and sandboxes cannot always report VCS state to `go build`.
+    GOFLAGS = "-buildvcs=false";
   };
 
   # Sets the paths that depend on the checkout, creates `.env`, and starts the

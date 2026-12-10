@@ -1,0 +1,212 @@
+package httpx
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"io"
+	"mime"
+	"net/http"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+var bufferPool = sync.Pool{New: func() any { return new(bytes.Buffer) }}
+
+// Buffers larger than this are dropped instead of pooled, so one large
+// response does not pin its memory for the life of the process.
+const maxPooledBuffer = 64 << 10
+
+// JSON writes v as the response body with the given status. It encodes into
+// a pooled buffer first so an encoding error can still become a 500 and the
+// response carries a Content-Length.
+func JSON(w http.ResponseWriter, status int, v any) error {
+	buf := bufferPool.Get().(*bytes.Buffer)
+	buf.Reset()
+	defer func() {
+		if buf.Cap() <= maxPooledBuffer {
+			bufferPool.Put(buf)
+		}
+	}()
+
+	enc := json.NewEncoder(buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(v); err != nil {
+		return err
+	}
+	header := w.Header()
+	header.Set("Content-Type", "application/json; charset=utf-8")
+	header.Set("Content-Length", strconv.Itoa(buf.Len()))
+	w.WriteHeader(status)
+	_, err := w.Write(buf.Bytes())
+	return err
+}
+
+// OK writes v with 200.
+func OK(w http.ResponseWriter, v any) error { return JSON(w, http.StatusOK, v) }
+
+// Created writes v with 201.
+func Created(w http.ResponseWriter, v any) error { return JSON(w, http.StatusCreated, v) }
+
+// NoContent writes 204.
+func NoContent(w http.ResponseWriter) error {
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+// Page is the list envelope every list endpoint returns.
+type Page[T any] struct {
+	Items      []T     `json:"items"`
+	NextCursor *string `json:"nextCursor"`
+}
+
+// NewPage builds a list envelope; a nil slice still encodes as [].
+func NewPage[T any](items []T, nextCursor string) Page[T] {
+	if items == nil {
+		items = []T{}
+	}
+	page := Page[T]{Items: items}
+	if nextCursor != "" {
+		page.NextCursor = &nextCursor
+	}
+	return page
+}
+
+// Items is the envelope of a list that never pages.
+type Items[T any] struct {
+	Items []T `json:"items"`
+}
+
+// NewItems builds a non-paging list envelope; a nil slice encodes as [].
+func NewItems[T any](items []T) Items[T] {
+	if items == nil {
+		items = []T{}
+	}
+	return Items[T]{Items: items}
+}
+
+// Time formats an instant the way the API promises: RFC 3339 UTC with
+// millisecond precision, matching JavaScript's Date.toISOString.
+type Time time.Time
+
+const timeLayout = "2006-01-02T15:04:05.000Z"
+
+func (t Time) MarshalJSON() ([]byte, error) {
+	buf := make([]byte, 0, len(timeLayout)+2)
+	buf = append(buf, '"')
+	buf = time.Time(t).UTC().AppendFormat(buf, timeLayout)
+	buf = append(buf, '"')
+	return buf, nil
+}
+
+func (t *Time) UnmarshalJSON(data []byte) error {
+	var raw string
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	parsed, err := time.Parse(time.RFC3339Nano, raw)
+	if err != nil {
+		return err
+	}
+	*t = Time(parsed)
+	return nil
+}
+
+// String is the wire form without quotes.
+func (t Time) String() string { return time.Time(t).UTC().Format(timeLayout) }
+
+// TimePtr converts a nullable instant.
+func TimePtr(t *time.Time) *Time {
+	if t == nil {
+		return nil
+	}
+	out := Time(*t)
+	return &out
+}
+
+// DefaultMaxBody is the request body limit of every route that does not set
+// its own with MaxBody.
+const DefaultMaxBody = 1 << 20
+
+// DecodeJSON reads a JSON request body into dst. The body must be a single
+// JSON value; unknown fields are ignored. Problems are 400s, an oversized
+// body a 413.
+func DecodeJSON(r *http.Request, dst any) error {
+	if contentType := r.Header.Get("Content-Type"); contentType != "" {
+		mediaType, _, err := mime.ParseMediaType(contentType)
+		if err != nil || (mediaType != "application/json" && !strings.HasSuffix(mediaType, "+json")) {
+			return UnsupportedMediaType("Expected an application/json request body")
+		}
+	}
+	dec := json.NewDecoder(r.Body)
+	if err := dec.Decode(dst); err != nil {
+		var maxBytes *http.MaxBytesError
+		if errors.As(err, &maxBytes) {
+			return PayloadTooLarge("Request body is too large")
+		}
+		if errors.Is(err, io.EOF) {
+			return ValidationFailed("request body", Issue{Message: "Expected a JSON body"})
+		}
+		var typeErr *json.UnmarshalTypeError
+		if errors.As(err, &typeErr) {
+			return ValidationFailed("request body", Issue{
+				Path:    typeErr.Field,
+				Message: "Expected " + jsonTypeName(typeErr.Type.Kind().String()),
+			})
+		}
+		return ValidationFailed("request body", Issue{Message: "Malformed JSON"})
+	}
+	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
+		return ValidationFailed("request body", Issue{Message: "Expected a single JSON value"})
+	}
+	return nil
+}
+
+func jsonTypeName(kind string) string {
+	switch kind {
+	case "string":
+		return "string"
+	case "bool":
+		return "boolean"
+	case "slice", "array":
+		return "array"
+	case "struct", "map":
+		return "object"
+	case "int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64":
+		return "integer"
+	case "float32", "float64":
+		return "number"
+	}
+	return "a different type"
+}
+
+// Optional distinguishes an absent JSON field from an explicit null, which
+// PATCH bodies need: absent leaves the value alone, null clears it.
+//
+//	type patch struct { Description httpx.Optional[string] `json:"description"` }
+type Optional[T any] struct {
+	// Set is true when the field was present, with any value.
+	Set bool
+	// Null is true when the field was present and null.
+	Null  bool
+	Value T
+}
+
+func (o *Optional[T]) UnmarshalJSON(data []byte) error {
+	o.Set = true
+	if bytes.Equal(bytes.TrimSpace(data), []byte("null")) {
+		o.Null = true
+		return nil
+	}
+	return json.Unmarshal(data, &o.Value)
+}
+
+// Ptr returns nil when the field was absent or null, else the value.
+func (o Optional[T]) Ptr() *T {
+	if !o.Set || o.Null {
+		return nil
+	}
+	return &o.Value
+}

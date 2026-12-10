@@ -1,0 +1,386 @@
+// Package testutil gives tests a real Postgres database and a few fixtures.
+//
+// Tests need DATABASE_URL (or ALLOY_TEST_DATABASE_URL) pointing at a server
+// where the role may create databases; the Nix dev shell provides one. Each
+// call to DB clones a migrated template database, so tests are isolated and
+// may run in parallel. Without a database URL the test is skipped.
+package testutil
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"io"
+	"io/fs"
+	"net/http"
+	"net/http/cookiejar"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"sort"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/zekurio/alloy/server/internal/auth"
+	"github.com/zekurio/alloy/server/internal/db"
+	"github.com/zekurio/alloy/server/internal/env"
+	"github.com/zekurio/alloy/server/internal/httpx"
+	"github.com/zekurio/alloy/server/internal/logx"
+	"github.com/zekurio/alloy/server/migrations"
+)
+
+func baseURL(t testing.TB) string {
+	t.Helper()
+	for _, name := range []string{"ALLOY_TEST_DATABASE_URL", "DATABASE_URL"} {
+		if value := os.Getenv(name); value != "" {
+			return value
+		}
+	}
+	t.Skip("no DATABASE_URL: run tests inside `nix develop`")
+	return ""
+}
+
+func withDatabase(t testing.TB, base, name string) string {
+	t.Helper()
+	u, err := url.Parse(base)
+	if err != nil {
+		t.Fatalf("parse database url: %v", err)
+	}
+	u.Path = "/" + name
+	return u.String()
+}
+
+// templateName derives the template database's name from the migration
+// files, so a schema change gets a fresh template automatically.
+func templateName(t testing.TB) string {
+	t.Helper()
+	hash := sha256.New()
+	var names []string
+	err := fs.WalkDir(migrations.FS, ".", func(path string, entry fs.DirEntry, err error) error {
+		if err == nil && !entry.IsDir() {
+			names = append(names, path)
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatalf("list migrations: %v", err)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		content, err := fs.ReadFile(migrations.FS, name)
+		if err != nil {
+			t.Fatalf("read migration %s: %v", name, err)
+		}
+		hash.Write([]byte(name))
+		hash.Write(content)
+	}
+	return "alloy_test_tpl_" + hex.EncodeToString(hash.Sum(nil))[:12]
+}
+
+func randomName(prefix string) string {
+	var raw [6]byte
+	rand.Read(raw[:]) //nolint:errcheck
+	return prefix + hex.EncodeToString(raw[:])
+}
+
+// DatabaseURL creates an isolated, migrated database and returns its URL.
+// The database is dropped when the test ends.
+func DatabaseURL(t testing.TB) string {
+	t.Helper()
+	base := baseURL(t)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+
+	admin, err := pgx.Connect(ctx, base)
+	if err != nil {
+		t.Fatalf("connect to test database server: %v", err)
+	}
+	defer admin.Close(context.Background())
+
+	template := templateName(t)
+	// One process at a time builds the template; everyone else waits and
+	// then finds it.
+	if _, err := admin.Exec(ctx, `select pg_advisory_lock(hashtext('alloy_test_template'))`); err != nil {
+		t.Fatalf("lock template: %v", err)
+	}
+	var exists bool
+	if err := admin.QueryRow(ctx,
+		`select exists (select 1 from pg_database where datname = $1)`, template,
+	).Scan(&exists); err != nil {
+		t.Fatalf("look up template: %v", err)
+	}
+	if !exists {
+		building := template + "_building"
+		admin.Exec(ctx, `drop database if exists `+pgx.Identifier{building}.Sanitize()) //nolint:errcheck
+		if _, err := admin.Exec(ctx, `create database `+pgx.Identifier{building}.Sanitize()); err != nil {
+			t.Fatalf("create template: %v", err)
+		}
+		if _, err := db.Migrate(ctx, withDatabase(t, base, building), migrations.FS); err != nil {
+			t.Fatalf("migrate template: %v", err)
+		}
+		if _, err := admin.Exec(ctx, `alter database `+pgx.Identifier{building}.Sanitize()+
+			` rename to `+pgx.Identifier{template}.Sanitize()); err != nil {
+			t.Fatalf("publish template: %v", err)
+		}
+	}
+	if _, err := admin.Exec(ctx, `select pg_advisory_unlock(hashtext('alloy_test_template'))`); err != nil {
+		t.Fatalf("unlock template: %v", err)
+	}
+
+	name := randomName("alloy_test_")
+	if _, err := admin.Exec(ctx, `create database `+pgx.Identifier{name}.Sanitize()+
+		` template `+pgx.Identifier{template}.Sanitize()); err != nil {
+		t.Fatalf("create test database: %v", err)
+	}
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		conn, err := pgx.Connect(ctx, base)
+		if err != nil {
+			return
+		}
+		defer conn.Close(context.Background())
+		conn.Exec(ctx, `drop database if exists `+pgx.Identifier{name}.Sanitize()+` with (force)`) //nolint:errcheck
+	})
+	return withDatabase(t, base, name)
+}
+
+// DB creates an isolated, migrated database and returns a pool on it.
+func DB(t testing.TB) *pgxpool.Pool {
+	t.Helper()
+	pool, err := db.Open(context.Background(), DatabaseURL(t), 8)
+	if err != nil {
+		t.Fatalf("open test database: %v", err)
+	}
+	t.Cleanup(pool.Close)
+	return pool
+}
+
+// Env returns a development environment for tests, with storage under a
+// temporary directory. overrides replace or add variables.
+func Env(t testing.TB, databaseURL string, overrides map[string]string) *env.Env {
+	t.Helper()
+	dir := t.TempDir()
+	vars := map[string]string{
+		"DATABASE_URL":                     databaseURL,
+		"PUBLIC_SERVER_URL":                "http://localhost:2552",
+		"ALLOY_STEAMGRIDDB_API_KEY":        "test-key",
+		"ALLOY_STORAGE_FS_CLIPS_PATH":      dir + "/clips",
+		"ALLOY_STORAGE_FS_THUMBNAILS_PATH": dir + "/thumbnails",
+		"ALLOY_STORAGE_FS_ASSETS_PATH":     dir + "/assets",
+	}
+	for name, value := range overrides {
+		vars[name] = value
+	}
+	parsed, err := env.Parse(func(name string) (string, bool) {
+		value, ok := vars[name]
+		return value, ok
+	})
+	if err != nil {
+		t.Fatalf("parse test env: %v", err)
+	}
+	return parsed
+}
+
+// Sessions builds a session store on pool that trusts no proxies.
+func Sessions(pool *pgxpool.Pool) *auth.Sessions {
+	return auth.NewSessions(pool, httpx.NewClientIPResolver(nil, logx.Discard()), false)
+}
+
+// UserOptions customizes CreateUser. Zero values mean an active "user" role
+// account with a random username.
+type UserOptions struct {
+	Username    string
+	DisplayName string
+	Role        string
+	Status      string
+}
+
+// CreateUser inserts a user row and returns it.
+func CreateUser(t testing.TB, pool *pgxpool.Pool, opts UserOptions) auth.User {
+	t.Helper()
+	if opts.Username == "" {
+		opts.Username = randomName("user_")
+	}
+	if opts.Role == "" {
+		opts.Role = "user"
+	}
+	if opts.Status == "" {
+		opts.Status = "active"
+	}
+	var displayName *string
+	if opts.DisplayName != "" {
+		displayName = &opts.DisplayName
+	}
+	var disabledAt *time.Time
+	if opts.Status == "disabled" {
+		now := time.Now()
+		disabledAt = &now
+	}
+	var user auth.User
+	err := pool.QueryRow(context.Background(),
+		`insert into "user" as u (username, display_name, role, status, disabled_at)
+		 values ($1, $2, $3, $4, $5)
+		 returning `+auth.UserColumns,
+		opts.Username, displayName, opts.Role, opts.Status, disabledAt,
+	).Scan(auth.UserScanTargets(&user)...)
+	if err != nil {
+		t.Fatalf("create user: %v", err)
+	}
+	return user
+}
+
+// SessionCookie inserts a live session for userID (the account may be
+// disabled) and returns the cookie that authenticates as it.
+func SessionCookie(t testing.TB, pool *pgxpool.Pool, userID string) *http.Cookie {
+	t.Helper()
+	token := auth.RandomToken(32)
+	_, err := pool.Exec(context.Background(),
+		`insert into auth_session (token_hash, user_id, expires_at, last_seen_at)
+		 values ($1, $2, now() + interval '90 days', now())`,
+		auth.HashToken(token), userID,
+	)
+	if err != nil {
+		t.Fatalf("create session: %v", err)
+	}
+	return &http.Cookie{Name: auth.SessionCookie, Value: token, Path: "/"}
+}
+
+// Client is an HTTP client for a test server. It keeps cookies between
+// requests like a browser, and sends same-origin fetch metadata so
+// state-changing requests pass the CSRF check.
+type Client struct {
+	t       testing.TB
+	BaseURL string
+	HTTP    *http.Client
+	// Header is added to every request.
+	Header http.Header
+}
+
+// Serve starts handler on a test server and returns a client for it.
+func Serve(t testing.TB, handler http.Handler) *Client {
+	t.Helper()
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
+	jar, _ := cookiejar.New(nil)
+	return &Client{
+		t:       t,
+		BaseURL: server.URL,
+		HTTP: &http.Client{
+			Jar: jar,
+			CheckRedirect: func(*http.Request, []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
+		},
+		Header: http.Header{"Sec-Fetch-Site": []string{"same-origin"}},
+	}
+}
+
+// As returns a copy of the client with its own cookie jar holding cookie.
+func (c *Client) As(cookie *http.Cookie) *Client {
+	jar, _ := cookiejar.New(nil)
+	base, _ := url.Parse(c.BaseURL)
+	jar.SetCookies(base, []*http.Cookie{cookie})
+	clone := *c
+	httpClient := *c.HTTP
+	httpClient.Jar = jar
+	clone.HTTP = &httpClient
+	clone.Header = c.Header.Clone()
+	return &clone
+}
+
+// Response is a completed response with its body read.
+type Response struct {
+	*http.Response
+	Body []byte
+}
+
+// JSON decodes the body into dst and fails the test on error.
+func (r *Response) JSON(t testing.TB, dst any) {
+	t.Helper()
+	if err := json.Unmarshal(r.Body, dst); err != nil {
+		t.Fatalf("decode %s %s response: %v\nbody: %s", r.Request.Method, r.Request.URL.Path, err, r.Body)
+	}
+}
+
+// ErrorCode returns error.code of an API error body, or "".
+func (r *Response) ErrorCode() string {
+	var body struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	json.Unmarshal(r.Body, &body) //nolint:errcheck
+	return body.Error.Code
+}
+
+// Do sends a request. body may be nil, an io.Reader (sent as is), or any
+// value (sent as JSON). headers are "Name", "value" pairs.
+func (c *Client) Do(method, path string, body any, headers ...string) *Response {
+	c.t.Helper()
+	var reader io.Reader
+	contentType := ""
+	switch value := body.(type) {
+	case nil:
+	case io.Reader:
+		reader = value
+	case []byte:
+		reader = bytes.NewReader(value)
+	default:
+		encoded, err := json.Marshal(value)
+		if err != nil {
+			c.t.Fatalf("encode request body: %v", err)
+		}
+		reader = bytes.NewReader(encoded)
+		contentType = "application/json"
+	}
+	req, err := http.NewRequest(method, c.BaseURL+path, reader)
+	if err != nil {
+		c.t.Fatalf("build request: %v", err)
+	}
+	for name, values := range c.Header {
+		req.Header[name] = values
+	}
+	if contentType != "" {
+		req.Header.Set("Content-Type", contentType)
+	}
+	if len(headers)%2 != 0 {
+		c.t.Fatalf("headers must be name/value pairs")
+	}
+	for i := 0; i < len(headers); i += 2 {
+		req.Header.Set(headers[i], headers[i+1])
+	}
+	res, err := c.HTTP.Do(req)
+	if err != nil {
+		c.t.Fatalf("%s %s: %v", method, path, err)
+	}
+	defer res.Body.Close()
+	data, err := io.ReadAll(res.Body)
+	if err != nil {
+		c.t.Fatalf("read %s %s response: %v", method, path, err)
+	}
+	return &Response{Response: res, Body: data}
+}
+
+// Get sends a GET.
+func (c *Client) Get(path string, headers ...string) *Response {
+	c.t.Helper()
+	return c.Do(http.MethodGet, path, nil, headers...)
+}
+
+// Expect fails the test unless the response has the wanted status.
+func (r *Response) Expect(t testing.TB, status int) *Response {
+	t.Helper()
+	if r.StatusCode != status {
+		t.Fatalf("%s %s: status %d, want %d\nbody: %s",
+			r.Request.Method, r.Request.URL.Path, r.StatusCode, status, strings.TrimSpace(string(r.Body)))
+	}
+	return r
+}

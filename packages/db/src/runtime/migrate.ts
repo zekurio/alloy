@@ -7,7 +7,7 @@ import { createPostgresPool } from "./connection"
 
 const migrationsFolder =
   process.env.ALLOY_MIGRATIONS_DIR ??
-  fileURLToPath(new URL("../../drizzle", import.meta.url))
+  fileURLToPath(new URL("../../../../server/migrations", import.meta.url))
 
 export async function migrateDatabase(databaseUrl: string) {
   const client = createPostgresPool(databaseUrl, { max: 1 })

@@ -1,0 +1,228 @@
+package httpx
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"net/netip"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/zekurio/alloy/server/internal/logx"
+)
+
+func decodeError(t *testing.T, rec *httptest.ResponseRecorder) errorPayload {
+	t.Helper()
+	var body errorBody
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("decode error body %q: %v", rec.Body.String(), err)
+	}
+	return body.Error
+}
+
+func TestRouterDispatchAndErrors(t *testing.T) {
+	r := NewRouter("/api/v1")
+	r.Handle("getThing", "GET", "/things/{id}", func(w http.ResponseWriter, req *http.Request) error {
+		if req.PathValue("id") == "missing" {
+			return NotFound("Thing not found")
+		}
+		if req.PathValue("id") == "boom" {
+			return errors.New("database exploded")
+		}
+		return OK(w, map[string]string{"id": req.PathValue("id")})
+	})
+	r.Handle("createThing", "POST", "/things", func(w http.ResponseWriter, req *http.Request) error {
+		var body struct {
+			Name string `json:"name"`
+		}
+		if err := DecodeJSON(req, &body); err != nil {
+			return err
+		}
+		return Created(w, body)
+	}, MaxBody(16))
+
+	cases := []struct {
+		method, path, body string
+		status             int
+		code               string
+	}{
+		{"GET", "/api/v1/things/a", "", 200, ""},
+		{"HEAD", "/api/v1/things/a", "", 200, ""},
+		{"GET", "/api/v1/things/missing", "", 404, "not_found"},
+		{"GET", "/api/v1/things/boom", "", 500, "internal"},
+		{"GET", "/api/v1/nope", "", 404, "not_found"},
+		{"DELETE", "/api/v1/things/a", "", 405, "method_not_allowed"},
+		{"POST", "/api/v1/things", `{"name":"x"}`, 201, ""},
+		{"POST", "/api/v1/things", `{"name":"a very long name"}`, 413, "payload_too_large"},
+		{"POST", "/api/v1/things", `{"name":1}`, 400, "validation_failed"},
+		{"POST", "/api/v1/things", `nope`, 400, "validation_failed"},
+	}
+	for _, tc := range cases {
+		req := httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		if rec.Code != tc.status {
+			t.Errorf("%s %s: status %d, want %d (%s)", tc.method, tc.path, rec.Code, tc.status, rec.Body)
+			continue
+		}
+		if tc.code != "" && tc.method != "HEAD" {
+			if got := decodeError(t, rec).Code; got != tc.code {
+				t.Errorf("%s %s: code %q, want %q", tc.method, tc.path, got, tc.code)
+			}
+		}
+	}
+
+	if routes := r.Routes(); len(routes) != 2 || routes[0].OperationID != "createThing" {
+		t.Errorf("unexpected routes: %+v", routes)
+	}
+}
+
+func TestRouterMiddlewareOrder(t *testing.T) {
+	var order []string
+	mw := func(name string) Middleware {
+		return func(next HandlerFunc) HandlerFunc {
+			return func(w http.ResponseWriter, r *http.Request) error {
+				order = append(order, name)
+				return next(w, r)
+			}
+		}
+	}
+	r := NewRouter("")
+	r.With(mw("group")).Handle("op", "GET", "/x", func(w http.ResponseWriter, _ *http.Request) error {
+		order = append(order, "handler")
+		return NoContent(w)
+	}, Use(mw("route")))
+	r.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/x", nil))
+	if got := strings.Join(order, ","); got != "group,route,handler" {
+		t.Errorf("order %q", got)
+	}
+}
+
+func TestCSRF(t *testing.T) {
+	handler := CSRF([]string{"https://alloy.example"}, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(204)
+	}))
+	cases := []struct {
+		method, fetchSite, origin string
+		status                    int
+	}{
+		{"GET", "cross-site", "https://evil.example", 204},
+		{"POST", "same-origin", "null", 204},
+		{"POST", "cross-site", "https://alloy.example", 403},
+		{"POST", "none", "", 403},
+		{"POST", "", "https://alloy.example", 204},
+		{"POST", "", "https://evil.example", 403},
+		{"POST", "same-site", "https://evil.example", 403},
+		{"POST", "", "", 204},
+	}
+	for _, tc := range cases {
+		req := httptest.NewRequest(tc.method, "/", nil)
+		if tc.fetchSite != "" {
+			req.Header.Set("Sec-Fetch-Site", tc.fetchSite)
+		}
+		if tc.origin != "" {
+			req.Header.Set("Origin", tc.origin)
+		}
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		if rec.Code != tc.status {
+			t.Errorf("%+v: status %d", tc, rec.Code)
+		}
+	}
+}
+
+func TestPrivateByDefault(t *testing.T) {
+	handler := PrivateByDefault(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/public" {
+			w.Header().Set("Cache-Control", "public, max-age=60")
+		}
+		w.Write([]byte("ok")) //nolint:errcheck
+	}))
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, httptest.NewRequest("GET", "/private", nil))
+	if rec.Header().Get("Cache-Control") != "private, no-store" || rec.Header().Get("Vary") != "Cookie" {
+		t.Errorf("private headers: %v", rec.Header())
+	}
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, httptest.NewRequest("GET", "/public", nil))
+	if rec.Header().Get("Cache-Control") != "public, max-age=60" || rec.Header().Get("Vary") != "" {
+		t.Errorf("public headers: %v", rec.Header())
+	}
+}
+
+func TestRateLimiter(t *testing.T) {
+	now := time.Unix(1000, 0)
+	l := NewRateLimiter(time.Minute, 2)
+	l.now = func() time.Time { return now }
+	for i := range 2 {
+		if ok, _ := l.Allow("a"); !ok {
+			t.Fatalf("request %d rejected", i)
+		}
+	}
+	ok, retry := l.Allow("a")
+	if ok || retry != 60 {
+		t.Fatalf("third request: ok=%v retry=%d", ok, retry)
+	}
+	if ok, _ := l.Allow("b"); !ok {
+		t.Fatal("other key rejected")
+	}
+	now = now.Add(61 * time.Second)
+	if ok, _ := l.Allow("a"); !ok {
+		t.Fatal("request after window rejected")
+	}
+}
+
+func TestClientIP(t *testing.T) {
+	resolver := NewClientIPResolver([]netip.Prefix{
+		netip.MustParsePrefix("10.0.0.0/8"),
+		netip.MustParsePrefix("127.0.0.1/32"),
+	}, logx.Discard())
+	cases := []struct {
+		remote, forwarded, realIP, want string
+	}{
+		{"203.0.113.9:1234", "", "", "203.0.113.9"},
+		{"203.0.113.9:1234", "1.2.3.4", "", "203.0.113.9"},
+		{"127.0.0.1:1234", "1.2.3.4", "", "1.2.3.4"},
+		{"127.0.0.1:1234", "6.6.6.6, 1.2.3.4, 10.0.0.5", "", "1.2.3.4"},
+		{"127.0.0.1:1234", "garbage, 10.0.0.5", "", "10.0.0.5"},
+		{"127.0.0.1:1234", "", "5.6.7.8", "5.6.7.8"},
+		{"127.0.0.1:1234", "", "", "127.0.0.1"},
+		{"[::ffff:127.0.0.1]:1234", "1.2.3.4", "", "1.2.3.4"},
+	}
+	for _, tc := range cases {
+		req := httptest.NewRequest("GET", "/", nil)
+		req.RemoteAddr = tc.remote
+		if tc.forwarded != "" {
+			req.Header.Set("X-Forwarded-For", tc.forwarded)
+		}
+		if tc.realIP != "" {
+			req.Header.Set("X-Real-Ip", tc.realIP)
+		}
+		if got := resolver.ClientIP(req); got != tc.want {
+			t.Errorf("%+v: got %q", tc, got)
+		}
+	}
+}
+
+func TestTimeJSON(t *testing.T) {
+	encoded, _ := json.Marshal(Time(time.Date(2026, 1, 31, 12, 0, 0, 123456789, time.FixedZone("x", 3600))))
+	if string(encoded) != `"2026-01-31T11:00:00.123Z"` {
+		t.Errorf("got %s", encoded)
+	}
+}
+
+func TestOptional(t *testing.T) {
+	var body struct {
+		A Optional[string] `json:"a"`
+		B Optional[string] `json:"b"`
+		C Optional[string] `json:"c"`
+	}
+	if err := json.Unmarshal([]byte(`{"a":"x","b":null}`), &body); err != nil {
+		t.Fatal(err)
+	}
+	if !body.A.Set || body.A.Null || body.A.Value != "x" || !body.B.Set || !body.B.Null || body.C.Set {
+		t.Errorf("got %+v", body)
+	}
+}
