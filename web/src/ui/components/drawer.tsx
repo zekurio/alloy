@@ -75,7 +75,8 @@ function DrawerOverlay(
  * it is fullscreen, so the sheet shows above it.
  *
  * UI SDK places the sheet in its own full-screen viewport and slides it with
- * `translate`, so the legacy `fixed inset-x-0 bottom-0` placement is gone.
+ * `translate`, so the legacy `fixed inset-x-0 bottom-0 mt-24` placement is
+ * gone: a margin here would push the sheet off the bottom edge.
  */
 function DrawerContent(
   props: Omit<ComponentProps<typeof DrawerContentPrimitive>, "class"> &
@@ -87,7 +88,7 @@ function DrawerContent(
       <DrawerOverlay />
       <DrawerContentPrimitive
         class={cn(
-          "group/drawer-content mt-24 flex h-auto max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-lg border-t bg-background",
+          "group/drawer-content flex h-auto max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-lg border-t bg-background",
           props.class,
         )}
         {...rest}

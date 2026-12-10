@@ -8,6 +8,7 @@ import type { JSX } from "@solidjs/web"
 import { createMemo } from "solid-js"
 
 import { parseAppSearch } from "@/lib/app-search"
+import { useOpenClipDialog } from "@/lib/clip-navigation"
 import { useRouteSearch } from "@/lib/route-search"
 import { currentSession } from "@/lib/session"
 import {
@@ -62,8 +63,11 @@ export default function AppLayout(props: { children?: JSX.Element }) {
     setSearchParams({ clip: undefined }, { replace: true })
   }
 
+  // Stepping to a neighbour replaces the entry and moves the masked address
+  // to that clip's permalink.
+  const openClipDialog = useOpenClipDialog()
   const showClip = (entry: ClipViewerEntry) => {
-    setSearchParams({ clip: entry.id }, { replace: true })
+    openClipDialog(entry.id, entry.gameId, { replace: true })
   }
 
   // Over a page, dropping the settings state and the mask leaves that page at
