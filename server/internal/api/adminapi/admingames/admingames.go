@@ -169,6 +169,13 @@ func (s *Store) Prepare(ctx context.Context, role string, in Upload, maxBytes in
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
+		// Image jobs share a few slots; a full queue is the server being
+		// busy, not a bad image.
+		if errors.Is(err, media.ErrBusy) {
+			busy := httpx.TooManyRequests(5)
+			busy.Message = "Too many images are being processed"
+			return nil, busy
+		}
 		s.log.Error("failed to process "+role+" image", "err", err)
 		return nil, InvalidImage("Could not process image")
 	}

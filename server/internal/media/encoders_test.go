@@ -93,7 +93,7 @@ func TestRenditionArgs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "-ss 1.5 -i /src/in.mp4 -t 2.75 -map 0:v:0 -map 0:a:0? " +
+	want := "-ss 1.5 -f mov -format_whitelist mov -protocol_whitelist file -enable_drefs 0 -i file:/src/in.mp4 -t 2.75 -map 0:v:0 -map 0:a:0? " +
 		"-c:v libx264 -preset veryfast -crf 22 -pix_fmt yuv420p -sc_threshold 0 -maxrate 5000k -bufsize 7500k " +
 		"-vf scale=-2:720:flags=lanczos -g 120 -keyint_min 120 -force_key_frames expr:gte(t,n_forced*2) " +
 		"-c:a aac -b:a 128k -ac 2 -threads 4 -movflags +faststart media.mp4"
@@ -105,7 +105,7 @@ func TestRenditionArgs(t *testing.T) {
 	thirty := 120.0
 	step = EffectiveLadder(vaapi, 480, &thirty)[0] // 480p capped at 30
 	got, _ = renditionArgs(vaapi, 4, "in", step, nil)
-	want = "-vaapi_device /dev/dri/renderD128 -i in -map 0:v:0 -map 0:a:0? " +
+	want = "-vaapi_device /dev/dri/renderD128 -f mov -format_whitelist mov -protocol_whitelist file -enable_drefs 0 -i file:in -map 0:v:0 -map 0:a:0? " +
 		"-c:v hevc_vaapi -rc_mode VBR -tag:v hvc1 -b:v 2500k -maxrate 2500k -bufsize 3750k " +
 		"-vf scale=-2:480:flags=lanczos,fps=30,format=nv12,hwupload -g 60 -keyint_min 60 -force_key_frames expr:gte(t,n_forced*2) " +
 		"-c:a aac -b:a 128k -ac 2 -movflags +faststart media.mp4"

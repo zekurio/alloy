@@ -1,7 +1,7 @@
 // Package clipops changes clips after they exist: metadata updates, trims,
 // re-encodes, deletion, views, webhook re-announcements and upload-queue
 // dismissal. Reads stay in internal/clips; the upload lifecycle (create,
-// upload, finalize) lives elsewhere.
+// upload, finalize) and the clip deletion itself live in internal/uploads.
 //
 // Every operation that answers with a clip returns it through clips.Load,
 // after its own transaction commits, and publishes a queue event to the
@@ -18,6 +18,7 @@ import (
 	"github.com/zekurio/alloy/server/internal/db"
 	"github.com/zekurio/alloy/server/internal/games"
 	"github.com/zekurio/alloy/server/internal/storage"
+	"github.com/zekurio/alloy/server/internal/uploads"
 )
 
 // MediaQueue is the part of the clip media queue (legacy
@@ -39,13 +40,12 @@ type MediaQueue interface {
 	WithClipMediaStopped(ctx context.Context, clipID string, fn func() error) error
 }
 
-// UploadActivity is the per-clip upload gate (legacy
-// packages/server/src/uploads/activity.ts).
-type UploadActivity interface {
-	// WithUploadActivityStopped is withUploadActivityStopped(clipId,
-	// operation): it waits for in-flight upload requests on the clip to
-	// finish, keeps new ones out, and runs fn while that holds.
-	WithUploadActivityStopped(ctx context.Context, clipID string, fn func() error) error
+// ClipDeleter is the clip deletion, which lives with the upload lifecycle
+// because the pending-upload cleanup needs it too. *uploads.Service
+// implements it.
+type ClipDeleter interface {
+	// DeleteClipRowAndAssets is deleteClipRowAndAssets(row, options).
+	DeleteClipRowAndAssets(ctx context.Context, clipID string, opts uploads.DeleteOptions) (bool, error)
 }
 
 // WebhookPublisher is the clip.published outbox (legacy
@@ -70,7 +70,7 @@ type Deps struct {
 	Games    *games.Service
 	Hub      *clips.Hub
 	Media    MediaQueue
-	Uploads  UploadActivity
+	Uploads  ClipDeleter
 	Webhooks WebhookPublisher
 	Log      *slog.Logger
 }
@@ -82,7 +82,7 @@ type Service struct {
 	games    *games.Service
 	hub      *clips.Hub
 	media    MediaQueue
-	uploads  UploadActivity
+	uploads  ClipDeleter
 	webhooks WebhookPublisher
 	log      *slog.Logger
 }

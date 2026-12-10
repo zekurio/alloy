@@ -52,6 +52,22 @@ type PosterOptions struct {
 // or a filesystem failure is an error: it says nothing about the media, so
 // callers retry.
 func (t *Tools) ExtractPoster(ctx context.Context, videoPath, workDir string, opts PosterOptions) (*Poster, error) {
+	// A file that is not an MP4 has no frame ffmpeg may read; it is the same
+	// terminal outcome as a video without one.
+	if err := checkVideoContainer(videoPath); err != nil {
+		if errors.Is(err, ErrUnsupportedVideo) {
+			t.logger().Warn("poster extraction produced no usable frame", "path", videoPath, "reason", err.Error())
+			return nil, nil
+		}
+		return nil, err
+	}
+	// One image slot covers every candidate, so a poster never fails with
+	// ErrBusy halfway through.
+	ctx, release, err := t.holdImageSlot(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
 	var blank *posterFrame
 	var failure error
 	defer func() {
@@ -167,10 +183,12 @@ func (t *Tools) grabPosterFrame(ctx context.Context, videoPath, workDir string, 
 		// -ss before -i uses the fast keyframe seek, which is reliable even
 		// for large high-bitrate sources.
 		"-ss", strconv.FormatFloat(float64(seekMs)/1000, 'f', 3, 64),
-		"-i", videoPath,
+	}
+	args = append(args, videoInput(videoPath)...)
+	args = append(args,
 		"-filter_complex", graph,
 		"-map", "[poster]", "-frames:v", "1",
-	}
+	)
 	args = append(args, jpeg.encoderArgs()...)
 	args = append(args, jpegPath,
 		"-map", "[uniform]", "-frames:v", "1", "-c:v", "pam", "-f", "image2", "-update", "1", uniformPath,

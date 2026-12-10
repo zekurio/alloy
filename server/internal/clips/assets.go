@@ -12,10 +12,16 @@ import (
 // under run-scoped keys, so a key change is exactly a byte change and the
 // version never has to read the object.
 func AssetVersion(key string) string {
-	sum := sha256.Sum256([]byte(key))
+	v := assetVersion([]byte(key))
+	return string(v[:])
+}
+
+// assetVersion is AssetVersion on raw bytes, without allocating.
+func assetVersion(key []byte) [16]byte {
+	sum := sha256.Sum256(key)
 	var out [16]byte
 	hex.Encode(out[:], sum[:8])
-	return string(out[:])
+	return out
 }
 
 func assetVersionPtr(key *string) *string {

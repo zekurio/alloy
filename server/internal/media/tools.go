@@ -15,6 +15,7 @@ import (
 	"log/slog"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/zekurio/alloy/server/internal/env"
@@ -35,6 +36,9 @@ type Tools struct {
 	Logger *slog.Logger
 
 	capabilities capabilityCache
+	// images bounds image jobs; see imagelimit.go.
+	images     *jobLimiter
+	imagesOnce sync.Once
 }
 
 // NewTools resolves the binaries from the deploy-time settings: an explicit
@@ -165,8 +169,14 @@ func (t *Tools) RunFFmpeg(ctx context.Context, run FFmpegRun) error {
 }
 
 // runFFmpegQuiet runs ffmpeg without progress output, for image work whose
-// outputs may use stdout.
+// outputs may use stdout. Each run takes an image slot first (see
+// imagelimit.go) unless ctx already holds one or bypasses the limit.
 func (t *Tools) runFFmpegQuiet(ctx context.Context, args []string, timeout time.Duration, p Process) error {
+	ctx, release, err := t.holdImageSlot(ctx)
+	if err != nil {
+		return err
+	}
+	defer release()
 	full := make([]string, 0, len(batchArgs)+3+len(args))
 	full = append(full, batchArgs...)
 	full = append(full, "-v", "error", "-y")

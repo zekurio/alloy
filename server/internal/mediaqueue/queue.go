@@ -372,7 +372,10 @@ func (q *Queue) pump(ctx context.Context) (work.RunResult, error) {
 
 // startRunLocked starts a run; q.mu is held.
 func (q *Queue) startRunLocked(claim *Claim, snap *snapshot) {
-	ctx, cancel := context.WithCancelCause(context.Background())
+	// The queue bounds its runs itself (Concurrency), so its image steps
+	// skip the request-facing image limiter: a burst of avatar uploads must
+	// neither fail a clip's run with ErrBusy nor hold up its transcode.
+	ctx, cancel := context.WithCancelCause(media.WithoutImageLimit(context.Background()))
 	run := &activeRun{claim: claim, cancel: cancel, done: make(chan struct{})}
 	q.active[claim.ID] = run
 	q.runs.Add(1)

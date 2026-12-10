@@ -275,7 +275,9 @@ func TestUpdateMyPasskey(t *testing.T) {
 	for _, body := range []any{map[string]any{}, map[string]any{"name": strings.Repeat("é", 65)}, map[string]any{"name": 1}} {
 		expectCode(t, spectest.Check(t, m.client.Do("PATCH", path, body), "updateMyPasskey"), 400, "validation_failed")
 	}
-	expectCode(t, spectest.Check(t, m.client.Do("PATCH", "/api/v1/me/passkeys/nope", map[string]any{"name": "x"}), "updateMyPasskey"), 400, "validation_failed")
+	expectBadParam(t, spectest.Check(t, m.client.Do("PATCH", "/api/v1/me/passkeys/nope", map[string]any{"name": "x"}), "updateMyPasskey"), "passkeyId")
+	// The path is checked before the body, as the legacy route did.
+	expectBadParam(t, spectest.Check(t, m.client.Do("PATCH", "/api/v1/me/passkeys/nope", map[string]any{"name": 1}), "updateMyPasskey"), "passkeyId")
 	expectCode(t, spectest.Check(t, m.client.Do("PATCH", "/api/v1/me/passkeys/"+foreign.ID, map[string]any{"name": "x"}), "updateMyPasskey"), 404, "not_found")
 	expectCode(t, spectest.Check(t, m.client.Do("PATCH", "/api/v1/me/passkeys/00000000-0000-4000-8000-000000000000", map[string]any{"name": "x"}), "updateMyPasskey"), 404, "not_found")
 	expectCode(t, spectest.Check(t, f.anon.Do("PATCH", path, map[string]any{"name": "x"}), "updateMyPasskey"), 401, "unauthorized")
@@ -295,6 +297,9 @@ func TestDeleteMyPasskey(t *testing.T) {
 		unknown := "/api/v1/me/passkeys/00000000-0000-4000-8000-000000000000"
 		expectCode(t, spectest.Check(t, m.client.Do("DELETE", unknown, nil), "deleteMyPasskey"), 404, "not_found")
 		expectCode(t, spectest.Check(t, f.member().client.Do("DELETE", unknown, nil), "deleteMyPasskey"), 400, "last_sign_in_method")
+		// A malformed id is refused before the sign-in-method check, which
+		// the spec orders only before the existence check.
+		expectBadParam(t, spectest.Check(t, f.member().client.Do("DELETE", "/api/v1/me/passkeys/nope", nil), "deleteMyPasskey"), "passkeyId")
 		// A linked account does not count while the provider is off.
 		f.link(m.user.ID, "sub-"+m.user.ID)
 		res = m.client.Do("DELETE", "/api/v1/me/passkeys/"+p.ID, nil)
@@ -330,7 +335,7 @@ func TestDeleteMyPasskey(t *testing.T) {
 			t.Fatalf("passkeys %+v", got)
 		}
 		res = m.client.Do("DELETE", "/api/v1/me/passkeys/nope", nil)
-		expectCode(t, spectest.Check(t, res, "deleteMyPasskey"), 400, "validation_failed")
+		expectBadParam(t, spectest.Check(t, res, "deleteMyPasskey"), "passkeyId")
 	})
 
 	t.Run("signed out", func(t *testing.T) {

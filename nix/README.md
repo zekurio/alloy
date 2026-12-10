@@ -1,22 +1,38 @@
 # Nix packaging
 
-`flake.nix` exposes the Linux server package, container image, NixOS module,
-and development shell.
+`flake.nix` exposes the Linux server packages, container images, NixOS module,
+and development shell. The Go server (`server/`) is packaged next to the Node
+server until it replaces it: `.#alloy-server` and `.#serverDockerImage`
+alongside `.#alloy` and `.#dockerImage`.
 
 ## Files
 
 - `package.nix` fetches the workspace dependencies, builds the server and web
   app, and packages the server's runtime dependency closure. It uses Node 24
   for builds and the slim Node 24 package at runtime.
+- `server-package.nix` builds the Go server with `buildGoModule`: a static
+  binary (`CGO_ENABLED=0`) with the migrations embedded, the version from
+  `package.json` stamped into `internal/server.Version`, and ffmpeg on its
+  PATH (the same `ffmpegPackage` override as `package.nix`). It serves the
+  API only; the web app in this tree speaks the legacy API.
+- `server-tests.nix` is the `alloy-server-tests` check: `gofmt -l`,
+  `go vet ./...` and `go test ./...` against a throwaway Postgres in the
+  build sandbox, with ffmpeg on PATH so the media tests run.
 - `pnpm.nix` reads the exact pnpm version from `package.json` and overrides
   the explicit `pnpm_11` builder. Both packaging and the development shell
   import it. Do not replace this builder with the moving `pkgs.pnpm` alias.
 - `source.nix` excludes local state and generated artifacts from the build
   source, including nested workspace outputs.
 - `module.nix` defines `services.alloy-server`, including PostgreSQL,
-  storage, credentials, and systemd hardening.
+  storage, credentials, and systemd hardening. `implementation = "go"`
+  runs the Go server under the same unit and hardening.
 - `module-security-test.nix` checks production-mode and HTTPS enforcement,
-  including environment overrides.
+  including environment overrides, that `implementation` picks the
+  package, and which sandbox options each implementation gets.
+- `module-go-vm-test.nix` boots the module with `implementation = "go"` in
+  a VM, uploads a clip through the API and waits for its renditions, so the
+  Go sandbox is exercised by the server, Postgres and ffmpeg. It also gates
+  the unit's `systemd-analyze security` exposure score.
 - `dev-shell.nix` is the development shell (`nix develop`, or direnv through
   `.envrc`). It builds from the same nixpkgs as the packages.
 - `dev-dotenv.sh` and `dev-postgres.sh` back its entry hook. The first creates
@@ -46,12 +62,20 @@ dependency store changes, regenerate `pnpmDepsHash` in `package.nix`:
 Pinning pnpm does not pin nixpkgs' fetcher implementation, so a nixpkgs update
 still needs a package build.
 
+## Updating Go dependencies
+
+After a change to `server/go.mod` or `server/go.sum`, regenerate `vendorHash`
+in `server-package.nix` the same way as `pnpmDepsHash`: set it to `""`, run
+`nix build .#alloy-server`, and copy the reported hash. The test check reuses
+the package's vendored modules.
+
 ## Validation
 
 ```sh
 pnpm verify
 nix flake check
 nix build .#alloy
+nix build .#alloy-server
 nix develop --command pg_isready
 ```
 

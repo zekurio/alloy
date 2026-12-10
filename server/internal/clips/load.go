@@ -5,16 +5,11 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-	"time"
-
-	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/zekurio/alloy/server/internal/auth"
 	"github.com/zekurio/alloy/server/internal/blurhash"
 	"github.com/zekurio/alloy/server/internal/db"
-	"github.com/zekurio/alloy/server/internal/games"
 	"github.com/zekurio/alloy/server/internal/httpx"
-	"github.com/zekurio/alloy/server/internal/users"
 )
 
 // Store reads clips. It is safe for concurrent use.
@@ -26,12 +21,14 @@ type Store struct {
 func NewStore(q db.Querier) *Store { return &Store{q: q} }
 
 // clipColumns selects everything a Clip is built from, qualified with the
-// aliases of clipFrom. Tags and renditions are scalar subqueries in the
-// select list rather than lateral joins: Postgres postpones such costly
-// output expressions past ORDER BY ... LIMIT, so a page only aggregates the
-// rows it returns even when the order needs a sort. The rendition arrays
-// share one ORDER BY (with name as a total tie-break) so their elements line
-// up, and one record keeps them to a single index scan per clip.
+// aliases of clipFrom, in the order decodeClip reads them. Tags and
+// renditions are scalar subqueries in the select list rather than lateral
+// joins: Postgres postpones such costly output expressions past ORDER BY ...
+// LIMIT, so a page only aggregates the rows it returns even when the order
+// needs a sort. The rendition arrays share one ORDER BY (with name as a
+// total tie-break) so their elements line up, and one record keeps them to
+// a single index scan per clip. The game columns are those of games.Ref,
+// listed here because the decoder reads them by position.
 const clipColumns = `c.media_kind, c.id, c.author_id, c.title, c.description, c.game, c.game_id,
 	c.privacy, c.source_key, c.source_content_type, c.source_video_codec, c.source_audio_codec,
 	c.source_codecs, c.source_size_bytes, c.source_duration_ms, c.waveform_key, c.cut_key,
@@ -41,7 +38,8 @@ const clipColumns = `c.media_kind, c.id, c.author_id, c.title, c.description, c.
 	c.encode_progress, c.encode_stage, c.encode_tier, c.encode_tier_index, c.encode_tier_count,
 	c.failure_reason, c.created_at, c.published_at, c.updated_at,
 	u.username, u.display_name, u.image, u.disabled_at is not null,
-	` + games.RefColumns + `,
+	g.id, g.steamgriddb_id, g.source, g.name, g.slug, g.release_date,
+	g.hero_url, g.hero_blur_hash, g.grid_url, g.grid_blur_hash, g.logo_url, g.icon_url,
 	array(select t.tag from clip_tag t where t.clip_id = c.id order by t.tag),
 	(select row(
 		array_agg(r.name order by r.height desc, r.fps desc, r.name),
@@ -69,174 +67,100 @@ const clipFrom = `from clip c
 	join "user" u on u.id = c.author_id
 	left join game g on g.id = c.game_id`
 
-// clipRow holds one scanned row. A scanner reuses it across rows; pgx
-// allocates fresh values for pointer fields on every scan, so the pointers
-// copied into a Clip are never overwritten.
-type clipRow struct {
-	mediaKind, id, authorID, title     string
-	description, game, gameID          *string
-	privacy                            string
-	sourceKey, sourceContentType       *string
-	sourceVideoCodec, sourceAudioCodec *string
-	sourceCodecs                       *string
-	sourceSizeBytes                    *int64
-	sourceDurationMs                   *int32
-	waveformKey, cutKey, cutCodecs     *string
-	durationMs, width, height          *int32
-	thumbKey, thumbBlurHash            *string
-	viewCount                          int32
-	trimStartMs, trimEndMs             *int32
-	status                             string
-	encodeActive                       bool
-	encodeProgress                     int32
-	encodeStage, encodeTier            *string
-	encodeTierIndex, encodeTierCount   *int32
-	failureReason                      *string
-	createdAt                          time.Time
-	publishedAt                        *time.Time
-	updatedAt                          time.Time
-	authorUsername                     string
-	authorDisplayName, authorImage     *string
-	authorDisabled                     bool
-	gameRef                            games.RefRow
-	tags                               []string
-	rNames                             []string
-	rOG                                []bool
-	rHeights, rWidths, rFPS            []int32
-	rKeys, rCodecs                     []string
-	mIDs, mUsernames                   []string
-	mDisplayNames, mImages             []*string
-	score                              float64
-}
+var (
+	thumbnailKey = "thumbnail"
+	mp4Type      = "video/mp4"
+)
 
-type scanner struct {
-	row     clipRow
-	targets []any
-}
-
-func newScanner(mentions, score bool) *scanner {
-	s := &scanner{}
-	r := &s.row
-	s.targets = append(s.targets,
-		&r.mediaKind, &r.id, &r.authorID, &r.title, &r.description, &r.game, &r.gameID,
-		&r.privacy, &r.sourceKey, &r.sourceContentType, &r.sourceVideoCodec, &r.sourceAudioCodec,
-		&r.sourceCodecs, &r.sourceSizeBytes, &r.sourceDurationMs, &r.waveformKey, &r.cutKey,
-		&r.cutCodecs, &r.durationMs, &r.width, &r.height, &r.thumbKey, &r.thumbBlurHash, &r.viewCount,
-		&r.trimStartMs, &r.trimEndMs, &r.status,
-		&r.encodeActive,
-		&r.encodeProgress, &r.encodeStage, &r.encodeTier, &r.encodeTierIndex, &r.encodeTierCount,
-		&r.failureReason, &r.createdAt, &r.publishedAt, &r.updatedAt,
-		&r.authorUsername, &r.authorDisplayName, &r.authorImage, &r.authorDisabled,
-	)
-	s.targets = append(s.targets, r.gameRef.ScanTargets()...)
-	s.targets = append(s.targets, &r.tags,
-		pgtype.CompositeFields{&r.rNames, &r.rOG, &r.rHeights, &r.rWidths, &r.rFPS, &r.rKeys, &r.rCodecs})
-	if mentions {
-		s.targets = append(s.targets,
-			pgtype.CompositeFields{&r.mIDs, &r.mUsernames, &r.mDisplayNames, &r.mImages})
-	}
-	if score {
-		s.targets = append(s.targets, &r.score)
-	}
-	return s
-}
-
-var thumbnailKey = "thumbnail"
-
-// clip converts the scanned row into a Clip.
-func (s *scanner) clip(withMentions bool) Clip {
-	r := &s.row
+// decodeClip reads the current row of clipColumns, then mentionColumns
+// when withMentions, then the score when withScore.
+func decodeClip(r *rowReader, withMentions, withScore bool) (Clip, float64, error) {
 	c := Clip{
-		MediaKind:         r.mediaKind,
-		ID:                r.id,
-		AuthorID:          r.authorID,
-		Title:             r.title,
-		Description:       r.description,
-		Game:              r.game,
-		GameID:            r.gameID,
-		Privacy:           r.privacy,
-		SourceContentType: r.sourceContentType,
-		SourceVideoCodec:  r.sourceVideoCodec,
-		SourceAudioCodec:  r.sourceAudioCodec,
-		SourceCodecs:      r.sourceCodecs,
-		SourceSizeBytes:   r.sourceSizeBytes,
-		SourceDurationMs:  r.sourceDurationMs,
-		WaveformVersion:   assetVersionPtr(r.waveformKey),
-		DurationMs:        r.durationMs,
-		Width:             r.width,
-		Height:            r.height,
-		ViewCount:         r.viewCount,
-		TrimStartMs:       r.trimStartMs,
-		TrimEndMs:         r.trimEndMs,
-		Status:            r.status,
-		EncodeActive:      r.encodeActive,
-		EncodeProgress:    r.encodeProgress,
-		EncodeStage:       r.encodeStage,
-		EncodeTier:        r.encodeTier,
-		EncodeTierIndex:   r.encodeTierIndex,
-		EncodeTierCount:   r.encodeTierCount,
-		FailureReason:     r.failureReason,
-		CreatedAt:         httpx.Time(r.createdAt),
-		PublishedAt:       httpx.TimePtr(r.publishedAt),
-		UpdatedAt:         httpx.Time(r.updatedAt),
-		AuthorUsername:    r.authorUsername,
-		AuthorDisplayName: r.authorDisplayName,
-		AuthorImage:       r.authorImage,
-		// The foreign key sets game_id to null when a game is deleted, and
-		// the join reads the same snapshot, so a set game_id always finds
-		// its row here.
-		GameRef:         r.gameRef.Ref(),
-		Tags:            r.tags,
-		sourceKey:       r.sourceKey,
-		cutKey:          r.cutKey,
-		cutCodecs:       r.cutCodecs,
-		thumbStorageKey: r.thumbKey,
-		authorDisabled:  r.authorDisabled,
+		MediaKind:   r.text(),
+		ID:          r.uuid(),
+		AuthorID:    r.uuid(),
+		Title:       r.text(),
+		Description: r.textPtr(),
+		Game:        r.textPtr(),
+		GameID:      r.uuidPtr(),
+		Privacy:     r.text(),
 	}
-	if c.Tags == nil {
-		c.Tags = []string{}
+	sourceKey := r.textKey()
+	if sourceKey != nil {
+		c.sourceKey = r.strPtr(r.str(sourceKey))
 	}
-	// The playback version derives from the storage key, so it changes
-	// exactly when a republish (trim, remux) swaps the bytes.
-	if r.cutKey != nil {
-		mp4 := "video/mp4"
-		c.PlaybackContentType = &mp4
-		c.SourceVersion = assetVersionPtr(r.cutKey)
-	} else {
-		c.PlaybackContentType = r.sourceContentType
-		c.SourceVersion = assetVersionPtr(r.sourceKey)
+	c.SourceContentType = r.textPtr()
+	c.SourceVideoCodec = r.textPtr()
+	c.SourceAudioCodec = r.textPtr()
+	c.SourceCodecs = r.textPtr()
+	c.SourceSizeBytes = r.int8Ptr()
+	c.SourceDurationMs = r.int4Ptr()
+	c.WaveformVersion = r.versionPtr(r.textKey())
+	cutKey := r.textKey()
+	if cutKey != nil {
+		c.cutKey = r.strPtr(r.str(cutKey))
 	}
-	if r.thumbKey != nil {
-		c.ThumbKey = &thumbnailKey
-		c.ThumbVersion = assetVersionPtr(r.thumbKey)
-		c.ThumbBlurHash = blurhash.Normalize(r.thumbBlurHash)
-	}
-	c.Renditions = make([]Rendition, len(r.rNames))
-	for i := range r.rNames {
-		c.Renditions[i] = Rendition{
-			Name:    r.rNames[i],
-			Height:  r.rHeights[i],
-			Width:   r.rWidths[i],
-			FPS:     r.rFPS[i],
-			Codecs:  r.rCodecs[i],
-			Version: AssetVersion(r.rKeys[i]),
-			og:      r.rOG[i],
-			key:     r.rKeys[i],
-		}
-	}
+	c.cutCodecs = r.textPtr()
+	c.DurationMs = r.int4Ptr()
+	c.Width = r.int4Ptr()
+	c.Height = r.int4Ptr()
+	thumbKey := r.textKey()
+	thumbBlurHash := r.textPtr()
+	c.ViewCount = r.int4()
+	c.TrimStartMs = r.int4Ptr()
+	c.TrimEndMs = r.int4Ptr()
+	c.Status = r.text()
+	c.EncodeActive = r.bool()
+	c.EncodeProgress = r.int4()
+	c.EncodeStage = r.textPtr()
+	c.EncodeTier = r.textPtr()
+	c.EncodeTierIndex = r.int4Ptr()
+	c.EncodeTierCount = r.int4Ptr()
+	c.FailureReason = r.textPtr()
+	c.CreatedAt = httpx.Time(r.timestamptz())
+	c.PublishedAt = r.timestamptzPtr(0)
+	c.UpdatedAt = httpx.Time(r.timestamptz())
+	c.AuthorUsername = r.text()
+	c.AuthorDisplayName = r.textPtr()
+	c.AuthorImage = r.textPtr()
+	c.authorDisabled = r.bool()
+	// The foreign key sets game_id to null when a game is deleted, and the
+	// join reads the same snapshot, so a set game_id always finds its row
+	// here.
+	c.GameRef = r.gameRef()
+	c.Tags = r.textArray()
+	c.Renditions = r.renditions()
 	if withMentions {
-		mentions := make([]users.Summary, len(r.mIDs))
-		for i := range r.mIDs {
-			mentions[i] = users.Summary{
-				ID:          r.mIDs[i],
-				Username:    r.mUsernames[i],
-				DisplayName: r.mDisplayNames[i],
-				Image:       r.mImages[i],
-			}
-		}
+		mentions := r.mentions()
 		c.Mentions = &mentions
 	}
-	return c
+	var score float64
+	if withScore {
+		score = r.float8()
+	}
+	if r.err == nil && r.i != len(r.vals) {
+		r.failf("row has %d columns, decoded %d", len(r.vals), r.i)
+	}
+	if r.err != nil {
+		return Clip{}, 0, r.err
+	}
+
+	// The playback version derives from the storage key, so it changes
+	// exactly when a republish (trim, remux) swaps the bytes.
+	if cutKey != nil {
+		c.PlaybackContentType = &mp4Type
+		c.SourceVersion = r.versionPtr(cutKey)
+	} else {
+		c.PlaybackContentType = c.SourceContentType
+		c.SourceVersion = r.versionPtr(sourceKey)
+	}
+	if thumbKey != nil {
+		c.ThumbKey = &thumbnailKey
+		c.thumbStorageKey = r.strPtr(r.str(thumbKey))
+		c.ThumbVersion = r.versionPtr(thumbKey)
+		c.ThumbBlurHash = blurhash.Normalize(thumbBlurHash)
+	}
+	return c, score, nil
 }
 
 // Load reads one clip with its mentions, without any access check: for
@@ -247,17 +171,28 @@ func Load(ctx context.Context, q db.Querier, clipID string) (*Clip, error) {
 	if !httpx.IsUUID(clipID) {
 		return nil, nil
 	}
-	s := newScanner(true, false)
-	err := q.QueryRow(ctx,
-		`select `+clipColumns+`, `+mentionColumns+` `+clipFrom+` where c.id = $1`, clipID,
-	).Scan(s.targets...)
-	if db.IsNoRows(err) {
-		return nil, nil
-	}
+	rows, err := q.Query(ctx,
+		`select `+clipColumns+`, `+mentionColumns+` `+clipFrom+` where c.id = $1`, binaryResults, clipID)
 	if err != nil {
 		return nil, fmt.Errorf("load clip %s: %w", clipID, err)
 	}
-	c := s.clip(true)
+	defer rows.Close()
+	if !rows.Next() {
+		if err := rows.Err(); err != nil {
+			return nil, fmt.Errorf("load clip %s: %w", clipID, err)
+		}
+		return nil, nil
+	}
+	var r rowReader
+	r.reset(rows)
+	c, _, err := decodeClip(&r, true, false)
+	if err != nil {
+		return nil, fmt.Errorf("load clip %s: %w", clipID, err)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("load clip %s: %w", clipID, err)
+	}
 	return &c, nil
 }
 
@@ -430,25 +365,29 @@ func (s *Store) ListScored(ctx context.Context, q *Query) ([]Clip, []float64, er
 }
 
 func (s *Store) list(ctx context.Context, q *Query, score bool) ([]Clip, []float64, error) {
-	rows, err := s.q.Query(ctx, q.sql(score), q.Where.args...)
+	args := make([]any, 0, 1+len(q.Where.args))
+	args = append(append(args, binaryResults), q.Where.args...)
+	rows, err := s.q.Query(ctx, q.sql(score), args...)
 	if err != nil {
 		return nil, nil, fmt.Errorf("list clips: %w", err)
 	}
 	defer rows.Close()
-	sc := newScanner(false, score)
 	capacity := q.Limit
 	if capacity <= 0 || capacity > 256 {
 		capacity = 16
 	}
 	out := make([]Clip, 0, capacity)
 	var scores []float64
+	var r rowReader
 	for rows.Next() {
-		if err := rows.Scan(sc.targets...); err != nil {
-			return nil, nil, fmt.Errorf("scan clip: %w", err)
+		r.reset(rows)
+		c, sc, err := decodeClip(&r, false, score)
+		if err != nil {
+			return nil, nil, fmt.Errorf("list clips: %w", err)
 		}
-		out = append(out, sc.clip(false))
+		out = append(out, c)
 		if score {
-			scores = append(scores, sc.row.score)
+			scores = append(scores, sc)
 		}
 	}
 	if err := rows.Err(); err != nil {

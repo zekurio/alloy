@@ -18,7 +18,9 @@ import (
 const usage = `usage:
   go run ./bench seed --database-url <admin URL> --name alloy_bench_seed --storage <dir>
   go run ./bench run --target node|go --base-url <url> --pid <pid> --storage <dir> --out <file> [--duration 10s] [--warmup 2s] [--concurrency 64] [--only name,name]
-  go run ./bench compare node.json go.json`
+  go run ./bench compare node.json go.json
+  go run ./bench diff-prepare --database-url <admin URL> --storage <dir> [--template alloy_bench_seed] [--name alloy_diff_seed]
+  go run ./bench diff --node-url <url> --go-url <url> --storage <dir> [--out report.json] [--only surface,surface] [--dump dir] [--strict]`
 
 func main() {
 	if len(os.Args) < 2 {
@@ -34,6 +36,10 @@ func main() {
 		err = runBench(ctx, os.Args[2:])
 	case "compare":
 		err = runCompare(os.Args[2:])
+	case "diff-prepare":
+		err = runDiffPrepare(ctx, os.Args[2:])
+	case "diff":
+		err = runDiff(ctx, os.Args[2:])
 	case "help", "-h", "--help":
 		fmt.Println(usage)
 		return

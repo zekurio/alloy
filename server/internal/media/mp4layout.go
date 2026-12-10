@@ -93,15 +93,20 @@ func readBoxHeader(r io.ReaderAt, offset, fileSize int64) (string, int64, bool) 
 // FaststartPath normalises an ingested MP4 for progressive playback: when
 // the moov trails the media data, it stream-copies the file to outPath with
 // faststart and returns outPath; otherwise (already streamable, unknown
-// layout, or not MP4) it returns srcPath untouched.
+// layout, or not MP4) it returns srcPath untouched. Returning a file it
+// cannot read is safe because every later step opens the source strictly as
+// MOV/MP4 (see videoInputArgs).
 func (t *Tools) FaststartPath(ctx context.Context, srcPath, outPath, contentType string) (string, error) {
 	if contentType != "video/mp4" || readMP4Layout(srcPath) != layoutTrailingMoov {
 		return srcPath, nil
 	}
-	err := t.RunFFmpeg(ctx, FFmpegRun{
+	input, err := videoInputArgs(srcPath)
+	if err != nil {
+		return "", err
+	}
+	err = t.RunFFmpeg(ctx, FFmpegRun{
 		Timeout: faststartRemuxTimeout,
-		Args: []string{
-			"-i", srcPath,
+		Args: append(input,
 			// ffmpeg's default selection keeps one stream per type. Map all
 			// video and audio but leave out data/timecode streams MP4 may
 			// refuse in a packet copy. Audio is optional, or a silent
@@ -111,7 +116,7 @@ func (t *Tools) FaststartPath(ctx context.Context, srcPath, outPath, contentType
 			"-c", "copy",
 			"-movflags", "+faststart",
 			outPath,
-		},
+		),
 	})
 	if err != nil {
 		return "", err

@@ -72,16 +72,6 @@ func (a *API) Register(r *httpx.Router) {
 
 func userNotFound() *httpx.Error { return httpx.NotFound("User not found") }
 
-// userID reads the userId path parameter, lowercased. A value that is not a
-// UUID cannot name an account, so it is the same 404 as an unknown one.
-func userID(r *http.Request) (string, error) {
-	id := r.PathValue("userId")
-	if !httpx.IsUUID(id) {
-		return "", userNotFound()
-	}
-	return strings.ToLower(id), nil
-}
-
 const maxSearchLength = 100
 
 func (a *API) listUsers(w http.ResponseWriter, r *http.Request) error {
@@ -163,7 +153,7 @@ func (req *updateUserRequest) patch() (identity.AdminUserPatch, error) {
 }
 
 func (a *API) updateUser(w http.ResponseWriter, r *http.Request) error {
-	id, err := userID(r)
+	id, err := httpx.PathUUID(r, "userId")
 	if err != nil {
 		return err
 	}
@@ -213,7 +203,7 @@ func (a *API) updateUser(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (a *API) deleteUser(w http.ResponseWriter, r *http.Request) error {
-	id, err := userID(r)
+	id, err := httpx.PathUUID(r, "userId")
 	if err != nil {
 		return err
 	}
@@ -239,8 +229,12 @@ func (a *API) createInvite(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (a *API) createPasskeyLink(w http.ResponseWriter, r *http.Request) error {
-	// passkeys_disabled comes before the user lookup, malformed id included.
-	id := strings.ToLower(r.PathValue("userId"))
+	// A malformed id is refused first, as the legacy route's parameter
+	// validator did; passkeys_disabled comes before the user lookup.
+	id, err := httpx.PathUUID(r, "userId")
+	if err != nil {
+		return err
+	}
 	link, err := a.identity.CreateAccountPasskeyLink(r.Context(), id)
 	if err != nil {
 		return err

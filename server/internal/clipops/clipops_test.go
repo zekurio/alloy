@@ -4,7 +4,6 @@ import (
 	"context"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -37,7 +36,7 @@ func setup(t *testing.T) *env {
 	e := &env{pool: pool, hub: clips.NewHub(pool, log), media: &clipopstest.Media{}}
 	e.ops = clipops.New(clipops.Deps{
 		Pool: pool, Storage: st, Hub: e.hub, Media: e.media,
-		Uploads: &clipopstest.Uploads{}, Webhooks: &clipopstest.Webhooks{}, Log: log,
+		Uploads: clipopstest.NewUploads(pool, st, e.hub, e.media, log), Webhooks: &clipopstest.Webhooks{}, Log: log,
 	})
 	return e
 }
@@ -61,58 +60,6 @@ func (e *env) exists(t *testing.T, id string) bool {
 		t.Fatal(err)
 	}
 	return ok
-}
-
-func TestDeleteClipOptions(t *testing.T) {
-	e := setup(t)
-	ctx := context.Background()
-	author := testutil.CreateUser(t, e.pool, testutil.UserOptions{})
-
-	// Scheduled cleanup re-checks status after the lock.
-	ready := e.clip(t, author.ID, clips.StatusReady, clips.PrivacyPublic)
-	if ok, err := e.ops.DeleteClip(ctx, ready, clipops.DeleteOptions{ExpectedStatus: clips.StatusPending}); err != nil || ok || !e.exists(t, ready) {
-		t.Fatalf("status mismatch deleted: ok=%v err=%v", ok, err)
-	}
-
-	// ...and that the upload deadline it selected is still the one, and due.
-	pending := e.clip(t, author.ID, clips.StatusPending, clips.PrivacyPublic)
-	var deadline time.Time
-	if err := e.pool.QueryRow(ctx, `update clip set upload_cleanup_at = now() - interval '1 minute'
-		where id = $1 returning upload_cleanup_at`, pending).Scan(&deadline); err != nil {
-		t.Fatal(err)
-	}
-	other := deadline.Add(time.Second)
-	opts := clipops.DeleteOptions{ExpectedStatus: clips.StatusPending, ExpectedUploadCleanupAt: &other, OwnershipStopped: true}
-	if ok, _ := e.ops.DeleteClip(ctx, pending, opts); ok || !e.exists(t, pending) {
-		t.Fatal("deleted with a moved deadline")
-	}
-	future := time.Now().Add(time.Hour)
-	if _, err := e.pool.Exec(ctx, `update clip set upload_cleanup_at = $2 where id = $1`, pending, future); err != nil {
-		t.Fatal(err)
-	}
-	opts.ExpectedUploadCleanupAt = &future
-	if ok, _ := e.ops.DeleteClip(ctx, pending, opts); ok || !e.exists(t, pending) {
-		t.Fatal("deleted before the deadline was due")
-	}
-	if _, err := e.pool.Exec(ctx, `update clip set upload_cleanup_at = $2 where id = $1`, pending, deadline); err != nil {
-		t.Fatal(err)
-	}
-	opts.ExpectedUploadCleanupAt = &deadline
-	if ok, err := e.ops.DeleteClip(ctx, pending, opts); err != nil || !ok || e.exists(t, pending) {
-		t.Fatalf("due cleanup not deleted: ok=%v err=%v", ok, err)
-	}
-	// OwnershipStopped skips the gates.
-	if _, _, stopped := e.media.Snapshot(); len(stopped) != 1 || stopped[0] != ready {
-		t.Fatalf("media stopped for %v", stopped)
-	}
-
-	// A missing clip is not an error.
-	if ok, err := e.ops.DeleteClip(ctx, ready, clipops.DeleteOptions{}); err != nil || !ok {
-		t.Fatalf("delete: ok=%v err=%v", ok, err)
-	}
-	if ok, err := e.ops.DeleteClip(ctx, ready, clipops.DeleteOptions{}); err != nil || ok {
-		t.Fatalf("second delete: ok=%v err=%v", ok, err)
-	}
 }
 
 func TestResolveViewer(t *testing.T) {

@@ -45,13 +45,26 @@ type ProbeOutput struct {
 	FormatStart    string
 }
 
-// Probe runs ffprobe on a file and returns its parsed streams and format.
+// Probe runs ffprobe on a video file and returns its parsed streams and
+// format. The file is opened strictly as MOV/MP4 (see videoInputArgs); one
+// that does not start like an MP4 fails with ErrUnsupportedVideo before
+// ffprobe runs.
 func (t *Tools) Probe(ctx context.Context, path string) (*ProbeOutput, error) {
+	input, err := videoInputArgs(path)
+	if err != nil {
+		return nil, err
+	}
+	return t.probeInput(ctx, input)
+}
+
+// probeInput runs ffprobe on the given input options.
+func (t *Tools) probeInput(ctx context.Context, input []string) (*ProbeOutput, error) {
 	out := &limitedBuffer{limit: probeOutputLimit}
+	args := append([]string{"-v", "quiet", "-print_format", "json", "-show_streams", "-show_format"}, input...)
 	err := Run(ctx, Process{
 		Name:    "ffprobe",
 		Command: t.FFprobe,
-		Args:    []string{"-v", "quiet", "-print_format", "json", "-show_streams", "-show_format", path},
+		Args:    args,
 		Timeout: probeTimeout,
 		Stdout:  out,
 	})

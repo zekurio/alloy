@@ -17,6 +17,7 @@ var pendingOperations = []string{}
 func newApp(t *testing.T) *server.App {
 	t.Helper()
 	e := testutil.Env(t, testutil.DatabaseURL(t), map[string]string{"ALLOY_REQUIRE_AUTH_TO_BROWSE": "false"})
+	t.Cleanup(server.SetSteamGridDBBaseURL(fakeSteamGridDB(t)))
 	app, err := server.New(context.Background(), e, logx.Discard())
 	if err != nil {
 		t.Fatalf("build app: %v", err)

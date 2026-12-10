@@ -51,6 +51,10 @@ type API struct {
 	// lookupGames share one per-viewer bucket. Reads of existing rows are
 	// not metered.
 	gameCreateLimit *httpx.RateLimiter
+	// catalogLimit bounds SteamGridDB searches per user. Each new query
+	// costs one search plus up to a dozen artwork calls from a small shared
+	// window, so one user in a loop would starve everyone's game lookups.
+	catalogLimit *httpx.RateLimiter
 }
 
 // New builds the handlers.
@@ -69,6 +73,7 @@ func New(d Deps) *API {
 		log:             d.Logger.With("scope", "discovery"),
 		now:             d.Now,
 		gameCreateLimit: httpx.NewRateLimiter(time.Minute, 30),
+		catalogLimit:    httpx.NewRateLimiter(time.Minute, 120),
 	}
 }
 
@@ -80,8 +85,9 @@ func (a *API) Register(r *httpx.Router) {
 	gate := a.sessions.BrowseGate(a.config.RequireAuthToBrowse)
 	public := httpx.Use(gate)
 	signedIn := httpx.Use(gate, a.sessions.Require())
-	creating := httpx.Use(gate, a.sessions.Require(),
-		a.gameCreateLimit.Limit(func(r *http.Request) string { return auth.ViewerID(r.Context()) }))
+	byViewer := func(r *http.Request) string { return auth.ViewerID(r.Context()) }
+	creating := httpx.Use(gate, a.sessions.Require(), a.gameCreateLimit.Limit(byViewer))
+	catalog := httpx.Use(gate, a.sessions.Require(), a.catalogLimit.Limit(byViewer))
 
 	r.Handle("listFeed", "GET", "/feed", a.listFeed, public)
 	r.Handle("listFeedChips", "GET", "/feed/chips", a.listFeedChips, public)
@@ -91,7 +97,7 @@ func (a *API) Register(r *httpx.Router) {
 	r.Handle("listTagGames", "GET", "/tags/{tag}/games", a.listTagGames, public)
 
 	r.Handle("listGames", "GET", "/games", a.listGames, public)
-	r.Handle("searchGameCatalog", "GET", "/games/catalog/search", a.searchGameCatalog, signedIn)
+	r.Handle("searchGameCatalog", "GET", "/games/catalog/search", a.searchGameCatalog, catalog)
 	r.Handle("searchGames", "GET", "/games/search", a.searchGames, signedIn)
 	r.Handle("resolveGame", "POST", "/games/resolve", a.resolveGame, creating)
 	r.Handle("lookupGames", "POST", "/games/lookup", a.lookupGames, creating)

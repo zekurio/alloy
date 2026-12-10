@@ -292,3 +292,27 @@ func (m member) startRegistration(t *testing.T, headers ...string) startedRegist
 	res.JSON(t, &out)
 	return out
 }
+
+// expectBadParam checks a 400 validation_failed whose issues name the path
+// parameter param.
+func expectBadParam(t *testing.T, res *testutil.Response, param string) {
+	t.Helper()
+	res.Expect(t, 400)
+	var body struct {
+		Error struct {
+			Code    string `json:"code"`
+			Details struct {
+				Issues []httpx.Issue `json:"issues"`
+			} `json:"details"`
+		} `json:"error"`
+	}
+	res.JSON(t, &body)
+	if body.Error.Code == "validation_failed" {
+		for _, issue := range body.Error.Details.Issues {
+			if issue.Path == param {
+				return
+			}
+		}
+	}
+	t.Fatalf("%s %s: want validation_failed naming %q, got %s", res.Request.Method, res.Request.URL.Path, param, res.Body)
+}

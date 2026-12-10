@@ -5,28 +5,103 @@ The API server, in Go. It implements `api/openapi.yaml` (conventions in
 
 ## Layout
 
-```
-cmd/alloy           main: load env, build the app, run until SIGTERM
-migrations          embedded SQL migrations
-internal/server     composition root: builds subsystems, registers routes
-internal/env        deploy-time environment, parsed once at startup
-internal/db         pool, migrations, transaction and error helpers
-internal/httpx      route table, error model, JSON, middleware, rate limits
-internal/logx       slog handler (pretty or LOG_FORMAT=json)
-internal/work       wakeable serial worker shared by background subsystems
-internal/auth       sessions, cookies, request authentication, sign-in flows
-internal/config     admin-editable settings: env defaults + saved overrides
-internal/storage    filesystem object store, deletion ledger, quotas
-internal/media      ffmpeg/ffprobe, probing, image processing
-internal/<domain>   domain logic and queries (clips, games, users, ...)
-internal/api/<x>api HTTP handlers for one spec tag; depends on domain packages
-internal/testutil   per-test Postgres databases and HTTP fixtures
-```
+Core packages:
+
+- `internal/httpx` — route table, error model, JSON, validation, middleware,
+  rate limits and client IP resolution.
+- `internal/db` — Postgres pool, migrations, and transaction and error helpers.
+- `internal/auth` — session store and cookies, request authentication, and the
+  passkey, recovery, OAuth and first-run setup flows.
+- `internal/env` — deploy-time environment, parsed once at startup; also fills
+  unset variables from `.env` outside production.
+- `internal/logx` — slog handler, human-readable or one JSON object per line.
+- `internal/work` — wakeable serial worker shared by background subsystems.
+- `internal/testutil` — per-test Postgres databases and HTTP fixtures.
+- `internal/spectest` — compares registered routes and recorded responses with
+  `api/openapi.yaml`.
+
+Domain packages:
+
+- `internal/accounts` — the signed-in user's own resources: avatar and banner,
+  themes, storage usage, archive, bulk clip deletion and account deletion.
+- `internal/blurhash` — encodes and validates BlurHash placeholders.
+- `internal/clips` — clip read model: the Clip JSON, visibility rules, listing
+  building blocks and the upload-queue event hub.
+- `internal/clipops` — changes to existing clips: updates, trims, re-encodes,
+  deletion, views, re-announcements and queue dismissal.
+- `internal/clipops/clipopstest` — stand-ins for clipops collaborators in tests.
+- `internal/config` — admin-editable settings: built-in value, then the
+  `ALLOY_*` default, then the value saved in Postgres.
+- `internal/cursor` — opaque list cursor codec.
+- `internal/games` — game catalogue resolved from SteamGridDB or authored by
+  admins, with artwork and name lookup.
+- `internal/identity` — accounts, usernames, sign-in methods and their rules,
+  account state, passkeys, recovery keys, linked OIDC accounts and setup.
+- `internal/media` — ffmpeg and ffprobe wrapper: probing, renditions, cuts,
+  posters, thumbnails, BlurHashes, capability probes and remote image fetches.
+- `internal/mediaqueue` — clip media queue worker and the claim, heartbeat,
+  retry and recovery store behind it.
+- `internal/oidc` — OpenID Connect relying party: discovery, code exchange,
+  claim validation and the guarded avatar fetch.
+- `internal/profiles` — public profiles, listings, user search, blocks and the
+  discovery reads that span clips, games and users.
+- `internal/storage` — filesystem object store under three roots, with a
+  durable deletion ledger and quotas.
+- `internal/uploads` — clip upload lifecycle: tickets, resumable parts,
+  finalize, expiry worker and the in-request media edits.
+- `internal/users` — public account shapes other domains embed, profile
+  assets, saved themes and account deletion.
+- `internal/web` — serves everything outside `/api`: the built web app's
+  assets, static files and the app shell.
+- `internal/web/linkpreview` — Open Graph, Twitter and oEmbed-discovery tags
+  for clip permalinks.
+- `internal/webauthn` — passkey ceremonies: registration and authentication
+  options, CBOR/COSE parsing, signature verification and challenge expiry.
+- `internal/webhooks` — webhook table, delivery ledger and outbox, request
+  signing, and the delivery worker with retries.
+
+HTTP handler packages (`internal/api/*`):
+
+- `internal/api/adminapi` — admin games and runtime config, the transcoding
+  capability probe, and public instance metadata.
+- `internal/api/adminapi/admingames` — stores admin-uploaded game artwork:
+  validates, re-encodes, writes it and points the game row at it.
+- `internal/api/adminapi/instance` — queries behind the public instance
+  operations.
+- `internal/api/adminusersapi` — user administration: accounts with storage
+  use, role, status and quota changes, deletion, invites and recovery links.
+- `internal/api/authapi` — the sign-in surface: sessions, passkey and OIDC
+  flows, recovery, passkey links and first-run setup.
+- `internal/api/clipsapi` — clip operations outside the upload lifecycle,
+  including the upload-queue event stream.
+- `internal/api/discoveryapi` — feed and chips, search, hashtags, public game
+  reads and picker, profiles, user search and blocks.
+- `internal/api/meapi` — the account half of the `me` tag: profile, themes,
+  storage, self-disable and reactivation, deletion and profile assets.
+- `internal/api/mediaapi` — the `media` tag: clip bytes, user and game image
+  assets, the oEmbed document and legacy unversioned aliases.
+- `internal/api/securityapi` — the signed-in user's sessions, passkeys,
+  recovery key and linked OIDC accounts.
+- `internal/api/uploadsapi` — the clip upload lifecycle: create, parts,
+  complete, cancel, finalize and fail.
+- `internal/api/webhooksapi` — the admin webhook operations.
+
+Composition root:
+
+- `cmd/alloy` — main: load the environment, build the app, run until SIGTERM.
+- `internal/server` — builds every subsystem, registers the routes, and runs
+  the HTTP server and background workers until shutdown.
+- `migrations` — embedded SQL migrations.
+
+Benchmark harness:
+
+- `bench` — the same HTTP workload against the legacy Node server and the Go
+  server; see `bench/README.md`.
 
 Domain packages form a DAG and never import `internal/api/...` or
 `internal/server`. Handlers live in `internal/api/<x>api`; each exposes
-`New(Deps) *Handlers` and `(*Handlers).Register(*httpx.Router)`, and
-`internal/server` wires them.
+`New(Deps) *API` and `(*API).Register(*httpx.Router)`, and `internal/server`
+wires them.
 
 ## Conventions
 
@@ -71,23 +146,36 @@ which the server needs anyway, rather than a native imaging library.
 **Comments** say why, not what, and carry over the reasoning recorded in the
 TypeScript server this was ported from when it still applies.
 
-## Development
+## Running
 
-Everything runs inside the Nix dev shell, which provides Go, Postgres and
-ffmpeg and starts a checkout-local database:
+Inside the Nix dev shell, from the repository root:
 
 ```sh
-nix develop -c go build ./...          # from server/
-nix develop -c go vet ./...
-nix develop -c go test ./...
-nix develop -c env CGO_ENABLED=1 go test -race ./...
-nix develop -c go run ./cmd/alloy      # needs ALLOY_STEAMGRIDDB_API_KEY
+nix develop -c bash -c 'cd server && go run ./cmd/alloy'
 ```
 
-Tests that need a database call `testutil.DB(t)`, which clones a migrated
-template database per test and drops it afterwards. Handler tests build a
-router with only their own package's routes and drive it over HTTP with
-`testutil.Serve`.
+The server reads its environment once at startup and fails at boot on an
+invalid value. Two variables are required: `DATABASE_URL`, a `postgres://` or
+`postgresql://` URL, and `ALLOY_STEAMGRIDDB_API_KEY`. The dev shell exports
+`DATABASE_URL` and the three storage paths; the rest, including the
+SteamGridDB key, comes from `.env`, which `nix develop` creates from
+`.env.example` if needed. Outside production, unset variables are also filled
+from the nearest `.env` walking up from the working directory, stopping at the
+repository root. See `ENVIRONMENT.md` for every variable.
+
+## Testing
+
+```sh
+nix develop -c bash -c 'cd server && go test ./...'
+nix develop -c bash -c 'cd server && env CGO_ENABLED=1 go test -race ./...'
+```
+
+`go test ./...` needs the dev Postgres, which `nix develop` starts. `-race`
+needs cgo, so pass `CGO_ENABLED=1`; the dev shell sets `CGO_ENABLED=0` for
+normal builds. Tests that need a database call `testutil.DB(t)`, which clones
+a migrated template database per test and drops it afterwards; without a
+database URL the test is skipped. Handler tests build a router with only their
+own package's routes and drive it over HTTP with `testutil.Serve`.
 
 Migrations are plain SQL in `migrations/`, listed in
 `migrations/meta/_journal.json`. Add a file `NNNN_descriptive_name.sql` and

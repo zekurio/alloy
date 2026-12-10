@@ -93,7 +93,7 @@ func TestRevokeMySession(t *testing.T) {
 
 	t.Run("malformed id", func(t *testing.T) {
 		res := m.client.Do("DELETE", "/api/v1/me/sessions/nope", nil)
-		expectCode(t, spectest.Check(t, res, "revokeMySession"), 400, "validation_failed")
+		expectBadParam(t, spectest.Check(t, res, "revokeMySession"), "sessionId")
 	})
 
 	t.Run("another session of the caller", func(t *testing.T) {

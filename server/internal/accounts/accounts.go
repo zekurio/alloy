@@ -32,9 +32,9 @@ import (
 // which counts as deleted. It must not be called with a user row locked:
 // stopping media work may wait.
 //
-// The clip operations service implements it (clipops.Service.DeleteClip
-// with zero DeleteOptions); the composition root adapts it with
-// ClipDeleterFunc.
+// The upload service holds the one clip deletion
+// (uploads.Service.DeleteClipRowAndAssets with zero DeleteOptions); the
+// composition root adapts it with ClipDeleterFunc.
 type ClipDeleter interface {
 	DeleteClipRowAndAssets(ctx context.Context, clipID string) (bool, error)
 }

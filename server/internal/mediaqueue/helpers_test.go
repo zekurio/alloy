@@ -136,6 +136,7 @@ type clipOptions struct {
 	kind        string // "video" (default) or "image"
 	contentType string // default video/mp4
 	file        string // fixture file name, default video.mp4
+	path        string // any other file to upload; overrides file
 	trimStart   *int64
 	trimEnd     *int64
 }
@@ -161,8 +162,12 @@ func (f *fixture) insertClip(opts clipOptions) string {
 	if err != nil {
 		f.t.Fatal(err)
 	}
+	path := filepath.Join(f.files, opts.file)
+	if opts.path != "" {
+		path = opts.path
+	}
 	key := "uploads/" + id + "/" + newUUID() + "/source" + filepath.Ext(opts.file)
-	size, err := f.storage.Clips.UploadFromFile(filepath.Join(f.files, opts.file), key)
+	size, err := f.storage.Clips.UploadFromFile(path, key)
 	if err != nil {
 		f.t.Fatal(err)
 	}

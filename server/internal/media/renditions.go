@@ -159,8 +159,9 @@ type Trim struct {
 	EndMs   int64
 }
 
-// renditionArgs builds the ffmpeg arguments for one ladder step. A trim cuts
-// on the decode side: -ss before -i plus an output duration. With a
+// renditionArgs builds the ffmpeg arguments for one ladder step. The source
+// is opened strictly as MOV/MP4 (videoInput). A trim cuts on the decode
+// side: -ss before -i plus an output duration. With a
 // re-encode this is frame-exact, since ffmpeg decodes from the preceding
 // keyframe and discards frames before the seek point.
 func renditionArgs(s Settings, threads int, srcPath string, step LadderStep, trim *Trim) ([]string, error) {
@@ -178,7 +179,7 @@ func renditionArgs(s Settings, threads int, srcPath string, step LadderStep, tri
 	if trim != nil {
 		args = append(args, "-ss", jsNumber(float64(trim.StartMs)/1000))
 	}
-	args = append(args, "-i", srcPath)
+	args = append(args, videoInput(srcPath)...)
 	if trim != nil {
 		args = append(args, "-t", jsNumber(float64(trim.EndMs-trim.StartMs)/1000))
 	}
@@ -235,6 +236,9 @@ type EncodeOptions struct {
 }
 
 func (t *Tools) encodeRendition(ctx context.Context, opts EncodeOptions, s Settings) (*EncodedRendition, error) {
+	if err := checkVideoContainer(opts.SrcPath); err != nil {
+		return nil, err
+	}
 	if err := os.MkdirAll(opts.OutDir, 0o755); err != nil {
 		return nil, err
 	}

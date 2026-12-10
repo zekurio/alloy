@@ -281,8 +281,8 @@ func TestDeleteClip(t *testing.T) {
 		t.Fatalf("event = %#v", e)
 	}
 	_, _, mediaStopped := f.media.Snapshot()
-	if len(mediaStopped) != 1 || mediaStopped[0] != id || len(f.uploads.Stopped) != 1 || f.uploads.Stopped[0] != id {
-		t.Fatalf("gates: media %v uploads %v", mediaStopped, f.uploads.Stopped)
+	if len(mediaStopped) != 1 || mediaStopped[0] != id {
+		t.Fatalf("media stopped for %v", mediaStopped)
 	}
 
 	expectError(t, ownerClient.Do("DELETE", clipPath(id), nil), 404, "not_found", "deleteClip")

@@ -2273,6 +2273,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
+        "429": { $ref: "#/components/responses/RateLimited" }
         "415":
           $ref: "#/components/responses/UnsupportedMediaType"
         "500":
@@ -2366,6 +2367,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
+        "429": { $ref: "#/components/responses/RateLimited" }
         "415":
           $ref: "#/components/responses/UnsupportedMediaType"
         "500":
@@ -3015,6 +3017,7 @@ paths:
           $ref: "#/components/responses/Conflict"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
+        "429": { $ref: "#/components/responses/RateLimited" }
         "415":
           $ref: "#/components/responses/UnsupportedMediaType"
         "500":
@@ -3547,8 +3550,10 @@ paths:
       tags: [media]
       summary: Uncut stored source, for the owner's trim editor
       description: |
-        The stored source exactly as uploaded, ignoring any trim cut, so a
-        re-trim can widen a previous cut. Content type is the stored source
+        The stored source, ignoring any trim cut, so a re-trim can widen a
+        previous cut. It holds the uploaded streams unchanged; processing may
+        have rewritten the MP4 container to put its index first, so the bytes
+        and size can differ from the upload. Content type is the stored source
         content type (`video/mp4`, or an image type for screenshots).
 
         Access (policy "ownerAsset"): only the clip's owner or an admin (both
@@ -4083,7 +4088,7 @@ paths:
           where `hoursSincePublished` is measured against the page's frozen
           `asOf` time, `authorViews` is how many distinct clips by that author
           the viewer has a qualified view on, and `gameViews` the same per
-          game (uncategorised clips share one bucket). The viewer's history
+          game (clips without a game get no game boost). The viewer's history
           only counts views recorded at or before `asOf`, on publicly listed
           **video** clips (regardless of `media`) by authors other than the
           viewer. The viewer's own clips are not excluded from results.
@@ -4440,6 +4445,7 @@ paths:
       security:
         - sessionCookie: []
       x-browse-gated: true
+      x-rate-limit: "120 per minute per user"
       parameters:
         - name: q
           in: query
@@ -4456,6 +4462,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
         "500": { $ref: "#/components/responses/Internal" }
         "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
@@ -5275,6 +5282,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "429": { $ref: "#/components/responses/RateLimited" }
         "415":
           $ref: "#/components/responses/UnsupportedMediaType"
         "500": { $ref: "#/components/responses/Internal" }
@@ -5331,6 +5339,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "429": { $ref: "#/components/responses/RateLimited" }
         "500": { $ref: "#/components/responses/Internal" }
     delete:
       operationId: deleteAdminGame
@@ -5467,6 +5476,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "429": { $ref: "#/components/responses/RateLimited" }
         "415":
           $ref: "#/components/responses/UnsupportedMediaType"
         "500": { $ref: "#/components/responses/Internal" }
@@ -7030,11 +7040,11 @@ components:
         username:
           type: string
           minLength: 1
-          maxLength: 24
           description: |
             Trimmed. 1–24 characters after trimming, no control or surrogate
             characters, no `/` or `\`, not `.` or `..`, not `me` or `search`
-            (any case).
+            (any case). A name that breaks these rules, length included, is
+            `invalid_username`, not `validation_failed`.
         invite:
           type: string
           minLength: 1

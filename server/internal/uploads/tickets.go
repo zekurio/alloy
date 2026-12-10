@@ -187,22 +187,27 @@ func deleteTicketsWithIntents(ctx context.Context, tx pgx.Tx, query, arg, reason
 	if err != nil {
 		return 0, fmt.Errorf("delete upload tickets: %w", err)
 	}
-	var intents []storage.DeletionInput
-	for rows.Next() {
-		var id, key string
-		if err := rows.Scan(&id, &key); err != nil {
-			rows.Close()
-			return 0, fmt.Errorf("delete upload tickets: %w", err)
-		}
-		intents = append(intents, storage.StagedUploadDeletionIntent(key, reason,
-			storage.DeletionSource{Type: "upload-ticket", ID: id}))
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return 0, fmt.Errorf("delete upload tickets: %w", err)
+	intents, err := stagedUploadIntents(rows, reason, nil)
+	if err != nil {
+		return 0, err
 	}
 	if err := storage.EnqueueDeletions(ctx, tx, intents); err != nil {
 		return 0, err
 	}
 	return len(intents), nil
+}
+
+// stagedUploadIntents appends to intents the deletion of each staged object
+// in rows of deleted (id, storage_key) tickets, and closes rows.
+func stagedUploadIntents(rows pgx.Rows, reason string, intents []storage.DeletionInput) ([]storage.DeletionInput, error) {
+	var id, key string
+	_, err := pgx.ForEachRow(rows, []any{&id, &key}, func() error {
+		intents = append(intents, storage.StagedUploadDeletionIntent(key, reason,
+			storage.DeletionSource{Type: "upload-ticket", ID: id}))
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("delete upload tickets: %w", err)
+	}
+	return intents, nil
 }
