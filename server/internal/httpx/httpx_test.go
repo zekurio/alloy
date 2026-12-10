@@ -1,8 +1,10 @@
 package httpx
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
@@ -262,5 +264,16 @@ func TestRouterOutsideAPI(t *testing.T) {
 	}
 	if rec := get("GET", "/api/v1/nope"); rec.Code != 404 || !strings.Contains(rec.Body.String(), "not_found") {
 		t.Errorf("api 404 with fallback: %d %q", rec.Code, rec.Body)
+	}
+}
+
+func TestWriteErrorClientGone(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	req := httptest.NewRequest("GET", "/api/v1/x", nil).WithContext(ctx)
+	rec := httptest.NewRecorder()
+	WriteError(rec, req, fmt.Errorf("query: %w", context.Canceled))
+	if rec.Code != StatusClientClosedRequest || rec.Body.Len() != 0 {
+		t.Errorf("got %d %q", rec.Code, rec.Body)
 	}
 }

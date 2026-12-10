@@ -4,6 +4,7 @@
 package httpx
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -172,10 +173,21 @@ type errorPayload struct {
 	Details any    `json:"details,omitempty"`
 }
 
+// StatusClientClosedRequest is the status recorded when the client
+// disconnected before the response was written.
+const StatusClientClosedRequest = 499
+
 // WriteError renders err. An error that is not an *Error, or any 5xx, is
 // logged with the request's id; a 500's message carries that id so a user can
 // quote it.
 func WriteError(w http.ResponseWriter, r *http.Request, err error) {
+	// The client went away mid-request and the handler's work was cancelled
+	// with it. Nobody reads the response; record the nginx-style 499 for the
+	// access log instead of reporting a server error.
+	if r.Context().Err() != nil && errors.Is(err, context.Canceled) {
+		w.WriteHeader(StatusClientClosedRequest)
+		return
+	}
 	apiErr, ok := AsError(err)
 	var maxBytes *http.MaxBytesError
 	switch {
