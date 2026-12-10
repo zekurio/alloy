@@ -15,10 +15,12 @@ Production requires an `https:` URL that is not a loopback host.
 ## 1. Mounting and route order
 
 1. The web build directory is `WEB_DIST_DIR`, resolved against the process
-   working directory. It defaults to `../../build/www`; the Nix package sets
-   it to `$out/share/alloy/web`.
+   working directory. The Nix package sets it to `$out/share/alloy/web`.
+   When it is empty the server serves the API only and every other path
+   gets the plain-text 404 (section 6).
 2. At startup the server reads `<dist>/index.html` once and keeps it in
-   memory. A changed `index.html` on disk is not seen until restart.
+   memory, and indexes the files under `<dist>/assets/` and the fixed
+   static files. A file changed or added on disk is not seen until restart.
 3. If `index.html` does not exist: in production startup fails with
    `Web build not found at <dir>; run the web build or set WEB_DIST_DIR.`;
    outside production no web routes are registered. In development the Vite
@@ -296,13 +298,14 @@ static files, media, `/health`, errors and 404s:
   `^[\w-]{1,64}$`, else 8 random hex characters (the first 8 of a random
   UUID).
 - CORS: when `Origin` is one of `TRUSTED_ORIGINS`, send
-  `Access-Control-Allow-Origin: <that origin>`. Always send
-  `Access-Control-Allow-Credentials: true`. `OPTIONS` preflights get
-  `Access-Control-Allow-Methods: GET,HEAD,PUT,POST,DELETE,PATCH,QUERY`, echo
-  `Access-Control-Request-Headers` as `Access-Control-Allow-Headers`, and
+  `Access-Control-Allow-Origin: <that origin>` and
+  `Access-Control-Allow-Credentials: true`; any other origin gets neither.
+  `OPTIONS` preflights from a trusted origin get
+  `Access-Control-Allow-Methods: GET,HEAD,PUT,POST,DELETE,PATCH` and echo
+  `Access-Control-Request-Headers` as `Access-Control-Allow-Headers`.
+  Every response to a request with an `Origin` header carries
   `Vary: Origin`.
-- Security headers, set after the handler runs (they override any value the
-  handler set):
+- Security headers:
 
   | Header                              | Value          |
   | ----------------------------------- | -------------- |
@@ -332,9 +335,11 @@ static files, media, `/health`, errors and 404s:
   default-src 'self'; script-src 'self' 'nonce-NONCE'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self'; font-src 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'
   ```
 
-  `NONCE` is fresh for every request: 16 random bytes in standard base64
-  (with `+`, `/` and `=` padding). The app shell injects the same value
-  (section 4). `img-src https:` allows OAuth avatars and SteamGridDB
+  The app shell carries the policy in this form. `NONCE` is fresh for every
+  shell response: 16 random bytes in standard base64 (with `+`, `/` and `=`
+  padding), and the shell injects the same value (section 4). Every other
+  response (API, media, static files, errors) carries the same policy
+  without the `'nonce-NONCE'` source, since nothing there can use one. `img-src https:` allows OAuth avatars and SteamGridDB
   artwork; media stays same-origin because storage is filesystem-only.
 
 ## 8. `HEAD`

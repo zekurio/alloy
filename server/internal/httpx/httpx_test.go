@@ -54,6 +54,7 @@ func TestRouterDispatchAndErrors(t *testing.T) {
 		{"GET", "/api/v1/things/boom", "", 500, "internal"},
 		{"GET", "/api/v1/nope", "", 404, "not_found"},
 		{"DELETE", "/api/v1/things/a", "", 405, "method_not_allowed"},
+		{"POST", "/api/v1/nope", "", 404, "not_found"},
 		{"POST", "/api/v1/things", `{"name":"x"}`, 201, ""},
 		{"POST", "/api/v1/things", `{"name":"a very long name"}`, 413, "payload_too_large"},
 		{"POST", "/api/v1/things", `{"name":1}`, 400, "validation_failed"},
@@ -135,18 +136,18 @@ func TestCSRF(t *testing.T) {
 
 func TestPrivateByDefault(t *testing.T) {
 	handler := PrivateByDefault(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/public" {
+		if r.URL.Path == "/api/public" {
 			w.Header().Set("Cache-Control", "public, max-age=60")
 		}
 		w.Write([]byte("ok")) //nolint:errcheck
 	}))
 	rec := httptest.NewRecorder()
-	handler.ServeHTTP(rec, httptest.NewRequest("GET", "/private", nil))
+	handler.ServeHTTP(rec, httptest.NewRequest("GET", "/api/private", nil))
 	if rec.Header().Get("Cache-Control") != "private, no-store" || rec.Header().Get("Vary") != "Cookie" {
 		t.Errorf("private headers: %v", rec.Header())
 	}
 	rec = httptest.NewRecorder()
-	handler.ServeHTTP(rec, httptest.NewRequest("GET", "/public", nil))
+	handler.ServeHTTP(rec, httptest.NewRequest("GET", "/api/public", nil))
 	if rec.Header().Get("Cache-Control") != "public, max-age=60" || rec.Header().Get("Vary") != "" {
 		t.Errorf("public headers: %v", rec.Header())
 	}
@@ -224,5 +225,42 @@ func TestOptional(t *testing.T) {
 	}
 	if !body.A.Set || body.A.Null || body.A.Value != "x" || !body.B.Set || !body.B.Null || body.C.Set {
 		t.Errorf("got %+v", body)
+	}
+}
+
+func TestRouterOutsideAPI(t *testing.T) {
+	r := NewRouter("/api/v1")
+	r.Mount("GET /health", func(w http.ResponseWriter, req *http.Request) error {
+		return OK(w, map[string]string{"status": "ok"})
+	})
+
+	get := func(method, path string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, httptest.NewRequest(method, path, nil))
+		return rec
+	}
+	for _, tc := range [][2]string{{"GET", "/nope"}, {"POST", "/health"}, {"POST", "/"}} {
+		rec := get(tc[0], tc[1])
+		if rec.Code != 404 || rec.Body.String() != "404 Not Found" ||
+			rec.Header().Get("Content-Type") != "text/plain; charset=UTF-8" {
+			t.Errorf("%s %s: %d %q %v", tc[0], tc[1], rec.Code, rec.Body, rec.Header())
+		}
+	}
+
+	r.Fallback(func(w http.ResponseWriter, req *http.Request) error {
+		w.Write([]byte("app " + req.Method)) //nolint:errcheck
+		return nil
+	})
+	if rec := get("GET", "/clips/1"); rec.Body.String() != "app GET" {
+		t.Errorf("fallback GET: %q", rec.Body)
+	}
+	if rec := get("POST", "/health"); rec.Body.String() != "app POST" {
+		t.Errorf("fallback POST: %q", rec.Body)
+	}
+	if rec := get("GET", "/health"); rec.Code != 200 || !strings.Contains(rec.Body.String(), "ok") {
+		t.Errorf("health: %d %q", rec.Code, rec.Body)
+	}
+	if rec := get("GET", "/api/v1/nope"); rec.Code != 404 || !strings.Contains(rec.Body.String(), "not_found") {
+		t.Errorf("api 404 with fallback: %d %q", rec.Code, rec.Body)
 	}
 }

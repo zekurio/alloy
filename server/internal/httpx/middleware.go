@@ -246,6 +246,10 @@ func CSRF(trustedOrigins []string, next http.Handler) http.Handler {
 // takes a deliberate act, not an omission.
 func PrivateByDefault(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !isAPIPath(r.URL.Path) {
+			next.ServeHTTP(w, r)
+			return
+		}
 		next.ServeHTTP(&cacheDefaultWriter{ResponseWriter: w}, r)
 	})
 }
