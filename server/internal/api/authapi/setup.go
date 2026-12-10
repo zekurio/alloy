@@ -1,0 +1,35 @@
+package authapi
+
+import (
+	"net/http"
+
+	"github.com/zekurio/alloy/server/internal/httpx"
+)
+
+func (a *API) getSetupStatus(w http.ResponseWriter, r *http.Request) error {
+	return httpx.OK(w, a.identity.SetupStatus(a.hasSetupAccess(r)))
+}
+
+type verifySetupTokenRequest struct {
+	Token *string `json:"token"`
+}
+
+func (a *API) verifySetupToken(w http.ResponseWriter, r *http.Request) error {
+	var body verifySetupTokenRequest
+	if err := httpx.DecodeJSON(r, &body); err != nil {
+		return err
+	}
+	v := httpx.NewValidator("request body")
+	token := requiredTrimmed(v, "token", body.Token)
+	if err := v.Err(); err != nil {
+		return err
+	}
+	status, err := a.identity.VerifySetupToken(token)
+	if err != nil {
+		return err
+	}
+	// The access cookie rides on this response; the status already reports
+	// the access it grants.
+	http.SetCookie(w, a.identity.SetupAccessCookieFor(a.secureCookies()))
+	return httpx.OK(w, status)
+}
