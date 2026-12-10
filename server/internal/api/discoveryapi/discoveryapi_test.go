@@ -334,6 +334,26 @@ func TestSearchGameCatalog(t *testing.T) {
 	expectError(t, carol.Get("/api/v1/games/catalog/search?q=%20"), "searchGameCatalog", 400, "validation_failed")
 	expectError(t, f.client.Get("/api/v1/games/catalog/search?q=strike"), "searchGameCatalog", 401, "unauthorized")
 	expectError(t, f.as(t, w.dave).Get("/api/v1/games/catalog/search?q=strike"), "searchGameCatalog", 403, "forbidden")
+
+	// 120 per minute per viewer; carol has used a few already.
+	var limited *testutil.Response
+	for range 121 {
+		res := carol.Get("/api/v1/games/catalog/search?q=strike")
+		if res.StatusCode == 429 {
+			limited = res
+			break
+		}
+		res.Expect(t, 200)
+	}
+	if limited == nil {
+		t.Fatal("no 429 after 120 catalogue searches in a minute")
+	}
+	expectError(t, limited, "searchGameCatalog", 429, "rate_limited")
+	if limited.Header.Get("Retry-After") == "" {
+		t.Fatal("429 without Retry-After")
+	}
+	// Another viewer has their own bucket.
+	f.as(t, w.admin).Get("/api/v1/games/catalog/search?q=strike").Expect(t, 200)
 }
 
 func TestSearchGames(t *testing.T) {

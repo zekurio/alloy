@@ -4440,6 +4440,7 @@ paths:
       security:
         - sessionCookie: []
       x-browse-gated: true
+      x-rate-limit: "120 per minute per user"
       parameters:
         - name: q
           in: query
@@ -4456,6 +4457,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
         "500": { $ref: "#/components/responses/Internal" }
         "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
