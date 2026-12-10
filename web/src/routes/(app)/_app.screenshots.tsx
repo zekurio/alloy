@@ -1,18 +1,9 @@
+import { HomePageInner } from "@/components/routes/home/home-page-inner"
 import { parseHomeSearch } from "@/lib/home-search"
 import { useRouteSearch } from "@/lib/route-search"
-import { AppMain } from "@/ui/components/app-shell"
 
-import { RoutePlaceholder } from "../route-placeholder"
-
-/**
- * `/screenshots`: the home feed, screenshots only. Legacy renders
- * `HomePageInner screenshots search={search}`.
- */
+/** `/screenshots`: the home feed, screenshots only. */
 export default function ScreenshotsPage() {
   const search = useRouteSearch(parseHomeSearch)
-  return (
-    <AppMain>
-      <RoutePlaceholder route="screenshots" values={[["search", search()]]} />
-    </AppMain>
-  )
+  return <HomePageInner screenshots search={search()} />
 }
