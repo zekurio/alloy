@@ -105,9 +105,13 @@ export function ClipCardThumb(props: ClipCardThumbProps) {
     setPreviewing(true)
   }
 
-  const startPreview = () => {
+  // The effect below hands in the values it tracked; the hover timer runs
+  // outside any reactive scope and reads the props itself.
+  const startPreview = (
+    streamUrl = props.streamUrl,
+    streamRange = props.streamRange,
+  ) => {
     const v = video
-    const streamUrl = props.streamUrl
     if (!v || !streamUrl || !hovered || !shouldPreview) return
 
     if (!v.paused) {
@@ -123,7 +127,7 @@ export function ClipCardThumb(props: ClipCardThumbProps) {
     }
     if (v.readyState < HTMLMediaElement.HAVE_METADATA) return
 
-    v.currentTime = previewStart(props.streamRange)
+    v.currentTime = previewStart(streamRange)
     void v
       .play()
       .then(revealPreview)
@@ -148,9 +152,9 @@ export function ClipCardThumb(props: ClipCardThumbProps) {
   // if the source changes underneath a hover.
   createEffect(
     () => [previewMounted(), props.streamUrl, props.streamRange] as const,
-    ([mounted]) => {
+    ([mounted, streamUrl, streamRange]) => {
       if (!mounted || !hovered) return
-      startPreview()
+      startPreview(streamUrl, streamRange)
     },
   )
 
@@ -289,9 +293,9 @@ export function ClipCardThumb(props: ClipCardThumbProps) {
           loop={!props.streamRange}
           playsinline
           preload="auto"
-          onLoadedMetadata={startPreview}
-          onLoadedData={startPreview}
-          onCanPlay={startPreview}
+          onLoadedMetadata={() => startPreview()}
+          onLoadedData={() => startPreview()}
+          onCanPlay={() => startPreview()}
           onPlaying={revealPreview}
           onTimeUpdate={handlePreviewTimeUpdate}
           onEnded={() => {

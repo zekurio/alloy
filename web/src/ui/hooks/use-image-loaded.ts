@@ -61,7 +61,14 @@ export function useImageLoaded(src: Accessor<string | null | undefined>) {
   // while the element is being created, so look once that work is done.
   const ref = (img: HTMLImageElement) => {
     queueMicrotask(() => {
-      const value = src()
+      // `src` may derive from a read that is being fetched again; the
+      // image's own `load` event covers that case.
+      let value: string | null | undefined
+      try {
+        value = src()
+      } catch {
+        return
+      }
       if (!value || !img.complete || img.naturalWidth <= 0) return
       if (img.currentSrc && img.getAttribute("src") !== value) return
       rememberLoaded(value)

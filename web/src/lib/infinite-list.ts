@@ -56,6 +56,15 @@ export interface InfiniteList<Item> {
   remove: (id: string) => void
 }
 
+/** A read's value, or undefined while it is pending or failed. */
+function settled<T>(read: () => T): T | undefined {
+  try {
+    return read()
+  } catch {
+    return undefined
+  }
+}
+
 /**
  * A cursor-paged list with "load more":
  *
@@ -125,9 +134,10 @@ export function createInfiniteList<Item>(
 
   const loadMore = (): Promise<void> => {
     inflight ??= (async () => {
-      const loaded = pages()
-      const cursor = loaded.at(-1)?.nextCursor
-      if (!cursor) return
+      // Nothing to continue from while the first page is still on its way.
+      const loaded = settled(pages)
+      const cursor = loaded?.at(-1)?.nextCursor
+      if (!loaded || !cursor) return
       const head = loaded[0]
       setLoadingMore(true)
       setLoadMoreError(null)
@@ -154,7 +164,11 @@ export function createInfiniteList<Item>(
   const edit = (
     update: (patches: Map<string, Partial<Item>>, removed: Set<string>) => void,
   ) => {
-    const head = first()
+    // An edit applies on top of a loaded first page. While that page is
+    // being fetched there is nothing to change, and the page that arrives
+    // already reflects whatever the edit announced.
+    const head = settled(first)
+    if (!head) return
     setEdits((previous) => {
       const current = previous && previous.after === head ? previous : null
       const patches = new Map(current?.patches)
