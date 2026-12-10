@@ -1,0 +1,297 @@
+package identity
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"regexp"
+	"time"
+
+	"github.com/zekurio/alloy/server/internal/auth"
+	"github.com/zekurio/alloy/server/internal/config"
+	"github.com/zekurio/alloy/server/internal/httpx"
+)
+
+// OIDCManagedProfile is the OidcManagedProfile schema.
+type OIDCManagedProfile struct {
+	Username bool `json:"username"`
+}
+
+// AuthUser is the AuthUser schema: the signed-in account.
+type AuthUser struct {
+	ID                       string             `json:"id"`
+	Username                 string             `json:"username"`
+	DisplayName              *string            `json:"displayName"`
+	Image                    *string            `json:"image"`
+	Banner                   *string            `json:"banner"`
+	Role                     string             `json:"role"`
+	Status                   string             `json:"status"`
+	DisabledAt               *httpx.Time        `json:"disabledAt"`
+	StorageQuotaBytes        *int64             `json:"storageQuotaBytes"`
+	ClipAnnouncementsEnabled bool               `json:"clipAnnouncementsEnabled"`
+	ThemePreferences         json.RawMessage    `json:"themePreferences"`
+	OIDCManaged              OIDCManagedProfile `json:"oidcManaged"`
+	CreatedAt                httpx.Time         `json:"createdAt"`
+	UpdatedAt                httpx.Time         `json:"updatedAt"`
+}
+
+// AuthUser shapes an account for the wire. It reads which profile fields
+// the OIDC provider manages, one query while the provider manages
+// usernames and none otherwise.
+func (s *Service) AuthUser(ctx context.Context, u *auth.User) (AuthUser, error) {
+	managed, err := s.oidcManagesUsername(ctx, u.ID)
+	if err != nil {
+		return AuthUser{}, err
+	}
+	prefs := u.ThemePreferences
+	if len(prefs) == 0 {
+		prefs = nil // encodes as null
+	}
+	return AuthUser{
+		ID:                       u.ID,
+		Username:                 u.Username,
+		DisplayName:              u.DisplayName,
+		Image:                    u.Image,
+		Banner:                   u.Banner,
+		Role:                     u.Role,
+		Status:                   u.Status,
+		DisabledAt:               httpx.TimePtr(u.DisabledAt),
+		StorageQuotaBytes:        u.StorageQuotaBytes,
+		ClipAnnouncementsEnabled: u.ClipAnnouncementsEnabled,
+		ThemePreferences:         prefs,
+		OIDCManaged:              OIDCManagedProfile{Username: managed},
+		CreatedAt:                httpx.Time(u.CreatedAt),
+		UpdatedAt:                httpx.Time(u.UpdatedAt),
+	}, nil
+}
+
+// SessionInfo is the session object of the Session schema.
+type SessionInfo struct {
+	ID         string     `json:"id"`
+	UserID     string     `json:"userId"`
+	ExpiresAt  httpx.Time `json:"expiresAt"`
+	CreatedAt  httpx.Time `json:"createdAt"`
+	UpdatedAt  httpx.Time `json:"updatedAt"`
+	LastSeenAt httpx.Time `json:"lastSeenAt"`
+}
+
+// Session is the Session schema: a session with its account.
+type Session struct {
+	Session SessionInfo `json:"session"`
+	User    AuthUser    `json:"user"`
+}
+
+// Session shapes a session for the wire (getSession, and every sign-in
+// that answers with one).
+func (s *Service) Session(ctx context.Context, data *auth.SessionData) (Session, error) {
+	user, err := s.AuthUser(ctx, &data.User)
+	if err != nil {
+		return Session{}, err
+	}
+	return Session{
+		Session: SessionInfo{
+			ID:         data.Session.ID,
+			UserID:     data.Session.UserID,
+			ExpiresAt:  httpx.Time(data.Session.ExpiresAt),
+			CreatedAt:  httpx.Time(data.Session.CreatedAt),
+			UpdatedAt:  httpx.Time(data.Session.UpdatedAt),
+			LastSeenAt: httpx.Time(data.Session.LastSeenAt),
+		},
+		User: user,
+	}, nil
+}
+
+// AccountRecovery is the AccountRecovery schema.
+type AccountRecovery struct {
+	Session     Session        `json:"session"`
+	RecoveryKey NewRecoveryKey `json:"recoveryKey"`
+}
+
+// DisableMeResponse is the DisableMeResponse schema.
+type DisableMeResponse struct {
+	DisabledAt httpx.Time `json:"disabledAt"`
+}
+
+// AuthSessionSummary is the AuthSessionSummary schema: one of the user's
+// sessions in the session list. The raw User-Agent, token hash and user id
+// are left out.
+type AuthSessionSummary struct {
+	ID         string     `json:"id"`
+	Current    bool       `json:"current"`
+	Browser    *string    `json:"browser"`
+	OS         *string    `json:"os"`
+	IPAddress  *string    `json:"ipAddress"`
+	CreatedAt  httpx.Time `json:"createdAt"`
+	LastSeenAt httpx.Time `json:"lastSeenAt"`
+	ExpiresAt  httpx.Time `json:"expiresAt"`
+}
+
+// SessionSummaries shapes the list auth.Sessions.ListForUser returns.
+func SessionSummaries(sessions []auth.Session, currentID string) []AuthSessionSummary {
+	out := make([]AuthSessionSummary, len(sessions))
+	for i := range sessions {
+		row := &sessions[i]
+		ua := ""
+		if row.UserAgent != nil {
+			ua = *row.UserAgent
+		}
+		browser, os := SessionClientLabel(ua)
+		out[i] = AuthSessionSummary{
+			ID:         row.ID,
+			Current:    row.ID == currentID,
+			Browser:    browser,
+			OS:         os,
+			IPAddress:  row.IPAddress,
+			CreatedAt:  httpx.Time(row.CreatedAt),
+			LastSeenAt: httpx.Time(row.LastSeenAt),
+			ExpiresAt:  httpx.Time(row.ExpiresAt),
+		}
+	}
+	return out
+}
+
+type uaPattern struct {
+	name string
+	re   *regexp.Regexp
+}
+
+// Order matters: Edge and Opera also send "Chrome/", Chrome also sends
+// "Safari/", and iOS and Android also name the OS they imitate.
+var (
+	browserPatterns = []uaPattern{
+		{"Edge", regexp.MustCompile(`\bEdg(?:e|A|iOS)?/`)},
+		{"Opera", regexp.MustCompile(`\b(?:OPR|OPiOS)/|\bOpera\b`)},
+		{"Firefox", regexp.MustCompile(`\b(?:Firefox|FxiOS)/`)},
+		{"Chrome", regexp.MustCompile(`\b(?:Chrome|CriOS)/`)},
+		{"Safari", regexp.MustCompile(`\bAppleWebKit/.*\bSafari/`)},
+	}
+	osPatterns = []uaPattern{
+		{"iOS", regexp.MustCompile(`\b(?:iPhone|iPad|iPod)\b`)},
+		{"Android", regexp.MustCompile(`\bAndroid\b`)},
+		{"ChromeOS", regexp.MustCompile(`\bCrOS\b`)},
+		{"Windows", regexp.MustCompile(`\bWindows\b`)},
+		{"macOS", regexp.MustCompile(`\bMacintosh\b|\bMac OS X\b`)},
+		{"Linux", regexp.MustCompile(`\bLinux\b`)},
+	}
+)
+
+func firstMatch(patterns []uaPattern, userAgent string) *string {
+	for i := range patterns {
+		if patterns[i].re.MatchString(userAgent) {
+			return &patterns[i].name
+		}
+	}
+	return nil
+}
+
+// SessionClientLabel names the browser and OS behind a stored User-Agent
+// for the session list. Only the major families are recognised; anything
+// else stays nil rather than guessing. Display only: never use the result
+// for access decisions.
+func SessionClientLabel(userAgent string) (browser, os *string) {
+	if userAgent == "" {
+		return nil, nil
+	}
+	return firstMatch(browserPatterns, userAgent), firstMatch(osPatterns, userAgent)
+}
+
+// PublicOIDCConfig is the PublicOidcConfig schema.
+type PublicOIDCConfig struct {
+	DisplayName string `json:"displayName"`
+	AllowSignUp bool   `json:"allowSignUp"`
+}
+
+// PublicAuthConfig is the PublicAuthConfig schema.
+type PublicAuthConfig struct {
+	SetupRequired       bool                `json:"setupRequired"`
+	OpenRegistrations   bool                `json:"openRegistrations"`
+	PasskeyEnabled      bool                `json:"passkeyEnabled"`
+	RequireAuthToBrowse bool                `json:"requireAuthToBrowse"`
+	OIDC                *PublicOIDCConfig   `json:"oidc"`
+	LoginSplash         config.LoginSplash  `json:"loginSplash"`
+	AccentColors        config.AccentColors `json:"accentColors"`
+}
+
+// PublicAuthConfig is the single source of the public sign-in
+// configuration, served by getPublicAuthConfig and inlined into the app
+// shell, so the two can never drift.
+func (s *Service) PublicAuthConfig() PublicAuthConfig {
+	appearance := s.settings.Appearance()
+	out := PublicAuthConfig{
+		SetupRequired:       s.SetupRequired(),
+		OpenRegistrations:   s.settings.OpenRegistrations(),
+		PasskeyEnabled:      s.settings.PasskeyEnabled(),
+		RequireAuthToBrowse: s.settings.RequireAuthToBrowse(),
+		LoginSplash:         appearance.LoginSplash,
+		AccentColors:        appearance.AccentColors,
+	}
+	if s.settings.OIDCUsable() {
+		oidc := s.settings.OIDC()
+		out.OIDC = &PublicOIDCConfig{DisplayName: oidc.DisplayName, AllowSignUp: oidc.AllowSignUp}
+	}
+	return out
+}
+
+// Anonymous viewer cookie.
+const (
+	ViewerCookie       = "alloy_viewer"
+	viewerCookieMaxAge = 365 * 24 * time.Hour
+)
+
+var viewerIDPattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+
+// Viewer identifies whoever reads a public-ish resource, for view counting.
+type Viewer struct {
+	// Key is opaque and namespaced, fit for hashing into a cache key; a
+	// signed-in and an anonymous viewer never collide.
+	Key string
+	// UserID is "" for an anonymous viewer.
+	UserID string
+	// CookieToSet is a fresh anonymous id the handler stores with
+	// ViewerCookieFor, or "".
+	CookieToSet string
+}
+
+// ResolveViewer looks for a session first (of any account status), then the
+// anonymous cookie, and mints a fresh anonymous id when neither works. The
+// anonymous id is a bare random UUID, not signed: a client that drops the
+// cookie gets a fresh id anyway, so one that writes its own gains nothing.
+// Anything that is not a lower-case UUID gets a fresh id.
+func ResolveViewer(r *http.Request, sessions *auth.Sessions) (Viewer, error) {
+	data, err := sessions.Get(r)
+	if err != nil {
+		return Viewer{}, err
+	}
+	if data != nil {
+		return Viewer{Key: "user:" + data.User.ID, UserID: data.User.ID}, nil
+	}
+	if cookie, err := r.Cookie(ViewerCookie); err == nil && viewerIDPattern.MatchString(cookie.Value) {
+		return Viewer{Key: "anon:" + cookie.Value}, nil
+	}
+	fresh := randomUUID()
+	return Viewer{Key: "anon:" + fresh, CookieToSet: fresh}, nil
+}
+
+// ViewerCookieFor is the cookie that keeps an anonymous viewer id for a
+// year.
+func ViewerCookieFor(value string, secure bool) *http.Cookie {
+	return &http.Cookie{
+		Name:     ViewerCookie,
+		Value:    value,
+		Path:     "/",
+		MaxAge:   int(viewerCookieMaxAge / time.Second),
+		HttpOnly: true,
+		Secure:   secure,
+		SameSite: http.SameSiteLaxMode,
+	}
+}
+
+func randomUUID() string {
+	var b [16]byte
+	rand.Read(b[:]) //nolint:errcheck // never fails on supported platforms
+	b[6] = b[6]&0x0f | 0x40
+	b[8] = b[8]&0x3f | 0x80
+	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
+}
