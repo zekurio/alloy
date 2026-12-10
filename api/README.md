@@ -82,6 +82,12 @@ x-error-codes:
   "409": [username_taken, account_deletion_in_progress]
 ```
 
+A path parameter that is not well-formed (an id that is not a UUID, for
+example) is `400 validation_failed` with the parameter's name as the issue
+path; `404 not_found` means a well-formed id that names nothing the caller
+may see. The media and embed paths are the exception: there a malformed
+segment is `404`, as for any other unknown file.
+
 Each status in the map also appears in the operation's `responses`.
 `components.responses` holds one shared response per generic status
 (`BadRequest`, `NotFound`, `RateLimited`, ...), each with the error body.

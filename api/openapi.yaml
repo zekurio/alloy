@@ -4083,7 +4083,7 @@ paths:
           where `hoursSincePublished` is measured against the page's frozen
           `asOf` time, `authorViews` is how many distinct clips by that author
           the viewer has a qualified view on, and `gameViews` the same per
-          game (uncategorised clips share one bucket). The viewer's history
+          game (clips without a game get no game boost). The viewer's history
           only counts views recorded at or before `asOf`, on publicly listed
           **video** clips (regardless of `media`) by authors other than the
           viewer. The viewer's own clips are not excluded from results.
@@ -7030,11 +7030,11 @@ components:
         username:
           type: string
           minLength: 1
-          maxLength: 24
           description: |
             Trimmed. 1–24 characters after trimming, no control or surrogate
             characters, no `/` or `\`, not `.` or `..`, not `me` or `search`
-            (any case).
+            (any case). A name that breaks these rules, length included, is
+            `invalid_username`, not `validation_failed`.
         invite:
           type: string
           minLength: 1
