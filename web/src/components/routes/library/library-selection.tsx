@@ -69,6 +69,9 @@ export function useLibrarySelection(
   }
 
   useWindowEvent("keydown", (event) => {
+    // An open menu or dialog handles its own Escape (and prevents default);
+    // Base UI stopped that event before it reached the window.
+    if (event.defaultPrevented) return
     if (event.key === "Escape" && (picking() || ids().size > 0)) clear()
   })
 

@@ -23,6 +23,23 @@ const CHEVRON_CLASS = cn(
   "[&_svg]:!size-4 [&_svg]:stroke-[2]",
 )
 
+/**
+ * The carousel makes slides less than half in view inert and hidden from
+ * screen readers. Embla never did, and a chip that shows at the faded edge
+ * must stay clickable, so the attributes are dropped as they appear.
+ */
+function keepInteractive(slide: HTMLDivElement) {
+  const strip = () => {
+    if (slide.hasAttribute("inert")) slide.removeAttribute("inert")
+    if (slide.hasAttribute("aria-hidden")) slide.removeAttribute("aria-hidden")
+  }
+  strip()
+  new MutationObserver(strip).observe(slide, {
+    attributes: true,
+    attributeFilter: ["inert", "aria-hidden"],
+  })
+}
+
 type FilterCarouselProps = {
   children?: JSX.Element
   class?: string
@@ -41,7 +58,9 @@ export function FilterCarousel(props: FilterCarouselProps) {
       <CarouselContent class="-ml-2" edgeFade>
         <For each={slides()}>
           {(child) => (
-            <CarouselItem class="basis-auto pl-2">{child}</CarouselItem>
+            <CarouselItem class="basis-auto pl-2" ref={keepInteractive}>
+              {child}
+            </CarouselItem>
           )}
         </For>
       </CarouselContent>

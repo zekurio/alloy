@@ -64,6 +64,15 @@ export function VideoFrame(props: VideoFrameProps) {
   // sources paint their first frame within it, and flashing the gradient for
   // that blink is worse than showing the container background.
   onSettled(() => {
+    // The template clone sets `src` before the element joins the document,
+    // and Chromium never fetches a source assigned in the inert template
+    // document. Restart the load once mounted when that happened.
+    if (
+      video?.getAttribute("src") &&
+      video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE
+    ) {
+      video.load()
+    }
     const timer = window.setTimeout(
       () => setGraceElapsed(true),
       PLACEHOLDER_GRACE_MS,
