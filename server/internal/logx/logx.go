@@ -9,7 +9,6 @@ package logx
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"io"
 	"log/slog"
@@ -18,24 +17,31 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 )
 
 const timeLayout = "2006-01-02T15:04:05.000Z"
 
 // New builds the process logger. INFO goes to stdout, WARN and ERROR to
 // stderr.
+//
+// INFO lines, the access log among them, are buffered and written at most
+// flushDelay later, or as soon as flushSize bytes are waiting: one write per
+// request was a measurable share of the CPU a request costs. A WARN or ERROR
+// line first writes out the INFO lines before it, so the two streams stay in
+// order where they are collected together. Call Flush before the process
+// exits.
 func New(jsonFormat bool) *slog.Logger {
 	return slog.New(&handler{
-		json:   jsonFormat,
-		out:    os.Stdout,
-		errOut: os.Stderr,
-		mu:     &sync.Mutex{},
+		json: jsonFormat,
+		out:  &output{out: os.Stdout, errOut: os.Stderr, buffered: true},
 	})
 }
 
-// NewWriter builds a logger that writes every level to w, for tests.
+// NewWriter builds a logger that writes every level to w unbuffered, for
+// tests.
 func NewWriter(w io.Writer, jsonFormat bool) *slog.Logger {
-	return slog.New(&handler{json: jsonFormat, out: w, errOut: w, mu: &sync.Mutex{}})
+	return slog.New(&handler{json: jsonFormat, out: &output{out: w, errOut: w}})
 }
 
 // Discard drops every record.
@@ -43,13 +49,88 @@ func Discard() *slog.Logger {
 	return slog.New(slog.DiscardHandler)
 }
 
+// Flush writes out the INFO lines a logger from New is still holding. It
+// does nothing for other loggers.
+func Flush(log *slog.Logger) {
+	if h, ok := log.Handler().(*handler); ok {
+		h.out.flush()
+	}
+}
+
+const (
+	flushDelay = 100 * time.Millisecond
+	flushSize  = 32 << 10
+)
+
+// output is the destination a logger shares with every logger derived from
+// it.
+type output struct {
+	mu       sync.Mutex
+	out      io.Writer
+	errOut   io.Writer
+	buffered bool
+	pending  []byte
+	timer    *time.Timer
+	armed    bool
+}
+
+func (o *output) write(line []byte, toErr bool) error {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if toErr {
+		err := o.flushLocked()
+		if _, werr := o.errOut.Write(line); werr != nil {
+			err = werr
+		}
+		return err
+	}
+	if !o.buffered {
+		_, err := o.out.Write(line)
+		return err
+	}
+	o.pending = append(o.pending, line...)
+	if len(o.pending) >= flushSize {
+		return o.flushLocked()
+	}
+	if !o.armed {
+		o.armed = true
+		if o.timer == nil {
+			o.timer = time.AfterFunc(flushDelay, o.flush)
+		} else {
+			o.timer.Reset(flushDelay)
+		}
+	}
+	return nil
+}
+
+func (o *output) flush() {
+	o.mu.Lock()
+	o.flushLocked() //nolint:errcheck // nowhere to report a failed log write
+	o.mu.Unlock()
+}
+
+func (o *output) flushLocked() error {
+	if len(o.pending) == 0 {
+		return nil
+	}
+	_, err := o.out.Write(o.pending)
+	if cap(o.pending) > 4*flushSize {
+		o.pending = nil // one huge line; do not keep its buffer
+	} else {
+		o.pending = o.pending[:0]
+	}
+	if o.armed {
+		o.armed = false
+		o.timer.Stop()
+	}
+	return err
+}
+
 type handler struct {
-	json   bool
-	out    io.Writer
-	errOut io.Writer
-	mu     *sync.Mutex
-	scope  string
-	attrs  []slog.Attr
+	json  bool
+	out   *output
+	scope string
+	attrs []slog.Attr
 }
 
 func (h *handler) Enabled(_ context.Context, level slog.Level) bool {
@@ -82,10 +163,22 @@ func levelName(level slog.Level) string {
 	return "INFO"
 }
 
+// lineBuffers recycles formatted lines; the access log formats one per
+// request.
+var lineBuffers = sync.Pool{New: func() any {
+	b := make([]byte, 0, 256)
+	return &b
+}}
+
+// Lines longer than this (stack traces) are not pooled.
+const maxPooledLine = 16 << 10
+
 func (h *handler) Handle(_ context.Context, record slog.Record) error {
 	scope := h.scope
-	attrs := make([]slog.Attr, 0, len(h.attrs)+record.NumAttrs())
-	attrs = append(attrs, h.attrs...)
+	// Records carry a handful of attributes; a fixed array keeps the usual
+	// case off the heap.
+	var local [16]slog.Attr
+	attrs := append(local[:0], h.attrs...)
 	record.Attrs(func(attr slog.Attr) bool {
 		if attr.Key == "scope" {
 			scope = attr.Value.String()
@@ -95,54 +188,79 @@ func (h *handler) Handle(_ context.Context, record slog.Record) error {
 		return true
 	})
 
-	message := record.Message
-	// The access log carries its fields as attributes and no message; render
-	// it as "GET /path 200 12ms" like every other line a human reads.
-	if message == "" && scope == "http" {
-		message, attrs = accessLine(attrs)
-	}
-
 	timestamp := record.Time
 	if timestamp.IsZero() {
 		timestamp = time.Now()
 	}
 	level := levelName(record.Level)
 
-	var line []byte
-	if h.json {
-		line = jsonLine(timestamp, level, scope, message, attrs)
+	// The access log carries its fields as attributes and no message; render
+	// it as "GET /path 200 12ms" like every other line a human reads.
+	var message []byte
+	var scratch [128]byte
+	if record.Message == "" && scope == "http" {
+		message, attrs = accessLine(scratch[:0], attrs)
 	} else {
-		line = textLine(timestamp, level, scope, message, attrs)
+		message = append(scratch[:0], record.Message...)
 	}
 
-	out := h.out
-	if record.Level >= slog.LevelWarn {
-		out = h.errOut
+	bufp := lineBuffers.Get().(*[]byte)
+	line := (*bufp)[:0]
+	if h.json {
+		line = jsonLine(line, timestamp, level, scope, message, attrs)
+	} else {
+		line = textLine(line, timestamp, level, scope, message, attrs)
 	}
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	_, err := out.Write(line)
+
+	err := h.out.write(line, record.Level >= slog.LevelWarn)
+	if cap(line) <= maxPooledLine {
+		*bufp = line
+		lineBuffers.Put(bufp)
+	}
 	return err
 }
 
-func accessLine(attrs []slog.Attr) (string, []slog.Attr) {
-	var method, path, status, ms string
-	rest := attrs[:0:0]
+// accessLine appends "METHOD path status msms" to dst and removes those four
+// attributes from attrs, in place.
+func accessLine(dst []byte, attrs []slog.Attr) ([]byte, []slog.Attr) {
+	var method, path, status, ms slog.Value
+	rest := attrs[:0]
 	for _, attr := range attrs {
 		switch attr.Key {
 		case "method":
-			method = attr.Value.String()
+			method = attr.Value
 		case "path":
-			path = attr.Value.String()
+			path = attr.Value
 		case "status":
-			status = attr.Value.String()
+			status = attr.Value
 		case "ms":
-			ms = attr.Value.String()
+			ms = attr.Value
 		default:
 			rest = append(rest, attr)
 		}
 	}
-	return method + " " + path + " " + status + " " + ms + "ms", rest
+	dst = appendValueText(dst, method)
+	dst = append(dst, ' ')
+	dst = appendValueText(dst, path)
+	dst = append(dst, ' ')
+	dst = appendValueText(dst, status)
+	dst = append(dst, ' ')
+	dst = appendValueText(dst, ms)
+	dst = append(dst, "ms"...)
+	return dst, rest
+}
+
+// appendValueText appends what attrText returns, without the intermediate
+// string for the kinds the access log uses.
+func appendValueText(dst []byte, value slog.Value) []byte {
+	value = value.Resolve()
+	switch value.Kind() {
+	case slog.KindString:
+		return append(dst, value.String()...)
+	case slog.KindInt64:
+		return strconv.AppendInt(dst, value.Int64(), 10)
+	}
+	return append(dst, attrText(value)...)
 }
 
 func attrText(value slog.Value) string {
@@ -160,8 +278,7 @@ func attrText(value slog.Value) string {
 	}
 }
 
-func textLine(timestamp time.Time, level, scope, message string, attrs []slog.Attr) []byte {
-	buf := make([]byte, 0, 160)
+func textLine(buf []byte, timestamp time.Time, level, scope string, message []byte, attrs []slog.Attr) []byte {
 	buf = timestamp.UTC().AppendFormat(buf, timeLayout)
 	buf = append(buf, ' ')
 	buf = append(buf, level...)
@@ -189,8 +306,7 @@ func textLine(timestamp time.Time, level, scope, message string, attrs []slog.At
 	return append(buf, '\n')
 }
 
-func jsonLine(timestamp time.Time, level, scope, message string, attrs []slog.Attr) []byte {
-	buf := make([]byte, 0, 200)
+func jsonLine(buf []byte, timestamp time.Time, level, scope string, message []byte, attrs []slog.Attr) []byte {
 	buf = append(buf, `{"ts":"`...)
 	buf = timestamp.UTC().AppendFormat(buf, timeLayout)
 	buf = append(buf, `","level":"`...)
@@ -220,6 +336,8 @@ func jsonLine(timestamp time.Time, level, scope, message string, attrs []slog.At
 			buf = strconv.AppendBool(buf, value.Bool())
 		case slog.KindFloat64:
 			buf = strconv.AppendFloat(buf, value.Float64(), 'g', -1, 64)
+		case slog.KindString:
+			buf = appendJSONString(buf, value.String())
 		default:
 			buf = appendJSONString(buf, attrText(value))
 		}
@@ -227,10 +345,59 @@ func jsonLine(timestamp time.Time, level, scope, message string, attrs []slog.At
 	return append(buf, '}', '\n')
 }
 
-func appendJSONString(buf []byte, s string) []byte {
-	encoded, err := json.Marshal(s)
-	if err != nil {
-		return append(buf, `""`...)
+const hexDigits = "0123456789abcdef"
+
+// appendJSONString appends s as a JSON string, byte for byte what
+// json.Marshal produces: HTML-sensitive characters and U+2028/U+2029 escaped,
+// invalid UTF-8 replaced with U+FFFD.
+func appendJSONString[S []byte | string](buf []byte, s S) []byte {
+	buf = append(buf, '"')
+	start := 0
+	for i := 0; i < len(s); {
+		if b := s[i]; b < utf8.RuneSelf {
+			if b >= 0x20 && b != '"' && b != '\\' && b != '<' && b != '>' && b != '&' {
+				i++
+				continue
+			}
+			buf = append(buf, s[start:i]...)
+			switch b {
+			case '\\', '"':
+				buf = append(buf, '\\', b)
+			case '\b':
+				buf = append(buf, '\\', 'b')
+			case '\f':
+				buf = append(buf, '\\', 'f')
+			case '\n':
+				buf = append(buf, '\\', 'n')
+			case '\r':
+				buf = append(buf, '\\', 'r')
+			case '\t':
+				buf = append(buf, '\\', 't')
+			default:
+				buf = append(buf, '\\', 'u', '0', '0', hexDigits[b>>4], hexDigits[b&0xF])
+			}
+			i++
+			start = i
+			continue
+		}
+		n := min(len(s)-i, utf8.UTFMax)
+		c, size := utf8.DecodeRuneInString(string(s[i : i+n]))
+		if c == utf8.RuneError && size == 1 {
+			buf = append(buf, s[start:i]...)
+			buf = append(buf, `\ufffd`...)
+			i += size
+			start = i
+			continue
+		}
+		if c == '\u2028' || c == '\u2029' {
+			buf = append(buf, s[start:i]...)
+			buf = append(buf, '\\', 'u', '2', '0', '2', hexDigits[c&0xF])
+			i += size
+			start = i
+			continue
+		}
+		i += size
 	}
-	return append(buf, encoded...)
+	buf = append(buf, s[start:]...)
+	return append(buf, '"')
 }

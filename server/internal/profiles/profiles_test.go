@@ -120,9 +120,10 @@ func TestStatementsPerRead(t *testing.T) {
 			g, err := svc.TagGames(ctx, "ace")
 			return len(g.Items), err
 		}},
-		// Clips, users and local games, plus the SteamGridDB hits' counts
-		// and their catalogue rows.
-		{"search", 5, func() (int, error) {
+		// Clips (here all four ranks, as three hits leave the page of eight
+		// short, then the page load), users and local games, plus the
+		// SteamGridDB hits' counts and their catalogue rows.
+		{"search", 9, func() (int, error) {
 			r, err := svc.Search(ctx, "alpha", 8)
 			if err != nil {
 				return 0, err

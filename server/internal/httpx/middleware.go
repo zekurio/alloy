@@ -8,7 +8,6 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
-	"regexp"
 	"runtime/debug"
 	"strings"
 	"time"
@@ -16,29 +15,70 @@ import (
 
 type contextKey int
 
-const (
-	requestIDKey contextKey = iota
-	loggerKey
-)
+const requestKey contextKey = iota
+
+// request is everything the middleware chain keeps per request, allocated
+// once by Observe: the request id, the status recorder handed down the chain,
+// PrivateByDefault's writer and the session package's lookup cache. One
+// allocation and one context value replace a context value, a request copy
+// and a writer per middleware.
+type request struct {
+	status   statusWriter
+	cache    cacheDefaultWriter
+	id       string
+	idHeader [1]string
+	log      *slog.Logger
+	session  any
+}
+
+func requestFrom(ctx context.Context) *request {
+	req, _ := ctx.Value(requestKey).(*request)
+	return req
+}
 
 // RequestID returns the id assigned to the request, or "".
 func RequestID(ctx context.Context) string {
-	id, _ := ctx.Value(requestIDKey).(string)
-	return id
+	if req := requestFrom(ctx); req != nil {
+		return req.id
+	}
+	return ""
 }
 
 // Logger returns the request-scoped logger, which tags records with the
 // request id.
 func Logger(ctx context.Context) *slog.Logger { return logger(ctx) }
 
+// logger builds the request logger on demand: only error paths log through
+// it, so most requests never pay for the extra handler.
 func logger(ctx context.Context) *slog.Logger {
-	if l, ok := ctx.Value(loggerKey).(*slog.Logger); ok {
-		return l
+	if req := requestFrom(ctx); req != nil {
+		return req.log.With("req", req.id)
 	}
 	return slog.Default()
 }
 
-var requestIDPattern = regexp.MustCompile(`^[\w-]{1,64}$`)
+// SessionSlot returns the per-request slot the session package caches its
+// lookup in, or nil outside Observe. Only internal/auth uses it; the value is
+// opaque here because httpx cannot import auth.
+func SessionSlot(ctx context.Context) *any {
+	if req := requestFrom(ctx); req != nil {
+		return &req.session
+	}
+	return nil
+}
+
+func validRequestID(id string) bool {
+	if len(id) == 0 || len(id) > 64 {
+		return false
+	}
+	for i := 0; i < len(id); i++ {
+		c := id[i]
+		if !('a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' || '0' <= c && c <= '9' || c == '_' || c == '-') {
+			return false
+		}
+	}
+	return true
+}
 
 func newRequestID() string {
 	var raw [4]byte
@@ -91,20 +131,26 @@ func readFrom(w http.ResponseWriter, src io.Reader) (int64, error) {
 // well-formed X-Request-Id), attaches the request logger, writes one access
 // log line per request, and turns a panic into a logged 500.
 func Observe(log *slog.Logger, next http.Handler) http.Handler {
-	access := log.With("scope", "http")
+	access := log.With("scope", "http").Handler()
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
+		req := &request{log: log}
 		id := r.Header.Get("X-Request-Id")
-		if !requestIDPattern.MatchString(id) {
+		if !validRequestID(id) {
 			id = newRequestID()
 		}
-		w.Header().Set("X-Request-Id", id)
+		req.id = id
+		req.idHeader[0] = id
+		// Assigned directly: the key is canonical, and the value array lives
+		// in req, so this costs no allocation. len == cap, so a later Add
+		// copies instead of writing into req.
+		w.Header()["X-Request-Id"] = req.idHeader[:]
 
-		ctx := context.WithValue(r.Context(), requestIDKey, id)
-		ctx = context.WithValue(ctx, loggerKey, log.With("req", id))
+		ctx := context.WithValue(r.Context(), requestKey, req)
 		r = r.WithContext(ctx)
 
-		sw := &statusWriter{ResponseWriter: w}
+		sw := &req.status
+		sw.ResponseWriter = w
 		defer func() {
 			if recovered := recover(); recovered != nil {
 				// http.ErrAbortHandler is how a handler deliberately drops
@@ -118,17 +164,26 @@ func Observe(log *slog.Logger, next http.Handler) http.Handler {
 					WriteError(sw, r, Internal(fmt.Errorf("panic: %v", recovered)))
 				}
 			}
+			if !access.Enabled(ctx, slog.LevelInfo) {
+				return
+			}
 			status := sw.status
 			if status == 0 {
 				status = http.StatusOK
 			}
-			access.LogAttrs(ctx, slog.LevelInfo, "",
+			// The handler is called directly rather than through
+			// Logger.LogAttrs, which spends a runtime.Callers on a source
+			// location this handler never prints.
+			end := time.Now()
+			record := slog.NewRecord(end, slog.LevelInfo, "", 0)
+			record.AddAttrs(
 				slog.String("method", r.Method),
 				slog.String("path", r.URL.Path),
 				slog.Int("status", status),
-				slog.Int64("ms", time.Since(start).Milliseconds()),
+				slog.Int64("ms", end.Sub(start).Milliseconds()),
 				slog.String("req", id),
 			)
+			access.Handle(ctx, record) //nolint:errcheck // nowhere to report a failed log write
 		}()
 		next.ServeHTTP(sw, r)
 	})
@@ -148,10 +203,10 @@ func CORS(trustedOrigins []string, next http.Handler) http.Handler {
 			return
 		}
 		header := w.Header()
-		header.Add("Vary", "Origin")
+		header["Vary"] = append(header["Vary"], "Origin")
 		if trusted[origin] {
-			header.Set("Access-Control-Allow-Origin", origin)
-			header.Set("Access-Control-Allow-Credentials", "true")
+			header["Access-Control-Allow-Origin"] = []string{origin}
+			header["Access-Control-Allow-Credentials"] = allowCredentials
 		}
 		if r.Method == http.MethodOptions && r.Header.Get("Access-Control-Request-Method") != "" {
 			if trusted[origin] {
@@ -167,6 +222,8 @@ func CORS(trustedOrigins []string, next http.Handler) http.Handler {
 		next.ServeHTTP(w, r)
 	})
 }
+
+var allowCredentials = headerValue("true")
 
 // BaseCSP is the Content-Security-Policy of every response that is not an
 // app page. Storage is filesystem-only, so media stays same-origin; OAuth
@@ -193,17 +250,36 @@ func CSPWithNonce(nonce string) string {
 func SecureHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		header := w.Header()
-		header.Set("Content-Security-Policy", BaseCSP)
-		header.Set("Referrer-Policy", "same-origin")
-		header.Set("X-Content-Type-Options", "nosniff")
-		header.Set("X-DNS-Prefetch-Control", "off")
-		header.Set("X-Download-Options", "noopen")
-		header.Set("X-Frame-Options", "SAMEORIGIN")
-		header.Set("X-Permitted-Cross-Domain-Policies", "none")
-		header.Set("X-XSS-Protection", "0")
+		for _, h := range secureHeaders {
+			header[h.key] = h.value
+		}
 		next.ServeHTTP(w, r)
 	})
 }
+
+// secureHeaders are assigned straight into the header map: the keys are
+// already in canonical form (the form Header.Set would store and net/http
+// writes), and the one-element values are shared with len == cap, so a later
+// Add or append copies instead of writing into them. Header.Set would
+// allocate a slice per header and canonicalize two of the keys on every
+// request.
+var secureHeaders = [...]struct {
+	key   string
+	value []string
+}{
+	{"Content-Security-Policy", headerValue(BaseCSP)},
+	{"Referrer-Policy", headerValue("same-origin")},
+	{"X-Content-Type-Options", headerValue("nosniff")},
+	{"X-Dns-Prefetch-Control", headerValue("off")},
+	{"X-Download-Options", headerValue("noopen")},
+	{"X-Frame-Options", headerValue("SAMEORIGIN")},
+	{"X-Permitted-Cross-Domain-Policies", headerValue("none")},
+	{"X-Xss-Protection", headerValue("0")},
+}
+
+// headerValue is a shared, immutable header value: assign it into a header
+// map only under its canonical key, and never write through it.
+func headerValue(v string) []string { return []string{v}[:1:1] }
 
 // CSRF rejects state-changing requests that do not come from our own pages
 // or a trusted origin. There is no token: the browser attests the source.
@@ -250,9 +326,21 @@ func PrivateByDefault(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		next.ServeHTTP(&cacheDefaultWriter{ResponseWriter: w}, r)
+		var cw *cacheDefaultWriter
+		if req := requestFrom(r.Context()); req != nil && req.cache.ResponseWriter == nil {
+			cw = &req.cache
+		} else {
+			cw = new(cacheDefaultWriter)
+		}
+		cw.ResponseWriter = w
+		next.ServeHTTP(cw, r)
 	})
 }
+
+var (
+	privateNoStore = headerValue("private, no-store")
+	varyCookie     = headerValue("Cookie")
+)
 
 type cacheDefaultWriter struct {
 	http.ResponseWriter
@@ -265,9 +353,13 @@ func (w *cacheDefaultWriter) apply() {
 	}
 	w.applied = true
 	header := w.Header()
-	if header.Get("Cache-Control") == "" {
-		header.Set("Cache-Control", "private, no-store")
-		header.Add("Vary", "Cookie")
+	if len(header["Cache-Control"]) == 0 || header["Cache-Control"][0] == "" {
+		header["Cache-Control"] = privateNoStore
+		if vary := header["Vary"]; len(vary) == 0 {
+			header["Vary"] = varyCookie
+		} else {
+			header["Vary"] = append(vary, "Cookie")
+		}
 	}
 }
 

@@ -128,30 +128,52 @@ type requestStateKey struct{}
 // requestState caches the session lookup for one request, so the browse gate
 // and the handler share a single query.
 type requestState struct {
-	resolved bool
-	data     *SessionData
-	err      error
+	data *SessionData
+	err  error
 }
 
-// Attach gives each request a slot that caches its session lookup.
+// Attach gives each request a slot that caches its session lookup. Behind
+// httpx.Observe the request already has one (httpx.SessionSlot), so Attach
+// adds nothing there; it matters for handlers served without Observe, as in
+// tests.
 func (s *Sessions) Attach(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ctx := context.WithValue(r.Context(), requestStateKey{}, &requestState{})
+		if httpx.SessionSlot(r.Context()) != nil {
+			next.ServeHTTP(w, r)
+			return
+		}
+		var slot any
+		ctx := context.WithValue(r.Context(), requestStateKey{}, &slot)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+func stateSlot(ctx context.Context) *any {
+	if slot := httpx.SessionSlot(ctx); slot != nil {
+		return slot
+	}
+	slot, _ := ctx.Value(requestStateKey{}).(*any)
+	return slot
 }
 
 // Get returns the request's session, or nil when it has none: no cookie, an
 // unknown token, or an expired session. The account may be disabled; callers
 // that need an active one use ActiveUser or the Require middleware.
 func (s *Sessions) Get(r *http.Request) (*SessionData, error) {
-	state, _ := r.Context().Value(requestStateKey{}).(*requestState)
-	if state != nil && state.resolved {
-		return state.data, state.err
+	token := s.cookies.SessionToken(r)
+	if token == "" {
+		// Nothing to look up, so nothing worth caching.
+		return nil, nil
 	}
-	data, err := s.resolve(r)
-	if state != nil {
-		state.resolved, state.data, state.err = true, data, err
+	slot := stateSlot(r.Context())
+	if slot != nil {
+		if state, ok := (*slot).(*requestState); ok {
+			return state.data, state.err
+		}
+	}
+	data, err := s.resolve(r, token)
+	if slot != nil {
+		*slot = &requestState{data: data, err: err}
 	}
 	return data, err
 }
@@ -176,15 +198,10 @@ func (s *Sessions) ViewerID(r *http.Request) (string, error) {
 	return user.ID, nil
 }
 
-func (s *Sessions) resolve(r *http.Request) (*SessionData, error) {
-	token := s.cookies.SessionToken(r)
-	if token == "" {
-		return nil, nil
-	}
+func (s *Sessions) resolve(r *http.Request, token string) (*SessionData, error) {
 	ctx := r.Context()
 	now := s.now()
 	var data SessionData
-	targets := append(sessionScanTargets(&data.Session), UserScanTargets(&data.User)...)
 	err := s.pool.QueryRow(ctx,
 		`select `+sessionColumns+`, `+UserColumns+`
 		 from auth_session s
@@ -192,25 +209,27 @@ func (s *Sessions) resolve(r *http.Request) (*SessionData, error) {
 		 where s.token_hash = $1 and s.expires_at > $2
 		 limit 1`,
 		HashToken(token), now,
-	).Scan(targets...)
+	).Scan(sessionRow{&data})
 	if db.IsNoRows(err) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	if err := s.touch(ctx, &data.Session, now, s.ips.ClientIP(r)); err != nil {
+	if err := s.touch(ctx, r, &data.Session, now); err != nil {
 		return nil, err
 	}
 	return &data, nil
 }
 
-func (s *Sessions) touch(ctx context.Context, session *Session, now time.Time, ip string) error {
+// touch moves the idle deadline and records the client address, at most once
+// per sessionTouchInterval, so ordinary requests stay read-only.
+func (s *Sessions) touch(ctx context.Context, r *http.Request, session *Session, now time.Time) error {
 	if !session.LastSeenAt.Add(sessionTouchInterval).Before(now) {
 		return nil
 	}
 	expiresAt := now.Add(sessionIdleTTL)
-	ipAddress := nullable(ip)
+	ipAddress := nullable(s.ips.ClientIP(r))
 	_, err := s.pool.Exec(ctx,
 		`update auth_session
 		 set last_seen_at = $2, expires_at = $3, ip_address = $4, updated_at = $2

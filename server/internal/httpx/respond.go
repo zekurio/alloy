@@ -14,35 +14,48 @@ import (
 	"time"
 )
 
-var bufferPool = sync.Pool{New: func() any { return new(bytes.Buffer) }}
+// jsonBuffer is a pooled response buffer with its encoder bound to it.
+type jsonBuffer struct {
+	buf bytes.Buffer
+	enc *json.Encoder
+}
+
+var bufferPool = sync.Pool{New: func() any {
+	b := new(jsonBuffer)
+	b.enc = json.NewEncoder(&b.buf)
+	b.enc.SetEscapeHTML(false)
+	return b
+}}
 
 // Buffers larger than this are dropped instead of pooled, so one large
 // response does not pin its memory for the life of the process.
 const maxPooledBuffer = 64 << 10
 
+var jsonContentType = headerValue("application/json; charset=utf-8")
+
 // JSON writes v as the response body with the given status. It encodes into
 // a pooled buffer first so an encoding error can still become a 500 and the
 // response carries a Content-Length.
 func JSON(w http.ResponseWriter, status int, v any) error {
-	buf := bufferPool.Get().(*bytes.Buffer)
-	buf.Reset()
+	b := bufferPool.Get().(*jsonBuffer)
+	b.buf.Reset()
 	defer func() {
-		if buf.Cap() <= maxPooledBuffer {
-			bufferPool.Put(buf)
+		if b.buf.Cap() <= maxPooledBuffer {
+			bufferPool.Put(b)
 		}
 	}()
 
-	enc := json.NewEncoder(buf)
-	enc.SetEscapeHTML(false)
-	if err := enc.Encode(v); err != nil {
+	if err := b.enc.Encode(v); err != nil {
 		return err
 	}
 	header := w.Header()
-	header.Set("Content-Type", "application/json; charset=utf-8")
-	header.Set("Content-Length", strconv.Itoa(buf.Len()))
+	header["Content-Type"] = jsonContentType
+	header["Content-Length"] = []string{strconv.Itoa(b.buf.Len())}
 	w.WriteHeader(status)
-	_, err := w.Write(buf.Bytes())
-	return err
+	// The headers are out, so a failed write means the client went away and
+	// there is no other response left to send: not an error for the caller.
+	w.Write(b.buf.Bytes()) //nolint:errcheck
+	return nil
 }
 
 // OK writes v with 200.
@@ -94,12 +107,12 @@ type Time time.Time
 
 const timeLayout = "2006-01-02T15:04:05.000Z"
 
-func (t Time) MarshalJSON() ([]byte, error) {
-	buf := make([]byte, 0, len(timeLayout)+2)
-	buf = append(buf, '"')
-	buf = time.Time(t).UTC().AppendFormat(buf, timeLayout)
-	buf = append(buf, '"')
-	return buf, nil
+// MarshalText makes encoding/json write Time as a JSON string. It is a
+// TextMarshaler rather than a json.Marshaler because encoding/json validates
+// and compacts every MarshalJSON result, which costs more than formatting
+// the timestamp; the output is identical, since the text needs no escaping.
+func (t Time) MarshalText() ([]byte, error) {
+	return time.Time(t).UTC().AppendFormat(make([]byte, 0, len(timeLayout)), timeLayout), nil
 }
 
 func (t *Time) UnmarshalJSON(data []byte) error {

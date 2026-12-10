@@ -2,7 +2,6 @@ package httpx
 
 import (
 	"net/http"
-	"regexp"
 	"strconv"
 	"strings"
 )
@@ -45,11 +44,27 @@ func (v *Validator) Err() error {
 	return ValidationFailed(v.where, v.issues...)
 }
 
-var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
-
 // IsUUID reports whether s is a canonical 8-4-4-4-12 uuid in either case.
+// It runs on every request with an id in its path, so it checks bytes
+// rather than running a regular expression.
 func IsUUID(s string) bool {
-	return len(s) == 36 && uuidPattern.MatchString(s)
+	if len(s) != 36 {
+		return false
+	}
+	for i := 0; i < 36; i++ {
+		c := s[i]
+		switch i {
+		case 8, 13, 18, 23:
+			if c != '-' {
+				return false
+			}
+		default:
+			if !('0' <= c && c <= '9' || 'a' <= c && c <= 'f' || 'A' <= c && c <= 'F') {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // PathUUID reads a uuid path parameter, lowercased. Postgres returns uuids

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"syscall"
 )
 
 // Error is an API error. A handler returns one (or any error wrapping one)
@@ -181,6 +182,15 @@ const StatusClientClosedRequest = 499
 // logged with the request's id; a 500's message carries that id so a user can
 // quote it.
 func WriteError(w http.ResponseWriter, r *http.Request, err error) {
+	// A handler that fails after its response started cannot send another
+	// one; writing it anyway only corrupts the response on the wire. A
+	// client that hung up is not worth a log line either.
+	if req := requestFrom(r.Context()); req != nil && req.status.status != 0 {
+		if r.Context().Err() == nil && !errors.Is(err, syscall.EPIPE) && !errors.Is(err, syscall.ECONNRESET) {
+			logger(r.Context()).Error("request error after the response started", "err", err)
+		}
+		return
+	}
 	// The client went away mid-request and the handler's work was cancelled
 	// with it. Nobody reads the response; record the nginx-style 499 for the
 	// access log instead of reporting a server error.

@@ -42,6 +42,9 @@ export const game = pgTable(
   },
   (t) => [
     index("game_name_idx").on(t.name),
+    // Substring search over names and slugs (pg_trgm).
+    index("game_name_trgm_idx").using("gin", t.name.op("gin_trgm_ops")),
+    index("game_slug_trgm_idx").using("gin", t.slug.op("gin_trgm_ops")),
     check(
       "game_source_check",
       sql`${t.source} in (${sql.raw(sqlStringList(GAME_SOURCE))})`,

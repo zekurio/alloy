@@ -380,8 +380,9 @@ func (a *App) beginShutdown() {
 // Handler returns the full HTTP handler: the middleware every request passes
 // through, around the route table.
 func (a *App) Handler() http.Handler {
+	// Observe gives every request the slot that caches its session lookup,
+	// so Sessions.Attach is not needed here.
 	var handler http.Handler = a.Router
-	handler = a.Sessions.Attach(handler)
 	handler = httpx.PrivateByDefault(handler)
 	handler = httpx.CSRF(a.Env.TrustedOrigins, handler)
 	handler = httpx.SecureHeaders(handler)
@@ -397,10 +398,16 @@ func (a *App) Run(ctx context.Context) error {
 		return err
 	}
 	log := a.scoped("server")
+	// No ReadTimeout or WriteTimeout: uploads, downloads and event streams
+	// legitimately run for minutes. ReadHeaderTimeout bounds a client that
+	// trickles its headers, MaxHeaderBytes what one can make us buffer
+	// (net/http's default is 1 MiB; the legacy server refused more than
+	// 16 KiB).
 	server := &http.Server{
 		Handler:           a.Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       2 * time.Minute,
+		MaxHeaderBytes:    64 << 10,
 		ErrorLog:          slog.NewLogLogger(log.Handler(), slog.LevelWarn),
 	}
 	// Shutdown does not cancel request contexts; event streams watch this

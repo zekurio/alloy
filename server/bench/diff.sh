@@ -131,6 +131,10 @@ start() {
     "ALLOY_STORAGE_FS_THUMBNAILS_PATH=$storage/thumbnails" \
     "ALLOY_STORAGE_FS_ASSETS_PATH=$storage/assets" \
     "ALLOY_STEAMGRIDDB_API_KEY=bench" \
+    "HTTPS_PROXY=http://127.0.0.1:9" \
+    "HTTP_PROXY=http://127.0.0.1:9" \
+    "NO_PROXY=localhost,127.0.0.1" \
+    "NODE_USE_ENV_PROXY=1" \
     "ALLOY_REQUIRE_AUTH_TO_BROWSE=false" \
     "LOG_FORMAT=json" \
     "$cmd" >"$bench_dir/diff-server-$target.log" 2>&1 &
