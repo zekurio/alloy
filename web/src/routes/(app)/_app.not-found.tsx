@@ -1,11 +1,6 @@
 import { RouteNotFoundState } from "@/components/feedback/route-state"
-import { AppMain } from "@/ui/components/app-shell"
 
-/** Any URL no route matches, shown inside the shell. */
+/** Any URL no route matches: a full screen, without the shell. */
 export default function AppNotFound() {
-  return (
-    <AppMain>
-      <RouteNotFoundState variant="panel" />
-    </AppMain>
-  )
+  return <RouteNotFoundState variant="screen" />
 }

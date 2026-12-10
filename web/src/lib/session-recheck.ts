@@ -49,6 +49,8 @@ export function recheckSession(): Promise<void> {
  */
 export function installSessionRecheck(): void {
   onUnauthorized(() => {
-    void recheckSession()
+    // The 401 can surface inside a `query` read by an async memo; re-checking
+    // in a microtask keeps the session read out of that computation.
+    queueMicrotask(() => void recheckSession())
   })
 }

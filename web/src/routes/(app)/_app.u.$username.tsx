@@ -3,8 +3,10 @@ import { useNavigate, type RouteProps } from "@solidjs/router"
 import type { JSX } from "@solidjs/web"
 import { createMemo, createSignal, Errored, Loading, Show } from "solid-js"
 
-import { EmptyState } from "@/components/feedback/empty-state"
-import { RouteNotFoundState } from "@/components/feedback/route-state"
+import {
+  RouteErrorState,
+  RouteNotFoundState,
+} from "@/components/feedback/route-state"
 import { BlockedGate } from "@/components/routes/profile/blocked-gate"
 import { ProfileIdentity } from "@/components/routes/profile/profile-identity"
 import { ProfileIdentitySkeleton } from "@/components/routes/profile/profile-identity-skeleton"
@@ -16,13 +18,12 @@ import {
   setProfileViewerInCache,
 } from "@/lib/user-queries"
 import { AppMain } from "@/ui/components/app-shell"
-import { UserXIcon } from "@/ui/icons"
 
 /**
  * `/u/:username`: a profile's layout; `props.children` is the active tab.
  * The identity, tabs and tab sit in `AppMain class="!px-0 !pt-0"`, with
  * `BlockedGate` over them for a blocked user; a 404 shows "User not found" /
- * "This user doesn't exist." in a panel.
+ * "This user doesn't exist." in a panel, any other failure the error state.
  */
 export default function UserProfileLayout(props: RouteProps<"/u/:username">) {
   return (
@@ -109,23 +110,26 @@ function ProfileLayoutBody(props: {
   )
 }
 
-function profileFailure(error: () => unknown) {
+/**
+ * Legacy's loader sent a failed first read to the route's not-found or error
+ * state, each in a fresh `AppMain`; the wrapper puts back the top and side
+ * padding this layout's `AppMain` drops.
+ */
+function profileFailure(error: () => unknown, reset: () => void) {
   return (
-    <Show
-      when={isHttpNotFound(error())}
-      fallback={
-        <EmptyState
-          icon={UserXIcon}
-          size="lg"
-          title={t("Couldn't load profile")}
+    <div class="h-full px-[var(--app-content-padding)] pt-[var(--app-content-padding)]">
+      <Show
+        when={isHttpNotFound(error())}
+        fallback={
+          <RouteErrorState error={error()} reset={reset} variant="panel" />
+        }
+      >
+        <RouteNotFoundState
+          variant="panel"
+          title={t("User not found")}
+          description={t("This user doesn't exist.")}
         />
-      }
-    >
-      <RouteNotFoundState
-        variant="panel"
-        title={t("User not found")}
-        description={t("This user doesn't exist.")}
-      />
-    </Show>
+      </Show>
+    </div>
   )
 }

@@ -179,10 +179,6 @@ export const routes = defineRoutes([
           },
         ],
       },
-      {
-        path: "*404",
-        component: page(() => import("./routes/(app)/_app.not-found")),
-      },
     ],
   },
   {
@@ -225,6 +221,14 @@ export const routes = defineRoutes([
     path: "/setup",
     info: { guard: requireSetupPending },
     component: page(() => import("./routes/(auth)/setup")),
+  },
+  {
+    // Outside the shell, as legacy's router-level not-found screen. The
+    // browse gate still applies: legacy's server redirected every unknown
+    // path to /login while browsing needed a sign-in.
+    path: "*404",
+    info: { guard: browseGate },
+    component: page(() => import("./routes/(app)/_app.not-found")),
   },
 ])
 
