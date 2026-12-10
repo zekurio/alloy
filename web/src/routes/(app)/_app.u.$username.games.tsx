@@ -1,15 +1,10 @@
 import type { RouteProps } from "@solidjs/router"
 
-import { RoutePlaceholder } from "../route-placeholder"
+import { ProfileGamesSection } from "@/components/routes/profile/profile-games-section"
 
-/** `/u/:username/games`. Legacy renders `ProfileGamesSection username`. */
+/** `/u/:username/games`. */
 export default function ProfileGamesTab(
   props: RouteProps<"/u/:username/games">,
 ) {
-  return (
-    <RoutePlaceholder
-      route="profile games"
-      values={[["username", props.params.username]]}
-    />
-  )
+  return <ProfileGamesSection username={props.params.username} />
 }
