@@ -1,0 +1,65 @@
+import { api } from "@/api/client"
+import {
+  deleteCustomTheme,
+  saveCustomTheme,
+  setCustomThemes,
+} from "@/ui/lib/theme"
+import {
+  accountThemeInput,
+  customThemeFromAccount,
+  type CustomTheme,
+} from "@/ui/lib/theme-custom"
+
+import { clientLogger } from "./client-log"
+
+/**
+ * Custom themes belong to the account. The theme engine keeps the browser's
+ * copy, which changes only once the server has the change, so a failed save
+ * never looks saved.
+ */
+
+// Moves on before and after every change made here: a list read that overlaps
+// one may predate it and would bring back a deleted theme or undo an edit.
+let revision = 0
+
+export async function loadAccountThemes(): Promise<void> {
+  const started = revision
+  let themes
+  try {
+    themes = await api.listMyThemes()
+  } catch (cause) {
+    clientLogger.warn("[theme] Couldn't load custom themes.", cause)
+    return
+  }
+  if (started !== revision) return
+  setCustomThemes(themes.items.map(customThemeFromAccount))
+}
+
+/** Saves a new or edited theme, then shows it. Throws when the save fails. */
+export async function saveAccountTheme(
+  theme: CustomTheme,
+): Promise<CustomTheme> {
+  revision += 1
+  try {
+    const data = await api.saveMyTheme({
+      path: { themeId: theme.id },
+      body: accountThemeInput(theme),
+    })
+    const saved = customThemeFromAccount(data)
+    saveCustomTheme(saved)
+    return saved
+  } finally {
+    revision += 1
+  }
+}
+
+/** Deletes the theme; modes that used it go back to Alloy. */
+export async function deleteAccountTheme(id: string): Promise<void> {
+  revision += 1
+  try {
+    await api.deleteMyTheme({ path: { themeId: id } })
+    deleteCustomTheme(id)
+  } finally {
+    revision += 1
+  }
+}

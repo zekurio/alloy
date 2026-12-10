@@ -39,9 +39,9 @@ short module can do; if a new dependency seems necessary, say why in the PR.
 ## Layout
 
 ```
-src/main.tsx          boot: locale, theme, render
-src/router.tsx        the route table (one `createRouter`)
-src/routes/           one module per route, lazy-loaded
+src/main.tsx          boot: locale, theme, public config + session, render
+src/router.tsx        the route table (one `createRouter`) and its guards
+src/routes/           one module per route, lazy-loaded; layouts and seams
 src/components/       feature components, grouped by feature
 src/lib/              non-visual logic: queries, state, formatting
 src/api/              typed client; schema.gen.ts is generated
@@ -53,6 +53,47 @@ src/ui/styles/        Tailwind entry, tokens, fonts
 
 `@/` is `src/`. Import siblings by path (`@/ui/components/button`), not
 through barrel files.
+
+### Routes
+
+`src/router.tsx` lists every URL; each points at a module in `src/routes`
+loaded with `lazy`, so every route is its own chunk. File names keep the
+legacy TanStack names (`(app)/_app.games.$gameId.tsx`). A route module's
+default export is the page; type its props with its pattern:
+
+```tsx
+export default function GamePage(props: RouteProps<"/games/:gameId">) {
+  const search = useRouteSearch(parseGameSearch)
+  return <GameView gameId={props.params.gameId} sort={search().sort} />
+}
+```
+
+- Layouts: `__root.tsx` (error screen, root `<Loading>`, route guard, toasts,
+  end of the boot splash), `(app)/_app.tsx` (app shell, clip viewer on
+  `?clip=`, settings dialog, welcome prompt) and `(auth)/_auth.tsx`.
+- Query strings: each route has a `parse<Route>Search` in
+  `src/lib/<route>-search.ts` that keeps only valid values; components read
+  it with `useRouteSearch(parse)` and write with `useSearchParams()`
+  (`undefined` removes a key).
+- Guards: a route that needs a signed-in user, a signed-out visitor, a
+  pending setup or the browse gate sets `info: { guard }` with a function
+  from `@/lib/auth-guards` (`requireSignedIn`, `redirectSignedIn`,
+  `allGuards(a, b)`, ...). `<RouteGuard>` runs them before the route
+  renders and again whenever the session, config or URL changes, so an
+  ended session moves a protected page to `/login` by itself.
+- Data preloading: give a route `preload: ({ params }) => void
+  getGame(params.gameId)` with the same `query` the page reads; hover and
+  focus on links run it too (`intentPreload`).
+- Settings opens over the current page with `useOpenSettings(page)`. The
+  address bar shows `/settings/<page>` while the page underneath stays
+  mounted (`settingsHistory` in `@/lib/settings-location`); Back closes it.
+- Seams: `routes/layout-slots.tsx` is where the layouts place feature
+  components (`AppChrome`, `ClipViewerSlot`, `SettingsDialogSlot`, ...).
+  Pages not yet ported render `<RoutePlaceholder>`. Replace a stand-in's
+  body and keep its export name and props.
+- Error states: a failed read in a page lands in the layout's
+  `RouteBoundary` (an API 404 shows the not-found state); a page that wants
+  its own wording ("Game not found") wraps its reads in its own `<Errored>`.
 
 ## Solid 2
 
@@ -96,6 +137,30 @@ rather than adding a component library.
 
 Icons are components in `src/ui/icons` named after the Lucide icon they
 draw (`ChevronDownIcon`). Add an icon there when a screen needs a new one.
+
+## Session and config
+
+`main.tsx` loads the public auth config and the session before the first
+render (the boot splash covers it), so both are plain synchronous reads:
+
+```ts
+import { isAdmin } from "@/lib/auth-access"
+import { publicConfig } from "@/lib/public-config"
+import { currentSession, currentUser } from "@/lib/session"
+
+publicConfig().openRegistrations
+currentUser()?.username // null when signed out
+isAdmin()
+```
+
+A request that answers 401 while signed in rechecks the session
+(`onUnauthorized` → `@/lib/session-recheck`); once the server no longer
+knows it, the session is cleared and cached reads are revalidated. Sign-in
+helpers in `@/lib/auth-client` store the new session themselves; sign out
+with `completeSignOutFlow()` from `@/lib/auth-flow`.
+
+In `pnpm dev` without an API server, the config falls back to a fixed
+signed-out one (DEV only; the branch is not in builds).
 
 ## Talking to the API
 
@@ -157,7 +222,74 @@ const rename = action(function* (title: string) {
 })
 ```
 
-Cursor-paged lists use `createInfiniteList` from `@/lib/infinite-list`.
+**Lists** with "load more" use `createInfiniteList` from
+`@/lib/infinite-list`; `useInfiniteScrollSentinel` loads the next page as
+the end scrolls into view:
+
+```tsx
+const list = createInfiniteList({
+  page: (cursor) => getFeedPage(props.sort, cursor), // a `query`
+  id: (clip) => clip.id,
+  edits: clipListEdits,
+})
+const sentinel = useInfiniteScrollSentinel(
+  list.loadMore,
+  list.hasMore,
+  list.loadingMore,
+)
+// <For each={list.items()} keyed={(c) => c.id}>…</For>
+// <Show when={list.hasMore()}><div ref={sentinel} /></Show>
+```
+
+A changed input or a revalidated first page starts the list over from page
+one; show `list.refreshing()` meanwhile. To change an item in place after a
+write (a like, a rename) without refetching, emit on the feature's channel;
+every mounted list holding that item applies it:
+
+```ts
+export const clipListEdits = createChannel<ListEdit<ClipRow>>()
+clipListEdits.emit({ id, patch: { viewerHasLiked: true, likeCount } })
+clipListEdits.emit({ id, remove: true })
+```
+
+Revalidate a detail query after a write; revalidate a list's key only when
+membership or order changed (it resets to page one).
+
+**Polling and focus.** Nothing refetches when the tab regains focus; the
+`query` cache reuses a value while it is read and for a few seconds after.
+A view that must catch up on focus calls `useRevalidateOnFocus(() =>
+key)`. Poll while something is in progress with `usePolling` from
+`@/lib/use-polling`; a revalidated query refetches quietly:
+
+```ts
+usePolling(
+  () => clip().status === "processing",
+  2500,
+  () => revalidate(getClip.keyFor(props.clipId)),
+)
+```
+
+**Forms** use `createForm` from `@/lib/form` (values in a store, sync and
+async validators, touched/dirty, submit state):
+
+```tsx
+const form = createForm({
+  defaultValues: { username: "" },
+  validators: { username: { onChange: validateUsername } },
+  onSubmit: async (values) => {
+    await api.updateMe({ body: values })
+  },
+})
+// <form onSubmit={form.handleSubmit}>
+//   <input value={form.values.username}
+//     onInput={(e) => form.setValue("username", e.currentTarget.value)}
+//     onBlur={() => form.blur("username")} />
+//   <p role="alert">{form.shownError("username")}</p>
+//   <Button type="submit" disabled={!form.canSubmit()}>Save</Button>
+```
+
+Errors show once a field was changed or left, or a submit was tried;
+`form.submitError()` holds what `onSubmit` threw.
 
 ## Text
 
