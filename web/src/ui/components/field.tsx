@@ -63,7 +63,10 @@ function Field(props: ComponentProps<"div">) {
       role="group"
       data-slot="field"
       class={cn(
-        "group/field flex w-full flex-col gap-2 data-[invalid=true]:text-destructive *:w-full [&>.sr-only]:w-auto",
+        "group/field flex w-full flex-col gap-2 data-[invalid=true]:text-destructive [&>.sr-only]:w-auto",
+        // Not a popup: a select's list renders in place, in the top layer, and
+        // would stretch to the viewport.
+        "[&>:where(:not([popover]))]:w-full",
         props.class,
       )}
       {...rest}
