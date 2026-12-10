@@ -265,7 +265,7 @@ export function SearchResultsPopover() {
           role="presentation"
           className={cn(
             "absolute top-[calc(100%+0.5rem)] right-0 left-0 z-50",
-            "bg-popover text-popover-foreground border-border-strong overflow-hidden rounded-md border shadow-md",
+            "bg-popover text-popover-foreground border-border-strong overflow-hidden rounded-lg border shadow-md",
             "animate-in animation-duration-100 fade-in-0 zoom-in-95",
           )}
           onMouseDown={(event) => event.preventDefault()}

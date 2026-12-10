@@ -112,7 +112,7 @@ function PickerListbox<Option>({
     <div
       id={id}
       role="listbox"
-      className="border-border bg-popover absolute top-full left-0 z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-md border p-1 shadow-md"
+      className="border-border-strong bg-surface-raised absolute top-full left-0 z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border p-1 shadow-md"
     >
       {options.map((option, index) => (
         <button
@@ -122,8 +122,8 @@ function PickerListbox<Option>({
           role="option"
           aria-selected={index === activeIndex}
           className={cn(
-            "hover:bg-surface-raised flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm",
-            index === activeIndex && "bg-surface-raised",
+            "hover:bg-foreground/6 flex h-8 w-full items-center gap-2 rounded-md px-3 text-left text-sm",
+            index === activeIndex && "bg-foreground/6",
           )}
           onMouseDown={(event) => {
             event.preventDefault()
@@ -201,7 +201,7 @@ const PickerInputShell = forwardRef<HTMLSpanElement, PickerInputShellProps>(
       <span
         ref={ref}
         className={cn(
-          "flex h-8 w-full items-center gap-2 rounded-lg border border-border bg-surface-raised px-2.5 text-sm leading-4 font-semibold text-foreground",
+          "flex h-8 w-full items-center gap-2 rounded-full border border-border bg-surface px-3 text-sm leading-4 font-medium text-foreground",
           "focus-within:border-accent-border focus-within:ring-2 focus-within:ring-accent-border/20",
           "[&_svg:not([class*='size-'])]:size-4",
           disabled && "opacity-60",
@@ -214,7 +214,7 @@ const PickerInputShell = forwardRef<HTMLSpanElement, PickerInputShellProps>(
           {completion ? (
             <span
               aria-hidden
-              className="pointer-events-none absolute inset-0 flex items-center overflow-hidden font-semibold whitespace-pre"
+              className="pointer-events-none absolute inset-0 flex items-center overflow-hidden font-medium whitespace-pre"
             >
               <span className="invisible">{value}</span>
               <span className="text-foreground-faint">
@@ -235,7 +235,7 @@ const PickerInputShell = forwardRef<HTMLSpanElement, PickerInputShellProps>(
             aria-expanded={listboxId ? Boolean(listExpanded) : undefined}
             aria-controls={listExpanded ? listboxId : undefined}
             aria-activedescendant={activeOptionId}
-            className="placeholder:text-foreground-muted relative z-10 w-full bg-transparent text-sm leading-4 font-semibold outline-none placeholder:font-semibold"
+            className="placeholder:text-foreground-muted relative z-10 w-full bg-transparent text-sm leading-4 font-medium outline-none"
           />
         </span>
       </span>
@@ -294,7 +294,7 @@ function PersonChip({
   return (
     <span
       className={cn(
-        "inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface-raised py-0.5 pr-1.5 pl-1 text-sm text-foreground",
+        "inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-surface-raised py-0.5 pr-2 pl-1 text-sm text-foreground",
         disabled && "opacity-60",
       )}
     >
@@ -477,7 +477,7 @@ export function HashtagPicker({
         <span
           key={tag}
           className={cn(
-            "inline-flex h-8 items-center gap-1 rounded-lg border border-border bg-surface-raised px-2.5 text-sm text-foreground",
+            "inline-flex h-8 items-center gap-1 rounded-full border border-border bg-surface-raised pr-2.5 pl-3 text-sm text-foreground",
             disabled && "opacity-60",
           )}
         >
