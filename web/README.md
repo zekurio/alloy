@@ -87,10 +87,10 @@ export default function GamePage(props: RouteProps<"/games/:gameId">) {
 - Settings opens over the current page with `useOpenSettings(page)`. The
   address bar shows `/settings/<page>` while the page underneath stays
   mounted (`settingsHistory` in `@/lib/settings-location`); Back closes it.
-- Seams: `routes/layout-slots.tsx` is where the layouts place feature
-  components (`AppChrome`, `ClipViewerSlot`, `SettingsDialogSlot`, ...).
-  Pages not yet ported render `<RoutePlaceholder>`. Replace a stand-in's
-  body and keep its export name and props.
+- `routes/layout-slots.tsx` is where the `(app)` layout places the shell,
+  the upload flow and the dialogs (`AppChrome`, `ClipViewerSlot`,
+  `SettingsDialogSlot`, ...). Only that layout imports it, and the dialogs
+  load on first open, which keeps them out of the entry chunk.
 - Error states: a failed read in a page lands in the layout's
   `RouteBoundary` (an API 404 shows the not-found state); a page that wants
   its own wording ("Game not found") wraps its reads in its own `<Errored>`.

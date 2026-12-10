@@ -1,11 +1,12 @@
 import type { JSX } from "@solidjs/web"
 import { Loading, onSettled } from "solid-js"
 
+import { OAuthErrorToast } from "@/components/auth/oauth-error-toast"
+import { ReactivateAccountPrompt } from "@/components/auth/reactivate-account-prompt"
 import { removeBootSplash } from "@/lib/boot-splash"
 import { ThemeAccountSync } from "@/lib/theme-account-sync"
 import { Toaster } from "@/ui/components/sonner"
 
-import { RootOverlays } from "./layout-slots"
 import { RouteBoundary } from "./route-boundary"
 import { RouteGuard } from "./route-guard"
 
@@ -29,7 +30,8 @@ export function RootLayout(props: { children?: JSX.Element }) {
         </Loading>
       </RouteBoundary>
       <ThemeAccountSync />
-      <RootOverlays />
+      <OAuthErrorToast />
+      <ReactivateAccountPrompt />
       {/* Global toast portal, rendered once so every route can call
           `toast.*` without mounting its own. */}
       <Toaster />

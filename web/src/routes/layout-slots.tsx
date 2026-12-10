@@ -1,28 +1,31 @@
 import type { JSX } from "@solidjs/web"
-import { Show, type Accessor } from "solid-js"
+import {
+  createEffect,
+  createMemo,
+  Errored,
+  lazy,
+  Loading,
+  Show,
+  type Accessor,
+} from "solid-js"
 
-import type { LoginSplashConfig } from "@/api/schema.gen"
-import { useOpenSettings } from "@/lib/use-open-settings"
+import { HomeHeader } from "@/components/layout/home-header"
+import { HomeSidebar } from "@/components/layout/home-sidebar"
+import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav"
+import { loadLibraryEditorPage } from "@/components/routes/library/load-library-editor-page"
+import { AppSearchProvider } from "@/components/search/app-search"
+import { UploadFlow } from "@/components/upload/upload-flow"
+import { useWebUploadActionContext } from "@/components/upload/upload-flow-context"
+import { UploadFlowProvider } from "@/components/upload/upload-flow-controls"
+import { getClip } from "@/lib/clip-queries"
+import { animateWithMotionTokens } from "@/ui/lib/motion"
 
 /**
- * SEAMS. The layouts in this directory are final; the feature components
- * they place are ported by later work. Each export below is the one place a
- * layout reaches a feature: replace a stand-in's body with the real
- * component (keep the export name and props), and the layouts pick it up.
- *
- * Stand-ins render nothing, or the least markup that keeps the app usable
- * for development. They are marked "stand-in" in the DOM.
+ * The feature components the `(app)` layout places around and over its
+ * pages. Only that layout imports this module, so the shell, the upload flow
+ * and the dialogs load with it and not with the sign-in pages; the dialogs
+ * themselves load on first open.
  */
-
-/**
- * Root overlays, mounted once beside every page:
- * `OAuthErrorToast` (components/auth/oauth-error-toast) and
- * `ReactivateAccountPrompt` (components/account/reactivate-account-prompt),
- * both lazy in the legacy root.
- */
-export function RootOverlays() {
-  return null
-}
 
 /**
  * Context providers around the `(app)` layout: `AppSearchProvider`
@@ -32,7 +35,11 @@ export function RootOverlays() {
  * is fine.
  */
 export function AppProviders(props: { children: JSX.Element }) {
-  return props.children
+  return (
+    <AppSearchProvider>
+      <UploadFlowProvider>{props.children}</UploadFlowProvider>
+    </AppSearchProvider>
+  )
 }
 
 /**
@@ -40,27 +47,11 @@ export function AppProviders(props: { children: JSX.Element }) {
  * (components/layout). `uploads` shows the header's upload button.
  */
 export function AppChrome(props: { uploads: boolean }) {
-  const openSettings = useOpenSettings()
   return (
-    <header
-      data-slot="app-header"
-      data-stand-in="AppChrome"
-      data-uploads={props.uploads ? "" : undefined}
-      class="border-border flex h-[var(--header-h,3.5rem)] items-center gap-4 border-b px-4 text-sm"
-    >
-      <a href="/" class="font-semibold">
-        alloy
-      </a>
-      <nav class="text-foreground-muted [&_a[aria-current=page]]:text-foreground flex gap-3">
-        <a href="/">Home</a>
-        <a href="/games">Games</a>
-        <a href="/library">Library</a>
-        <button type="button" onClick={openSettings}>
-          Settings
-        </button>
-        <a href="/login">Login</a>
-      </nav>
-    </header>
+    <>
+      <HomeSidebar />
+      <HomeHeader uploads={props.uploads} />
+    </>
   )
 }
 
@@ -69,8 +60,13 @@ export function AppChrome(props: { uploads: boolean }) {
  * (components/upload/upload-flow) and `MobileBottomNav`
  * (components/layout/mobile-bottom-nav, which takes `session`).
  */
-export function AppShellExtras(_props: { session: boolean }) {
-  return null
+export function AppShellExtras(props: { session: boolean }) {
+  return (
+    <>
+      <UploadFlow />
+      <MobileBottomNav session={props.session} />
+    </>
+  )
 }
 
 /**
@@ -79,7 +75,8 @@ export function AppShellExtras(_props: { session: boolean }) {
  * (components/upload/upload-flow-context). Called inside `AppProviders`.
  */
 export function useUploadEditorOpen(): Accessor<boolean> {
-  return () => false
+  const uploadAction = useWebUploadActionContext()
+  return () => uploadAction.selected !== null
 }
 
 /**
@@ -90,8 +87,44 @@ export function useUploadEditorOpen(): Accessor<boolean> {
  * editor closes (`animateWithMotionTokens` on the shell's main region).
  */
 export function UploadEditorHost(props: { children: JSX.Element }) {
-  return props.children
+  const uploadAction = useWebUploadActionContext()
+  const editorOpen = createMemo(() => uploadAction.selected !== null)
+
+  // The page comes back exactly as it was left when the editor closes; fade
+  // it in rather than snapping it over the editor's last frame.
+  createEffect(editorOpen, (open, wasOpen) => {
+    if (open || !wasOpen) return
+    // The shell's own main region: the grid places pages by this slot, so
+    // every page under the outlet renders one as a direct child.
+    const main = document.querySelector<HTMLElement>(
+      '[data-slot="app-shell"] [data-slot="app-main"]',
+    )
+    if (main) animateWithMotionTokens(main, { opacity: [0, 1] })
+  })
+
+  return (
+    <>
+      {/* Before the page, so the skip link's #app-main lookup finds the
+          editor while both exist. The pick waits for the editor's chunk, so
+          this boundary's fallback is not normally seen. */}
+      <Show when={editorOpen()}>
+        <Errored fallback={null}>
+          <Loading fallback={null}>
+            <LibraryEditorPage uploadAction={uploadAction} />
+          </Loading>
+        </Errored>
+      </Show>
+      {/* Hidden rather than unmounted under the editor, so the page keeps
+          its scroll position and state. `contents` keeps the page's main
+          region a grid item of the shell. */}
+      <div style={{ display: editorOpen() ? "none" : "contents" }}>
+        {props.children}
+      </div>
+    </>
+  )
 }
+
+const LibraryEditorPage = lazy(loadLibraryEditorPage)
 
 /** A clip the viewer moves to (prev/next), as the viewer reports it. */
 export interface ClipViewerEntry {
@@ -108,16 +141,40 @@ export function ClipViewerSlot(props: {
   onClose: () => void
   onNavigate: (entry: ClipViewerEntry) => void
 }) {
+  // Loaded on first open, then kept so it can animate out and keep its
+  // place between clips. Neither its loading nor a failure to load touches
+  // the page.
+  const opened = createMemo<boolean>(
+    (was) => was === true || props.clipId !== null,
+  )
+  // The clip's read starts with the viewer's code, not after it; the viewer
+  // reports a failure.
+  createEffect(
+    () => props.clipId,
+    (clipId) => {
+      if (clipId) getClip(clipId).catch(() => undefined)
+    },
+  )
   return (
-    <Show when={props.clipId}>
-      {(clipId) => (
-        <StandInDialog name="ClipViewerDialog" onClose={props.onClose}>
-          clip {clipId()}
-        </StandInDialog>
-      )}
+    <Show when={opened()}>
+      <Errored fallback={null}>
+        <Loading fallback={null}>
+          <ClipViewerDialog
+            clipId={props.clipId}
+            onClose={props.onClose}
+            onNavigate={props.onNavigate}
+          />
+        </Loading>
+      </Errored>
     </Show>
   )
 }
+
+const ClipViewerDialog = lazy(() =>
+  import("@/components/clip/clip-viewer-dialog").then((module) => ({
+    default: module.ClipViewerDialog,
+  })),
+)
 
 /**
  * The settings dialog: `SettingsDialog`
@@ -131,30 +188,27 @@ export function SettingsDialogSlot(props: {
   onBack: () => void
   onClose: () => void
 }) {
+  // Loaded on first open, then kept so it can animate out. A failure to load
+  // leaves the page underneath usable.
+  const opened = createMemo<boolean>(
+    (was) => was === true || props.section !== null,
+  )
   return (
-    <Show when={props.section}>
-      {(section) => (
-        <StandInDialog name="SettingsDialog" onClose={props.onClose}>
-          <p>section: {section()}</p>
-          <div class="mt-2 flex gap-2 underline">
-            <button type="button" onClick={() => props.onNavigate("profile")}>
-              profile (replace)
-            </button>
-            <button
-              type="button"
-              onClick={() => props.onOpenSection("appearance")}
-            >
-              appearance (push)
-            </button>
-            <button type="button" onClick={() => props.onBack()}>
-              back
-            </button>
-          </div>
-        </StandInDialog>
-      )}
+    <Show when={opened()}>
+      <Errored fallback={null}>
+        <Loading fallback={null}>
+          <SettingsDialog {...props} />
+        </Loading>
+      </Errored>
     </Show>
   )
 }
+
+const SettingsDialog = lazy(() =>
+  import("@/components/routes/settings/settings-dialog").then((module) => ({
+    default: module.SettingsDialog,
+  })),
+)
 
 /**
  * The profile setup prompt after sign-up (`?welcome=true`):
@@ -164,54 +218,22 @@ export function WelcomeDialogSlot(props: {
   open: boolean
   onClose: () => void
 }) {
+  // Loaded on first open, then kept so it can animate out. The prompt is
+  // optional, so neither its loading nor a failure to load touches the page.
+  const opened = createMemo<boolean>((was) => was === true || props.open)
   return (
-    <Show when={props.open}>
-      <StandInDialog name="WelcomeProfileDialog" onClose={props.onClose}>
-        welcome
-      </StandInDialog>
+    <Show when={opened()}>
+      <Errored fallback={null}>
+        <Loading fallback={null}>
+          <WelcomeProfileDialog open={props.open} onClose={props.onClose} />
+        </Loading>
+      </Errored>
     </Show>
   )
 }
 
-/**
- * The frame of the sign-in pages, with the login splash behind them:
- * `AuthPageFrame` (components/auth/auth-page-frame).
- */
-export function AuthFrame(props: {
-  splash: LoginSplashConfig
-  children: JSX.Element
-}) {
-  return (
-    <div
-      data-stand-in="AuthPageFrame"
-      data-splash={props.splash.enabled ? "" : undefined}
-      class="bg-background text-foreground flex min-h-screen w-full items-center justify-center p-6"
-    >
-      <div class="w-full max-w-md">{props.children}</div>
-    </div>
-  )
-}
-
-function StandInDialog(props: {
-  name: string
-  onClose: () => void
-  children: JSX.Element
-}) {
-  return (
-    <div
-      role="dialog"
-      data-stand-in={props.name}
-      class="border-border bg-popover text-popover-foreground fixed right-4 bottom-4 z-50 rounded-lg border p-4 font-mono text-xs shadow-lg"
-    >
-      <p class="font-semibold">Stand-in: {props.name}</p>
-      {props.children}
-      <button
-        type="button"
-        class="mt-2 block underline"
-        onClick={() => props.onClose()}
-      >
-        close
-      </button>
-    </div>
-  )
-}
+const WelcomeProfileDialog = lazy(() =>
+  import("@/components/auth/welcome-profile-dialog").then((module) => ({
+    default: module.WelcomeProfileDialog,
+  })),
+)

@@ -7,17 +7,25 @@ import {
 import type { JSX } from "@solidjs/web"
 import { lazy } from "solid-js"
 
+import { preloadGamePage } from "@/components/routes/game-detail/game-page-search"
+import { preloadHomeFeed } from "@/components/routes/home/home-feed"
+import { preloadLibraryPage } from "@/components/routes/library/library-data"
+import { preloadTagPage } from "@/components/routes/tags/tag-page-search"
 import {
   allGuards,
   browseGate,
   redirectSignedIn,
   redirectSignedInUnlessLinking,
+  redirectSignedInUnlessShowingRecoveredKey,
   requirePasskeys,
   requireSetupPending,
   requireSignedIn,
   requireSignUpOpen,
 } from "@/lib/auth-guards"
+import { getClip } from "@/lib/clip-queries"
+import { getGamesList } from "@/lib/game-queries"
 import { settingsHistory } from "@/lib/settings-location"
+import { getUserProfile, getUserProfileViewer } from "@/lib/user-queries"
 
 /**
  * The route table: every URL of the app, one module per route under
@@ -50,6 +58,11 @@ import { settingsHistory } from "@/lib/settings-location"
  */
 type RoutePage = { render(props: RouteSectionProps): JSX.Element }["render"]
 
+/** Starts a clip's read; a failure is the page's to report, not the preload's. */
+function preloadClip(clipId: string | undefined): void {
+  if (clipId) getClip(clipId).catch(() => undefined)
+}
+
 /** A lazily loaded route module (its default export is the component). */
 function page(load: () => Promise<{ default: RoutePage }>) {
   return lazy(load)
@@ -63,10 +76,12 @@ export const routes = defineRoutes([
       {
         path: "/",
         component: page(() => import("./routes/(app)/_app.index")),
+        preload: ({ location }) => preloadHomeFeed(location.search, "video"),
       },
       {
         path: "/screenshots",
         component: page(() => import("./routes/(app)/_app.screenshots")),
+        preload: ({ location }) => preloadHomeFeed(location.search, "image"),
       },
       {
         path: "/games",
@@ -74,10 +89,13 @@ export const routes = defineRoutes([
           {
             path: "/",
             component: page(() => import("./routes/(app)/_app.games.index")),
+            preload: () => void getGamesList(),
           },
           {
             path: "/:gameId",
             component: page(() => import("./routes/(app)/_app.games.$gameId")),
+            preload: ({ params, location }) =>
+              preloadGamePage(params.gameId, location.search),
             children: [
               // The game page alone; it renders no outlet content.
               { path: "/" },
@@ -87,6 +105,9 @@ export const routes = defineRoutes([
                   () =>
                     import("./routes/(app)/_app.games.$gameId.clips.$clipId"),
                 ),
+                // `getClip`, not the permalink read: a hover preload of an
+                // unavailable clip stays silent, and the page reuses the fetch.
+                preload: ({ params }) => preloadClip(params.clipId),
               },
             ],
           },
@@ -99,12 +120,14 @@ export const routes = defineRoutes([
           {
             path: "/",
             component: page(() => import("./routes/(app)/_app.library.index")),
+            preload: ({ location }) => preloadLibraryPage(location.search),
           },
           {
             path: "/clips/:clipId",
             component: page(
               () => import("./routes/(app)/_app.library.clips.$clipId"),
             ),
+            preload: ({ params }) => preloadClip(params.clipId),
           },
         ],
       },
@@ -117,10 +140,18 @@ export const routes = defineRoutes([
       {
         path: "/tags/:tag",
         component: page(() => import("./routes/(app)/_app.tags.$tag")),
+        preload: ({ params, location }) =>
+          preloadTagPage(params.tag, location.search),
       },
       {
         path: "/u/:username",
         component: page(() => import("./routes/(app)/_app.u.$username")),
+        preload: ({ params }) => {
+          const username = params.username
+          if (!username) return
+          void getUserProfile(username)
+          void getUserProfileViewer(username)
+        },
         children: [
           {
             path: "/",
@@ -172,11 +203,15 @@ export const routes = defineRoutes([
         component: page(() => import("./routes/(auth)/_auth.enroll")),
       },
       {
-        // Legacy skips the signed-in redirect while the page shows the key a
-        // recovery just made (the recovery signs the visitor in); the screen
-        // brings that back when it is ported.
+        // The signed-in redirect waits while the page shows the key a
+        // recovery just made (the recovery signs the visitor in).
         path: "/recover",
-        info: { guard: allGuards(redirectSignedIn, requirePasskeys("/login")) },
+        info: {
+          guard: allGuards(
+            redirectSignedInUnlessShowingRecoveredKey,
+            requirePasskeys("/login"),
+          ),
+        },
         component: page(() => import("./routes/(auth)/_auth.recover")),
       },
       {
