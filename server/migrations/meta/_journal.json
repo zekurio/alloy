@@ -36,6 +36,13 @@
       "when": 1796933897232,
       "tag": "0004_v1_asset_urls",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796935998418,
+      "tag": "0005_passkey_counter_bigint",
+      "breakpoints": true
     }
   ]
 }
