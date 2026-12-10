@@ -912,6 +912,8 @@ paths:
               schema:
                 type: string
                 format: uri
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /auth/oauth/pending:
     get:

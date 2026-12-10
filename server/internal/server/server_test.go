@@ -13,13 +13,6 @@ import (
 // pendingOperations are spec operations the server does not route yet. The
 // list may only shrink: spectest fails when an entry is in fact registered.
 var pendingOperations = []string{
-	// auth flows
-	"getSession", "signOut", "reactivateAccount",
-	"startPasskeySignUp", "finishPasskeySignUp", "startPasskeySignIn", "finishPasskeySignIn",
-	"resolvePasskeyLink", "startPasskeyEnroll", "finishPasskeyEnroll",
-	"startAccountRecovery", "finishAccountRecovery",
-	"startOAuthSignIn", "handleOAuthCallback", "getPendingOAuthLink", "discardPendingOAuthLink",
-	"linkPendingOAuth", "signUpPendingOAuth", "getSetupStatus", "verifySetupToken", "linkMyAccount",
 	// account
 	"updateMe", "deleteMe", "updateMyThemePreferences", "listMyThemes", "saveMyTheme", "deleteMyTheme",
 	"getMyStorage", "disableMe", "reactivateMe", "deleteMyClips", "downloadMyClipsArchive",
@@ -57,6 +50,8 @@ func TestServesThroughFullStack(t *testing.T) {
 	spectest.Check(t, client.Get("/api/v1/feed").Expect(t, 200), "listFeed")
 	spectest.Check(t, client.Get("/api/v1/instance/auth").Expect(t, 200), "getPublicAuthConfig")
 	spectest.Check(t, client.Get("/api/v1/games").Expect(t, 200), "listGames")
+	spectest.Check(t, client.Get("/api/v1/auth/session").Expect(t, 200), "getSession")
+	spectest.Check(t, client.Get("/api/v1/setup").Expect(t, 200), "getSetupStatus")
 	spectest.Check(t, client.Get("/api/v1/admin/config").Expect(t, 401), "getAdminConfig")
 	if code := client.Get("/api/v1/nope").Expect(t, 404).ErrorCode(); code != "not_found" {
 		t.Errorf("unknown API path: code %q", code)

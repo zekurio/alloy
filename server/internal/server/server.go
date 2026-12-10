@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/zekurio/alloy/server/internal/api/adminapi"
+	"github.com/zekurio/alloy/server/internal/api/authapi"
 	"github.com/zekurio/alloy/server/internal/api/clipsapi"
 	"github.com/zekurio/alloy/server/internal/api/discoveryapi"
 	"github.com/zekurio/alloy/server/internal/api/mediaapi"
@@ -256,6 +257,17 @@ func (a *App) build(ctx context.Context) error {
 		Log:      a.scoped("clips"),
 	}).Register(a.Router)
 	uploadsapi.New(uploadsapi.Deps{Sessions: a.Sessions, Uploads: a.Uploads}).Register(a.Router)
+	authapi.New(authapi.Deps{
+		Pool:            pool,
+		Sessions:        a.Sessions,
+		RateLimits:      rateLimits,
+		Identity:        a.Identity,
+		Settings:        a.Config,
+		Challenges:      challenges,
+		PublicServerURL: e.PublicServerURL,
+		TrustedOrigins:  e.TrustedOrigins,
+		Log:             authLog,
+	}).Register(a.Router)
 	securityapi.New(securityapi.Deps{
 		Pool:            pool,
 		Sessions:        a.Sessions,
