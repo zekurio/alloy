@@ -7,6 +7,7 @@ import (
 	"math"
 	"strings"
 	"time"
+	"unsafe"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -22,8 +23,8 @@ import (
 // of through pgx's reflective Scan, which cost about 110 allocations per row:
 // a scan plan for every array inside the renditions record, a fresh value
 // for every nullable column and a string per text value. Here the strings
-// of one row share one buffer and its nullable values one backing struct,
-// so a row costs a handful of allocations.
+// and nullable values of a result share a few chunks (see rowReader), so a
+// row costs its tag and rendition slices and little else.
 //
 // Every value is checked against the type and format the decoder expects
 // as it is read, so a column list that drifts from the decoder fails the
@@ -33,49 +34,99 @@ import (
 // the decoder requires.
 var binaryResults = pgx.QueryResultFormats{pgx.BinaryFormatCode}
 
-// rowStore backs the pointer fields of one Clip. The Clip keeps it alive;
-// pointers into it are never reused for another row.
-type rowStore struct {
-	strs  [30]string
-	i32s  [10]int32
-	i64   int64
-	times [2]httpx.Time
-	game  games.Ref
-}
-
 // rowReader decodes the values of one result row in column order. The
 // first failure is kept in err and every later read returns a zero value.
+//
+// The strings and pointed-to values of the clips one reader decodes live in
+// chunks shared by the rows of the result: a slot is handed out once and
+// never reused, so a Clip's strings and pointers stay valid as long as it
+// does. A chunk is sized from what the rows decoded so far used, times the
+// rows still expected, so a page of clips holds a few right-sized
+// allocations instead of an oversized one per row (a row reserved about
+// twice the memory it used).
 type rowReader struct {
 	fields []pgconn.FieldDescription
 	vals   [][]byte
 	i      int
 	err    error
 
-	// arena holds the row's strings: a Builder only ever appends, so a
-	// string sliced from String() stays valid and unchanged.
-	arena      strings.Builder
-	store      *rowStore
-	nstr, ni32 int
+	// expect is how many rows the result is expected to have (at least 1);
+	// rows is how many reset has started.
+	expect, rows int
+
+	// arena holds the strings: a Builder only ever appends, so a string
+	// sliced from String() stays valid and unchanged. arenaUsed counts the
+	// bytes of earlier chunks too.
+	arena     strings.Builder
+	arenaUsed int
+	rowSize   int // the current row's raw size, the first chunk's estimate
+
+	strs  []string
+	i32s  []int32
+	i64s  []int64
+	times []httpx.Time
+	games []games.Ref
+	// Slots handed out so far, per kind, across every row, and the same
+	// counts when the current row started (index 0 is arena bytes).
+	nstr, ni32, ni64, ntime, ngame int
+	before                         [6]int
+}
+
+// firstRow backs the slots of a reader's first row in one allocation, sized
+// for the most a row can use: strPtr is called at most 26 times, i32Ptr 9.
+type firstRow struct {
+	strs  [26]string
+	i32s  [9]int32
+	i64s  [1]int64
+	times [2]httpx.Time
+	games [1]games.Ref
 }
 
 // reset prepares the reader for the current row of rows.
 func (r *rowReader) reset(rows pgx.Rows) {
+	if r.rows == 0 {
+		f := new(firstRow)
+		r.strs, r.i32s, r.i64s, r.times, r.games = f.strs[:0], f.i32s[:0], f.i64s[:0], f.times[:0], f.games[:0]
+	}
 	r.fields = rows.FieldDescriptions()
 	r.vals = rows.RawValues()
 	r.i = 0
 	r.err = nil
-	size := 0
+	r.rows++
+	r.expect = max(r.expect, r.rows)
+	r.before = [6]int{r.arenaUsed + r.arena.Len(), r.nstr, r.ni32, r.ni64, r.ntime, r.ngame}
+	r.rowSize = 0
 	for _, v := range r.vals {
-		size += len(v)
+		r.rowSize += len(v)
 	}
-	// Binary values carry length words, array headers and numbers that never
-	// become text, which more than covers the 20 extra bytes of a formatted
-	// UUID and the 16 of an asset version; a short estimate only costs a
-	// regrow.
-	r.arena = strings.Builder{}
-	r.arena.Grow(size + 128)
-	r.store = new(rowStore)
-	r.nstr, r.ni32 = 0, 0
+}
+
+// Chunks are at most this many bytes unless one value needs more.
+const maxChunk = 64 << 10
+
+// chunkLen returns how many slots of size bytes a new chunk of kind (an
+// index into before) gets. While the first row is decoding it is perRow, a
+// guess for one row; after that the average a finished row used times the
+// rows still to come, this one included, plus a little slack.
+func (r *rowReader) chunkLen(kind, perRow, size int) int {
+	n := perRow
+	if done := r.rows - 1; done > 0 {
+		avg := (r.before[kind] + done - 1) / done
+		n = avg*(r.expect-done) + avg/4 + 1
+	}
+	return max(1, min(n, maxChunk/size))
+}
+
+// take hands out the next slot of a chunked slice, starting a chunk of n
+// when the current one is full. Appending within capacity never moves the
+// elements, so earlier slots stay valid.
+func take[T any](s *[]T, n int) *T {
+	if len(*s) == cap(*s) {
+		*s = make([]T, 0, n)
+	}
+	var zero T
+	*s = append(*s, zero)
+	return &(*s)[len(*s)-1]
 }
 
 func (r *rowReader) failf(format string, args ...any) {
@@ -118,30 +169,34 @@ func (r *rowReader) str(b []byte) string {
 	if len(b) == 0 {
 		return ""
 	}
+	if r.arena.Cap()-r.arena.Len() < len(b) {
+		r.arenaUsed += r.arena.Len()
+		// Before the first row is done its raw size is the estimate: binary
+		// values carry length words, array headers and numbers that never
+		// become text, which more than covers the 20 extra bytes of a
+		// formatted UUID and the 16 of an asset version.
+		n := r.chunkLen(0, r.rowSize+128, 1)
+		r.arena = strings.Builder{}
+		r.arena.Grow(max(n, len(b)))
+	}
 	start := r.arena.Len()
 	r.arena.Write(b)
 	return r.arena.String()[start:]
 }
 
+// chunkLen's per-row guess is only consulted during the first row, whose
+// slots firstRow already holds; the guesses below matter only if that ever
+// stops being enough.
+
 func (r *rowReader) strPtr(s string) *string {
-	if r.nstr == len(r.store.strs) {
-		p := new(string)
-		*p = s
-		return p
-	}
-	p := &r.store.strs[r.nstr]
+	p := take(&r.strs, r.chunkLen(1, 26, 16))
 	r.nstr++
 	*p = s
 	return p
 }
 
 func (r *rowReader) i32Ptr(n int32) *int32 {
-	if r.ni32 == len(r.store.i32s) {
-		p := new(int32)
-		*p = n
-		return p
-	}
-	p := &r.store.i32s[r.ni32]
+	p := take(&r.i32s, r.chunkLen(2, 9, 4))
 	r.ni32++
 	*p = n
 	return p
@@ -216,8 +271,10 @@ func (r *rowReader) int8Ptr() *int64 {
 		r.failf("int8 of %d bytes", len(v))
 		return nil
 	}
-	r.store.i64 = int64(binary.BigEndian.Uint64(v))
-	return &r.store.i64
+	p := take(&r.i64s, r.chunkLen(3, 1, 8))
+	r.ni64++
+	*p = int64(binary.BigEndian.Uint64(v))
+	return p
 }
 
 func (r *rowReader) boolOf(v []byte) bool {
@@ -257,14 +314,15 @@ func (r *rowReader) timeOf(v []byte) time.Time {
 
 func (r *rowReader) timestamptz() time.Time { return r.timeOf(r.notNull(pgtype.TimestamptzOID)) }
 
-// timestamptzPtr reads a nullable instant into backing slot i.
-func (r *rowReader) timestamptzPtr(i int) *httpx.Time {
+func (r *rowReader) timestamptzPtr() *httpx.Time {
 	v := r.value(pgtype.TimestamptzOID)
 	if v == nil {
 		return nil
 	}
-	r.store.times[i] = httpx.Time(r.timeOf(v))
-	return &r.store.times[i]
+	p := take(&r.times, r.chunkLen(4, 2, 24))
+	r.ntime++
+	*p = httpx.Time(r.timeOf(v))
+	return p
 }
 
 // version is AssetVersion of a storage key, stored in the row's arena.
@@ -295,13 +353,14 @@ func (r *rowReader) gameRef() *games.Ref {
 		}
 		return nil
 	}
-	g := &r.store.game
+	g := take(&r.games, r.chunkLen(5, 1, int(unsafe.Sizeof(games.Ref{}))))
+	r.ngame++
 	g.ID = r.uuidString(id)
 	g.SteamGridDBID = r.int4Ptr()
 	g.Source = r.text()
 	g.Name = r.text()
 	g.Slug = r.text()
-	g.ReleaseDate = r.timestamptzPtr(1)
+	g.ReleaseDate = r.timestamptzPtr()
 	g.HeroURL = r.textPtr()
 	g.HeroBlurHash = blurhash.Normalize(r.textPtr())
 	g.GridURL = r.textPtr()

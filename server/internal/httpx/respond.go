@@ -10,51 +10,45 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 )
 
-// jsonBuffer is a pooled response buffer with its encoder bound to it.
-type jsonBuffer struct {
-	buf bytes.Buffer
-	enc *json.Encoder
-}
-
-var bufferPool = sync.Pool{New: func() any {
-	b := new(jsonBuffer)
-	b.enc = json.NewEncoder(&b.buf)
-	b.enc.SetEscapeHTML(false)
-	return b
-}}
-
 // Buffers larger than this are dropped instead of pooled, so one large
 // response does not pin its memory for the life of the process.
-const maxPooledBuffer = 64 << 10
+const maxPooledBuffer = 128 << 10
 
 var jsonContentType = headerValue("application/json; charset=utf-8")
 
-// JSON writes v as the response body with the given status. It encodes into
-// a pooled buffer first so an encoding error can still become a 500 and the
+// JSON writes v as the response body with the given status: through v's
+// AppendJSON when it is a JSONAppender, else through encoding/json with
+// HTML escaping off, followed by a newline either way. It encodes into a
+// pooled buffer first so an encoding error can still become a 500 and the
 // response carries a Content-Length.
 func JSON(w http.ResponseWriter, status int, v any) error {
 	b := bufferPool.Get().(*jsonBuffer)
-	b.buf.Reset()
 	defer func() {
-		if b.buf.Cap() <= maxPooledBuffer {
+		if cap(b.data) <= maxPooledBuffer {
 			bufferPool.Put(b)
 		}
 	}()
 
-	if err := b.enc.Encode(v); err != nil {
+	b.data = b.data[:0]
+	if a, ok := asAppender(v); ok {
+		out, err := a.AppendJSON(b.data)
+		if err != nil {
+			return err
+		}
+		b.data = append(out, '\n')
+	} else if err := b.enc.Encode(v); err != nil {
 		return err
 	}
 	header := w.Header()
 	header["Content-Type"] = jsonContentType
-	header["Content-Length"] = []string{strconv.Itoa(b.buf.Len())}
+	header["Content-Length"] = []string{strconv.Itoa(len(b.data))}
 	w.WriteHeader(status)
 	// The headers are out, so a failed write means the client went away and
 	// there is no other response left to send: not an error for the caller.
-	w.Write(b.buf.Bytes()) //nolint:errcheck
+	w.Write(b.data) //nolint:errcheck
 	return nil
 }
 
