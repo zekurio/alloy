@@ -11,7 +11,6 @@ import type { Clip, QueueClip, QueueEvent } from "@/api/schema.gen"
 
 import { clipListEdits, invalidateClipCaches } from "./clip-queries"
 import { type ContractJsonValue, isObjectRecord } from "./contracts"
-import { bindEventSourceListeners } from "./event-source-listeners"
 import { currentUser } from "./session"
 import { recheckSession } from "./session-recheck"
 
@@ -19,12 +18,14 @@ import { recheckSession } from "./session-recheck"
  * The signed-in user's upload queue, kept current by the server-sent events
  * of `streamClipQueueEvents` (`GET /me/clip-queue/events`).
  *
- * A module-level store: the `EventSource` is open while at least one
- * component that called `useUploadQueueStream()` is mounted and someone is
- * signed in, and closes when the last one unmounts or the session ends. The
- * browser reconnects a dropped stream by itself; each reconnect starts with a
- * fresh `snapshot`. When the browser gives up (the server refuses the retry,
- * typically 401 after the session ended) the session is re-checked.
+ * A module-level store: the stream is open while at least one component
+ * that called `useUploadQueueStream()` is mounted and someone is signed in,
+ * and closes when the last one unmounts or the session ends. A dropped
+ * stream is reopened after a short, growing wait, and one the server
+ * refuses with `429` (too many open streams) after its `Retry-After`; each
+ * connection starts with a fresh `snapshot`. A tab hidden for a couple of
+ * minutes closes its stream until it is shown again. A `401` re-checks the
+ * session.
  *
  * Every queue change is also applied to mounted clip lists through
  * `clipListEdits`, and a finished encode refetches the clip caches.
@@ -175,11 +176,80 @@ function parseEvent(data: string): QueueEvent | null {
 
 // --- connection ------------------------------------------------------------
 
-function connect(): () => void {
-  const source = new EventSource(apiUrl("streamClipQueueEvents"))
+/** Wait before reconnecting a dropped stream; doubles up to the cap. */
+const RECONNECT_MS = 3_000
+const RECONNECT_CAP_MS = 30_000
+/** The server's `Retry-After` for the per-user stream cap, when it sends none. */
+const RATE_LIMIT_RETRY_MS = 30_000
+/** A tab hidden this long gives its stream up until it is shown again. */
+const HIDDEN_CLOSE_MS = 120_000
 
-  const onSnapshot = (event: MessageEvent<string>) => {
-    const snapshot = parseSnapshot(event.data)
+type StreamEnd =
+  /** 401: the session is gone. */
+  | "unauthorized"
+  /** Dropped, refused or ended; `retryAfterMs` when the server named a wait. */
+  | { retryAfterMs: number | null }
+
+/**
+ * Reads the event stream until it ends. `fetch`, not `EventSource`: an
+ * `EventSource` stops for good on any non-200 and hides the status, so a
+ * tab over the stream cap (`429` with `Retry-After`) would stay without a
+ * queue until reload.
+ */
+async function readStream(
+  signal: AbortSignal,
+  onOpen: () => void,
+  onEvent: (event: string, data: string) => void,
+): Promise<StreamEnd> {
+  const response = await fetch(apiUrl("streamClipQueueEvents"), {
+    headers: { Accept: "text/event-stream" },
+    cache: "no-store",
+    signal,
+  })
+  if (response.status === 401) return "unauthorized"
+  if (response.status === 429) {
+    const seconds = Number(response.headers.get("Retry-After"))
+    return {
+      retryAfterMs:
+        Number.isFinite(seconds) && seconds > 0
+          ? seconds * 1000
+          : RATE_LIMIT_RETRY_MS,
+    }
+  }
+  if (!response.ok || !response.body) return { retryAfterMs: null }
+  onOpen()
+
+  // Every message is an `event:` line, one `data:` line and a blank line.
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ""
+  let event = "message"
+  let data: string | null = null
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) return { retryAfterMs: null }
+    buffer += value
+    for (;;) {
+      const end = buffer.indexOf("\n")
+      if (end === -1) break
+      const line = buffer.slice(0, end).replace(/\r$/, "")
+      buffer = buffer.slice(end + 1)
+      if (line === "") {
+        if (data !== null) onEvent(event, data)
+        event = "message"
+        data = null
+      } else if (line.startsWith("event:")) {
+        event = line.slice(6).trim()
+      } else if (line.startsWith("data:")) {
+        const chunk = line.slice(5).replace(/^ /, "")
+        data = data === null ? chunk : `${data}\n${chunk}`
+      }
+    }
+  }
+}
+
+function connect(): () => void {
+  const onSnapshot = (payload: string) => {
+    const snapshot = parseSnapshot(payload)
     if (!snapshot) return
     const previousById = new Map(queue()?.map((row) => [row.id, row]))
     let completed = false
@@ -190,8 +260,8 @@ function connect(): () => void {
     if (completed) invalidateClipCaches()
   }
 
-  const onDelta = (message: MessageEvent<string>) => {
-    const event = parseEvent(message.data)
+  const onDelta = (payload: string) => {
+    const event = parseEvent(payload)
     if (!event) return
     const rows = queue() ?? []
     const eventClipId = event.type === "upsert" ? event.clip.id : event.id
@@ -211,25 +281,103 @@ function connect(): () => void {
     }
   }
 
-  // `heartbeat` lands as an event nothing listens to; EventSource drops it.
-  const unbind = bindEventSourceListeners(
-    source,
-    {
-      snapshot: onSnapshot,
-      upsert: onDelta,
-      progress: onDelta,
-      remove: onDelta,
-    },
-    () => {
-      // CLOSED means the browser stopped reconnecting. The server ends the
-      // stream once the session is gone and then refuses the retry with 401.
-      if (source.readyState === EventSource.CLOSED) void recheckSession()
-    },
-  )
+  // `heartbeat` only keeps the connection alive.
+  const onEvent = (event: string, payload: string) => {
+    if (event === "snapshot") onSnapshot(payload)
+    else if (event === "upsert" || event === "progress" || event === "remove") {
+      onDelta(payload)
+    }
+  }
+
+  let closed = false
+  // Set while the tab has been hidden for long; the stream is given up so
+  // idle tabs do not add up to the server's per-user stream cap.
+  let paused = false
+  let controller: AbortController | null = null
+  let retryTimer: number | null = null
+  let hiddenTimer: number | null = null
+  let failures = 0
+
+  const clearRetry = () => {
+    if (retryTimer === null) return
+    window.clearTimeout(retryTimer)
+    retryTimer = null
+  }
+
+  const open = async () => {
+    if (closed || paused || controller) return
+    clearRetry()
+    const current = new AbortController()
+    controller = current
+    let end: StreamEnd
+    try {
+      end = await readStream(
+        current.signal,
+        () => {
+          failures = 0
+        },
+        onEvent,
+      )
+    } catch {
+      // The network dropped, or this connection was aborted.
+      end = { retryAfterMs: null }
+    }
+    if (controller !== current) return
+    controller = null
+    if (closed || paused) return
+    if (end === "unauthorized") {
+      // The server ends the stream once the session is gone. The re-check
+      // signs this client out, which also ends this connection.
+      void recheckSession()
+      return
+    }
+    failures += 1
+    const backoff = Math.min(
+      RECONNECT_MS * 2 ** (failures - 1),
+      RECONNECT_CAP_MS,
+    )
+    retryTimer = window.setTimeout(() => {
+      retryTimer = null
+      void open()
+    }, end.retryAfterMs ?? backoff)
+  }
+
+  const abort = () => {
+    clearRetry()
+    const current = controller
+    controller = null
+    current?.abort()
+  }
+
+  const onVisibilityChange = () => {
+    if (document.visibilityState === "hidden") {
+      hiddenTimer ??= window.setTimeout(() => {
+        hiddenTimer = null
+        paused = true
+        abort()
+      }, HIDDEN_CLOSE_MS)
+      return
+    }
+    if (hiddenTimer !== null) {
+      window.clearTimeout(hiddenTimer)
+      hiddenTimer = null
+    }
+    if (paused) {
+      // The reconnect starts with a fresh snapshot, which catches up on
+      // whatever finished while the tab was hidden.
+      paused = false
+      void open()
+    }
+  }
+
+  document.addEventListener("visibilitychange", onVisibilityChange)
+  void open()
 
   return () => {
-    unbind()
-    source.close()
+    closed = true
+    document.removeEventListener("visibilitychange", onVisibilityChange)
+    if (hiddenTimer !== null) window.clearTimeout(hiddenTimer)
+    abort()
   }
 }
 
