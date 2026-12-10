@@ -22,6 +22,9 @@
       system = "x86_64-linux";
       pkgs = import nixpkgs { inherit system; };
       alloy = pkgs.callPackage ./nix/package.nix { };
+      # The Go server (server/), built next to the Node one until it
+      # replaces it.
+      alloy-server = pkgs.callPackage ./nix/server-package.nix { };
       dockerImage = pkgs.dockerTools.buildLayeredImage {
         name = "alloy";
         tag = alloy.version;
@@ -40,19 +43,55 @@
           Volumes."/data" = { };
         };
       };
+      # The Go server's image, separate from the published one above until
+      # it replaces it. It serves the API only (see nix/server-package.nix).
+      serverDockerImage = pkgs.dockerTools.buildLayeredImage {
+        name = "alloy-server";
+        tag = alloy-server.version;
+        # Node bundles its CA store; Go reads the system one for outbound
+        # HTTPS (SteamGridDB, OIDC, webhooks).
+        contents = [
+          alloy-server
+          pkgs.cacert
+        ];
+        # os.TempDir() is /tmp, which the image would otherwise lack.
+        extraCommands = "mkdir -m 1777 tmp";
+        config = {
+          Cmd = [ "${pkgs.lib.getExe alloy-server}" ];
+          ExposedPorts."2552/tcp" = { };
+          Env = [
+            "ALLOY_STORAGE_FS_CLIPS_PATH=/data/clips"
+            "ALLOY_STORAGE_FS_THUMBNAILS_PATH=/data/thumbnails"
+            "ALLOY_STORAGE_FS_ASSETS_PATH=/data/assets"
+          ];
+          Volumes."/data" = { };
+        };
+      };
     in
     {
       packages.${system} = {
         default = alloy;
         inherit
           alloy
+          alloy-server
           dockerImage
+          serverDockerImage
           ;
       };
 
       checks.${system} = {
         default = alloy;
+        inherit alloy-server;
+        alloy-server-tests = pkgs.callPackage ./nix/server-tests.nix { inherit alloy-server; };
         nixos-module-security = import ./nix/module-security-test.nix {
+          inherit
+            nixpkgs
+            pkgs
+            self
+            system
+            ;
+        };
+        nixos-module-go = import ./nix/module-go-vm-test.nix {
           inherit
             nixpkgs
             pkgs

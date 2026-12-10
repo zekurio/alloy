@@ -10,9 +10,15 @@
 let
   cfg = config.services.alloy-server;
 
-  packageForSystem =
-    self.packages.${pkgs.stdenv.hostPlatform.system}.default
+  packagesForSystem =
+    self.packages.${pkgs.stdenv.hostPlatform.system}
       or (throw "alloy only packages x86_64-linux for now");
+  defaultPackage =
+    {
+      node = packagesForSystem.default;
+      go = packagesForSystem.alloy-server;
+    }
+    .${cfg.implementation};
 
   systemdDirectoryName =
     root: path:
@@ -67,23 +73,89 @@ let
     if effectivePublicServerUrl == null then "" else effectivePublicServerUrl;
   # Set at exec, after systemd applies environment and environmentFile, so
   # neither can lower production mode or replace the asserted HTTPS origin.
+  # The Node server reads NODE_ENV; the Go server reads ALLOY_ENV first.
   serverStart = pkgs.writeShellScript "alloy-server-start" ''
     exec ${pkgs.coreutils}/bin/env \
       NODE_ENV=production \
+      ALLOY_ENV=production \
       PUBLIC_SERVER_URL=${lib.escapeShellArg publicServerUrlForService} \
       ${lib.getExe cfg.package}
   '';
   hasAccelerationDevices = cfg.accelerationDevices != [ ];
+  # Sandboxing the Go server runs under. V8 rules some of it out for the
+  # Node server, which keeps its sandbox. Everything here also holds for the
+  # ffmpeg children, which inherit it; nix/module-go-vm-test.nix transcodes
+  # an upload under it.
+  goSandbox = {
+    # Port 2552 needs no capability and the service never changes users.
+    CapabilityBoundingSet = "";
+    AmbientCapabilities = "";
+    # TCP to clients, Postgres and outbound HTTPS; the Postgres socket.
+    RestrictAddressFamilies = [
+      "AF_INET"
+      "AF_INET6"
+      "AF_UNIX"
+    ];
+    RestrictNamespaces = true;
+    ProtectKernelTunables = true;
+    ProtectKernelModules = true;
+    ProtectKernelLogs = true;
+    # Read-only: the Go runtime reads its cgroup's CPU limit for GOMAXPROCS.
+    ProtectControlGroups = true;
+    ProtectClock = true;
+    ProtectHostname = true;
+    ProtectProc = "invisible";
+    LockPersonality = true;
+    RestrictRealtime = true;
+    RestrictSUIDSGID = true;
+    SystemCallArchitectures = "native";
+    # @system-service includes @resources, which the media pipeline needs to
+    # lower ffmpeg's priority (setpriority). Neither the server nor ffmpeg
+    # changes owners, users or roots, so @privileged goes.
+    SystemCallFilter = [
+      "@system-service"
+      "~@privileged"
+    ];
+    RemoveIPC = true;
+  }
+  # GPU drivers are the exception: the NVIDIA stack reads /proc/driver and
+  # JIT-compiles kernels into writable executable memory, and the module
+  # test cannot exercise any of them. With acceleration devices both stay
+  # off. Go needs neither; the packaged software ffmpeg transcodes under
+  # both in the module test.
+  // lib.optionalAttrs (!hasAccelerationDevices) {
+    ProcSubset = "pid";
+    MemoryDenyWriteExecute = true;
+  };
 in
 {
   options.services.alloy-server = {
     enable = lib.mkEnableOption "Alloy";
 
+    implementation = lib.mkOption {
+      type = lib.types.enum [
+        "node"
+        "go"
+      ];
+      default = "node";
+      description = ''
+        Which server the default package runs. "node" is the TypeScript
+        server with the bundled web app. "go" is its Go rewrite
+        (packages.alloy-server), which serves the versioned /api/v1 API
+        only: the bundled web app speaks the legacy API and is not shipped
+        with it. Both read the same environment. The Go server runs under a
+        stricter systemd sandbox (no capabilities, a system call filter,
+        restricted address families, protected kernel interfaces, and, when
+        accelerationDevices is empty, no writable executable memory). Set
+        this to "go" too when package is a Go build.
+      '';
+    };
+
     package = lib.mkOption {
       type = lib.types.package;
-      default = packageForSystem.override { ffmpegPackage = cfg.ffmpegPackage; };
-      defaultText = lib.literalExpression ''inputs.alloy.packages.''${pkgs.stdenv.hostPlatform.system}.default.override { ffmpegPackage = config.services.alloy-server.ffmpegPackage; }'';
-      description = "Alloy package to run.";
+      default = defaultPackage.override { ffmpegPackage = cfg.ffmpegPackage; };
+      defaultText = lib.literalExpression ''inputs.alloy.packages.''${pkgs.stdenv.hostPlatform.system}.''${if config.services.alloy-server.implementation == "go" then "alloy-server" else "default"}.override { ffmpegPackage = config.services.alloy-server.ffmpegPackage; }'';
+      description = "Alloy package to run. Overrides implementation.";
     };
 
     ffmpegPackage = lib.mkOption {
@@ -179,6 +251,46 @@ in
         are keyed on their socket address. The default trusts a TLS-terminating
         proxy on the same host. Add the proxy's address when it runs elsewhere,
         or set this to [ ] when clients connect to Alloy directly.
+      '';
+    };
+
+    tasksMax = lib.mkOption {
+      type = lib.types.nullOr (lib.types.either lib.types.ints.positive lib.types.str);
+      default = null;
+      example = 512;
+      description = ''
+        systemd TasksMax for the service: the most threads and processes it
+        may have at once, ffmpeg children included. Unset keeps systemd's
+        default (DefaultTasksMax, 15% of the kernel's limit). Each transcode
+        is one ffmpeg process with up to ALLOY_TRANSCODE_THREADS threads
+        (0 means one per CPU), times ALLOY_TRANSCODE_CONCURRENCY, so leave
+        room for those on top of the server's own threads.
+      '';
+    };
+
+    memoryHigh = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "2G";
+      description = ''
+        systemd MemoryHigh for the service: above it the kernel throttles
+        the service and reclaims its memory aggressively, so a burst of
+        transcodes slows Alloy down instead of pushing the rest of the host
+        into swap. Unset means no limit. The right value depends on the
+        transcoding load: each concurrent ffmpeg transcode can take several
+        hundred MB at high resolutions, on top of the server itself.
+      '';
+    };
+
+    memoryMax = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "3G";
+      description = ''
+        systemd MemoryMax for the service: a hard limit at which the kernel
+        OOM-kills inside the service (usually the largest ffmpeg) instead of
+        elsewhere on the host. Unset means no limit. Set it above memoryHigh
+        so throttling starts before anything is killed.
       '';
     };
 
@@ -312,6 +424,10 @@ in
         message = "services.alloy-server.environment.NODE_ENV must be production.";
       }
       {
+        assertion = !hasEnv "ALLOY_ENV" || cfg.environment.ALLOY_ENV == "production";
+        message = "services.alloy-server.environment.ALLOY_ENV must be production.";
+      }
+      {
         assertion =
           cfg.environmentFile != null
           || hasEnv "ALLOY_STEAMGRIDDB_API_KEY";
@@ -398,6 +514,16 @@ in
           ProtectHome = true;
           StateDirectory = lib.mkIf (managedStateDirectory != null) managedStateDirectory;
           ReadWritePaths = serverExternalWritePaths;
+        }
+        // lib.optionalAttrs (cfg.implementation == "go") goSandbox
+        // lib.optionalAttrs (cfg.tasksMax != null) {
+          TasksMax = cfg.tasksMax;
+        }
+        // lib.optionalAttrs (cfg.memoryHigh != null) {
+          MemoryHigh = cfg.memoryHigh;
+        }
+        // lib.optionalAttrs (cfg.memoryMax != null) {
+          MemoryMax = cfg.memoryMax;
         }
         // lib.optionalAttrs hasAccelerationDevices {
           DevicePolicy = "closed";

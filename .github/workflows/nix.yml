@@ -1,7 +1,8 @@
 name: nix
 
 # Runs only when packaging-relevant inputs change. `nix/package.nix` builds the
-# server and web from `packages/**` and the root `public/` directory. The
+# server and web from `packages/**` and the root `public/` directory, and
+# `nix/server-package.nix` the Go server from `server/**` and `api/**`. The
 # build in the checks workflow does not run the Nix derivations, so those
 # inputs are listed here.
 on:
@@ -10,6 +11,8 @@ on:
       - "nix/**"
       - "packages/**"
       - "public/**"
+      - "server/**"
+      - "api/**"
       - "flake.nix"
       - "flake.lock"
       - "package.json"
@@ -80,3 +83,18 @@ jobs:
             "alloy:$(nix eval --raw .#dockerImage.imageTag)"
           curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-all-errors \
             http://127.0.0.1:2552/api/server-info || { docker logs alloy; exit 1; }
+
+      # The Go server's image is built but not published yet. It gets its own
+      # database so its migrations start from an empty schema.
+      - name: boot go server image
+        run: |
+          nix build .#serverDockerImage --print-build-logs --out-link server-image
+          docker load --input server-image
+          docker exec postgres createdb --username postgres alloy_go
+          docker run --detach --network alloy --name alloy-server --publish 127.0.0.1:2553:2552 \
+            --env DATABASE_URL=postgres://postgres:postgres@postgres/alloy_go \
+            --env PUBLIC_SERVER_URL=https://alloy.test \
+            --env ALLOY_STEAMGRIDDB_API_KEY=boot-check \
+            "alloy-server:$(nix eval --raw .#serverDockerImage.imageTag)"
+          curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-all-errors \
+            http://127.0.0.1:2553/api/v1/setup || { docker logs alloy-server; exit 1; }
