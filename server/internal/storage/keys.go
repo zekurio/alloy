@@ -1,0 +1,241 @@
+package storage
+
+import (
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+)
+
+// Namespace names one of the three physical object stores. The values are
+// stored in storage_deletion.namespace.
+type Namespace string
+
+const (
+	NamespaceClips      Namespace = "clips"
+	NamespaceThumbnails Namespace = "thumbnails"
+	NamespaceAssets     Namespace = "assets"
+)
+
+func (n Namespace) valid() bool {
+	switch n {
+	case NamespaceClips, NamespaceThumbnails, NamespaceAssets:
+		return true
+	}
+	return false
+}
+
+// Public path prefixes of user and game artwork. user.image, user.banner and
+// the game.*_url columns hold <prefix><key>?v=<version> for objects Alloy
+// stores itself; anything else there is an external URL.
+const (
+	UserAssetPathPrefix = "/api/v1/assets/users/"
+	GameAssetPathPrefix = "/api/v1/assets/games/"
+)
+
+// UserAssetURL is the public path stored for a user asset. The version is the
+// update time in base-36 milliseconds and only busts caches.
+func UserAssetURL(key string, updatedAt time.Time) string {
+	return UserAssetPathPrefix + key + "?v=" + strconv.FormatInt(updatedAt.UnixMilli(), 36)
+}
+
+// GameAssetURL is the public path stored for a game asset.
+func GameAssetURL(key string, updatedAt time.Time) string {
+	return GameAssetPathPrefix + key + "?v=" + strconv.FormatInt(updatedAt.UnixMilli(), 36)
+}
+
+// AssetRole is the role of a user or game image asset.
+type AssetRole string
+
+const (
+	AssetAvatar AssetRole = "avatar"
+	AssetBanner AssetRole = "banner"
+	AssetHero   AssetRole = "hero"
+	AssetGrid   AssetRole = "grid"
+	AssetLogo   AssetRole = "logo"
+	AssetIcon   AssetRole = "icon"
+)
+
+// shardedDir spreads ids over two levels of directories by the first four
+// hex digits: aa/bb/<id>.
+func shardedDir(id string) string {
+	hex := strings.ReplaceAll(id, "-", "")
+	aa, bb := sliceClamp(hex, 0, 2), sliceClamp(hex, 2, 4)
+	return aa + "/" + bb + "/" + id
+}
+
+func sliceClamp(s string, from, to int) string {
+	from, to = min(from, len(s)), min(to, len(s))
+	return s[from:to]
+}
+
+// ClipAssetDir is the folder of every object of one clip. Keys are relative
+// to the clip store's root, which already means "clips", so there is no
+// clips/ prefix.
+func ClipAssetDir(clipID string) string {
+	return shardedDir(clipID)
+}
+
+// VersionedAssetKey is the key of one version of a user or game asset:
+// aa/bb/<id>/<role>-<32 hex>.webp. User and game assets share the assets
+// root; which one a key belongs to lives in the URL prefix and the serving
+// route, not in the key, and the key checks of the upload and admin routes
+// assume exactly this bare shape.
+func VersionedAssetKey(id string, role AssetRole, versionID string) (string, error) {
+	version := strings.ToLower(strings.ReplaceAll(versionID, "-", ""))
+	if !isLowerHex(version, 32) {
+		return "", errors.New("asset version must be a UUID")
+	}
+	return shardedDir(id) + "/" + string(role) + "-" + version + ".webp", nil
+}
+
+// AssetRoleKeyBase is the key prefix shared by every version of one user or
+// game asset role.
+func AssetRoleKeyBase(id string, role AssetRole) string {
+	return shardedDir(id) + "/" + string(role)
+}
+
+func isLowerHex(s string, n int) bool {
+	if len(s) != n {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
+			return false
+		}
+	}
+	return true
+}
+
+// ThumbnailWidths are the widths of the WebP variants written beside each
+// clip thumbnail.
+var ThumbnailWidths = [...]int{320, 640, 1280}
+
+// ThumbnailVariantKey is the key of a thumbnail's resized WebP variant.
+func ThumbnailVariantKey(thumbKey string, width int) string {
+	return thumbKey + ".w" + strconv.Itoa(width) + ".webp"
+}
+
+// ParseThumbnailWidth returns the width a string names exactly, if it is one
+// of ThumbnailWidths.
+func ParseThumbnailWidth(value string) (int, bool) {
+	for _, width := range ThumbnailWidths {
+		if strconv.Itoa(width) == value {
+			return width, true
+		}
+	}
+	return 0, false
+}
+
+// ThumbnailVariantBase returns the thumbnail a variant key was made from, or
+// false for any other key.
+func ThumbnailVariantBase(key string) (string, bool) {
+	rest, ok := strings.CutSuffix(key, ".webp")
+	if !ok {
+		return "", false
+	}
+	i := strings.LastIndex(rest, ".w")
+	if i < 0 {
+		return "", false
+	}
+	digits := rest[i+2:]
+	if digits == "" || strings.Trim(digits, "0123456789") != "" {
+		return "", false
+	}
+	if _, ok := ParseThumbnailWidth(digits); !ok {
+		return "", false
+	}
+	return key[:i], true
+}
+
+// ThumbnailVariantKeys lists a thumbnail's variant keys; none for a key that
+// is itself a variant.
+func ThumbnailVariantKeys(thumbKey string) []string {
+	if _, ok := ThumbnailVariantBase(thumbKey); ok {
+		return nil
+	}
+	keys := make([]string, 0, len(ThumbnailWidths))
+	for _, width := range ThumbnailWidths {
+		keys = append(keys, ThumbnailVariantKey(thumbKey, width))
+	}
+	return keys
+}
+
+// ClipKeyNamespace tells which store a clip-owned key lives in, so a deletion
+// intent targets the same physical store as normal clip IO: thumb-*.jpg (and
+// its resized variants, which live beside it) in thumbnails, everything else
+// in clips.
+func ClipKeyNamespace(key string) Namespace {
+	thumbKey := key
+	if base, ok := ThumbnailVariantBase(key); ok {
+		thumbKey = base
+	}
+	filename := strings.ToLower(thumbKey[strings.LastIndex(thumbKey, "/")+1:])
+	if strings.HasPrefix(filename, "thumb-") && strings.HasSuffix(filename, ".jpg") {
+		return NamespaceThumbnails
+	}
+	return NamespaceClips
+}
+
+// ErrInvalidKey is returned for a key that is not one canonical relative
+// object key.
+var ErrInvalidKey = errors.New("invalid storage key")
+
+// ValidateKey requires one canonical, relative object key. Rejecting aliases
+// such as a/../b matters because namespace+key is the identity that
+// deduplicates deletion intents.
+func ValidateKey(key string) error {
+	if n := utf8.RuneCountInString(key); n == 0 || n > 2048 {
+		return fmt.Errorf("%w: must be between 1 and 2048 characters", ErrInvalidKey)
+	}
+	if strings.ContainsAny(key, "\\\x00?#") {
+		return fmt.Errorf("%w: must use safe forward-slash segments", ErrInvalidKey)
+	}
+	for segment := range strings.SplitSeq(key, "/") {
+		if segment == "" || segment == "." || segment == ".." {
+			return fmt.Errorf("%w: must be a canonical relative path", ErrInvalidKey)
+		}
+	}
+	return nil
+}
+
+// clipKeyClipID attributes a single-file clip object to its sharded clip
+// folder: aa/bb/<uuid>/<file>, where aa/bb match the id.
+func clipKeyClipID(key string) (string, bool) {
+	parts := strings.Split(key, "/")
+	if len(parts) != 4 || parts[3] == "" {
+		return "", false
+	}
+	id := strings.ToLower(parts[2])
+	if !isUUID(id) {
+		return "", false
+	}
+	dir := strings.ToLower(parts[0] + "/" + parts[1] + "/" + parts[2])
+	if ClipAssetDir(id) != dir {
+		return "", false
+	}
+	return id, true
+}
+
+func isUUID(s string) bool {
+	if len(s) != 36 {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		switch i {
+		case 8, 13, 18, 23:
+			if s[i] != '-' {
+				return false
+			}
+		default:
+			c := s[i]
+			if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
+				return false
+			}
+		}
+	}
+	return true
+}
