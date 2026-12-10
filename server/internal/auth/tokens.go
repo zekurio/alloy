@@ -21,7 +21,9 @@ func RandomToken(n int) string {
 // SHA-256 of its text. Only the hash is ever written to the database.
 func HashToken(token string) string {
 	sum := sha256.Sum256([]byte(token))
-	return base64.RawURLEncoding.EncodeToString(sum[:])
+	var out [43]byte // base64.RawURLEncoding.EncodedLen(sha256.Size)
+	base64.RawURLEncoding.Encode(out[:], sum[:])
+	return string(out[:])
 }
 
 // ConstantTimeEqual compares two secrets without leaking where they differ.

@@ -26,6 +26,8 @@ func run() error {
 		return err
 	}
 	log := logx.New(e.LogJSON)
+	// Runs after app.Close, so the shutdown's own lines are written too.
+	defer logx.Flush(log)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

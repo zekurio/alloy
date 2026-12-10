@@ -2,6 +2,7 @@ package auth
 
 import (
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -61,12 +62,71 @@ func (c Cookies) clear(w http.ResponseWriter, name, path string) {
 	})
 }
 
+// read returns the value of the first valid cookie called name, exactly as
+// r.Cookie(name) would, but without allocating: every request with a cookie
+// header looks for the session cookie, often more than once.
+//
+// It mirrors net/http's readCookies: Cookie lines and their parts are trimmed
+// of ASCII space, a part whose value has an invalid byte is skipped, one pair
+// of surrounding double quotes is stripped, and a header with more than
+// maxCookies cookies counts as none (net/http's default httpcookiemaxnum).
 func read(r *http.Request, name string) string {
-	cookie, err := r.Cookie(name)
-	if err != nil {
+	lines := r.Header["Cookie"]
+	if len(lines) == 0 {
 		return ""
 	}
-	return cookie.Value
+	count := 0
+	for _, line := range lines {
+		count += strings.Count(line, ";") + 1
+	}
+	if count > maxCookies {
+		return ""
+	}
+	for _, line := range lines {
+		line = trimSpace(line)
+		var part string
+		for len(line) > 0 {
+			part, line, _ = strings.Cut(line, ";")
+			part = trimSpace(part)
+			if part == "" {
+				continue
+			}
+			key, value, _ := strings.Cut(part, "=")
+			if trimSpace(key) != name {
+				continue
+			}
+			if value, ok := cookieValue(value); ok {
+				return value
+			}
+		}
+	}
+	return ""
+}
+
+const maxCookies = 3000
+
+func trimSpace(s string) string {
+	for len(s) > 0 && isSpace(s[0]) {
+		s = s[1:]
+	}
+	for len(s) > 0 && isSpace(s[len(s)-1]) {
+		s = s[:len(s)-1]
+	}
+	return s
+}
+
+func isSpace(b byte) bool { return b == ' ' || b == '\t' || b == '\n' || b == '\r' }
+
+func cookieValue(raw string) (string, bool) {
+	if len(raw) > 1 && raw[0] == '"' && raw[len(raw)-1] == '"' {
+		raw = raw[1 : len(raw)-1]
+	}
+	for i := 0; i < len(raw); i++ {
+		if b := raw[i]; b < 0x20 || b >= 0x7f || b == '"' || b == ';' || b == '\\' {
+			return "", false
+		}
+	}
+	return raw, true
 }
 
 // SessionToken returns the request's session token, or "".
