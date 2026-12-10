@@ -197,13 +197,18 @@ for (const [path, pathValue] of Object.entries(node(spec.paths))) {
       .map((item) => deref(item, "parameters"))
     const pathParams = parameterObject(parameters, "path")
     const queryParams = parameterObject(parameters, "query")
+    const queryRequired = parameters.some(
+      (item) => item.in === "query" && item.required === true,
+    )
     const body = bodyType(operation)
     const bodyRequired =
       body !== null &&
       deref(operation.requestBody, "requestBodies").required === true
     const fields = [
       pathParams ? `    path: ${pathParams}` : null,
-      queryParams ? `    query?: ${queryParams}` : null,
+      queryParams
+        ? `    query${queryRequired ? "" : "?"}: ${queryParams}`
+        : null,
       body ? `    body${bodyRequired ? "" : "?"}: ${body}` : null,
       `    response: ${responseType(operation)}`,
     ].filter((field) => field !== null)

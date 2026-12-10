@@ -1694,7 +1694,7 @@ export interface Operations {
     path: {
       clipId: string
     }
-    query?: {
+    query: {
       sourceVersion: string
     }
     body: RawBody
@@ -1826,7 +1826,7 @@ export interface Operations {
   }
   /** oEmbed document for a clip permalink — `GET /oembed` */
   getOEmbed: {
-    query?: {
+    query: {
       url: string
       format?: "json"
       maxwidth?: number
@@ -1858,7 +1858,7 @@ export interface Operations {
   }
   /** Search clips, games and users — `GET /search` */
   search: {
-    query?: {
+    query: {
       q: string
       limit?: number
     }
@@ -1866,7 +1866,7 @@ export interface Operations {
   }
   /** Autocomplete hashtags by prefix — `GET /tags` */
   listTagSuggestions: {
-    query?: {
+    query: {
       q: string
     }
     response: TagSuggestionList
@@ -1902,14 +1902,14 @@ export interface Operations {
   }
   /** Search SteamGridDB for games — `GET /games/catalog/search` */
   searchGameCatalog: {
-    query?: {
+    query: {
       q: string
     }
     response: CatalogGameSearchResultList
   }
   /** Search the local game catalogue — `GET /games/search` */
   searchGames: {
-    query?: {
+    query: {
       q: string
     }
     response: GameRefList
@@ -1947,7 +1947,7 @@ export interface Operations {
   }
   /** Search users by username — `GET /users` */
   listUsers: {
-    query?: {
+    query: {
       q: string
       limit?: number
     }
@@ -2075,7 +2075,7 @@ export interface Operations {
     path: {
       gameId: string
     }
-    query?: {
+    query: {
       role: AdminGameAssetRole
     }
     response: AdminGameArtworkList

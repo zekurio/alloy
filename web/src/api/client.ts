@@ -37,10 +37,12 @@ type PathInput<K extends OperationId> = Operations[K] extends {
   : { path?: undefined }
 
 type QueryInput<K extends OperationId> = Operations[K] extends {
-  query?: infer Query
+  query: infer Query
 }
-  ? { query?: Query }
-  : { query?: undefined }
+  ? { query: Query }
+  : Operations[K] extends { query?: infer Query }
+    ? { query?: Query }
+    : { query?: undefined }
 
 type BodyInput<K extends OperationId> = Operations[K] extends {
   body: infer Body
@@ -144,7 +146,7 @@ function buildUrl(operation: OperationId, input: UrlInput | undefined): string {
 }
 
 type UrlArgs<K extends OperationId> =
-  Partial<PathInput<K>> extends PathInput<K>
+  Partial<PathInput<K> & QueryInput<K>> extends PathInput<K> & QueryInput<K>
     ? [input?: PathInput<K> & QueryInput<K>]
     : [input: PathInput<K> & QueryInput<K>]
 
