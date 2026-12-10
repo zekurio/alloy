@@ -42,6 +42,21 @@ func parseIP(value string) (netip.Addr, bool) {
 	return addr.Unmap(), true
 }
 
+// joinedHeader returns every line of a header as one comma-separated list.
+// A proxy may add its own X-Forwarded-For line instead of appending to the
+// client's; reading only the first line would then trust what the client
+// wrote.
+func joinedHeader(h http.Header, name string) string {
+	values := h.Values(name)
+	switch len(values) {
+	case 0:
+		return ""
+	case 1:
+		return values[0]
+	}
+	return strings.Join(values, ",")
+}
+
 // ClientIP returns the request's client address, or "" when the socket
 // address is unknown.
 func (c *ClientIPResolver) ClientIP(r *http.Request) string {
@@ -53,7 +68,7 @@ func (c *ClientIPResolver) ClientIP(r *http.Request) string {
 	if !ok {
 		return ""
 	}
-	forwardedFor := r.Header.Get("X-Forwarded-For")
+	forwardedFor := joinedHeader(r.Header, "X-Forwarded-For")
 	if !c.isTrusted(nearest) {
 		if strings.TrimSpace(forwardedFor) != "" {
 			// Behind a reverse proxy that is not listed, every request looks
@@ -70,7 +85,7 @@ func (c *ClientIPResolver) ClientIP(r *http.Request) string {
 	}
 
 	if strings.TrimSpace(strings.ReplaceAll(forwardedFor, ",", "")) == "" {
-		if realIP, ok := parseIP(r.Header.Get("X-Real-Ip")); ok {
+		if realIP, ok := parseIP(joinedHeader(r.Header, "X-Real-Ip")); ok {
 			return realIP.String()
 		}
 		return nearest.String()

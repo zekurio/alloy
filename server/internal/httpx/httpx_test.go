@@ -209,6 +209,27 @@ func TestClientIP(t *testing.T) {
 	}
 }
 
+// A proxy such as HAProxy adds its own X-Forwarded-For line after the one the
+// client sent, so the client's line must not be read on its own.
+func TestClientIPRepeatedHeaderLines(t *testing.T) {
+	resolver := NewClientIPResolver([]netip.Prefix{netip.MustParsePrefix("127.0.0.1/32")}, logx.Discard())
+	req := httptest.NewRequest("GET", "/", nil)
+	req.RemoteAddr = "127.0.0.1:1234"
+	req.Header.Add("X-Forwarded-For", "6.6.6.6")
+	req.Header.Add("X-Forwarded-For", "203.0.113.9")
+	if got := resolver.ClientIP(req); got != "203.0.113.9" {
+		t.Errorf("two X-Forwarded-For lines: got %q", got)
+	}
+
+	req = httptest.NewRequest("GET", "/", nil)
+	req.RemoteAddr = "127.0.0.1:1234"
+	req.Header.Add("X-Real-Ip", "6.6.6.6")
+	req.Header.Add("X-Real-Ip", "203.0.113.9")
+	if got := resolver.ClientIP(req); got != "127.0.0.1" {
+		t.Errorf("two X-Real-Ip lines: got %q", got)
+	}
+}
+
 func TestTimeJSON(t *testing.T) {
 	encoded, _ := json.Marshal(Time(time.Date(2026, 1, 31, 12, 0, 0, 123456789, time.FixedZone("x", 3600))))
 	if string(encoded) != `"2026-01-31T11:00:00.123Z"` {
