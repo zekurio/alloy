@@ -3550,8 +3550,10 @@ paths:
       tags: [media]
       summary: Uncut stored source, for the owner's trim editor
       description: |
-        The stored source exactly as uploaded, ignoring any trim cut, so a
-        re-trim can widen a previous cut. Content type is the stored source
+        The stored source, ignoring any trim cut, so a re-trim can widen a
+        previous cut. It holds the uploaded streams unchanged; processing may
+        have rewritten the MP4 container to put its index first, so the bytes
+        and size can differ from the upload. Content type is the stored source
         content type (`video/mp4`, or an image type for screenshots).
 
         Access (policy "ownerAsset"): only the clip's owner or an admin (both
