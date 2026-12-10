@@ -26,29 +26,6 @@ func assetVersionPtr(key *string) *string {
 	return &v
 }
 
-// SourceIsBroadlyDecodable reports whether the plain <video> players of embed
-// scrapers can be expected to decode a file with this RFC 6381 codec string:
-// H.264 video and, when audio entries are present, AAC. A source with e.g.
-// AC-3 audio would play silently, so embeds prefer the AAC og rendition.
-func SourceIsBroadlyDecodable(codecs *string) bool {
-	if codecs == nil || *codecs == "" {
-		return false
-	}
-	for i, part := range strings.Split(*codecs, ",") {
-		codec := strings.ToLower(strings.TrimSpace(part))
-		if i == 0 {
-			if !strings.HasPrefix(codec, "avc1.") {
-				return false
-			}
-			continue
-		}
-		if !strings.HasPrefix(codec, "mp4a.40.") {
-			return false
-		}
-	}
-	return true
-}
-
 const mediaBase = "/api/v1/clips/"
 
 // ThumbnailPath is the versioned path of a clip's full poster JPEG.

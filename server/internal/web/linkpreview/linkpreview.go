@@ -305,10 +305,29 @@ func ClipIDFromPermalink(value, origin string) string {
 		return ""
 	}
 	u := base.ResolveReference(ref)
-	if !strings.EqualFold(u.Scheme, base.Scheme) || !strings.EqualFold(u.Host, base.Host) {
+	if base.Host == "" || originOf(u) != originOf(base) {
 		return ""
 	}
 	return ClipIDFromPath(u.EscapedPath())
+}
+
+// originOf is a URL's origin as a browser serializes it: lowercase scheme and
+// host, default port omitted, so https://x:443 and https://X are one origin
+// (the legacy check compared URL.origin).
+func originOf(u *url.URL) string {
+	scheme := strings.ToLower(u.Scheme)
+	host := strings.ToLower(u.Hostname())
+	port := u.Port()
+	if (scheme == "http" && port == "80") || (scheme == "https" && port == "443") {
+		port = ""
+	}
+	if strings.Contains(host, ":") {
+		host = "[" + host + "]"
+	}
+	if port != "" {
+		host += ":" + port
+	}
+	return scheme + "://" + host
 }
 
 // encodeURIComponent matches JavaScript's: everything but A-Z a-z 0-9 and

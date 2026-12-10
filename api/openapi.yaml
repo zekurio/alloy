@@ -3538,6 +3538,7 @@ paths:
         `Last-Modified`. Conditional requests, `Range` and `HEAD` work as
         described on `getClipSource`.
       security:
+        - {}
         - sessionCookie: []
       parameters:
         - $ref: '#/components/parameters/ClipId'
@@ -3587,6 +3588,7 @@ paths:
         `ETag: "wfm-<waveformVersion>"`, plus `Last-Modified`. Conditional
         requests, `Range` and `HEAD` work as described on `getClipSource`.
       security:
+        - {}
         - sessionCookie: []
       parameters:
         - $ref: '#/components/parameters/ClipId'

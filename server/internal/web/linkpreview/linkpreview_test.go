@@ -81,15 +81,18 @@ func TestClipIDFromPath(t *testing.T) {
 
 func TestClipIDFromPermalink(t *testing.T) {
 	for value, want := range map[string]string{
-		origin + "/games/cs2/clips/abc":         "abc",
-		origin + "/games/cs2/clips/abc/?x=1#y":  "abc",
-		"/games/cs2/clips/abc":                  "abc",
-		"https://ALLOY.example/games/a/clips/b": "b",
-		"https://evil.example/games/a/clips/b":  "",
-		"//evil.example/games/a/clips/b":        "",
-		"http://alloy.example/games/a/clips/b":  "",
-		origin + "/u/someone":                   "",
-		"%zz":                                   "",
+		origin + "/games/cs2/clips/abc":              "abc",
+		origin + "/games/cs2/clips/abc/?x=1#y":       "abc",
+		"/games/cs2/clips/abc":                       "abc",
+		"https://ALLOY.example/games/a/clips/b":      "b",
+		"https://alloy.example:443/games/a/clips/b":  "b",
+		"https://alloy.example:8443/games/a/clips/b": "",
+		"::not a url":                          "",
+		"https://evil.example/games/a/clips/b": "",
+		"//evil.example/games/a/clips/b":       "",
+		"http://alloy.example/games/a/clips/b": "",
+		origin + "/u/someone":                  "",
+		"%zz":                                  "",
 	} {
 		if got := ClipIDFromPermalink(value, origin); got != want {
 			t.Errorf("ClipIDFromPermalink(%q) = %q, want %q", value, got, want)

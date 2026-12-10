@@ -88,10 +88,11 @@ type Clip struct {
 	Tags     []string         `json:"tags"`
 
 	// Server-only state the embed and access helpers need.
-	sourceKey      *string
-	cutKey         *string
-	cutCodecs      *string
-	authorDisabled bool
+	sourceKey       *string
+	cutKey          *string
+	cutCodecs       *string
+	thumbStorageKey *string
+	authorDisabled  bool
 }
 
 // Rendition is the ClipRendition schema.
@@ -103,7 +104,8 @@ type Rendition struct {
 	Codecs  string `json:"codecs"`
 	Version string `json:"version"`
 
-	og bool
+	og  bool
+	key string // storage key, for link previews (see Clip.LinkPreview)
 }
 
 // OG reports whether this tier is the one link previews embed.

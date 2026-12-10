@@ -185,12 +185,13 @@ func (s *scanner) clip(withMentions bool) Clip {
 		// The foreign key sets game_id to null when a game is deleted, and
 		// the join reads the same snapshot, so a set game_id always finds
 		// its row here.
-		GameRef:        r.gameRef.Ref(),
-		Tags:           r.tags,
-		sourceKey:      r.sourceKey,
-		cutKey:         r.cutKey,
-		cutCodecs:      r.cutCodecs,
-		authorDisabled: r.authorDisabled,
+		GameRef:         r.gameRef.Ref(),
+		Tags:            r.tags,
+		sourceKey:       r.sourceKey,
+		cutKey:          r.cutKey,
+		cutCodecs:       r.cutCodecs,
+		thumbStorageKey: r.thumbKey,
+		authorDisabled:  r.authorDisabled,
 	}
 	if c.Tags == nil {
 		c.Tags = []string{}
@@ -220,6 +221,7 @@ func (s *scanner) clip(withMentions bool) Clip {
 			Codecs:  r.rCodecs[i],
 			Version: AssetVersion(r.rKeys[i]),
 			og:      r.rOG[i],
+			key:     r.rKeys[i],
 		}
 	}
 	if withMentions {
