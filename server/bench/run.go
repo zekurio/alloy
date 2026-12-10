@@ -79,7 +79,7 @@ func scenarios() []scenario {
 		{Name: "clip_detail_auth", Method: "GET", NodePath: "/api/clips/{clip}", GoPath: "/api/v1/clips/{clip}", Auth: true, Vary: varyClip, Verify: verifyObject},
 		{Name: "session", Method: "GET", NodePath: "/api/auth/session", GoPath: "/api/v1/auth/session", Auth: true, Verify: verifyObject},
 		{Name: "search", Method: "GET", NodePath: "/api/search?q={q}", GoPath: "/api/v1/search?q={q}", Vary: varySearch, Verify: verifySearch},
-		{Name: "games_list", Method: "GET", NodePath: "/api/games?limit=24", GoPath: "/api/v1/games?limit=24", Verify: verifyArray},
+		{Name: "games_list", Method: "GET", NodePath: "/api/games?limit=24", GoPath: "/api/v1/games?limit=24", Verify: verifyItems},
 		{Name: "game_detail", Method: "GET", NodePath: "/api/games/{slug}", GoPath: "/api/v1/games/{slug}", Vary: varySlug, Verify: verifyObject},
 		{Name: "profile", Method: "GET", NodePath: "/api/users/{username}", GoPath: "/api/v1/users/{username}", Vary: varyUsername, Verify: verifyObject},
 		{Name: "profile_clips", Method: "GET", NodePath: "/api/users/{username}/media?limit=24", GoPath: "/api/v1/users/{username}/clips?limit=24", Vary: varyUsername, Verify: verifyItems},
