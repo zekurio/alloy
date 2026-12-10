@@ -26,6 +26,7 @@ import {
   type InfiniteList,
   type ListEdit,
 } from "./infinite-list"
+import { retryRateLimited } from "./retry-rate-limited"
 import { usePolling } from "./use-polling"
 import { invalidateStorageUsage, userKeys } from "./user-queries"
 
@@ -360,11 +361,13 @@ export async function updateClipImage(
   file: Blob,
   sourceVersion: string,
 ): Promise<Clip> {
-  const row = await api.replaceClipImage({
-    path: { clipId },
-    query: { sourceVersion },
-    body: file,
-  })
+  const row = await retryRateLimited(() =>
+    api.replaceClipImage({
+      path: { clipId },
+      query: { sourceVersion },
+      body: file,
+    }),
+  )
   applyClipRow(row)
   invalidateStorageUsage()
   return row

@@ -14,6 +14,7 @@ import type { UpdateAdminGameRequest } from "@/api/schema.gen"
 import { errorMessage } from "@/lib/error-message"
 import { createForm } from "@/lib/form"
 import { createObjectUrl, revokeObjectUrl } from "@/lib/object-url"
+import { retryRateLimited } from "@/lib/retry-rate-limited"
 import { Button } from "@/ui/components/button"
 import { DatePicker } from "@/ui/components/date-picker"
 import { Field, FieldError, FieldLabel } from "@/ui/components/field"
@@ -151,7 +152,7 @@ function CreateGameForm(props: { onCreated: () => void }) {
   const [creating, setCreating] = createOptimistic(false)
   const createGame = action(async function* (body: FormData) {
     setCreating(true)
-    const created = await api.createAdminGame({ body })
+    const created = await retryRateLimited(() => api.createAdminGame({ body }))
     yield
     invalidateAdminGames()
     return created
@@ -313,7 +314,9 @@ function EditGameForm(props: {
       try {
         if (Object.keys(patch).length > 0) {
           setSavedGame(
-            await api.updateAdminGame({ path: { gameId }, body: patch }),
+            await retryRateLimited(() =>
+              api.updateAdminGame({ path: { gameId }, body: patch }),
+            ),
           )
           artwork.replace(uploads)
         }
@@ -321,10 +324,12 @@ function EditGameForm(props: {
           const upload = uploads[item]
           if (upload?.kind !== "file") continue
           setSavedGame(
-            await api.replaceAdminGameAsset({
-              path: { gameId, role: item },
-              body: upload.file,
-            }),
+            await retryRateLimited(() =>
+              api.replaceAdminGameAsset({
+                path: { gameId, role: item },
+                body: upload.file,
+              }),
+            ),
           )
           artwork.stage(item, null)
         }

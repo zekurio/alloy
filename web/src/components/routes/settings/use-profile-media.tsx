@@ -6,6 +6,7 @@ import { api } from "@/api/client"
 import { ImageCropDialog } from "@/components/media/image-crop-dialog"
 import { errorMessage } from "@/lib/error-message"
 import { refreshAfterWrite } from "@/lib/refresh-after-write"
+import { retryRateLimited } from "@/lib/retry-rate-limited"
 import { currentUser, loadSession, setCurrentUser } from "@/lib/session"
 import { userImageSrc } from "@/lib/user-display"
 import { invalidateProfileIdentityCaches } from "@/lib/user-queries"
@@ -122,8 +123,8 @@ async function runChange(change: ProfileMediaChange): Promise<string | null> {
   if (change.kind === "upload") {
     const user =
       change.mode === "avatar"
-        ? await api.putMyAvatar({ body: change.blob })
-        : await api.putMyBanner({ body: change.blob })
+        ? await retryRateLimited(() => api.putMyAvatar({ body: change.blob }))
+        : await retryRateLimited(() => api.putMyBanner({ body: change.blob }))
     return change.mode === "avatar" ? user.image : user.banner
   }
   if (change.mode === "avatar") await api.deleteMyAvatar()
