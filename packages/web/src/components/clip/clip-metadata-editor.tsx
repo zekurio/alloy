@@ -18,19 +18,20 @@ import {
 } from "./clip-metadata-pickers"
 
 const INLINE_PICKER_INPUT_CLASS = cn(
-  "h-8! rounded-lg bg-surface-raised text-sm leading-4 font-semibold sm:h-8!",
+  // Same shape, padding and type as the display Chip, so opening the picker
+  // swaps the label for a caret without the control changing size or weight.
+  "h-8! rounded-full border-border bg-surface text-sm leading-4 font-medium sm:h-8!",
   "[&_[data-slot=input-group-addon]]:py-0",
-  "[&_[data-slot=input-group-addon][data-align=inline-start]]:pl-2.5",
+  "[&_[data-slot=input-group-addon][data-align=inline-start]]:pl-3",
   "[&_[data-slot=input-group-control]]:text-sm",
   "[&_[data-slot=input-group-control]]:leading-4",
-  "[&_[data-slot=input-group-control]]:font-semibold",
+  "[&_[data-slot=input-group-control]]:font-medium",
   // Center the input's line box with flex like the display chip's text span.
   // A stretched (h-full) native input centers text by font ascent/descent,
   // which Chromium rounds differently from the chip's line-box centering,
   // so the game name jumps a pixel when the picker opens.
   "[&_[data-slot=input-group-control]]:h-auto",
   "[&_[data-slot=input-group-control]]:pl-2!",
-  "[&_[data-slot=input-group-control]]:placeholder:font-semibold",
   "[&_[data-slot=input-group-control]]:placeholder:text-foreground-muted",
   "[&_svg:not([class*='size-'])]:size-4",
 )

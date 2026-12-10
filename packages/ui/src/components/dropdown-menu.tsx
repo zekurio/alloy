@@ -41,7 +41,7 @@ function DropdownMenuContent({
           data-slot="dropdown-menu-content"
           className={cn(
             "z-50 max-h-(--available-height) w-(--anchor-width) min-w-[180px] max-md:min-w-48",
-            "overflow-x-hidden overflow-y-auto rounded-md bg-surface-raised p-0.5 text-foreground max-md:rounded-lg max-md:p-1",
+            "overflow-x-hidden overflow-y-auto rounded-lg bg-surface-raised p-1 text-foreground",
             "border border-border-strong shadow-md",
             POPUP_MOTION_CLASS_NAME,
             "outline-none",
@@ -82,7 +82,7 @@ function DropdownMenuItem({
         "data-[variant=destructive]:data-highlighted:bg-danger-soft data-[variant=destructive]:data-highlighted:text-danger",
         "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-foreground-dim",
         "data-[variant=destructive]:[&_svg]:text-danger",
-        "max-md:h-10 max-md:rounded-lg max-md:[&_svg]:size-[18px]",
+        "max-md:h-10 max-md:[&_svg]:size-[18px]",
         className,
       )}
       {...props}
@@ -109,7 +109,7 @@ function DropdownMenuCheckboxItem({
         "data-inset:pl-6",
         "data-disabled:pointer-events-none data-disabled:opacity-50",
         "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        "max-md:h-10 max-md:rounded-lg max-md:[&_svg:not([class*='size-'])]:size-[18px]",
+        "max-md:h-10 max-md:[&_svg:not([class*='size-'])]:size-[18px]",
         className,
       )}
       checked={checked}
@@ -150,7 +150,7 @@ function DropdownMenuRadioItem({
         "data-inset:pl-6",
         "data-disabled:pointer-events-none data-disabled:opacity-50",
         "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        "max-md:h-10 max-md:rounded-lg max-md:[&_svg:not([class*='size-'])]:size-[18px]",
+        "max-md:h-10 max-md:[&_svg:not([class*='size-'])]:size-[18px]",
         className,
       )}
       {...props}
@@ -172,7 +172,7 @@ function DropdownMenuSeparator({ className, ...props }: Menu.Separator.Props) {
   return (
     <Menu.Separator
       data-slot="dropdown-menu-separator"
-      className={cn("my-0.5 h-px bg-border", className)}
+      className={cn("-mx-1 my-1 h-px bg-border", className)}
       {...props}
     />
   )
