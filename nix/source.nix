@@ -24,9 +24,6 @@ lib.cleanSourceWith {
       "dist"
       "nix"
       "node_modules"
-      "release"
-      "resources"
-      "target"
     ])
     && !(lib.hasSuffix ".pyc" name);
 }

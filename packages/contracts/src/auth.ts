@@ -25,14 +25,6 @@ export interface PendingOAuthLink {
   accountLabel: string | null
 }
 
-/**
- * How a session was created: a browser sign-in, or the desktop app's code
- * exchange. Set by the endpoint that creates the session, never derived from
- * the client's User-Agent.
- */
-export const AUTH_SESSION_CLIENT_KINDS = ["web", "desktop"] as const
-export type AuthSessionClientKind = (typeof AUTH_SESSION_CLIENT_KINDS)[number]
-
 /** Browser families the server recognizes in a session's User-Agent. */
 const AUTH_SESSION_BROWSERS = [
   "Firefox",
@@ -64,9 +56,6 @@ export interface AuthSessionSummary {
   id: string
   /** The session that made this request. */
   current: boolean
-  clientKind: AuthSessionClientKind
-  /** Computer name reported by the desktop app. Null for browsers. */
-  deviceName: string | null
   browser: AuthSessionBrowser | null
   os: AuthSessionOperatingSystem | null
   /** Address of the last request that moved the session's idle deadline. */

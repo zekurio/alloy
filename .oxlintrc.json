@@ -135,7 +135,7 @@
       }
     },
     {
-      "files": ["scripts/**", "packages/desktop/scripts/**"],
+      "files": ["scripts/**"],
       "rules": {
         "no-console": "off"
       }

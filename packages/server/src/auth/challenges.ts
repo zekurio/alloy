@@ -8,8 +8,8 @@ import { and, eq, gt } from "drizzle-orm"
 import { wakeAuthChallengeExpiryWorker } from "./challenge-expiry"
 
 // Single-use rows with a deadline: OAuth state and pending links, WebAuthn
-// challenges, desktop link codes, account reactivation tokens, and passkey
-// links. The expiry worker sweeps them.
+// challenges, account reactivation tokens, and passkey links. The expiry
+// worker sweeps them.
 
 type ChallengeMatch =
   | { purpose: string; id: string }

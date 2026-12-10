@@ -28,9 +28,7 @@ export interface ExtractedPoster {
 
 /**
  * Poster frame extraction: grab a frame at the requested timestamp or from the
- * standard automatic candidates, and return a JPEG + BlurHash. The rules are
- * the desktop library's (`capture_library/poster.rs`), so a clip keeps its
- * picture after upload:
+ * standard automatic candidates, and return a JPEG + BlurHash:
  * - a candidate whose grab fails is skipped, since one seek can fail where
  *   another works, e.g. past the end of a video stream the audio outlasts;
  * - the first blank frame is the fallback, so a clip that is black throughout

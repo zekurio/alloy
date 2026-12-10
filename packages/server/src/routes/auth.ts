@@ -40,7 +40,6 @@ import { deleteUserAccount } from "@alloy/server/users/account-deletion"
 import { accountDeletionState } from "@alloy/server/users/account-deletion-state"
 import { Hono, type Context } from "hono"
 
-import { authDesktopRoute } from "./auth-desktop"
 import { authOAuthRoute } from "./auth-oauth-routes"
 import { authPasskeyRoutes } from "./auth-passkey-routes"
 import { authRecoveryRoutes } from "./auth-recovery-routes"
@@ -110,9 +109,7 @@ export const authRoute = new Hono()
   .get("/session", async (c) => {
     const session = await getSession(c)
     const token = readSessionToken(c)
-    // Renewing the cookie with the same token restarts its lifetime and moves
-    // the desktop app's injected cookie over to the server's own host-only
-    // `alloy_session`.
+    // Renewing the cookie with the same token restarts its lifetime.
     if (session && token) setSessionCookie(c, token)
     else if (token) clearSessionCookies(c)
     return c.json(session ? await publicSessionData(session) : null)
@@ -185,5 +182,4 @@ export const authRoute = new Hono()
       return badRequestFromCause(c, cause, "Could not delete user.")
     }
   })
-  .route("/desktop", authDesktopRoute)
   .route("/", authOAuthRoute)

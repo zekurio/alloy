@@ -178,7 +178,6 @@ function OAuthLinkConfirm({
             "[auth] Discarding pending OAuth link failed.",
             error,
           )
-        // The target may be a server path such as the desktop handshake.
         if (redirectTo) window.location.assign(redirectTo)
         else void navigate({ to: "/", replace: true })
         return true

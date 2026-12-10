@@ -26,6 +26,8 @@ export const MEDIA_MESSAGES = {
   "Be the first to post one.": "Sei der Erste, der etwas postet.",
   Bitrate: "Bitrate",
   Blur: "Weichzeichnen",
+  "Captures and clips will appear here.":
+    "Aufnahmen und Clips erscheinen hier.",
   "Choose an MP4 video or a PNG, JPEG, or WebP image.":
     "Wähle ein MP4-Video oder ein Bild im Format PNG, JPEG oder WebP.",
   "Choose date": "Datum wählen",
@@ -81,6 +83,8 @@ export const MEDIA_MESSAGES = {
   "Couldn't reach SteamGridDB": "SteamGridDB konnte nicht erreicht werden",
   "Couldn't search": "Suche fehlgeschlagen",
   "Couldn't share clip": "Clip konnte nicht geteilt werden",
+  "Couldn't start download": "Download konnte nicht gestartet werden",
+  "Couldn't start re-encode": "Neukodierung konnte nicht gestartet werden",
   "Couldn't trim the clip": "Clip konnte nicht zugeschnitten werden",
   "Couldn't update the poster": "Poster konnte nicht aktualisiert werden",
   "Couldn't update visibility": "Sichtbarkeit konnte nicht aktualisiert werden",
@@ -106,12 +110,15 @@ export const MEDIA_MESSAGES = {
   "Download a zip archive with the original files for your clips.":
     "Lade ein ZIP-Archiv mit den Originaldateien deiner Clips herunter.",
   "Download clips": "Clips herunterladen",
+  Downloading: "Wird heruntergeladen",
   "Drag image to reposition crop":
     "Zieh das Bild, um den Ausschnitt neu zu positionieren",
   "Drag to scrub, pinch to zoom": "Zum Spulen ziehen, zum Zoomen kneifen",
   "Edit cover": "Cover bearbeiten",
   "Edit icon": "Symbol bearbeiten",
   "Edit {title}": "{title} bearbeiten",
+  "Everything you've uploaded, public or not":
+    "Alles, was du hochgeladen hast, ob öffentlich oder nicht",
   "Exit fullscreen": "Vollbild beenden",
   Failed: "Fehlgeschlagen",
   "File Location": "Dateispeicherort",
@@ -178,6 +185,7 @@ export const MEDIA_MESSAGES = {
     "Keine Treffer für {query}. Probiere einen anderen Titel, ein anderes Spiel, eine andere Datei oder einen anderen Nutzer.",
   "Nothing in the queue": "Nichts in der Warteschlange",
   Oldest: "Älteste",
+  "On Server": "Auf dem Server",
   "Open clip: {title}": "Clip öffnen: {title}",
   "Open screenshot: {title}": "Screenshot öffnen: {title}",
   Original: "Original",
@@ -242,6 +250,7 @@ export const MEDIA_MESSAGES = {
   "Search clips and games...": "Clips und Spiele suchen...",
   "Search failed": "Suche fehlgeschlagen",
   "Search...": "Suchen...",
+  Seek: "Spulen",
   Select: "Auswählen",
   "Select all": "Alle auswählen",
   "Select {title}": "{title} auswählen",
@@ -254,6 +263,7 @@ export const MEDIA_MESSAGES = {
   "Show {count} more": "{count} weitere anzeigen",
   "Sign in to see recommendations": "Melde dich an, um Empfehlungen zu sehen",
   "Sign in to upload.": "Melde dich an, um hochzuladen.",
+  Source: "Quelle",
   Square: "Quadratisch",
   "Square app tile": "Quadratische App-Kachel",
   Started: "Gestartet",
@@ -331,23 +341,21 @@ export const MEDIA_MESSAGES = {
   px: "px",
   view: "Aufruf",
   views: "Aufrufe",
-  "Everything you've uploaded, public or not":
-    "Alles, was du hochgeladen hast, ob öffentlich oder nicht",
   "{count} clip deleted": "{count} Clip gelöscht",
   "{count} clip set to {visibility}": "{count} Clip auf {visibility} gesetzt",
   "{count} clips deleted": "{count} Clips gelöscht",
   "{count} clips set to {visibility}": "{count} Clips auf {visibility} gesetzt",
   "{count} failed": "{count} fehlgeschlagen",
   "{count} game": "{count} Spiel",
+  "{count} game with posts on this server":
+    "{count} Spiel mit Beiträgen auf diesem Server",
   "{count} games": "{count} Spiele",
+  "{count} games with posts on this server":
+    "{count} Spiele mit Beiträgen auf diesem Server",
   "{count} item": "{count} Element",
   "{count} items": "{count} Elemente",
   "{count} linked clips": "{count} verknüpfte Clips",
   "{count} post": "{count} Beitrag",
-  "{count} game with posts on this server":
-    "{count} Spiel mit Beiträgen auf diesem Server",
-  "{count} games with posts on this server":
-    "{count} Spiele mit Beiträgen auf diesem Server",
   "{count} posts": "{count} Beiträge",
   "{count} {label}": "{count} {label}",
   "{current} of {duration}": "{current} von {duration}",

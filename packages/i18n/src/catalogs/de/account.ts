@@ -16,7 +16,6 @@ export const ACCOUNT_MESSAGES = {
   "Add or replace avatar": "Avatar hinzufügen oder ersetzen",
   "Add or replace banner": "Banner hinzufügen oder ersetzen",
   "Add passkey": "Passkey hinzufügen",
-  "Alloy Desktop": "Alloy Desktop",
   "Alloy recovery key": "Alloy-Wiederherstellungsschlüssel",
   "Already have an account?": "Hast du schon ein Konto?",
   "Auth attempt cancelled.": "Authentifizierungsversuch abgebrochen.",
@@ -27,11 +26,13 @@ export const ACCOUNT_MESSAGES = {
   "Back to sign in": "Zurück zur Anmeldung",
   Banner: "Banner",
   Block: "Blockieren",
-  "Browsers and desktop apps signed in to your account.":
-    "Browser und Desktop-Apps, die bei deinem Konto angemeldet sind.",
+  "Browsers signed in to your account.":
+    "Browser, die bei deinem Konto angemeldet sind.",
   Connect: "Verbinden",
   "Connect additional sign-in methods to your account.":
     "Verbinde weitere Anmeldemethoden mit deinem Konto.",
+  Connected: "Verbunden",
+  "Connected as {label}": "Verbunden als {label}",
   "Continue with a passkey": "Mit Passkey fortfahren",
   "Continue with {displayName}": "Mit {displayName} fortfahren",
   "Continue without a recovery key":
@@ -42,6 +43,8 @@ export const ACCOUNT_MESSAGES = {
     "Dein Passkey-Konto konnte nicht erstellt werden",
   "Couldn't delete account": "Konto konnte nicht gelöscht werden",
   "Couldn't disable account": "Konto konnte nicht deaktiviert werden",
+  "Couldn't finish passkey account setup":
+    "Einrichtung deines Passkey-Kontos konnte nicht abgeschlossen werden",
   "Couldn't link account": "Konto konnte nicht verknüpft werden",
   "Couldn't load passkeys": "Passkeys konnten nicht geladen werden",
   "Couldn't load profile": "Profil konnte nicht geladen werden",
@@ -75,7 +78,6 @@ export const ACCOUNT_MESSAGES = {
   "Danger zone": "Gefahrenzone",
   "Delete account": "Konto löschen",
   "Delete your account?": "Konto löschen?",
-  "Desktop app": "Desktop-App",
   "Disable account": "Konto deaktivieren",
   "Disable your account?": "Konto deaktivieren?",
   Disabled: "Deaktiviert",
@@ -93,8 +95,8 @@ export const ACCOUNT_MESSAGES = {
   "Enter your recovery key": "Gib deinen Wiederherstellungsschlüssel ein",
   "Enter your username and recovery key. You'll create a new passkey and be signed in.":
     "Gib deinen Nutzernamen und deinen Wiederherstellungsschlüssel ein. Du erstellst einen neuen Passkey und wirst angemeldet.",
-  "Every other browser and desktop app will need to sign in again.":
-    "Alle anderen Browser und Desktop-Apps müssen sich erneut anmelden.",
+  "Every other browser will need to sign in again.":
+    "Alle anderen Browser müssen sich erneut anmelden.",
   "Get back into your account": "Zugang zu deinem Konto wiederherstellen",
   "Getting back in creates a new passkey. Open this page in a browser that supports them.":
     "Um wieder in dein Konto zu kommen, erstellst du einen neuen Passkey. Öffne diese Seite in einem Browser, der Passkeys unterstützt.",
@@ -126,7 +128,6 @@ export const ACCOUNT_MESSAGES = {
     "Mach dein Profil und deine Clips wieder sichtbar.",
   "Making your recovery key…":
     "Dein Wiederherstellungsschlüssel wird erstellt…",
-  "Manage sign-in methods in a browser": "Anmeldemethoden im Browser verwalten",
   "Most viewed": "Meiste Aufrufe",
   "Name (optional)": "Name (optional)",
   "No passkeys yet. Add one for faster, password-free sign-in.":
@@ -209,8 +210,6 @@ export const ACCOUNT_MESSAGES = {
     "Anmeldemethoden, Sitzungen und das Deaktivieren oder Löschen deines Kontos.",
   "Sign-up page preview": "Vorschau der Registrierungsseite",
   "Sign-ups are disabled": "Registrierungen sind deaktiviert",
-  "Signed in as {username}. Continue only if you opened the Alloy desktop app.":
-    "Angemeldet als {username}. Fahre nur fort, wenn du die Alloy-Desktop-App geöffnet hast.",
   "Signed in as {username}. Link the {provider} account {account} to sign in with it next time.":
     "Angemeldet als {username}. Verknüpfe das {provider}-Konto {account}, um dich beim nächsten Mal damit anzumelden.",
   "Signed in as {username}. Link your {provider} account to sign in with it next time.":
@@ -273,6 +272,7 @@ export const ACCOUNT_MESSAGES = {
   "Username is already taken.": "Der Nutzername ist bereits vergeben.",
   Users: "Nutzer",
   "View tagged users": "Markierte Nutzer anzeigen",
+  "Waiting for authenticator…": "Warte auf Bestätigung…",
   "You already have a recovery key":
     "Du hast schon einen Wiederherstellungsschlüssel",
   "You may need another sign-in method to access your account.":
@@ -307,4 +307,5 @@ export const ACCOUNT_MESSAGES = {
   user: "Nutzer",
   users: "Nutzer",
   "{browser} on {os}": "{browser} auf {os}",
+  "{used} used": "{used} verwendet",
 } satisfies TranslationCatalog

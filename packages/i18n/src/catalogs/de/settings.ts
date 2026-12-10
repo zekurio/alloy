@@ -20,6 +20,7 @@ export const SETTINGS_MESSAGES = {
   "Added {count} theme": "{count} Theme hinzugefügt",
   "Added {count} themes": "{count} Themes hinzugefügt",
   "All changes saved": "Alle Änderungen gespeichert",
+  "Alloy Web {version}": "Alloy Web {version}",
   "Announce my clips": "Meine Clips ankündigen",
   "Another theme file has the same name.":
     "Eine andere Theme-Datei hat denselben Namen.",
@@ -80,6 +81,7 @@ export const SETTINGS_MESSAGES = {
   "Import Alloy theme files into your account.":
     "Importiere Alloy-Theme-Dateien in dein Konto.",
   Info: "Info",
+  Input: "Eingabe",
   Inspect: "Untersuchen",
   Language: "Sprache",
   "Language and announcement settings.":

@@ -22,8 +22,6 @@
       system = "x86_64-linux";
       pkgs = import nixpkgs { inherit system; };
       alloy = pkgs.callPackage ./nix/package.nix { };
-      alloy-obs-runtime = pkgs.callPackage ./nix/obs-runtime.nix { };
-      alloy-desktop = pkgs.callPackage ./nix/desktop.nix { inherit alloy-obs-runtime; };
       dockerImage = pkgs.dockerTools.buildLayeredImage {
         name = "alloy";
         tag = alloy.version;
@@ -48,8 +46,6 @@
         default = alloy;
         inherit
           alloy
-          alloy-desktop
-          alloy-obs-runtime
           dockerImage
           ;
       };
@@ -64,19 +60,10 @@
             system
             ;
         };
-        nixos-module-desktop = import ./nix/desktop-module-test.nix {
-          inherit
-            nixpkgs
-            pkgs
-            self
-            system
-            ;
-        };
       };
 
       devShells.${system}.default = pkgs.callPackage ./nix/dev-shell.nix { };
 
       nixosModules.default = import ./nix/module.nix { inherit self; };
-      nixosModules.desktop = import ./nix/desktop-module.nix { inherit self; };
     };
 }

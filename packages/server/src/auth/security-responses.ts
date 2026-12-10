@@ -79,12 +79,10 @@ export function publicAuthSessionSummary(
 ): AuthSessionSummary {
   // Annotated for the same reason as publicAuthUserRow. Leave out token_hash,
   // user_id, and the raw user_agent.
-  const { browser, os } = sessionClientLabel(row.client_kind, row.user_agent)
+  const { browser, os } = sessionClientLabel(row.user_agent)
   return {
     id: row.id,
     current: row.id === currentId,
-    clientKind: row.client_kind,
-    deviceName: row.device_name,
     browser,
     os,
     ipAddress: row.ip_address,

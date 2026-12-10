@@ -90,7 +90,6 @@ src/catalogs/
     account.ts
     settings.ts
     media.ts
-    desktop.ts
     admin.ts
     errors.ts
     index.ts
@@ -98,22 +97,20 @@ src/catalogs/
 
 Choose a file by what the message describes, not just where a component lives:
 
-| File          | Owns                                                               |
-| ------------- | ------------------------------------------------------------------ |
-| `common.ts`   | Reusable UI actions, labels, and formatting fragments              |
-| `account.ts`  | Profiles, sign-in, passkeys, linked accounts, and account data     |
-| `settings.ts` | General settings, language, appearance, themes, and navigation     |
-| `media.ts`    | Clips, screenshots, library, uploads, editing, and playback        |
-| `desktop.ts`  | Recording, capture, audio devices, server connections, and updates |
-| `admin.ts`    | Server configuration, providers, moderation, games, and webhooks   |
-| `errors.ts`   | Shared failure UI and runtime/server errors                        |
+| File          | Owns                                                             |
+| ------------- | ---------------------------------------------------------------- |
+| `common.ts`   | Reusable UI actions, labels, and formatting fragments            |
+| `account.ts`  | Profiles, sign-in, passkeys, linked accounts, and account data   |
+| `settings.ts` | General settings, language, appearance, themes, and navigation   |
+| `media.ts`    | Clips, screenshots, library, uploads, editing, and playback      |
+| `admin.ts`    | Server configuration, providers, moderation, games, and webhooks |
+| `errors.ts`   | Shared failure UI and runtime/server errors                      |
 
 Sort entries by their English key using JavaScript's default string order.
 Keep each key in exactly one file per language. Settings search reuses keys
-from the feature they describe, so recording keywords stay with desktop text
-and administration keywords stay with admin text. Do not duplicate a key just
-because a second feature uses it; move broadly reusable messages to `common`
-when that makes their ownership clearer.
+from the feature they describe, so administration keywords stay with admin
+text. Do not duplicate a key just because a second feature uses it; move
+broadly reusable messages to `common` when that makes their ownership clearer.
 
 Keep feature-specific validation and action errors with the feature. Use
 `errors` for shared failure UI and messages translated through runtime lookup.

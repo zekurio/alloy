@@ -11,7 +11,7 @@ reporting.
 Please do not open a public issue for a suspected vulnerability. This includes
 problems that could expose private data, bypass authentication or authorization,
 run code unexpectedly, escape filesystem boundaries, or compromise an Alloy
-server or desktop client.
+server.
 
 Report vulnerabilities privately through
 [GitHub security advisories](https://github.com/zekurio/alloy/security/advisories/new).
@@ -26,7 +26,7 @@ A short description of the vulnerability.
 ## Affected component and version
 
 The Alloy release, commit, or flake revision and the affected component:
-server, web, desktop, recorder, or another package.
+server, web, or another package.
 
 ## Impact
 

@@ -8,8 +8,7 @@ type LocalStorageNormalizer<Value> = (value: unknown) => Value
 
 /**
  * Treats one localStorage value as a small config file. Reads normalize in
- * memory and writes replace the whole value, matching the desktop preference
- * store's read-modify-write model.
+ * memory and writes replace the whole value.
  */
 export function createLocalStorageDriver<Value>(
   key: string,

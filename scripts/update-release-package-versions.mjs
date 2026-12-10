@@ -16,19 +16,6 @@ const jsonVersion = /^( {2}"version": )"[^"]*"/m
 const edits = [
   // The server and the web app report this version, and Nix packages it.
   ["package.json", jsonVersion],
-  // The crates the app ships inherit it, and Cargo.lock records each one. The
-  // installer is stamped with it, and the app's updater compares against it.
-  ["Cargo.toml", /^(\[workspace\.package\]\nversion = )"[^"]*"/m],
-  ...[
-    "alloy-app",
-    "alloy-game-detection",
-    "alloy-host",
-    "alloy-protocol",
-    "alloy-recorder",
-  ].map((name) => [
-    "Cargo.lock",
-    new RegExp(`^(name = "${name}"\\nversion = )"[^"]*"`, "m"),
-  ]),
 ]
 
 for (const [file, line] of edits) {

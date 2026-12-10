@@ -4,22 +4,17 @@
 
 <hr />
 
-The open-source, self-hosted alternative to Medal.tv. A Windows app records
-gameplay clips locally and publishes them to your own server. The web app
-handles playback, profiles, recommendations, search, and admin.
+The open-source, self-hosted alternative to Medal.tv. Alloy handles clip and
+screenshot uploads, playback, editing, profiles, recommendations, search, and
+server administration through a self-hosted server and web app.
 
 Alloy is early and under active development. Expect sharp edges.
 
 ### Desktop app
 
-On Windows x64, download the latest installer from
-[GitHub Releases](https://github.com/zekurio/alloy/releases/latest) and point
-it at your Alloy server. The app keeps its settings in
-`%APPDATA%\dev.zekurio.alloy`, its caches and log in
-`%LOCALAPPDATA%\dev.zekurio.alloy`, and recordings in `Videos\Alloy`.
-
-On Linux, the flake packages the app as `.#alloy-desktop`; see
-[`nix/README.md`](nix/README.md#alloy-desktop).
+The desktop recording client is a work in progress and lives in a separate
+repository (`alloy-desktop`). Until it is ready, upload clips and screenshots
+directly through the web app.
 
 ### Server
 
@@ -93,8 +88,7 @@ Single sign-on uses one OpenID Connect provider; register
 Upload limits default to 50 MiB and 64 megapixels for screenshots, 5 MiB for
 avatars, and 10 MiB for profile banners and game artwork. Screenshot limits
 also apply to edits and to queued screenshots when processing starts; the
-size limit covers the stored PNG as well as the original upload. These
-settings do not change local desktop capture limits.
+size limit covers the stored PNG as well as the original upload.
 
 #### Container image
 
@@ -133,8 +127,8 @@ object (`id`, `username`, `displayName`, `url`). The exact shape is
 
 ### Development
 
-With Nix, the flake's dev shell provides Node, pnpm, PostgreSQL, ffmpeg, and
-Rust, and starts a repo-local Postgres:
+With Nix, the flake's dev shell provides Node, pnpm, PostgreSQL, and ffmpeg,
+and starts a repo-local Postgres:
 
 ```bash
 nix develop        # or `direnv allow` to enter it on `cd`
@@ -143,9 +137,7 @@ pnpm dev
 ```
 
 Without Nix: install Node 24 and pnpm 11, provide a PostgreSQL database, copy
-`.env.example` to `.env`, then run `pnpm install && pnpm dev`. `pnpm dev:all`
-also starts the desktop app; see
-[`packages/desktop`](packages/desktop/README.md) for its setup.
+`.env.example` to `.env`, then run `pnpm install && pnpm dev`.
 
 ```bash
 pnpm fmt                         # format the repository
@@ -155,7 +147,7 @@ pnpm verify                      # format check, lint, and typecheck
 ```
 
 Unit tests have been removed in preparation for E2E testing. The E2E suite
-is not configured yet. Native integration tests and the Nix security test remain.
+is not configured yet. The Nix security test remains.
 
 Run `pnpm verify` before opening a pull request. The
 [contributing guide](.github/CONTRIBUTING.md) covers branch, commit, and PR

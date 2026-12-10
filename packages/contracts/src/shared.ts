@@ -32,8 +32,7 @@ const ACCEPTED_IMAGE_CONTENT_TYPES = [
   "image/webp",
 ] as const
 
-// Uploads come from the desktop app as finished H.264/HEVC/AV1 mp4 files;
-// the server never transcodes, so nothing else is accepted.
+// Video uploads are accepted as H.264/HEVC/AV1 MP4 files.
 const ACCEPTED_CLIP_CONTENT_TYPES = ["video/mp4"] as const
 
 export type AcceptedContentType = (typeof ACCEPTED_CLIP_CONTENT_TYPES)[number]

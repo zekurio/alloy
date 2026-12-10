@@ -10,11 +10,7 @@ node_modules
 
 # Build Outputs
 dist
-target/
 build
-packages/desktop/release/
-packages/desktop/.cache/
-packages/desktop/resources/
 .tanstack
 .vite
 

@@ -13,10 +13,8 @@ import { adminRoute } from "./routes/admin"
 import { gameAssetsRoute } from "./routes/admin-games"
 import { authRoute } from "./routes/auth"
 import { authConfigRoute } from "./routes/auth-config"
-import { LOOPBACK_FORM_ACTION_SOURCES } from "./routes/auth-desktop-helpers"
 import { csrf } from "./routes/auth-route-helpers"
 import { clips } from "./routes/clips"
-import { desktopRoute } from "./routes/desktop"
 import { eventsRoute } from "./routes/events"
 import { feedRoute } from "./routes/feed"
 import { gamesRoute } from "./routes/games"
@@ -177,10 +175,7 @@ const apiApp = new Hono()
         frameSrc: ["'none'"],
         frameAncestors: ["'self'"],
         baseUri: ["'self'"],
-        // The desktop authorize page is a form post whose response redirects
-        // the browser to the app's loopback listener, and Chromium applies
-        // form-action to that redirect too.
-        formAction: ["'self'", ...LOOPBACK_FORM_ACTION_SOURCES],
+        formAction: ["'self'"],
       },
     }),
   )
@@ -203,7 +198,6 @@ const apiApp = new Hono()
   .route("/api/auth", authRoute)
   .route("/api/auth-config", authConfigRoute)
   .route("/api/server-info", serverInfoRoute)
-  .route("/api/desktop", desktopRoute)
   .route("/api/setup", setupRoute)
   .route("/api/admin", adminRoute)
   .route("/api/clips", clips)
