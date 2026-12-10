@@ -101,6 +101,7 @@ type Subscription struct {
 	hub      *Hub
 	authorID string
 	ch       chan QueueEvent
+	done     chan struct{}
 	lagged   atomic.Bool
 	closed   bool // guarded by the shard's write lock
 }
@@ -109,7 +110,7 @@ type Subscription struct {
 // reading the snapshot, so nothing that happens meanwhile is missed; events
 // buffer until the stream drains them. Close it when the stream ends.
 func (h *Hub) Subscribe(authorID string) *Subscription {
-	sub := &Subscription{hub: h, authorID: authorID, ch: make(chan QueueEvent, SubscriberBuffer)}
+	sub := &Subscription{hub: h, authorID: authorID, ch: make(chan QueueEvent, SubscriberBuffer), done: make(chan struct{})}
 	shard := h.shard(authorID)
 	shard.mu.Lock()
 	set := shard.subs[authorID]
@@ -126,6 +127,12 @@ func (h *Hub) Subscribe(authorID string) *Subscription {
 // Events delivers the events in publish order. It is closed by Close, or by
 // the hub when the subscriber fell SubscriberBuffer events behind (Lagged).
 func (s *Subscription) Events() <-chan QueueEvent { return s.ch }
+
+// Done is closed when the subscription ends, by Close or by the hub
+// dropping it. Unlike Events it can be watched by a goroutine that must not
+// consume events: a stream blocked writing to its client watches Done to
+// give up when the hub drops it.
+func (s *Subscription) Done() <-chan struct{} { return s.done }
 
 // Lagged reports whether the hub dropped this subscription for falling
 // behind. The stream should then end so the client resynchronizes.
@@ -151,6 +158,7 @@ func (h *Hub) remove(sub *Subscription) {
 	// Sends happen only under the read lock and closes only under the write
 	// lock, so no publisher can send on the closed channel.
 	close(sub.ch)
+	close(sub.done)
 	h.total.Add(-1)
 }
 

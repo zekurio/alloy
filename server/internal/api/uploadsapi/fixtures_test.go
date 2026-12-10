@@ -100,6 +100,9 @@ type fixture struct {
 	accounts *fakeAccounts
 	tools    *media.Tools
 	client   *testutil.Client
+	// handler is what client talks to, for tests that need their own
+	// server.
+	handler http.Handler
 }
 
 func setup(t *testing.T) *fixture {
@@ -153,6 +156,7 @@ func setup(t *testing.T) *fixture {
 		accounts: accounts,
 		tools:    tools,
 		client:   testutil.Serve(t, sessions.Attach(router)),
+		handler:  sessions.Attach(router),
 	}
 }
 

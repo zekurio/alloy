@@ -4,8 +4,8 @@
 // legacy unversioned aliases of those routes.
 //
 // This is the server's byte path. Files go from an *os.File straight to the
-// response with io.Copy/io.CopyN, which reaches the connection's ReadFrom and
-// so sendfile; Range is evaluated here rather than through http.ServeContent
+// response with httpx.Copy, which copies in pieces under a rolling write
+// deadline and still reaches the connection's ReadFrom and so sendfile; Range is evaluated here rather than through http.ServeContent
 // because the spec's rules (one range only, a JSON 416, If-Range by exact
 // string, no If-Modified-Since) differ from it. Clip routes run one SQL
 // statement (plus the request's cached session lookup when a cookie is sent);

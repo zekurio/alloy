@@ -8,9 +8,12 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
 	"strconv"
 	"syscall"
 )
+
+var connectionClose = headerValue("close")
 
 // Error is an API error. A handler returns one (or any error wrapping one)
 // and the router renders it as
@@ -178,6 +181,13 @@ type errorPayload struct {
 // disconnected before the response was written.
 const StatusClientClosedRequest = 499
 
+// clientGone reports whether a write error only says the client hung up or
+// stopped reading until a deadline fired.
+func clientGone(err error) bool {
+	return errors.Is(err, syscall.EPIPE) || errors.Is(err, syscall.ECONNRESET) ||
+		errors.Is(err, os.ErrDeadlineExceeded) || errors.Is(err, ErrStreamStopped)
+}
+
 // WriteError renders err. An error that is not an *Error, or any 5xx, is
 // logged with the request's id; a 500's message carries that id so a user can
 // quote it.
@@ -186,9 +196,21 @@ func WriteError(w http.ResponseWriter, r *http.Request, err error) {
 	// one; writing it anyway only corrupts the response on the wire. A
 	// client that hung up is not worth a log line either.
 	if req := requestFrom(r.Context()); req != nil && req.status.status != 0 {
-		if r.Context().Err() == nil && !errors.Is(err, syscall.EPIPE) && !errors.Is(err, syscall.ECONNRESET) {
+		if r.Context().Err() == nil && !clientGone(err) {
 			logger(r.Context()).Error("request error after the response started", "err", err)
 		}
+		return
+	}
+	// The client stalled sending its body past the deadline. Whatever the
+	// handler made of the failed read (a malformed-JSON 400, an interrupted
+	// upload), the fault is the client's: 408 without a body, not logged.
+	// net/http then closes the connection, as the body was not read. It is
+	// checked first because the failed read also cancels the request's
+	// context. Only the body's own flag counts: a deadline error from an
+	// outbound call the handler made is still the server's problem.
+	if BodyTimedOut(r) {
+		w.Header()["Connection"] = connectionClose
+		w.WriteHeader(http.StatusRequestTimeout)
 		return
 	}
 	// The client went away mid-request and the handler's work was cancelled

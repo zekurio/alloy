@@ -46,6 +46,9 @@ type fixture struct {
 	sessions *auth.Sessions
 	shutdown chan struct{}
 	client   *testutil.Client
+	// handler is the full stack f.client talks to, for tests that need
+	// their own server.
+	handler http.Handler
 }
 
 func newFixture(t *testing.T) *fixture { return newFixtureWith(t, 0) }
@@ -54,6 +57,19 @@ func newFixture(t *testing.T) *fixture { return newFixtureWith(t, 0) }
 // stack as the real server, so flushing and headers are tested through the
 // wrapping writers.
 func newFixtureWith(t *testing.T, heartbeat time.Duration) *fixture {
+	t.Helper()
+	return newFixtureOpts(t, fixtureOptions{heartbeat: heartbeat})
+}
+
+// fixtureOptions override the server's intervals and limits.
+type fixtureOptions struct {
+	heartbeat  time.Duration
+	maxStreams int
+	// timeouts replace httpx.DefaultTimeouts when set.
+	timeouts *httpx.Timeouts
+}
+
+func newFixtureOpts(t *testing.T, opts fixtureOptions) *fixture {
 	t.Helper()
 	url := testutil.DatabaseURL(t)
 	cfg, err := pgxpool.ParseConfig(url)
@@ -93,7 +109,7 @@ func newFixtureWith(t *testing.T, heartbeat time.Duration) *fixture {
 	})
 	api := clipsapi.New(clipsapi.Deps{
 		Pool: pool, Sessions: f.sessions, Clips: clips.NewStore(pool), Hub: f.hub, Ops: f.ops,
-		Shutdown: f.shutdown, Heartbeat: heartbeat, Log: log,
+		Shutdown: f.shutdown, Heartbeat: opts.heartbeat, MaxStreams: opts.maxStreams, Log: log,
 	})
 	router := httpx.NewRouter("/api/v1")
 	api.Register(router)
@@ -104,7 +120,12 @@ func newFixtureWith(t *testing.T, heartbeat time.Duration) *fixture {
 	handler = httpx.CSRF(nil, handler)
 	handler = httpx.SecureHeaders(handler)
 	handler = httpx.CORS(nil, handler)
-	handler = httpx.Observe(log, handler)
+	timeouts := httpx.DefaultTimeouts
+	if opts.timeouts != nil {
+		timeouts = *opts.timeouts
+	}
+	handler = httpx.ObserveWithTimeouts(log, timeouts, handler)
+	f.handler = handler
 	f.client = testutil.Serve(t, handler)
 
 	spectest.AssertRoutesInSpec(t, router.Routes())

@@ -194,7 +194,7 @@ func (a *API) getClipThumbnail(w http.ResponseWriter, r *http.Request) error {
 	header["Content-Length"] = headerValue(strconv.FormatInt(obj.Size, 10))
 	w.WriteHeader(http.StatusOK)
 	if r.Method != http.MethodHead {
-		sendBody(w, obj)
+		sendBody(w, r, obj)
 	}
 	return nil
 }
@@ -233,7 +233,7 @@ func (a *API) downloadClip(w http.ResponseWriter, r *http.Request) error {
 	header["Etag"] = headerValue(asset.ETag("src"))
 	w.WriteHeader(http.StatusOK)
 	if r.Method != http.MethodHead {
-		sendBody(w, obj)
+		sendBody(w, r, obj)
 	}
 	return nil
 }

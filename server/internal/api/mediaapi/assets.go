@@ -56,7 +56,7 @@ func (a *API) serveImmutableAsset(w http.ResponseWriter, r *http.Request, roles 
 	header["Content-Length"] = headerValue(strconv.FormatInt(obj.Size, 10))
 	w.WriteHeader(http.StatusOK)
 	if r.Method != http.MethodHead {
-		sendBody(w, obj)
+		sendBody(w, r, obj)
 	}
 	return nil
 }
