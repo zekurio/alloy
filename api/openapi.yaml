@@ -6848,12 +6848,7 @@ components:
           format: uuid
           description: Send back with the registration response. Single-use; expires after 15 minutes.
         options:
-          type: object
-          additionalProperties: true
-          description: |
-            WebAuthn `PublicKeyCredentialCreationOptionsJSON` (as produced by
-            SimpleWebAuthn `generateRegistrationOptions`), to pass to
-            `navigator.credentials.create()` / `startRegistration()`.
+          $ref: "#/components/schemas/PublicKeyCredentialCreationOptions"
 
     WebAuthnAuthenticationOptions:
       type: object
@@ -6865,12 +6860,131 @@ components:
           format: uuid
           description: Send back with the assertion. Single-use; expires after 5 minutes.
         options:
+          $ref: "#/components/schemas/PublicKeyCredentialRequestOptions"
+
+    PublicKeyCredentialCreationOptions:
+      type: object
+      description: |
+        WebAuthn `PublicKeyCredentialCreationOptionsJSON`, to pass to
+        `PublicKeyCredential.parseCreationOptionsFromJSON()` and
+        `navigator.credentials.create()`. Binary members are base64url
+        without padding.
+      required:
+        - challenge
+        - rp
+        - user
+        - pubKeyCredParams
+        - timeout
+        - attestation
+        - excludeCredentials
+        - authenticatorSelection
+        - extensions
+        - hints
+      properties:
+        challenge:
+          type: string
+        rp:
           type: object
-          additionalProperties: true
-          description: |
-            WebAuthn `PublicKeyCredentialRequestOptionsJSON` (as produced by
-            SimpleWebAuthn `generateAuthenticationOptions`), to pass to
-            `navigator.credentials.get()` / `startAuthentication()`.
+          required: [name, id]
+          properties:
+            name:
+              type: string
+            id:
+              type: string
+              description: The RP ID (a host name).
+        user:
+          type: object
+          required: [id, name, displayName]
+          properties:
+            id:
+              type: string
+              description: base64url of the UTF-8 user id.
+            name:
+              type: string
+            displayName:
+              type: string
+        pubKeyCredParams:
+          type: array
+          items:
+            type: object
+            required: [alg, type]
+            properties:
+              alg:
+                type: integer
+                description: COSE algorithm identifier.
+              type:
+                type: string
+                const: public-key
+        timeout:
+          type: integer
+          description: Milliseconds.
+        attestation:
+          type: string
+          enum: [none, indirect, direct, enterprise]
+        excludeCredentials:
+          type: array
+          description: The passkeys the account already has.
+          items:
+            $ref: "#/components/schemas/PublicKeyCredentialDescriptor"
+        authenticatorSelection:
+          type: object
+          required: [residentKey, requireResidentKey, userVerification]
+          properties:
+            residentKey:
+              type: string
+              enum: [discouraged, preferred, required]
+            requireResidentKey:
+              type: boolean
+            userVerification:
+              type: string
+              enum: [discouraged, preferred, required]
+        extensions:
+          type: object
+          required: [credProps]
+          properties:
+            credProps:
+              type: boolean
+        hints:
+          type: array
+          items:
+            type: string
+
+    PublicKeyCredentialRequestOptions:
+      type: object
+      description: |
+        WebAuthn `PublicKeyCredentialRequestOptionsJSON`, to pass to
+        `PublicKeyCredential.parseRequestOptionsFromJSON()` and
+        `navigator.credentials.get()`. There is no `allowCredentials`:
+        sign-in uses discoverable credentials.
+      required: [rpId, challenge, timeout, userVerification]
+      properties:
+        rpId:
+          type: string
+        challenge:
+          type: string
+          description: base64url without padding.
+        timeout:
+          type: integer
+          description: Milliseconds.
+        userVerification:
+          type: string
+          enum: [discouraged, preferred, required]
+
+    PublicKeyCredentialDescriptor:
+      type: object
+      required: [id, type]
+      properties:
+        id:
+          type: string
+          description: The credential id, base64url without padding.
+        type:
+          type: string
+          const: public-key
+        transports:
+          type: array
+          description: Absent when the passkey was stored without transports.
+          items:
+            type: string
 
     WebAuthnRegistrationVerifyRequest:
       type: object
