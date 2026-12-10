@@ -6,7 +6,9 @@ import (
 	"sync"
 )
 
-// ErrBusy is returned by KeyedWork.Do when the waiting queue is full.
+// ErrBusy is returned when a bounded media job queue is full: KeyedWork.Do's,
+// or the image limiter's in front of every image job (see imagelimit.go).
+// It is a temporary refusal; handlers answer it with a retryable status.
 var ErrBusy = errors.New("too many media jobs are waiting")
 
 // KeyedWork bounds media jobs that requests start directly, such as the

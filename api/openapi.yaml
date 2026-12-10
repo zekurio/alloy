@@ -2273,6 +2273,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
+        "429": { $ref: "#/components/responses/RateLimited" }
         "415":
           $ref: "#/components/responses/UnsupportedMediaType"
         "500":
@@ -2366,6 +2367,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
+        "429": { $ref: "#/components/responses/RateLimited" }
         "415":
           $ref: "#/components/responses/UnsupportedMediaType"
         "500":
@@ -3015,6 +3017,7 @@ paths:
           $ref: "#/components/responses/Conflict"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
+        "429": { $ref: "#/components/responses/RateLimited" }
         "415":
           $ref: "#/components/responses/UnsupportedMediaType"
         "500":
@@ -5277,6 +5280,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "429": { $ref: "#/components/responses/RateLimited" }
         "415":
           $ref: "#/components/responses/UnsupportedMediaType"
         "500": { $ref: "#/components/responses/Internal" }
@@ -5333,6 +5337,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "429": { $ref: "#/components/responses/RateLimited" }
         "500": { $ref: "#/components/responses/Internal" }
     delete:
       operationId: deleteAdminGame
@@ -5469,6 +5474,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "429": { $ref: "#/components/responses/RateLimited" }
         "415":
           $ref: "#/components/responses/UnsupportedMediaType"
         "500": { $ref: "#/components/responses/Internal" }

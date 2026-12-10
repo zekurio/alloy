@@ -84,6 +84,13 @@ func (s *Service) ReplaceImage(ctx context.Context, clipID string, viewer *auth.
 		if ctx.Err() != nil {
 			return nil, interrupted()
 		}
+		// Image jobs share a few slots; a full queue is the server being
+		// busy, not a bad image.
+		if errors.Is(err, media.ErrBusy) {
+			busy := httpx.TooManyRequests(5)
+			busy.Message = "Too many images are being processed"
+			return nil, busy
+		}
 		return nil, httpx.BadRequest("Invalid screenshot").WithCause(err)
 	}
 

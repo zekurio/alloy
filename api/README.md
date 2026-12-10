@@ -82,6 +82,10 @@ x-error-codes:
   "409": [username_taken, account_deletion_in_progress]
 ```
 
+`429 rate_limited` also answers an image upload (avatar, banner, screenshot,
+game artwork) or a poster request that arrives while the server's image
+workers and their queue are full; retry after `Retry-After`.
+
 A path parameter that is not well-formed (an id that is not a UUID, for
 example) is `400 validation_failed` with the parameter's name as the issue
 path; `404 not_found` means a well-formed id that names nothing the caller

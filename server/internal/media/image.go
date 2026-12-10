@@ -185,7 +185,9 @@ func imageInputArgs(path string, header ImageHeader) ([]string, error) {
 		"-err_detect", "explode",
 		"-max_pixels", strconv.FormatInt(maxPixels, 10),
 		"-f", demuxer,
-		"-i", path,
+		// The image demuxers open nothing besides the file; this keeps it so.
+		"-protocol_whitelist", "file",
+		"-i", "file:" + path,
 	}, nil
 }
 

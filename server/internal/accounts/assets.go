@@ -199,6 +199,13 @@ func (s *Service) UploadUserAsset(ctx context.Context, userID string, role stora
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
+		// Image jobs share a few slots; a full queue is the server being
+		// busy, not a bad image.
+		if errors.Is(err, media.ErrBusy) {
+			busy := httpx.TooManyRequests(5)
+			busy.Message = "Too many images are being processed"
+			return nil, busy
+		}
 		s.log.Error("failed to process user asset upload", "role", string(role), "err", err)
 		return nil, invalidImage("Could not process image")
 	}
