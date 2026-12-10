@@ -3,38 +3,7 @@ package clipops
 import (
 	"crypto/rand"
 	"encoding/hex"
-	"strings"
-	"unicode/utf16"
 )
-
-// trimText trims what JavaScript's String.prototype.trim trims, which the
-// legacy validators applied before checking lengths. It differs from
-// strings.TrimSpace in U+0085 (kept) and U+FEFF (trimmed).
-func trimText(s string) string {
-	return strings.TrimFunc(s, isJSWhitespace)
-}
-
-func isJSWhitespace(r rune) bool {
-	switch r {
-	case '\t', '\n', '\v', '\f', '\r', ' ', 0x00a0, 0x1680, 0x2028, 0x2029, 0x202f, 0x205f, 0x3000, 0xfeff:
-		return true
-	}
-	return r >= 0x2000 && r <= 0x200a
-}
-
-// textLength counts UTF-16 code units, the unit of the legacy (and the
-// spec's JSON Schema) string length limits.
-func textLength(s string) int {
-	n := 0
-	for _, r := range s {
-		if l := utf16.RuneLen(r); l > 0 {
-			n += l
-		} else {
-			n++
-		}
-	}
-	return n
-}
 
 // newUUID returns a random version 4 UUID in lowercase.
 func newUUID() string {

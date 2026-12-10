@@ -68,7 +68,7 @@ func (a *API) startOAuth(w http.ResponseWriter, r *http.Request, mode oidc.Mode,
 	}
 	requested := ""
 	if body.CallbackURL != nil {
-		requested = jsTrim(*body.CallbackURL)
+		requested = httpx.JSTrim(*body.CallbackURL)
 	}
 	callbackURL, err := oidc.NormalizeCallbackURL(requested, a.publicServerURL, a.trustedOrigins)
 	if err != nil {

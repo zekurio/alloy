@@ -5,6 +5,8 @@ import (
 	"unicode"
 
 	"golang.org/x/text/unicode/norm"
+
+	"github.com/zekurio/alloy/server/internal/httpx"
 )
 
 // uniqueLookupNames trims names, drops blank ones and de-duplicates them by
@@ -13,7 +15,7 @@ func uniqueLookupNames(names []string, max int) []string {
 	seen := make(map[string]struct{}, len(names))
 	out := make([]string, 0, min(len(names), max))
 	for _, name := range names {
-		trimmed := jsTrim(name)
+		trimmed := httpx.JSTrim(name)
 		if trimmed == "" {
 			continue
 		}
@@ -33,7 +35,7 @@ func uniqueLookupNames(names []string, max int) []string {
 // exactNameKey compares names case-insensitively, ignoring surrounding
 // whitespace.
 func exactNameKey(name string) string {
-	return strings.ToLower(jsTrim(name))
+	return strings.ToLower(httpx.JSTrim(name))
 }
 
 // normalizedNameKey compares names loosely: compatibility-normalized (NFKC),
@@ -57,12 +59,4 @@ func normalizedNameKey(name string) string {
 		}
 	}
 	return strings.ToLower(b.String())
-}
-
-// jsTrim trims what JavaScript's String.prototype.trim trims: Unicode
-// whitespace and the BOM, but not U+0085 (Go's unicode.IsSpace includes it).
-func jsTrim(s string) string {
-	return strings.TrimFunc(s, func(r rune) bool {
-		return r == 0xFEFF || (r != '\u0085' && unicode.IsSpace(r))
-	})
 }

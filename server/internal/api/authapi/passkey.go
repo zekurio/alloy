@@ -206,7 +206,7 @@ func (a *API) startPasskeySignUp(w http.ResponseWriter, r *http.Request) error {
 	username := requiredTrimmed(v, "username", body.Username)
 	invite := ""
 	if body.Invite != nil {
-		invite = jsTrim(*body.Invite)
+		invite = httpx.JSTrim(*body.Invite)
 		v.Check(invite != "", "invite", "Must not be empty")
 	}
 	if err := v.Err(); err != nil {
@@ -452,7 +452,7 @@ func (a *API) startAccountRecovery(w http.ResponseWriter, r *http.Request) error
 	if err := v.Err(); err != nil {
 		return err
 	}
-	username := jsTrim(*body.Username)
+	username := httpx.JSTrim(*body.Username)
 	// Five tries per username from one address, on top of the per-address
 	// limit, so guessing one account's key is slow even from few addresses.
 	if ok, retry := a.recoveryPerName.Allow(a.sessions.ClientIP(r) + "\x00" + strings.ToLower(username)); !ok {

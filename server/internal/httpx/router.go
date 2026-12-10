@@ -82,7 +82,8 @@ type routeConfig struct {
 
 // MaxBody replaces the default request body limit (DefaultMaxBody) for a
 // route. Zero or less removes the limit; the handler must then bound what it
-// reads itself.
+// reads itself. A limit above the default also moves the body from the
+// fixed receive deadline to the minimum-progress rule (Timeouts).
 func MaxBody(bytes int64) RouteOption {
 	return func(c *routeConfig) { c.maxBody = bytes }
 }
@@ -124,9 +125,19 @@ func (rt *Router) Handle(operationID, method, path string, handler HandlerFunc, 
 	})
 
 	maxBody := config.maxBody
+	// A route that takes more than the default body is an upload: its body
+	// gets the progress rule instead of the fixed deadline (see Timeouts).
+	streaming := maxBody <= 0 || maxBody > DefaultMaxBody
 	rt.mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
-		if maxBody > 0 && r.Body != nil && r.Body != http.NoBody {
-			r.Body = http.MaxBytesReader(w, r.Body, maxBody)
+		if r.Body != nil && r.Body != http.NoBody {
+			if streaming {
+				if req := requestFrom(r.Context()); req != nil {
+					req.body.startStream()
+				}
+			}
+			if maxBody > 0 {
+				r.Body = http.MaxBytesReader(w, r.Body, maxBody)
+			}
 		}
 		if err := chain(w, r); err != nil {
 			WriteError(w, r, err)

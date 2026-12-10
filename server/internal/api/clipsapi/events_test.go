@@ -217,7 +217,7 @@ func TestIdleStreamMemory(t *testing.T) {
 		t.Skip("memory measurement")
 	}
 	const streams = 300
-	f := newFixtureWith(t, time.Hour)
+	f := newFixtureOpts(t, fixtureOptions{heartbeat: time.Hour, maxStreams: streams + 1})
 	user := testutil.CreateUser(t, f.pool, testutil.UserOptions{})
 	cookie := testutil.SessionCookie(t, f.pool, user.ID)
 	for range 5 {

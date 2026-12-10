@@ -3,13 +3,14 @@ package web
 import (
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/zekurio/alloy/server/internal/httpx"
 )
 
 // Every file under /assets/ carries a content hash in its name, so it is
@@ -298,18 +299,8 @@ func serveFile(w http.ResponseWriter, r *http.Request, f *file) error {
 	if body == nil {
 		return nil
 	}
-	copyFile(w, body) //nolint:errcheck // the client went away; nothing to report
+	// The rolling write deadline cuts off a client that stops reading; the
+	// copy still reaches sendfile.
+	httpx.Copy(w, r, body, -1) //nolint:errcheck // the client went away; nothing to report
 	return nil
-}
-
-// copyFile hands the *os.File itself to the writer's ReadFrom, which the httpx
-// wrappers forward to net/http, so the kernel copies with sendfile (net/http
-// writes the first 512 bytes itself, then calls sendfile for the rest).
-// io.Copy would prefer the file's WriteTo and hide the *os.File behind a
-// wrapper.
-func copyFile(w io.Writer, f *os.File) (int64, error) {
-	if rf, ok := w.(io.ReaderFrom); ok {
-		return rf.ReadFrom(f)
-	}
-	return io.Copy(w, f)
 }

@@ -314,8 +314,18 @@ static files, media, `/health`, errors and 404s:
   `OPTIONS` preflights from a trusted origin get
   `Access-Control-Allow-Methods: GET,HEAD,PUT,POST,DELETE,PATCH` and echo
   `Access-Control-Request-Headers` as `Access-Control-Allow-Headers`.
-  Every response to a request with an `Origin` header carries
-  `Vary: Origin`.
+  Every response carries `Vary: Origin`, whether or not the request has an
+  `Origin` header: public media is cacheable, so a shared cache must not
+  reuse a response made without `Origin` for a trusted cross-origin request.
+- Client deadlines: a request body on an operation with the default 1 MiB
+  limit must arrive within 60 s of the request headers. Upload bodies (part
+  uploads, image uploads) must keep making progress: at least 256 KiB every
+  60 s. A client that stalls past either is answered `408` without a body
+  and the connection is closed. Long responses (clip and image media, static
+  files, the clips archive, the queue event stream) must be read at the same
+  rate: each 256 KiB, or each event, accepted within 60 s, or the connection
+  is closed; a player resumes with a `Range` request. Any other response
+  must be written within 10 minutes.
 - Security headers:
 
   | Header                              | Value         |

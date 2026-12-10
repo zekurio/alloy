@@ -135,7 +135,7 @@ func (s *Service) VerifySetupToken(presented string) (SetupStatus, error) {
 	if !s.SetupRequired() {
 		return SetupStatus{}, httpx.Conflict(setupAlreadyDone)
 	}
-	if !s.setup.matches(jsTrim(presented)) {
+	if !s.setup.matches(httpx.JSTrim(presented)) {
 		return SetupStatus{}, httpx.BadRequest("That setup token is not valid.")
 	}
 	return s.SetupStatus(true), nil

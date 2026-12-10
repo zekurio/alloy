@@ -6,8 +6,6 @@ import (
 	"fmt"
 	"strings"
 	"time"
-	"unicode"
-	"unicode/utf16"
 
 	"github.com/jackc/pgx/v5"
 
@@ -70,25 +68,6 @@ type Initiate struct {
 // IsImage reports whether the upload is a screenshot.
 func (in *Initiate) IsImage() bool { return strings.HasPrefix(in.ContentType, "image/") }
 
-// trimJS trims the way JavaScript's String.prototype.trim does.
-func trimJS(s string) string {
-	return strings.TrimFunc(s, func(r rune) bool { return unicode.IsSpace(r) || r == 0xFEFF })
-}
-
-// jsLength is a string's length in UTF-16 code units, which is how the
-// legacy validators counted.
-func jsLength(s string) int {
-	n := 0
-	for _, r := range s {
-		if l := utf16.RuneLen(r); l > 0 {
-			n += l
-		} else {
-			n++
-		}
-	}
-	return n
-}
-
 // Validate checks the body against the createClip rules. The cross-field
 // rules (screenshot limits, trims) run only once every field is valid on
 // its own. limits are read at request time so an admin change applies
@@ -124,9 +103,9 @@ func (r *InitiateRequest) Validate(limits config.UploadLimits) (*Initiate, error
 	if !r.Title.Set || r.Title.Null {
 		v.Add("title", "Required")
 	} else {
-		title := trimJS(r.Title.Value)
+		title := httpx.JSTrim(r.Title.Value)
 		if v.Check(title != "", "title", "Must not be empty") &&
-			v.Check(jsLength(title) <= TitleMaxLength, "title", fmt.Sprintf("Must be at most %d characters", TitleMaxLength)) {
+			v.Check(httpx.JSLength(title) <= TitleMaxLength, "title", fmt.Sprintf("Must be at most %d characters", TitleMaxLength)) {
 			out.Title = title
 		}
 	}
@@ -135,8 +114,8 @@ func (r *InitiateRequest) Validate(limits config.UploadLimits) (*Initiate, error
 		if r.Description.Null {
 			v.Add("description", "Expected string")
 		} else {
-			description := trimJS(r.Description.Value)
-			if v.Check(jsLength(description) <= DescriptionMaxLength, "description", fmt.Sprintf("Must be at most %d characters", DescriptionMaxLength)) && description != "" {
+			description := httpx.JSTrim(r.Description.Value)
+			if v.Check(httpx.JSLength(description) <= DescriptionMaxLength, "description", fmt.Sprintf("Must be at most %d characters", DescriptionMaxLength)) && description != "" {
 				out.Description = &description
 			}
 		}
@@ -181,7 +160,7 @@ func (r *InitiateRequest) Validate(limits config.UploadLimits) (*Initiate, error
 			v.Add("tags", fmt.Sprintf("Must have at most %d entries", clips.TagsMax))
 		}
 		for i, tag := range r.Tags.Value {
-			v.Check(jsLength(tag) <= clips.TagMaxLength+1, fmt.Sprintf("tags.%d", i), fmt.Sprintf("Must be at most %d characters", clips.TagMaxLength+1))
+			v.Check(httpx.JSLength(tag) <= clips.TagMaxLength+1, fmt.Sprintf("tags.%d", i), fmt.Sprintf("Must be at most %d characters", clips.TagMaxLength+1))
 		}
 		out.Tags = r.Tags.Value
 	}

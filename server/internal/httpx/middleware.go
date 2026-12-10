@@ -25,10 +25,15 @@ const requestKey contextKey = iota
 type request struct {
 	status   statusWriter
 	cache    cacheDefaultWriter
+	body     deadlineBody
 	id       string
 	idHeader [1]string
 	log      *slog.Logger
 	session  any
+	// conn moves the connection's deadlines; nil when the writer cannot
+	// (an httptest.ResponseRecorder).
+	conn     connDeadlines
+	timeouts *Timeouts
 }
 
 func requestFrom(ctx context.Context) *request {
@@ -65,6 +70,25 @@ func SessionSlot(ctx context.Context) *any {
 		return &req.session
 	}
 	return nil
+}
+
+// armDeadlines sets the response backstop and, for a request with a body,
+// the fixed body deadline; the router switches upload routes to the
+// progress rule. net/http clears both deadlines between requests on a
+// connection, so nothing carries over to the next one.
+func armDeadlines(req *request, r *http.Request, now time.Time) {
+	t := req.timeouts
+	if t.Response > 0 {
+		req.conn.SetWriteDeadline(now.Add(t.Response)) //nolint:errcheck // a dead connection fails the first write
+	}
+	if r.Body == nil || r.Body == http.NoBody {
+		return
+	}
+	req.body.conn = req.conn
+	req.body.timeouts = t
+	if t.Body > 0 {
+		req.conn.SetReadDeadline(now.Add(t.Body)) //nolint:errcheck
+	}
 }
 
 func validRequestID(id string) bool {
@@ -129,12 +153,23 @@ func readFrom(w http.ResponseWriter, src io.Reader) (int64, error) {
 
 // Observe is the outermost wrapper: it assigns the request id (reusing a
 // well-formed X-Request-Id), attaches the request logger, writes one access
-// log line per request, and turns a panic into a logged 500.
+// log line per request, turns a panic into a logged 500, and applies
+// DefaultTimeouts.
 func Observe(log *slog.Logger, next http.Handler) http.Handler {
+	return ObserveWithTimeouts(log, DefaultTimeouts, next)
+}
+
+// ObserveWithTimeouts is Observe with other deadlines; tests shorten them.
+func ObserveWithTimeouts(log *slog.Logger, timeouts Timeouts, next http.Handler) http.Handler {
 	access := log.With("scope", "http").Handler()
+	t := &timeouts
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
-		req := &request{log: log}
+		req := &request{log: log, timeouts: t}
+		if conn, ok := w.(connDeadlines); ok {
+			req.conn = conn
+			armDeadlines(req, r, start)
+		}
 		id := r.Header.Get("X-Request-Id")
 		if !validRequestID(id) {
 			id = newRequestID()
@@ -148,6 +183,10 @@ func Observe(log *slog.Logger, next http.Handler) http.Handler {
 
 		ctx := context.WithValue(r.Context(), requestKey, req)
 		r = r.WithContext(ctx)
+		if req.body.conn != nil {
+			req.body.ReadCloser = r.Body
+			r.Body = &req.body
+		}
 
 		sw := &req.status
 		sw.ResponseWriter = w
@@ -191,19 +230,28 @@ func Observe(log *slog.Logger, next http.Handler) http.Handler {
 
 // CORS answers cross-origin requests from the trusted origins, with
 // credentials. Other origins get no CORS headers, so browsers block them.
+//
+// Every response carries Vary: Origin, with or without an Origin header in
+// the request: public media is cacheable, and a shared cache must not hand
+// a response stored for a request without Origin (so without
+// Access-Control-Allow-Origin) to a trusted site's cross-origin request.
 func CORS(trustedOrigins []string, next http.Handler) http.Handler {
 	trusted := make(map[string]bool, len(trustedOrigins))
 	for _, origin := range trustedOrigins {
 		trusted[origin] = true
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		header := w.Header()
+		if vary := header["Vary"]; len(vary) == 0 {
+			header["Vary"] = varyOrigin
+		} else {
+			header["Vary"] = append(vary, "Origin")
+		}
 		origin := r.Header.Get("Origin")
 		if origin == "" {
 			next.ServeHTTP(w, r)
 			return
 		}
-		header := w.Header()
-		header["Vary"] = append(header["Vary"], "Origin")
 		if trusted[origin] {
 			header["Access-Control-Allow-Origin"] = []string{origin}
 			header["Access-Control-Allow-Credentials"] = allowCredentials
@@ -338,8 +386,10 @@ func PrivateByDefault(next http.Handler) http.Handler {
 }
 
 var (
-	privateNoStore = headerValue("private, no-store")
-	varyCookie     = headerValue("Cookie")
+	privateNoStore   = headerValue("private, no-store")
+	varyCookie       = headerValue("Cookie")
+	varyOrigin       = headerValue("Origin")
+	varyOriginCookie = []string{"Origin", "Cookie"}[:2:2]
 )
 
 type cacheDefaultWriter struct {
@@ -355,9 +405,14 @@ func (w *cacheDefaultWriter) apply() {
 	header := w.Header()
 	if len(header["Cache-Control"]) == 0 || header["Cache-Control"][0] == "" {
 		header["Cache-Control"] = privateNoStore
-		if vary := header["Vary"]; len(vary) == 0 {
+		switch vary := header["Vary"]; {
+		case len(vary) == 0:
 			header["Vary"] = varyCookie
-		} else {
+		case len(vary) == 1 && &vary[0] == &varyOrigin[0]:
+			// CORS's shared value: swap in the shared pair rather than
+			// copy it on every API response.
+			header["Vary"] = varyOriginCookie
+		default:
 			header["Vary"] = append(vary, "Cookie")
 		}
 	}

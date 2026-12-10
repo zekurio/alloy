@@ -86,6 +86,11 @@ func (s *Service) WritePart(ctx context.Context, clipID, viewerID string, partNu
 		switch {
 		case errors.Is(err, storage.ErrPartTooLarge):
 			return httpx.PayloadTooLarge("Upload part exceeded declared size")
+		case httpx.IsTimeout(tracked.err):
+			// The client sent too slowly for the upload deadline
+			// (httpx.Timeouts); the router answers 408.
+			s.log.Info("upload stopped: the client stalled below the minimum upload rate", "clip", clipID, "part", partNumber)
+			return interrupted()
 		case ctx.Err() != nil || tracked.err != nil:
 			// The client went away mid-stream; nothing reads this answer
 			// and nothing is wrong with the server.

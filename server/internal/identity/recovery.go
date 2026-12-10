@@ -182,7 +182,7 @@ func (s *Service) StartRecovery(ctx context.Context, username, recoveryKey strin
 		 from "user" u
 		 left join user_recovery_key k on k.user_id = u.id
 		 where lower(u.username) = $1
-		 limit 1`, strings.ToLower(jsTrim(username)),
+		 limit 1`, strings.ToLower(httpx.JSTrim(username)),
 	).Scan(targets...)
 	found := err == nil
 	if err != nil && !db.IsNoRows(err) {

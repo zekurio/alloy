@@ -35,7 +35,10 @@ type Deps struct {
 	// Heartbeat overrides HeartbeatInterval; zero means the default. Tests
 	// set it.
 	Heartbeat time.Duration
-	Log       *slog.Logger
+	// MaxStreams overrides MaxEventStreamsPerUser; zero means the default.
+	// Tests set it.
+	MaxStreams int
+	Log        *slog.Logger
 }
 
 // API holds the handlers.
@@ -52,6 +55,7 @@ type API struct {
 	viewLimit       *httpx.RateLimiter
 	reEncodeLimit   *httpx.RateLimiter
 	reannounceLimit *httpx.RateLimiter
+	streams         *httpx.ConcurrencyLimiter
 }
 
 // New builds the handlers.
@@ -59,6 +63,10 @@ func New(d Deps) *API {
 	heartbeat := d.Heartbeat
 	if heartbeat <= 0 {
 		heartbeat = HeartbeatInterval
+	}
+	maxStreams := d.MaxStreams
+	if maxStreams <= 0 {
+		maxStreams = MaxEventStreamsPerUser
 	}
 	return &API{
 		pool:      d.Pool,
@@ -73,6 +81,7 @@ func New(d Deps) *API {
 		// Re-encode is non-destructive but enqueues real transcode work.
 		reEncodeLimit:   httpx.NewRateLimiter(time.Minute, 10),
 		reannounceLimit: httpx.NewRateLimiter(time.Minute, 3),
+		streams:         httpx.NewConcurrencyLimiter(maxStreams, eventStreamRetryAfterSec),
 	}
 }
 
@@ -89,7 +98,8 @@ func (a *API) Register(r *httpx.Router) {
 		httpx.Use(a.sessions.RequireAdmin(), a.reannounceLimit.Limit(a.clientIP)))
 	r.Handle("recordClipView", http.MethodPost, "/clips/{clipId}/views", a.recordClipView)
 	r.Handle("dismissClipFromQueue", http.MethodPost, "/clips/{clipId}/queue-dismissal", a.dismissClipFromQueue, require)
-	r.Handle("streamClipQueueEvents", http.MethodGet, "/me/clip-queue/events", a.streamClipQueueEvents, require)
+	r.Handle("streamClipQueueEvents", http.MethodGet, "/me/clip-queue/events", a.streamClipQueueEvents,
+		require, httpx.Use(a.streams.Limit(viewerID)))
 }
 
 // clientIP keys the per-IP limiters. Peers without a usable address share

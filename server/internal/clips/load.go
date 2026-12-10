@@ -118,7 +118,7 @@ func decodeClip(r *rowReader, withMentions, withScore bool) (Clip, float64, erro
 	c.EncodeTierCount = r.int4Ptr()
 	c.FailureReason = r.textPtr()
 	c.CreatedAt = httpx.Time(r.timestamptz())
-	c.PublishedAt = r.timestamptzPtr(0)
+	c.PublishedAt = r.timestamptzPtr()
 	c.UpdatedAt = httpx.Time(r.timestamptz())
 	c.AuthorUsername = r.text()
 	c.AuthorDisplayName = r.textPtr()
@@ -378,7 +378,7 @@ func (s *Store) list(ctx context.Context, q *Query, score bool) ([]Clip, []float
 	}
 	out := make([]Clip, 0, capacity)
 	var scores []float64
-	var r rowReader
+	r := rowReader{expect: capacity}
 	for rows.Next() {
 		r.reset(rows)
 		c, sc, err := decodeClip(&r, false, score)

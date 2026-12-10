@@ -3,6 +3,8 @@ package clipops
 import (
 	"strings"
 	"testing"
+
+	"github.com/zekurio/alloy/server/internal/httpx"
 )
 
 func TestTrimText(t *testing.T) {
@@ -14,8 +16,8 @@ func TestTrimText(t *testing.T) {
 		"":                "",
 	}
 	for in, want := range cases {
-		if got := trimText(in); got != want {
-			t.Errorf("trimText(%q) = %q, want %q", in, got, want)
+		if got := httpx.JSTrim(in); got != want {
+			t.Errorf("httpx.JSTrim(%q) = %q, want %q", in, got, want)
 		}
 	}
 }
@@ -23,8 +25,8 @@ func TestTrimText(t *testing.T) {
 func TestTextLength(t *testing.T) {
 	cases := map[string]int{"abc": 3, "é": 1, "😀": 2, "日本": 2, "": 0}
 	for in, want := range cases {
-		if got := textLength(in); got != want {
-			t.Errorf("textLength(%q) = %d, want %d", in, got, want)
+		if got := httpx.JSLength(in); got != want {
+			t.Errorf("httpx.JSLength(%q) = %d, want %d", in, got, want)
 		}
 	}
 }

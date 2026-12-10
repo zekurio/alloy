@@ -87,9 +87,7 @@ func serveRanged(w http.ResponseWriter, r *http.Request, f rangedFile) error {
 					return nil // headers are out; nothing useful to send
 				}
 			}
-			// CopyN wraps the file in an io.LimitedReader, which the TCP
-			// connection still sends with sendfile.
-			io.CopyN(w, obj.File, length) //nolint:errcheck // see sendBody
+			httpx.Copy(w, r, obj.File, length) //nolint:errcheck // see sendBody
 			return nil
 		}
 	}
@@ -98,7 +96,7 @@ func serveRanged(w http.ResponseWriter, r *http.Request, f rangedFile) error {
 	header["Content-Length"] = headerValue(strconv.FormatInt(size, 10))
 	w.WriteHeader(http.StatusOK)
 	if r.Method != http.MethodHead {
-		sendBody(w, obj)
+		sendBody(w, r, obj)
 	}
 	return nil
 }
@@ -110,12 +108,14 @@ func setMediaHeaders(header http.Header, f rangedFile, lastModified string) {
 	header["Last-Modified"] = headerValue(lastModified)
 }
 
-// sendBody copies the whole file to the response. A copy error means the
-// client went away (or the file shrank underneath us); the headers are out,
-// so there is nothing to report and nothing worth logging. The caller's
-// deferred Close releases the descriptor either way.
-func sendBody(w http.ResponseWriter, obj *storage.Object) {
-	io.Copy(w, obj.File) //nolint:errcheck
+// sendBody copies the whole file to the response. httpx.Copy moves the
+// write deadline every piece, so a client that stops reading is cut off,
+// and still sends each piece with sendfile. A copy error means the client
+// went away or stalled (or the file shrank underneath us); the headers are
+// out, so there is nothing to report and nothing worth logging. The
+// caller's deferred Close releases the descriptor either way.
+func sendBody(w http.ResponseWriter, r *http.Request, obj *storage.Object) {
+	httpx.Copy(w, r, obj.File, obj.Size) //nolint:errcheck
 }
 
 // missing turns a failed Stat/Open into the response. Bytes that the row

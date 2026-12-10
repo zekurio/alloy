@@ -13,8 +13,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
-	"unicode/utf16"
 
 	"github.com/zekurio/alloy/server/internal/auth"
 	"github.com/zekurio/alloy/server/internal/clips"
@@ -190,7 +188,7 @@ func (a *API) listTagSuggestions(w http.ResponseWriter, r *http.Request) error {
 	v := q.Validator()
 	if !q.Has("q") {
 		v.Add("q", "Required")
-	} else if utf16Len(prefix) > 64 {
+	} else if httpx.JSLength(prefix) > 64 {
 		v.Add("q", "Must be at most 64 characters")
 	}
 	if err := q.Err(); err != nil {
@@ -204,7 +202,7 @@ func (a *API) listTagSuggestions(w http.ResponseWriter, r *http.Request) error {
 }
 
 func tagLength(raw string) error {
-	if n := utf16Len(raw); n < 1 || n > 64 {
+	if n := httpx.JSLength(raw); n < 1 || n > 64 {
 		return httpx.ValidationFailed("path parameters", httpx.Issue{Path: "tag", Message: "Must be 1 to 64 characters"})
 	}
 	return nil
@@ -365,8 +363,8 @@ func (a *API) lookupGames(w http.ResponseWriter, r *http.Request) error {
 				v.Add(path, "Expected string")
 				continue
 			}
-			name = jsTrim(name)
-			if n := utf16Len(name); n < 1 || n > 120 {
+			name = httpx.JSTrim(name)
+			if n := httpx.JSLength(name); n < 1 || n > 120 {
 				v.Add(path, "Must be 1 to 120 characters after trimming")
 				continue
 			}
@@ -489,7 +487,7 @@ func (a *API) listUserClips(w http.ResponseWriter, r *http.Request) error {
 		Limit:  q.Limit(30, 50),
 		Cursor: q.String("cursor", ""),
 	}
-	if utf16Len(opts.Game) > 200 {
+	if httpx.JSLength(opts.Game) > 200 {
 		q.Validator().Add("game", "Must be at most 200 characters")
 	}
 	if err := q.Err(); err != nil {
@@ -560,8 +558,8 @@ func uuidParam(q *httpx.Query, name string) string {
 // trimmedParam reads a required text parameter, trimmed like JavaScript's
 // String.prototype.trim, 1 to max UTF-16 code units after trimming.
 func trimmedParam(q *httpx.Query, name string, max int) string {
-	value := jsTrim(q.String(name, ""))
-	switch n := utf16Len(value); {
+	value := httpx.JSTrim(q.String(name, ""))
+	switch n := httpx.JSLength(value); {
 	case !q.Has(name):
 		q.Validator().Add(name, "Required")
 	case n < 1:
@@ -570,27 +568,4 @@ func trimmedParam(q *httpx.Query, name string, max int) string {
 		q.Validator().Add(name, "Must be at most "+strconv.Itoa(max)+" characters")
 	}
 	return value
-}
-
-// jsTrim trims what JavaScript's String.prototype.trim trims: Unicode
-// white space and the BOM, but not U+0085, which Go's unicode.IsSpace
-// includes.
-func jsTrim(s string) string {
-	return strings.TrimFunc(s, func(r rune) bool {
-		return r == 0xFEFF || (r != 0x85 && unicode.IsSpace(r))
-	})
-}
-
-// utf16Len is a string's length as JavaScript counts it, which the legacy
-// length limits used.
-func utf16Len(s string) int {
-	n := 0
-	for _, r := range s {
-		if utf16.RuneLen(r) == 2 {
-			n += 2
-		} else {
-			n++
-		}
-	}
-	return n
 }

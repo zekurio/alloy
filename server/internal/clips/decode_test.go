@@ -100,7 +100,7 @@ func TestDecodePrimitives(t *testing.T) {
 			t.Errorf("timestamptz = %v, want %v in UTC", got, w)
 		}
 	}
-	if got := r.timestamptzPtr(0); got != nil {
+	if got := r.timestamptzPtr(); got != nil {
 		t.Errorf("null timestamptz = %v", got)
 	}
 	if got := r.float8(); got != want.f {

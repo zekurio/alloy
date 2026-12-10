@@ -2184,6 +2184,7 @@ paths:
         Requires an active account (`requireSession`).
       security:
         - sessionCookie: []
+      x-rate-limit: "2 concurrent downloads per user (429 with Retry-After: 60 over that)"
       responses:
         "200":
           description: The zip archive, streamed.
@@ -2206,6 +2207,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/RateLimited"
         "500":
           $ref: "#/components/responses/Internal"
 
@@ -3415,6 +3418,7 @@ paths:
         buffered.
       security:
         - sessionCookie: []
+      x-rate-limit: "16 open streams per user (429 with Retry-After: 30 over that)"
       responses:
         "200":
           description: Event stream (see the description for framing).
@@ -3453,6 +3457,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/RateLimited"
         "500":
           $ref: "#/components/responses/Internal"
 

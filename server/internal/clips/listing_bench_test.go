@@ -72,8 +72,17 @@ func openReadBench(b *testing.B) *readBench {
 	return rb
 }
 
-// encodeLike mirrors httpx.JSON's encoder settings into a reused buffer.
-func encodeLike(b *testing.B, buf *bytes.Buffer, v any) {
+// encodeLike encodes v the way httpx.JSON does, into a reused buffer.
+func encodeLike(b *testing.B, buf *[]byte, v any) {
+	out, err := httpx.AppendJSONValue((*buf)[:0], v)
+	if err != nil {
+		b.Fatal(err)
+	}
+	*buf = append(out, '\n')
+}
+
+// encodeReflect is how httpx.JSON encoded before clips encoded themselves.
+func encodeReflect(b *testing.B, buf *bytes.Buffer, v any) {
 	buf.Reset()
 	enc := json.NewEncoder(buf)
 	enc.SetEscapeHTML(false)
@@ -90,7 +99,8 @@ func benchPage(b *testing.B, load func() (httpx.Page[Clip], error)) {
 	if len(page.Items) == 0 {
 		b.Fatal("empty page")
 	}
-	var buf bytes.Buffer
+	var buf []byte
+	var reflected bytes.Buffer
 	b.Run("query", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {
@@ -104,7 +114,14 @@ func benchPage(b *testing.B, load func() (httpx.Page[Clip], error)) {
 		for b.Loop() {
 			encodeLike(b, &buf, page)
 		}
-		b.SetBytes(int64(buf.Len()))
+		b.SetBytes(int64(len(buf)))
+	})
+	b.Run("encode_reflect", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			encodeReflect(b, &reflected, page)
+		}
+		b.SetBytes(int64(reflected.Len()))
 	})
 	b.Run("total", func(b *testing.B) {
 		b.ReportAllocs()
@@ -179,7 +196,8 @@ func BenchmarkReadDetail(b *testing.B) {
 		return c
 	}
 	c := load()
-	var buf bytes.Buffer
+	var buf []byte
+	var reflected bytes.Buffer
 	b.Run("query", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {
@@ -190,6 +208,12 @@ func BenchmarkReadDetail(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {
 			encodeLike(b, &buf, c)
+		}
+	})
+	b.Run("encode_reflect", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			encodeReflect(b, &reflected, c)
 		}
 	})
 	b.Run("total", func(b *testing.B) {

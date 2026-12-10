@@ -1,5 +1,7 @@
 package games
 
+import "github.com/zekurio/alloy/server/internal/httpx"
+
 // The synthetic Uncategorised game collects publicly listed clips without a
 // game id. It has no row; listings and the game pages synthesise it.
 const (
@@ -41,7 +43,7 @@ func RefFromSnapshot(id string, name *string) Ref {
 func ClipGameName(gameID, game *string) string {
 	if gameID == nil {
 		if game != nil {
-			if trimmed := jsTrim(*game); trimmed != "" {
+			if trimmed := httpx.JSTrim(*game); trimmed != "" {
 				return trimmed
 			}
 		}
@@ -52,7 +54,7 @@ func ClipGameName(gameID, game *string) string {
 
 func snapshotName(name *string) string {
 	if name != nil {
-		if trimmed := jsTrim(*name); trimmed != "" {
+		if trimmed := httpx.JSTrim(*name); trimmed != "" {
 			return trimmed
 		}
 	}

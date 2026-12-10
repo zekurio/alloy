@@ -11,7 +11,6 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
-	"unicode/utf16"
 
 	"github.com/zekurio/alloy/server/internal/accounts"
 	"github.com/zekurio/alloy/server/internal/auth"
@@ -28,6 +27,16 @@ const (
 	themeWriteWindow = time.Minute
 	themeWriteMax    = 120
 )
+
+// MaxArchiveDownloadsPerUser caps one account's concurrent clips archive
+// downloads. Each streams every source file the user owns; one is the
+// normal case, and the second covers a retry while the first's broken
+// connection has not been noticed yet (at most the write stall timeout).
+const MaxArchiveDownloadsPerUser = 2
+
+// archiveRetryAfterSec is the Retry-After over the cap; an archive takes
+// minutes, so asking again within seconds would be refused again.
+const archiveRetryAfterSec = 60
 
 // Deps is what the handlers need.
 type Deps struct {
@@ -46,6 +55,7 @@ type API struct {
 	accounts   *accounts.Service
 	log        *slog.Logger
 	themeLimit httpx.Middleware
+	archives   *httpx.ConcurrencyLimiter
 }
 
 // New builds the handlers.
@@ -55,16 +65,17 @@ func New(d Deps) *API {
 		log = slog.New(slog.DiscardHandler)
 	}
 	return &API{
-		sessions: d.Sessions,
-		limits:   d.RateLimits,
-		identity: d.Identity,
-		accounts: d.Accounts,
-		log:      log.With("scope", "meapi"),
-		themeLimit: httpx.NewRateLimiter(themeWriteWindow, themeWriteMax).Limit(func(r *http.Request) string {
-			return auth.ViewerID(r.Context())
-		}),
+		sessions:   d.Sessions,
+		limits:     d.RateLimits,
+		identity:   d.Identity,
+		accounts:   d.Accounts,
+		log:        log.With("scope", "meapi"),
+		themeLimit: httpx.NewRateLimiter(themeWriteWindow, themeWriteMax).Limit(viewerID),
+		archives:   httpx.NewConcurrencyLimiter(MaxArchiveDownloadsPerUser, archiveRetryAfterSec),
 	}
 }
+
+func viewerID(r *http.Request) string { return auth.ViewerID(r.Context()) }
 
 // Register adds the routes.
 func (a *API) Register(r *httpx.Router) {
@@ -82,7 +93,8 @@ func (a *API) Register(r *httpx.Router) {
 	r.Handle("disableMe", http.MethodPost, "/me/disable", a.disableMe, httpx.Use(active))
 	r.Handle("reactivateMe", http.MethodPost, "/me/reactivate", a.reactivateMe, httpx.Use(anySession))
 	r.Handle("deleteMyClips", http.MethodDelete, "/me/clips", a.deleteClips, httpx.Use(active))
-	r.Handle("downloadMyClipsArchive", http.MethodGet, "/me/clips/archive", a.downloadArchive, httpx.Use(active))
+	r.Handle("downloadMyClipsArchive", http.MethodGet, "/me/clips/archive", a.downloadArchive,
+		httpx.Use(active, a.archives.Limit(viewerID)))
 	// Image bodies are bounded by the configurable role limit, which the
 	// handler enforces itself.
 	r.Handle("putMyAvatar", http.MethodPut, "/me/avatar", a.putAsset(storage.AssetAvatar), httpx.Use(active), httpx.MaxBody(0))
@@ -97,16 +109,6 @@ func (a *API) respondUser(w http.ResponseWriter, r *http.Request, user *auth.Use
 		return err
 	}
 	return httpx.OK(w, out)
-}
-
-// jsLength is the length of s in UTF-16 code units, as the legacy body
-// schema counted.
-func jsLength(s string) int {
-	n := 0
-	for _, r := range s {
-		n += utf16.RuneLen(r)
-	}
-	return n
 }
 
 type updateMeRequest struct {
@@ -127,12 +129,12 @@ func (a *API) updateMe(w http.ResponseWriter, r *http.Request) error {
 	v.Check(!body.DisplayName.Null, "displayName", "Expected string")
 	v.Check(!body.ClipAnnouncementsEnabled.Null, "clipAnnouncementsEnabled", "Expected boolean")
 	if username := body.Username.Ptr(); username != nil {
-		n := jsLength(*username)
+		n := httpx.JSLength(*username)
 		v.Check(n >= identity.UsernameMinLength && n <= identity.UsernameMaxLength, "username",
 			fmt.Sprintf("Must be between %d and %d characters", identity.UsernameMinLength, identity.UsernameMaxLength))
 	}
 	if name := body.DisplayName.Ptr(); name != nil {
-		v.Check(jsLength(*name) <= identity.DisplayNameMaxLength, "displayName",
+		v.Check(httpx.JSLength(*name) <= identity.DisplayNameMaxLength, "displayName",
 			fmt.Sprintf("Must be at most %d characters", identity.DisplayNameMaxLength))
 	}
 	if err := v.Err(); err != nil {
@@ -276,8 +278,10 @@ func (a *API) downloadArchive(w http.ResponseWriter, r *http.Request) error {
 	header.Set("Cache-Control", "no-store")
 	w.WriteHeader(http.StatusOK)
 	// The status is out: from here a failure can only truncate the archive.
-	if err := a.accounts.WriteClipsArchive(r.Context(), auth.ViewerID(r.Context()), w); err != nil {
-		if r.Context().Err() == nil {
+	// Each write runs under the rolling write deadline, so a client that
+	// stops reading is cut off and the open source file released.
+	if err := a.accounts.WriteClipsArchive(r.Context(), auth.ViewerID(r.Context()), httpx.NewStream(w, r)); err != nil {
+		if r.Context().Err() == nil && !httpx.IsTimeout(err) {
 			a.log.Warn("clips archive stopped", "err", err)
 		}
 	}

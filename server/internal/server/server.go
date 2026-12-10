@@ -91,6 +91,10 @@ type App struct {
 	shutdown     chan struct{}
 	shutdownOnce sync.Once
 	started      bool
+
+	// timeouts are the client stall deadlines; nil means
+	// httpx.DefaultTimeouts. Tests shorten them.
+	timeouts *httpx.Timeouts
 }
 
 // New connects to the database, applies migrations, and builds the app.
@@ -387,7 +391,11 @@ func (a *App) Handler() http.Handler {
 	handler = httpx.CSRF(a.Env.TrustedOrigins, handler)
 	handler = httpx.SecureHeaders(handler)
 	handler = httpx.CORS(a.Env.TrustedOrigins, handler)
-	handler = httpx.Observe(a.Log, handler)
+	timeouts := httpx.DefaultTimeouts
+	if a.timeouts != nil {
+		timeouts = *a.timeouts
+	}
+	handler = httpx.ObserveWithTimeouts(a.Log, timeouts, handler)
 	return handler
 }
 
@@ -399,10 +407,13 @@ func (a *App) Run(ctx context.Context) error {
 	}
 	log := a.scoped("server")
 	// No ReadTimeout or WriteTimeout: uploads, downloads and event streams
-	// legitimately run for minutes. ReadHeaderTimeout bounds a client that
-	// trickles its headers, MaxHeaderBytes what one can make us buffer
-	// (net/http's default is 1 MiB; the legacy server refused more than
-	// 16 KiB).
+	// legitimately run for minutes. Observe sets per-request deadlines
+	// instead that move as bytes flow (httpx.Timeouts): a fixed one for
+	// ordinary bodies, a minimum-progress one for uploads and long
+	// responses, and a backstop for every other response. ReadHeaderTimeout
+	// bounds a client that trickles its headers, MaxHeaderBytes what one
+	// can make us buffer (net/http's default is 1 MiB; the legacy server
+	// refused more than 16 KiB).
 	server := &http.Server{
 		Handler:           a.Handler(),
 		ReadHeaderTimeout: 10 * time.Second,

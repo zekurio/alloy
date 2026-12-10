@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"syscall"
 	"testing"
 )
 
@@ -31,8 +32,19 @@ func TestAssetCopyHandsOverTheFile(t *testing.T) {
 	if err := f.web.Serve(w, httptest.NewRequest("GET", "/assets/app-abc123.js", nil)); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := w.src.(*os.File); !ok {
-		t.Errorf("ReadFrom got %T, want *os.File so net/http can sendfile", w.src)
+	// net's sendfile accepts a file, or what io.Copy and httpx.Copy wrap it
+	// in: an *io.LimitedReader around one, or os.File's own wrapper, which
+	// still exposes the descriptor. A plain reader would mean a userspace
+	// copy.
+	src := w.src
+	if limited, ok := src.(*io.LimitedReader); ok {
+		src = limited.R
+	}
+	if _, ok := src.(interface {
+		io.Seeker
+		syscall.Conn
+	}); !ok {
+		t.Errorf("ReadFrom got %T, want a file so net/http can sendfile", w.src)
 	}
 }
 

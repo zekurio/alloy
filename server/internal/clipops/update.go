@@ -64,16 +64,16 @@ func (req *UpdateRequest) validate() (update, error) {
 	}
 
 	if notNull(req.Title.Set, req.Title.Null, "title") && req.Title.Set {
-		title := trimText(req.Title.Value)
-		n := textLength(title)
+		title := httpx.JSTrim(req.Title.Value)
+		n := httpx.JSLength(title)
 		if v.Check(n >= 1, "title", "Must not be empty") &&
 			v.Check(n <= TitleMaxLength, "title", "Must be at most "+strconv.Itoa(TitleMaxLength)+" characters") {
 			u.title = &title
 		}
 	}
 	if notNull(req.Description.Set, req.Description.Null, "description") && req.Description.Set {
-		description := trimText(req.Description.Value)
-		if v.Check(textLength(description) <= DescriptionMaxLength, "description",
+		description := httpx.JSTrim(req.Description.Value)
+		if v.Check(httpx.JSLength(description) <= DescriptionMaxLength, "description",
 			"Must be at most "+strconv.Itoa(DescriptionMaxLength)+" characters") {
 			u.descriptionSet = true
 			if description != "" {
@@ -112,7 +112,7 @@ func (req *UpdateRequest) validate() (update, error) {
 		raw := req.Tags.Value
 		v.Check(len(raw) <= clips.TagsMax, "tags", "Must have at most "+strconv.Itoa(clips.TagsMax)+" items")
 		for i, tag := range raw {
-			v.Check(textLength(tag) <= tagInputMaxLength, "tags."+strconv.Itoa(i),
+			v.Check(httpx.JSLength(tag) <= tagInputMaxLength, "tags."+strconv.Itoa(i),
 				"Must be at most "+strconv.Itoa(tagInputMaxLength)+" characters")
 		}
 		u.tagsSet = true
