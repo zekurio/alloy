@@ -15,6 +15,8 @@ export const ADMIN_MESSAGES = {
     "Gilt für ab jetzt erstellte Konten und für Upload-Links, die nach dem Speichern ausgestellt werden.",
   "Applies to uploaded avatars and avatars synced from sign-in providers.":
     "Gilt für hochgeladene Avatare und mit Anmeldeanbietern synchronisierte Avatare.",
+  Audio: "Audio",
+  "Audio bitrate": "Audio-Bitrate",
   Authentication: "Authentifizierung",
   "Authorization URL": "Autorisierungs-URL",
   "Avatar claim": "Avatar-Claim",
@@ -43,6 +45,7 @@ export const ADMIN_MESSAGES = {
   "Couldn't create the link": "Link konnte nicht erstellt werden",
   "Couldn't create webhook": "Webhook konnte nicht erstellt werden",
   "Couldn't delete webhook": "Webhook konnte nicht gelöscht werden",
+  "Couldn't detect encoders": "Encoder konnten nicht erkannt werden",
   "Couldn't load SteamGridDB artwork":
     "SteamGridDB-Bilder konnten nicht geladen werden",
   "Couldn't load accounts": "Konten konnten nicht geladen werden",
@@ -81,6 +84,7 @@ export const ADMIN_MESSAGES = {
   "Delivered {time}": "Zugestellt {time}",
   "Demote yourself from the profile page after promoting another admin first.":
     "Stuf dich selbst auf der Profilseite herab, nachdem du zuerst einen anderen Admin befördert hast.",
+  Detected: "Erkannt",
   "Detecting encoders...": "Encoder werden erkannt …",
   "Detecting...": "Wird erkannt …",
   "Disable Link": "Link deaktivieren",
@@ -134,8 +138,10 @@ export const ADMIN_MESSAGES = {
     "Wie lange ein Clip-Upload Zeit hat, bevor sein Upload-Link abläuft.",
   "How much of your quota your clips are using.":
     "Wie viel deines Kontingents deine Clips belegen.",
+  Icon: "Symbol",
   "Identifies the account at the provider. Changing it breaks existing links.":
     "Identifiziert das Konto beim Anbieter. Eine Änderung trennt bestehende Verknüpfungen.",
+  "Intel Quick Sync": "Intel Quick Sync",
   "Invalid quota": "Ungültiges Kontingent",
   "Invalid registration request.": "Ungültige Registrierungsanfrage.",
   "Invite link": "Einladungslink",
@@ -187,8 +193,8 @@ export const ADMIN_MESSAGES = {
   "Open registrations": "Offene Registrierungen",
   "Open registrations is off, but {provider} still creates accounts on first sign-in. Turn off Create accounts under Single sign-on to stop it.":
     "Offene Registrierungen sind aus, aber {provider} erstellt bei der ersten Anmeldung weiterhin Konten. Schalte „Konten erstellen“ unter Single Sign-on aus, um das zu beenden.",
-  "Passkey link for {username}": "Passkey-Link für {username}",
   PKCE: "PKCE",
+  "Passkey link for {username}": "Passkey-Link für {username}",
   "Profile banner size (MiB)": "Profilbanner-Größe (MiB)",
   "Profile images & artwork": "Profilbilder & Grafiken",
   "Profile picture URL, imported for accounts without an avatar.":
@@ -215,6 +221,8 @@ export const ADMIN_MESSAGES = {
   Registration: "Registrierung",
   "Registration, passkeys, browsing access, and single sign-on.":
     "Registrierung, Passkeys, Browsing-Zugriff und Single Sign-on.",
+  "Release date": "Erscheinungsdatum",
+  Released: "Veröffentlicht",
   Remove: "Entfernen",
   "Remove the saved secret": "Gespeichertes Secret entfernen",
   "Remove tier": "Stufe entfernen",
@@ -231,6 +239,7 @@ export const ADMIN_MESSAGES = {
   "Screenshot size (MiB)": "Screenshot-Größe (MiB)",
   "Screenshot size and resolution, profile images, game artwork, storage quotas, and upload links.":
     "Screenshot-Größe und -Auflösung, Profilbilder, Spielgrafiken, Speicherkontingente und Upload-Links.",
+  "Search games": "Spiele suchen",
   "Secure the authorization flow with Proof Key for Code Exchange.":
     "Sichere den Autorisierungsablauf mit Proof Key for Code Exchange ab.",
   "Send test": "Test senden",
@@ -242,14 +251,14 @@ export const ADMIN_MESSAGES = {
   "Set by ALLOY_OIDC_CLIENT_SECRET": "Durch ALLOY_OIDC_CLIENT_SECRET gesetzt",
   "Set by ALLOY_OIDC_ISSUER_URL. You can replace it here; to use the endpoints under Advanced instead, unset the variable.":
     "Durch ALLOY_OIDC_ISSUER_URL gesetzt. Du kannst sie hier ersetzen; um stattdessen die Endpunkte unter „Erweitert“ zu nutzen, entferne die Variable.",
+  "Set linked accounts' usernames from the username claim on every sign-in. People can't change them here.":
+    "Setzt die Nutzernamen verknüpfter Konten bei jeder Anmeldung aus dem Nutzername-Claim. Sie lassen sich hier nicht ändern.",
   "Sets the role to admin or user on every sign-in.":
     "Setzt die Rolle bei jeder Anmeldung auf admin oder user.",
   "Setup token": "Setup-Token",
   "Show a sloped, scrolling wall of random public clip thumbnails behind the login form.":
     "Zeig hinter dem Login-Formular eine schräge, scrollende Wand aus zufälligen Vorschaubildern öffentlicher Clips.",
   "Show the backdrop": "Hintergrund anzeigen",
-  "Set linked accounts' usernames from the username claim on every sign-in. People can't change them here.":
-    "Setzt die Nutzernamen verknüpfter Konten bei jeder Anmeldung aus dem Nutzername-Claim. Sie lassen sich hier nicht ändern.",
   "Show the sign-in button for this provider.":
     "Zeigt die Anmeldeschaltfläche für diesen Anbieter.",
   "Shown on the button as Continue with {name}.":
@@ -347,9 +356,12 @@ export const ADMIN_MESSAGES = {
   "Your endpoint receives a signed JSON payload.":
     "Dein Endpunkt erhält eine signierte JSON-Nutzlast.",
   "e.g. #clips": "z. B. #clips",
+  "ffmpeg not detected": "ffmpeg nicht erkannt",
+  fps: "fps",
   kbps: "kbps",
   "{codec} isn't available with {backend} on this server.":
     "{codec} ist auf diesem Server nicht mit {backend} verfügbar.",
+  "{kbps} kbps": "{kbps} kbps",
   "{provider} renders the clip link as a playable preview.":
     "{provider} zeigt den Clip-Link als abspielbare Vorschau an.",
 } satisfies TranslationCatalog

@@ -8,8 +8,6 @@ body:
       label: Area
       description: Which part of Alloy would this change?
       options:
-        - Desktop app
-        - Recorder / clip capture
         - Server / API
         - Web app
         - Upload / encoding pipeline

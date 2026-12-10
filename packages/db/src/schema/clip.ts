@@ -39,7 +39,7 @@ export const clip = pgTable(
     title: text().notNull(),
     description: text(),
     // Non-authoritative display snapshot of the game name. `game_id` is null
-    // for desktop captures and unknown games.
+    // for unknown games.
     game: text(),
     game_id: uuid().references(() => game.id, {
       onDelete: "set null",

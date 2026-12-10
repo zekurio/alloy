@@ -1,4 +1,4 @@
-# The development shell: Node, pnpm, PostgreSQL, FFmpeg and Rust from the same
+# The development shell: Node, pnpm, PostgreSQL, and FFmpeg from the same
 # nixpkgs the packages build with, plus a repo-local Postgres that the entry
 # hook starts. `nix develop` enters it; `.envrc` does the same through direnv.
 {
@@ -15,23 +15,6 @@
   nixd,
   nil,
   ffmpeg-headless,
-  cargo,
-  rustc,
-  rustfmt,
-  clippy,
-  pkg-config,
-  alsa-lib,
-  fontconfig,
-  freetype,
-  libxkbcommon,
-  wayland,
-  vulkan-loader,
-  libxcb,
-  libx11,
-  libxcursor,
-  libxi,
-  libxrandr,
-  mpv-unwrapped,
 }:
 let
   pnpmPackage = import ./pnpm.nix { inherit pnpm_11; };
@@ -60,39 +43,8 @@ mkShell {
     nil
     # Rendition transcoding and poster extraction in the media pipeline.
     ffmpeg-headless
-    # The desktop app and its recorder build and run here; the installer
-    # builds on Windows. CI formats with rustup's stable toolchain, which
-    # nixpkgs' current stable rustfmt tracks closely.
-    cargo
-    rustc
-    rustfmt
-    clippy
-    pkg-config
     alloy-dotenv
     alloy-postgres
-  ];
-
-  # The recorder library the host links plays sounds through ALSA. The GPUI
-  # app links fontconfig and FreeType for text and libmpv for playback.
-  buildInputs = [
-    alsa-lib
-    fontconfig
-    freetype
-    libxkbcommon
-    libxcb
-    mpv-unwrapped
-  ];
-
-  # GPUI opens the Wayland, X11 and Vulkan libraries at runtime.
-  LD_LIBRARY_PATH = lib.makeLibraryPath [
-    wayland
-    libxkbcommon
-    vulkan-loader
-    libxcb
-    libx11
-    libxcursor
-    libxi
-    libxrandr
   ];
 
   # The static part of the dev environment. `pnpm dev` passes all of it to

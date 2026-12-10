@@ -1,5 +1,0 @@
-# Windows builds link the C runtime statically, so alloy.exe and the recorder
-# start on machines without the Visual C++ redistributable. The installer
-# workflow checks that neither imports it.
-[target.'cfg(all(windows, target_env = "msvc"))']
-rustflags = ["-C", "target-feature=+crt-static"]

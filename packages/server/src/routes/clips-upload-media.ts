@@ -58,7 +58,7 @@ const reEncodeRateLimit = rateLimiter({
 
 // A poster grab runs ffmpeg in the request, outside the media worker and its
 // concurrency, so the route bounds it: per IP here, and at most two grabs at
-// a time across requests, like the desktop library's frame grabs.
+// a time across requests.
 const posterRateLimit = rateLimiter({
   windowMs: 60_000,
   max: 20,

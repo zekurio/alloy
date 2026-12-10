@@ -1,9 +1,7 @@
 /**
  * Sanitize a `?redirect=` target for the login page. Only same-origin absolute
  * paths are allowed: protocol-relative (`//host`) and backslash variants are
- * rejected so the value can never send the user (or a freshly issued desktop
- * login code) to another origin. Used by the desktop browser-login handshake,
- * which returns to `/desktop/authorize` after sign-in.
+ * rejected so the value can never send the user to another origin.
  */
 export function sanitizeLoginRedirect(cause: unknown): string | null {
   const result = LoginRedirectSchema.safeParse(cause)

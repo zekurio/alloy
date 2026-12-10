@@ -1,6 +1,4 @@
 import {
-  AUTH_SESSION_CLIENT_KINDS,
-  type AuthSessionClientKind,
   type SyncedThemePreferences,
   USER_ROLES,
   USER_STATUSES,
@@ -101,9 +99,6 @@ export const authSession = pgTable(
     ip_address: text(),
     // Raw User-Agent of the client that signed in, kept for display only.
     user_agent: text(),
-    client_kind: text().$type<AuthSessionClientKind>().notNull(),
-    // Computer name the desktop app reports at sign-in. Null for browsers.
-    device_name: text(),
     created_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updated_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
     last_seen_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -111,14 +106,6 @@ export const authSession = pgTable(
   (t) => [
     index("auth_session_user_idx").on(t.user_id),
     index("auth_session_expires_at_idx").on(t.expires_at),
-    check(
-      "auth_session_client_kind_check",
-      sql`${t.client_kind} in (${sql.raw(sqlStringList(AUTH_SESSION_CLIENT_KINDS))})`,
-    ),
-    check(
-      "auth_session_device_name_check",
-      sql`${t.device_name} is null or char_length(${t.device_name}) between 1 and 64`,
-    ),
   ],
 )
 
@@ -196,7 +183,7 @@ export const authChallenge = pgTable(
     // Backs the direct expiry coordinator's bounded due-row scan and minimum
     // persisted deadline lookup.
     index("auth_challenge_expires_at_idx").on(t.expires_at),
-    // Consume paths (OAuth state, desktop link codes) look up by
+    // Consume paths (OAuth state, passkey links) look up by
     // (purpose, identifier).
     index("auth_challenge_purpose_identifier_idx").on(t.purpose, t.identifier),
   ],

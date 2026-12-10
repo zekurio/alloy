@@ -78,7 +78,6 @@ export const ERRORS_MESSAGES = {
   "Passkey sign-up is enabled, but this browser does not support passkeys.":
     "Passkey-Registrierung ist aktiviert, aber dieser Browser unterstützt keine Passkeys.",
   "Session not found.": "Sitzung nicht gefunden.",
-  "Set up the shortcuts first.": "Richte zuerst die Tastenkürzel ein.",
   "Setup is already complete.": "Die Einrichtung ist bereits abgeschlossen.",
   "Sign out to end the current session.":
     "Melde dich ab, um die aktuelle Sitzung zu beenden.",
@@ -94,11 +93,5 @@ export const ERRORS_MESSAGES = {
   "Timed out while reading video metadata":
     "Zeitüberschreitung beim Lesen der Videometadaten",
   "Too many requests": "Zu viele Anfragen",
-  "Your desktop couldn't identify Alloy. It needs Alloy's desktop entry, dev.zekurio.alloy.desktop.":
-    "Dein Desktop konnte Alloy nicht erkennen. Er braucht Alloys Desktop-Eintrag dev.zekurio.alloy.desktop.",
-  "Your desktop doesn't offer global shortcuts.":
-    "Dein Desktop bietet keine globalen Tastenkürzel an.",
-  "Your desktop stopped the shortcuts. Set them up again.":
-    "Dein Desktop hat die Tastenkürzel beendet. Richte sie erneut ein.",
   "{fallback}: {message}": "{fallback}: {message}",
 } satisfies TranslationCatalog

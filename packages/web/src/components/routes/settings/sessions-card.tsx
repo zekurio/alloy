@@ -5,12 +5,7 @@ import { Button } from "@alloy/ui/components/button"
 import { ConfirmActionDialog } from "@alloy/ui/components/confirm-action-dialog"
 import { List, ListItem } from "@alloy/ui/components/list"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import {
-  GlobeIcon,
-  LogOutIcon,
-  MonitorIcon,
-  SmartphoneIcon,
-} from "lucide-react"
+import { GlobeIcon, LogOutIcon, SmartphoneIcon } from "lucide-react"
 import { useState } from "react"
 
 import { LoadErrorCallout } from "@/components/routes/load-error"
@@ -71,7 +66,7 @@ export function SessionsCard() {
     <SettingsSubsection
       id="sessions"
       title={t("Sessions")}
-      description={t("Browsers and desktop apps signed in to your account.")}
+      description={t("Browsers signed in to your account.")}
       action={
         hasOtherSessions ? (
           <Button
@@ -142,9 +137,7 @@ export function SessionsCard() {
           if (!open && !revokeOthers.isPending) setRevokeOthersOpen(false)
         }}
         title={t("Sign out of all other sessions?")}
-        description={t(
-          "Every other browser and desktop app will need to sign in again.",
-        )}
+        description={t("Every other browser will need to sign in again.")}
         confirmLabel={t("Sign out others")}
         pendingLabel={t("Signing out…")}
         pending={revokeOthers.isPending}
@@ -166,16 +159,12 @@ function SessionRow({
   onSignOut: () => void
 }) {
   const Icon =
-    session.clientKind === "desktop"
-      ? MonitorIcon
-      : session.os === "Android" || session.os === "iOS"
-        ? SmartphoneIcon
-        : GlobeIcon
-  const details = [
-    session.clientKind === "desktop" ? t("Desktop app") : null,
-    sessionActivity(session, now),
-    session.ipAddress,
-  ].filter((detail) => detail !== null)
+    session.os === "Android" || session.os === "iOS"
+      ? SmartphoneIcon
+      : GlobeIcon
+  const details = [sessionActivity(session, now), session.ipAddress].filter(
+    (detail) => detail !== null,
+  )
 
   return (
     <ListItem>
@@ -220,9 +209,6 @@ function SessionRow({
 }
 
 function sessionTitle(session: AuthSessionSummary): string {
-  if (session.clientKind === "desktop") {
-    return session.deviceName ?? t("Alloy Desktop")
-  }
   if (session.browser && session.os) {
     return t("{browser} on {os}", { browser: session.browser, os: session.os })
   }

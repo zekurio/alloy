@@ -21,7 +21,6 @@ const PUBLIC_WEB_PATHS = new Set([
   "/sign-up",
   "/enroll",
   "/recover",
-  "/desktop/authorize",
 ])
 
 type WebMount = {

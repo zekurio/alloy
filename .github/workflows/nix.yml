@@ -3,7 +3,7 @@ name: nix
 # Runs only when packaging-relevant inputs change. `nix/package.nix` builds the
 # server and web from `packages/**` and the root `public/` directory. The
 # build in the checks workflow does not run the Nix derivations, so those
-# inputs are listed here. The desktop package builds in nix-desktop.yml.
+# inputs are listed here.
 on:
   pull_request:
     paths:

@@ -1,4 +1,3 @@
-import type { AuthSessionClientKind } from "@alloy/contracts"
 import {
   type AuthSession,
   authSession,
@@ -34,13 +33,6 @@ export type CreatedSession = {
   token: string
   data: SessionData
 }
-
-export type SessionClient = {
-  kind: AuthSessionClientKind
-  deviceName: string | null
-}
-
-const WEB_CLIENT: SessionClient = { kind: "web", deviceName: null }
 
 export class InactiveAccountError extends Error {
   constructor() {
@@ -82,7 +74,6 @@ async function touchSession(
 export async function createSession(
   c: Context,
   userId: string,
-  client: SessionClient = WEB_CLIENT,
 ): Promise<CreatedSession> {
   const token = generateSessionToken()
   const tokenHash = await hashSessionToken(token)
@@ -107,8 +98,6 @@ export async function createSession(
         ip_address: requestIp(c),
         user_agent:
           c.req.header("user-agent")?.slice(0, USER_AGENT_MAX_LENGTH) ?? null,
-        client_kind: client.kind,
-        device_name: client.deviceName,
         last_seen_at: now,
       })
       .returning()

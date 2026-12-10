@@ -8,7 +8,7 @@ import { authCallbackUrl, toastAuthAttemptFailure } from "@/lib/auth-flow"
 
 type OAuthSignInProps = {
   provider: PublicOidcConfig
-  /** Same-origin return target (desktop browser-login handshake). */
+  /** Same-origin return target after sign-in. */
   redirectTo?: string
 }
 
