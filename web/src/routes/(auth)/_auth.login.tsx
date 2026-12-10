@@ -1,11 +1,19 @@
-import type { SearchParams } from "@solidjs/router"
+import { useNavigate, type SearchParams } from "@solidjs/router"
+import { createEffect, createMemo, createSignal, Show } from "solid-js"
 
+import { api } from "@/api/client"
+import type { PublicOidcConfig } from "@/api/schema.gen"
+import { LoginPageInner } from "@/components/routes/login/login-page-inner"
+import {
+  OAuthLinkPage,
+  type PendingLink,
+} from "@/components/routes/login/oauth-link-page"
+import { clientLogger } from "@/lib/client-log"
 import { OAUTH_LINK_QUERY_KEY } from "@/lib/contracts"
 import { sanitizeLoginRedirect } from "@/lib/login-redirect"
 import { publicConfig } from "@/lib/public-config"
 import { searchFlag, useRouteSearch } from "@/lib/route-search"
-
-import { RoutePlaceholder } from "../route-placeholder"
+import { currentSession } from "@/lib/session"
 
 export interface LoginSearch {
   /** Same-origin path to continue to after signing in. */
@@ -26,22 +34,74 @@ export function parseLoginSearch(search: SearchParams): LoginSearch {
 }
 
 /**
- * `/login` (guard: `redirectSignedInUnlessLinking`). Legacy renders
- * `LoginPageInner config redirect reactivate`, or `OAuthLinkPage` when the
- * link flag is set and `getPendingOAuthLink` (with `config.oidc` set) finds
- * a pending link; a crafted link URL without one shows the normal page, and
- * a signed-in visitor without one goes home.
+ * The OIDC sign-in this browser holds for linking, if any. The callback adds
+ * the link flag when it keeps one, but only the server knows whether it
+ * exists, so a crafted link URL shows the normal login page.
+ */
+async function loadPendingLink(
+  provider: PublicOidcConfig,
+): Promise<PendingLink | null> {
+  try {
+    const data = await api.getPendingOAuthLink()
+    return data ? { provider, accountLabel: data.accountLabel } : null
+  } catch (cause) {
+    clientLogger.warn("[auth] Pending OAuth link lookup failed.", cause)
+    return null
+  }
+}
+
+/**
+ * `/login` (guard: `redirectSignedInUnlessLinking`): the sign-in methods, or
+ * the OAuth link step while the server holds a pending link for this
+ * browser. A signed-in visitor confirms the link here; without one they go
+ * on to the redirect target.
  */
 export default function LoginPage() {
   const search = useRouteSearch(parseLoginSearch)
+  const navigate = useNavigate()
+  const [checks, setChecks] = createSignal(0)
+
+  const pendingLink = createMemo(() => {
+    checks()
+    const oidc = publicConfig().oidc
+    if (!search().link || !oidc) return null
+    return loadPendingLink(oidc)
+  })
+
+  // The guard lets a signed-in visitor through while `?link=true`; with no
+  // link to confirm they move on as on any other sign-in page.
+  const leave = createMemo(() =>
+    search().link === true &&
+    currentSession() !== null &&
+    pendingLink() === null
+      ? (search().redirect ?? "/")
+      : null,
+  )
+  createEffect(leave, (target) => {
+    if (target) navigate(target, { replace: true })
+  })
+
   return (
-    <RoutePlaceholder
-      route="login"
-      values={[
-        ["search", search()],
-        ["oidc", publicConfig().oidc],
-        ["passkeyEnabled", publicConfig().passkeyEnabled],
-      ]}
-    />
+    <Show
+      when={pendingLink()}
+      fallback={
+        <Show when={leave() === null}>
+          <LoginPageInner
+            config={publicConfig()}
+            redirectTo={search().redirect}
+            reactivate={search().reactivate === true}
+          />
+        </Show>
+      }
+    >
+      {(link) => (
+        <OAuthLinkPage
+          config={publicConfig()}
+          link={link()}
+          redirectTo={search().redirect}
+          onStale={() => setChecks((count) => count + 1)}
+        />
+      )}
+    </Show>
   )
 }

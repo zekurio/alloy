@@ -69,6 +69,23 @@ export const requireAdmin: RouteGuard = ({ session }) =>
 export const redirectSignedIn: RouteGuard = ({ session, query }) =>
   session ? (sanitizeLoginRedirect(query.redirect) ?? "/") : null
 
+/**
+ * Set while /recover shows the key a recovery just made. The recovery signs
+ * the visitor in, which re-runs the guards, and `redirectSignedIn` would send
+ * them home before they saved the new key. Set before the recovery starts
+ * (the session lands inside it), cleared when the page is left.
+ */
+let showingRecoveredKey = false
+
+export function setShowingRecoveredKey(showing: boolean): void {
+  showingRecoveredKey = showing
+}
+
+/** The recover page's guard: `redirectSignedIn`, except as above. */
+export const redirectSignedInUnlessShowingRecoveredKey: RouteGuard = (
+  context,
+) => (showingRecoveredKey ? null : redirectSignedIn(context))
+
 /** Sign-up is open only while some sign-up method is. */
 export const requireSignUpOpen: RouteGuard = ({ config }) =>
   canSignUp(config) ? null : "/login"
