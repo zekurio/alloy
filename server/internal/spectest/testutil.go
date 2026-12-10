@@ -1,0 +1,42 @@
+package spectest
+
+import (
+	"testing"
+
+	"github.com/zekurio/alloy/server/internal/testutil"
+)
+
+// Check fails the test unless res, from a testutil.Client, conforms to the
+// spec's declaration of operationID, and returns res for chaining:
+//
+//	res := spectest.Check(t, client.Get("/api/v1/clips/"+id).Expect(t, 200), "getClip")
+func Check(t testing.TB, res *testutil.Response, operationID string) *testutil.Response {
+	t.Helper()
+	Load(t).CheckReply(t, operationID, replyOf(res))
+	return res
+}
+
+// Problems is the non-fatal Check, for differential tests that collect
+// deviations instead of stopping at the first response.
+func Problems(t testing.TB, res *testutil.Response, operationID string) []string {
+	t.Helper()
+	return Load(t).ReplyProblems(operationID, replyOf(res))
+}
+
+// Request fails the test unless body is a legal JSON request body for
+// operationID, and returns body so the check sits inline:
+//
+//	client.Do("POST", "/api/v1/clips", spectest.Request(t, "createClip", body))
+func Request[T any](t testing.TB, operationID string, body T) T {
+	t.Helper()
+	Load(t).CheckRequest(t, operationID, body)
+	return body
+}
+
+func replyOf(res *testutil.Response) Reply {
+	r := Reply{Status: res.StatusCode, Header: res.Header, Body: res.Body}
+	if res.Request != nil {
+		r.Method = res.Request.Method
+	}
+	return r
+}
