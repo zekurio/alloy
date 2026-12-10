@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"mime"
 	"net/http"
@@ -112,6 +113,19 @@ func (t *Time) UnmarshalJSON(data []byte) error {
 	}
 	*t = Time(parsed)
 	return nil
+}
+
+// Scan lets pgx read a timestamptz column straight into a Time.
+func (t *Time) Scan(src any) error {
+	switch value := src.(type) {
+	case time.Time:
+		*t = Time(value)
+		return nil
+	case nil:
+		*t = Time{}
+		return nil
+	}
+	return fmt.Errorf("httpx.Time: cannot scan %T", src)
 }
 
 // String is the wire form without quotes.
