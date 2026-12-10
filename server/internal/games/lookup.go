@@ -1,0 +1,354 @@
+package games
+
+import (
+	"cmp"
+	"context"
+	"fmt"
+	"slices"
+	"strings"
+	"sync"
+)
+
+const (
+	lookupMaxNames = 50
+	// Each unmatched name can cost a search plus an ingest. Matching a few
+	// names at a time keeps one library refresh from filling the shared
+	// SteamGridDB queue on its own.
+	lookupConcurrency = 4
+)
+
+// Reasons a name lookup gives (the GameNameLookupReason schema).
+const (
+	ReasonIndexedExact          = "indexed-exact-name"
+	ReasonIndexedNormalized     = "indexed-normalized-name"
+	ReasonSteamGridDBExact      = "steamgriddb-exact-name"
+	ReasonSteamGridDBNormalized = "steamgriddb-normalized-name"
+	ReasonNoMatch               = "no-match"
+	ReasonAmbiguous             = "ambiguous"
+)
+
+// LookupResult answers one name (the GameNameLookupResult schema).
+type LookupResult struct {
+	Name       string `json:"name"`
+	Game       *Ref   `json:"game"`
+	Confidence int    `json:"confidence"`
+	Reason     string `json:"reason"`
+}
+
+// indexedCandidate is a catalogue game matching a looked-up name.
+type indexedCandidate struct {
+	game          Ref
+	exact         bool
+	normalized    bool
+	score         int
+	personalScore int
+}
+
+// LookupByName maps a library of game names (process or window titles) to
+// catalogue games, one result per unique trimmed name in input order, at
+// most 50. viewerID ("" when signed out) weighs the viewer's own history.
+// SteamGridDB failures never fail the call; a name then falls back to local
+// candidates. A SteamGridDB match is persisted so the result carries an id.
+func (s *Service) LookupByName(ctx context.Context, names []string, viewerID string) ([]LookupResult, error) {
+	queries := uniqueLookupNames(names, lookupMaxNames)
+	if len(queries) == 0 {
+		return []LookupResult{}, nil
+	}
+	indexed, err := s.lookupIndexed(ctx, queries, viewerID)
+	if err != nil {
+		return nil, err
+	}
+
+	results := make([]LookupResult, len(queries))
+	next := make(chan int)
+	var wg sync.WaitGroup
+	for range min(lookupConcurrency, len(queries)) {
+		wg.Go(func() {
+			for i := range next {
+				results[i] = s.lookupOne(ctx, queries[i], indexed[exactNameKey(queries[i])])
+			}
+		})
+	}
+	for i := range queries {
+		next <- i
+	}
+	close(next)
+	wg.Wait()
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return results, nil
+}
+
+func (s *Service) lookupOne(ctx context.Context, name string, indexed []indexedCandidate) LookupResult {
+	if match := confidentMatch(indexed, matchExact); match != nil {
+		return indexedResult(name, match.game, ReasonIndexedExact)
+	}
+
+	upstream, err := s.SearchSteamGridDB(ctx, name)
+	if err != nil {
+		s.log.Warn("SteamGridDB lookup failed", "name", name, "err", err)
+		return fallbackIndexed(name, indexed)
+	}
+	upstream = uniqueSearchResults(upstream)
+
+	exact := filterResults(upstream, func(r SearchResult) bool { return exactNameKey(r.Name) == exactNameKey(name) })
+	if result, ok := s.steamGridDBResult(ctx, name, exact, indexed); ok {
+		return result
+	}
+
+	if match := confidentMatch(indexed, matchNormalized); match != nil {
+		return indexedResult(name, match.game, ReasonIndexedNormalized)
+	}
+
+	normalized := filterResults(upstream, func(r SearchResult) bool {
+		return normalizedNameKey(r.Name) == normalizedNameKey(name)
+	})
+	if result, ok := s.steamGridDBResult(ctx, name, normalized, indexed); ok {
+		return result
+	}
+
+	if len(exact) > 1 || len(normalized) > 1 || len(indexed) > 1 {
+		return LookupResult{Name: name, Reason: ReasonAmbiguous}
+	}
+	return LookupResult{Name: name, Reason: ReasonNoMatch}
+}
+
+// fallbackIndexed answers from local candidates alone, when SteamGridDB
+// could not be asked.
+func fallbackIndexed(name string, indexed []indexedCandidate) LookupResult {
+	if match := confidentMatch(indexed, matchExact); match != nil {
+		return indexedResult(name, match.game, ReasonIndexedExact)
+	}
+	if match := confidentMatch(indexed, matchNormalized); match != nil {
+		return indexedResult(name, match.game, ReasonIndexedNormalized)
+	}
+	if len(indexed) > 1 {
+		return LookupResult{Name: name, Reason: ReasonAmbiguous}
+	}
+	return LookupResult{Name: name, Reason: ReasonNoMatch}
+}
+
+func indexedResult(name string, game Ref, reason string) LookupResult {
+	return LookupResult{Name: name, Game: &game, Confidence: 1, Reason: reason}
+}
+
+// steamGridDBResult picks among SteamGridDB results with a matching name. An
+// indexed game among them wins (it breaks a tie between several); otherwise
+// only a single result counts.
+func (s *Service) steamGridDBResult(ctx context.Context, name string, results []SearchResult, indexed []indexedCandidate) (LookupResult, bool) {
+	if len(results) == 0 {
+		return LookupResult{}, false
+	}
+
+	var listed []indexedCandidate
+	for _, candidate := range indexed {
+		if candidate.game.SteamGridDBID == nil {
+			continue
+		}
+		for _, result := range results {
+			if result.ID == *candidate.game.SteamGridDBID {
+				listed = append(listed, candidate)
+				break
+			}
+		}
+	}
+	if match := confidentMatch(listed, matchAny); match != nil {
+		reason := ReasonIndexedNormalized
+		if match.exact {
+			reason = ReasonIndexedExact
+		}
+		return indexedResult(name, match.game, reason), true
+	}
+
+	if len(results) != 1 {
+		return LookupResult{}, false
+	}
+	// Persist the match so the returned game carries an id callers can
+	// attach to a clip. A resolve failure degrades to no match rather than
+	// returning an unattachable row.
+	resolved, err := s.GetBySteamGridDBID(ctx, results[0].ID)
+	if err != nil {
+		s.log.Warn("failed to resolve SteamGridDB game", "name", name, "err", err)
+		return LookupResult{}, false
+	}
+	if resolved == nil {
+		return LookupResult{}, false
+	}
+	reason := ReasonSteamGridDBNormalized
+	if exactNameKey(results[0].Name) == exactNameKey(name) {
+		reason = ReasonSteamGridDBExact
+	}
+	return LookupResult{Name: name, Game: resolved, Confidence: 1, Reason: reason}, true
+}
+
+type matchMode int
+
+const (
+	matchExact matchMode = iota
+	matchNormalized
+	matchAny
+)
+
+// confidentMatch is a single candidate, or else the unique best score among
+// the candidates with personal history, or else among those with any clips.
+// Ties are not confident.
+func confidentMatch(candidates []indexedCandidate, mode matchMode) *indexedCandidate {
+	var matches []indexedCandidate
+	for _, candidate := range candidates {
+		if mode == matchAny || (mode == matchExact && candidate.exact) || (mode == matchNormalized && candidate.normalized) {
+			matches = append(matches, candidate)
+		}
+	}
+	switch len(matches) {
+	case 0:
+		return nil
+	case 1:
+		return &matches[0]
+	}
+	if best := uniqueBestScore(matches, func(c indexedCandidate) bool { return c.personalScore > 0 }); best != nil {
+		return best
+	}
+	return uniqueBestScore(matches, func(c indexedCandidate) bool { return c.score > 0 })
+}
+
+func uniqueBestScore(candidates []indexedCandidate, keep func(indexedCandidate) bool) *indexedCandidate {
+	var best, second *indexedCandidate
+	for i := range candidates {
+		candidate := &candidates[i]
+		if !keep(*candidate) {
+			continue
+		}
+		switch {
+		case best == nil || candidate.score > best.score:
+			best, second = candidate, best
+		case second == nil || candidate.score > second.score:
+			second = candidate
+		}
+	}
+	if best == nil || (second != nil && second.score >= best.score) {
+		return nil
+	}
+	return best
+}
+
+func uniqueSearchResults(results []SearchResult) []SearchResult {
+	seen := make(map[int32]struct{}, len(results))
+	out := make([]SearchResult, 0, len(results))
+	for _, result := range results {
+		if _, dup := seen[result.ID]; dup {
+			continue
+		}
+		seen[result.ID] = struct{}{}
+		out = append(out, result)
+	}
+	return out
+}
+
+func filterResults(results []SearchResult, keep func(SearchResult) bool) []SearchResult {
+	var out []SearchResult
+	for _, result := range results {
+		if keep(result) {
+			out = append(out, result)
+		}
+	}
+	return out
+}
+
+// lookupIndexed finds catalogue games whose name, or a name stored on one of
+// their clips, matches a query exactly or after normalization, keyed by the
+// query's exact key. queries must be trimmed and de-duplicated.
+//
+// A candidate's personal score is 100 per own clip of the game plus 10 per
+// clip of it the viewer has viewed; its score adds the game's clip count.
+func (s *Service) lookupIndexed(ctx context.Context, queries []string, viewerID string) (map[string][]indexedCandidate, error) {
+	matches := make(map[string][]indexedCandidate, len(queries))
+	exactKeys := make([]string, len(queries))
+	patterns := make([]string, len(queries))
+	for i, name := range queries {
+		exactKeys[i] = exactNameKey(name)
+		// Left unescaped: the pattern only prefilters rows for the exact and
+		// normalized comparisons below, and a `_` wildcard is what lets
+		// "Half_Life" reach "Half-Life".
+		patterns[i] = "%" + name + "%"
+		matches[exactKeys[i]] = nil
+	}
+	var viewer *string
+	if viewerID != "" && isUUID(viewerID) {
+		viewer = &viewerID
+	}
+
+	rows, err := s.pool.Query(ctx,
+		`select `+RefColumns+`,
+			coalesce(array_remove(array_agg(distinct c.game), null), array[]::text[]),
+			count(distinct c.id)::int,
+			count(distinct case when c.author_id = $3::uuid then c.id end)::int,
+			count(distinct cv.clip_id)::int
+		 from game g
+		 left join clip c on c.game_id = g.id
+		 left join clip_view cv on cv.clip_id = c.id and cv.user_id = $3::uuid
+		 where lower(g.name) = any($1) or lower(c.game) = any($1)
+			or g.name ilike any($2) or c.game ilike any($2)
+		 group by g.id`,
+		exactKeys, patterns, viewer)
+	if err != nil {
+		return nil, fmt.Errorf("look up indexed games: %w", err)
+	}
+	defer rows.Close()
+
+	normalizedQueries := make([]string, len(queries))
+	for i, name := range queries {
+		normalizedQueries[i] = normalizedNameKey(name)
+	}
+	for rows.Next() {
+		var ref RefRow
+		var clipNames []string
+		var clipCount, viewerClips, viewerViews int
+		if err := rows.Scan(append(ref.ScanTargets(), &clipNames, &clipCount, &viewerClips, &viewerViews)...); err != nil {
+			return nil, fmt.Errorf("scan indexed game: %w", err)
+		}
+		game := *ref.Ref()
+		searchable := make([]string, 0, 1+len(clipNames))
+		searchable = append(searchable, game.Name)
+		for _, clipName := range clipNames {
+			if clipName != "" {
+				searchable = append(searchable, clipName)
+			}
+		}
+		exactNames := make([]string, len(searchable))
+		normalizedNames := make([]string, len(searchable))
+		for i, candidate := range searchable {
+			exactNames[i] = exactNameKey(candidate)
+			normalizedNames[i] = normalizedNameKey(candidate)
+		}
+		personal := viewerClips*100 + viewerViews*10
+		for i := range queries {
+			exact := slices.Contains(exactNames, exactKeys[i])
+			normalized := slices.Contains(normalizedNames, normalizedQueries[i])
+			if !exact && !normalized {
+				continue
+			}
+			matches[exactKeys[i]] = append(matches[exactKeys[i]], indexedCandidate{
+				game:          game,
+				exact:         exact,
+				normalized:    normalized,
+				score:         personal + clipCount,
+				personalScore: personal,
+			})
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("look up indexed games: %w", err)
+	}
+	// The order only makes logs and tests deterministic: every decision
+	// above is a unique maximum, which ordering cannot change.
+	for _, candidates := range matches {
+		slices.SortFunc(candidates, func(a, b indexedCandidate) int {
+			if a.score != b.score {
+				return b.score - a.score
+			}
+			return cmp.Or(strings.Compare(strings.ToLower(a.game.Name), strings.ToLower(b.game.Name)), strings.Compare(a.game.ID, b.game.ID))
+		})
+	}
+	return matches, nil
+}
