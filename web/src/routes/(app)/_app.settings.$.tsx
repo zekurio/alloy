@@ -1,6 +1,7 @@
-import { AppMain } from "@/ui/components/app-shell"
+import { HomePageInner } from "@/components/routes/home/home-page-inner"
+import type { HomeSearch } from "@/lib/home-search"
 
-import { RoutePlaceholder } from "../route-placeholder"
+const NO_FILTER: HomeSearch = {}
 
 /**
  * `/settings` and `/settings/*`: a settings address someone arrived at
@@ -8,12 +9,7 @@ import { RoutePlaceholder } from "../route-placeholder"
  * page as the real location and only shows this address (see
  * `settingsOverPage`). Here there is no page underneath, so this route shows
  * the home feed and `_app.tsx` opens the dialog on the page the path names.
- * Legacy renders `HomePageInner search={{}}`.
  */
 export default function SettingsHomePage() {
-  return (
-    <AppMain>
-      <RoutePlaceholder route="settings address (home feed underneath)" />
-    </AppMain>
-  )
+  return <HomePageInner search={NO_FILTER} />
 }
