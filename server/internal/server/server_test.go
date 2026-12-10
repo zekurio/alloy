@@ -12,14 +12,7 @@ import (
 
 // pendingOperations are spec operations the server does not route yet. The
 // list may only shrink: spectest fails when an entry is in fact registered.
-var pendingOperations = []string{
-	// account
-	"updateMe", "deleteMe", "updateMyThemePreferences", "listMyThemes", "saveMyTheme", "deleteMyTheme",
-	"getMyStorage", "disableMe", "reactivateMe", "deleteMyClips", "downloadMyClipsArchive",
-	"putMyAvatar", "deleteMyAvatar", "putMyBanner", "deleteMyBanner",
-	// admin users
-	"listAdminUsers", "updateAdminUser", "deleteAdminUser", "createAdminInvite", "createAdminUserPasskeyLink",
-}
+var pendingOperations = []string{}
 
 func newApp(t *testing.T) *server.App {
 	t.Helper()

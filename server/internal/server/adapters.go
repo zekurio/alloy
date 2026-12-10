@@ -7,6 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/zekurio/alloy/server/internal/accounts"
 	"github.com/zekurio/alloy/server/internal/config"
 	"github.com/zekurio/alloy/server/internal/games"
 	"github.com/zekurio/alloy/server/internal/identity"
@@ -64,4 +65,21 @@ func (i webInstance) PublicAuthConfig(context.Context) ([]byte, error) {
 		return nil, err
 	}
 	return bytes.TrimRight(buf.Bytes(), "\n"), nil
+}
+
+// deletionState exposes the account service's in-progress deletions to the
+// packages that must not act on an account while it is being deleted. It
+// reads the service through the app because some of those packages are built
+// before it.
+type deletionState struct {
+	app *App
+}
+
+func (d deletionState) WithInactive(userID string, operation func() error) (bool, error) {
+	return d.app.Accounts.Deletions().WithInactive(userID, operation)
+}
+
+func (d deletionState) DeleteUserAccount(ctx context.Context, userID string, source identity.DisableSource) (bool, error) {
+	result, err := d.app.Accounts.DeleteUserAccount(ctx, userID, source)
+	return err == nil && result == accounts.AccountDeleted, err
 }

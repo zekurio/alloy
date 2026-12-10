@@ -17,10 +17,13 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/zekurio/alloy/server/internal/accounts"
 	"github.com/zekurio/alloy/server/internal/api/adminapi"
+	"github.com/zekurio/alloy/server/internal/api/adminusersapi"
 	"github.com/zekurio/alloy/server/internal/api/authapi"
 	"github.com/zekurio/alloy/server/internal/api/clipsapi"
 	"github.com/zekurio/alloy/server/internal/api/discoveryapi"
+	"github.com/zekurio/alloy/server/internal/api/meapi"
 	"github.com/zekurio/alloy/server/internal/api/mediaapi"
 	"github.com/zekurio/alloy/server/internal/api/securityapi"
 	"github.com/zekurio/alloy/server/internal/api/uploadsapi"
@@ -36,6 +39,7 @@ import (
 	"github.com/zekurio/alloy/server/internal/identity"
 	"github.com/zekurio/alloy/server/internal/media"
 	"github.com/zekurio/alloy/server/internal/mediaqueue"
+	"github.com/zekurio/alloy/server/internal/oidc"
 	"github.com/zekurio/alloy/server/internal/profiles"
 	"github.com/zekurio/alloy/server/internal/storage"
 	"github.com/zekurio/alloy/server/internal/uploads"
@@ -68,6 +72,7 @@ type App struct {
 	Hub      *clips.Hub
 	Games    *games.Service
 	Identity *identity.Service
+	Accounts *accounts.Service
 	Webhooks *webhooks.Service
 	Uploads  *uploads.Service
 	Queue    *mediaqueue.Queue
@@ -165,6 +170,11 @@ func (a *App) build(ctx context.Context) error {
 		Production:          e.Production,
 		SetupToken:          e.SetupToken,
 		WakeChallengeExpiry: a.challengeExpiry.Wake,
+		// The account service is built later (it needs identity); by the
+		// time anyone signs in it exists.
+		SyncAvatar: func(ctx context.Context, userID, avatarURL string) {
+			a.Accounts.AvatarSyncer()(ctx, userID, avatarURL)
+		},
 	})
 
 	// The upload service and the media queue need each other: uploads ask
@@ -172,14 +182,15 @@ func (a *App) build(ctx context.Context) error {
 	// uploads while it commits. The adapter is filled once both exist.
 	queue := &uploadQueue{}
 	a.Uploads = uploads.New(uploads.Options{
-		Pool:    pool,
-		Storage: a.Storage,
-		Config:  a.Config,
-		Games:   a.Games,
-		Hub:     a.Hub,
-		Tools:   a.Media,
-		Media:   queue,
-		Logger:  a.scoped("uploads"),
+		Pool:     pool,
+		Storage:  a.Storage,
+		Config:   a.Config,
+		Games:    a.Games,
+		Hub:      a.Hub,
+		Tools:    a.Media,
+		Media:    queue,
+		Accounts: deletionState{app: a},
+		Logger:   a.scoped("uploads"),
 	})
 	a.Queue = mediaqueue.New(mediaqueue.Deps{
 		Pool:     pool,
@@ -202,6 +213,18 @@ func (a *App) build(ctx context.Context) error {
 		Uploads:  a.Uploads,
 		Webhooks: a.Webhooks,
 		Log:      a.scoped("clips"),
+	})
+	a.Accounts = accounts.New(accounts.Options{
+		Pool:     pool,
+		Settings: a.Config,
+		Storage:  a.Storage,
+		Media:    a.Media,
+		Identity: a.Identity,
+		Clips: accounts.ClipDeleterFunc(func(ctx context.Context, clipID string) (bool, error) {
+			return a.ClipOps.DeleteClip(ctx, clipID, clipops.DeleteOptions{})
+		}),
+		Avatars: oidc.NewAvatarFetcher(e.OAuthAvatarAllowPrivateURLs),
+		Log:     a.scoped("accounts"),
 	})
 	a.Profiles = profiles.New(profiles.Options{
 		Pool:   pool,
@@ -264,9 +287,23 @@ func (a *App) build(ctx context.Context) error {
 		Identity:        a.Identity,
 		Settings:        a.Config,
 		Challenges:      challenges,
+		AccountDeletion: deletionState{app: a},
 		PublicServerURL: e.PublicServerURL,
 		TrustedOrigins:  e.TrustedOrigins,
 		Log:             authLog,
+	}).Register(a.Router)
+	meapi.New(meapi.Deps{
+		Sessions:   a.Sessions,
+		RateLimits: rateLimits,
+		Identity:   a.Identity,
+		Accounts:   a.Accounts,
+		Log:        a.scoped("accounts"),
+	}).Register(a.Router)
+	adminusersapi.New(adminusersapi.Deps{
+		Pool:     pool,
+		Sessions: a.Sessions,
+		Identity: a.Identity,
+		Accounts: deletionState{app: a},
 	}).Register(a.Router)
 	securityapi.New(securityapi.Deps{
 		Pool:            pool,
