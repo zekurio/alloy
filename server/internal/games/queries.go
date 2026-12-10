@@ -57,6 +57,21 @@ func listedClipConditions(media string) string {
 	return conditions
 }
 
+// countedClipConditions is listedClipConditions for a query over clip c
+// alone, for counts. The author test is an anti-join against the (few)
+// disabled users rather than a join to "user", so the count reads only
+// clip_listed_game_idx, never clip rows or the user table per clip. Every
+// clip has an author, so the two conditions select the same clips.
+func countedClipConditions(media string) string {
+	conditions := `c.status = 'ready' and c.privacy = 'public'
+		and c.author_id not in (select du.id from "user" du where du.disabled_at is not null)`
+	switch media {
+	case MediaVideo, MediaImage:
+		conditions += ` and c.media_kind = '` + media + `'`
+	}
+	return conditions
+}
+
 func checkMedia(media string) error {
 	if !IsMediaFilter(media) {
 		return fmt.Errorf("games: invalid media filter %q", media)
@@ -77,8 +92,7 @@ func (s *Service) ListGames(ctx context.Context, media string, offset, limit int
 		`with counts as (
 			select c.game_id, count(*)::int as clip_count
 			from clip c
-			join "user" u on u.id = c.author_id
-			where `+listedClipConditions(media)+`
+			where `+countedClipConditions(media)+`
 			group by c.game_id
 		 )
 		 select `+RefColumns+`, k.clip_count
@@ -134,8 +148,8 @@ func (s *Service) GameDetail(ctx context.Context, slug, media string) (*ListItem
 	if IsUncategorised(slug) {
 		item := ListItem{Ref: UncategorisedRef()}
 		err := s.pool.QueryRow(ctx,
-			`select count(*)::int from clip c join "user" u on u.id = c.author_id
-			 where c.game_id is null and `+listedClipConditions(media)).Scan(&item.ClipCount)
+			`select count(*)::int from clip c
+			 where c.game_id is null and `+countedClipConditions(media)).Scan(&item.ClipCount)
 		if err != nil {
 			return nil, fmt.Errorf("count uncategorised clips: %w", err)
 		}
@@ -145,8 +159,8 @@ func (s *Service) GameDetail(ctx context.Context, slug, media string) (*ListItem
 	var count int
 	err := s.pool.QueryRow(ctx,
 		`select `+cachedColumns+`,
-			(select count(*)::int from clip c join "user" u on u.id = c.author_id
-			 where c.game_id = g.id and `+listedClipConditions(media)+`)
+			(select count(*)::int from clip c
+			 where c.game_id = g.id and `+countedClipConditions(media)+`)
 		 from game g where g.slug = $1`, slug).
 		Scan(append(c.scanTargets(), &count)...)
 	if db.IsNoRows(err) {

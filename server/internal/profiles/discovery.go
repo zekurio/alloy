@@ -3,6 +3,7 @@ package profiles
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sync"
 	"time"
 
@@ -308,22 +309,108 @@ func (s *Service) Search(ctx context.Context, q string, limit int) (*SearchResul
 	return &out, nil
 }
 
-// searchClips matches title, description, author username, game name and
-// the clip's stored game-name snapshot, ranked by which one matched.
+// searchClips matches title, author username, game name or the clip's
+// stored game-name snapshot, and description, ranked by the first of those
+// that matched, then newest first: rank 0 title, 1 username, 2 game name or
+// snapshot, 3 description.
+//
+// The ranks are disjoint, so the page is the concatenation of each rank's
+// newest clips. Each rank is one statement returning ids
+// (clipSearchTiers), run in rank order until the page is full; a broad term
+// fills it from the title alone. Then one statement loads the page. A rank
+// excludes the earlier ranks' matches by repeating their predicates, so a
+// clip is in exactly one rank, as with the CASE rank of a single statement.
+// Because a later rank only runs while the earlier ones are short of the
+// page, those exclusions never discard more than limit-1 rows.
+//
+// Splitting by rank is what lets an index serve each one: an OR across
+// three joined tables leaves Postgres no index to use, while a single
+// predicate can walk the newest-first index when it matches most rows or
+// probe its trigram index when it matches few. That choice depends on the
+// pattern, so the statements run with searchPlans.
 func (s *Service) searchClips(ctx context.Context, pattern string, limit int) ([]clips.Clip, error) {
-	q := clips.Query{Limit: limit}
-	clips.PublicListing(&q.Where, clips.MediaVideo)
-	p := q.Where.Arg(pattern)
-	q.Where.And("c.title ilike " + p + " or c.description ilike " + p + " or u.username ilike " + p +
-		" or g.name ilike " + p + " or c.game ilike " + p)
-	q.OrderBy = `case
-			when c.title ilike ` + p + ` then 0
-			when u.username ilike ` + p + ` then 1
-			when g.name ilike ` + p + ` or c.game ilike ` + p + ` then 2
-			when c.description ilike ` + p + ` then 3
-			else 4
-		end, c.published_at desc, c.id`
-	return s.clips.List(ctx, &q)
+	ids := make([]string, 0, limit)
+	for _, tier := range clipSearchTiers {
+		if len(ids) >= limit {
+			break
+		}
+		rows, err := s.pool.Query(ctx, tier, searchPlans, pattern, limit-len(ids))
+		if err != nil {
+			return nil, fmt.Errorf("search clips: %w", err)
+		}
+		found, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil {
+			return nil, fmt.Errorf("search clips: %w", err)
+		}
+		// Separate statements see separate snapshots: a clip edited between
+		// two of them could match both ranks. It keeps the first.
+		for _, id := range found {
+			if !slices.Contains(ids, id) {
+				ids = append(ids, id)
+			}
+		}
+	}
+	if len(ids) == 0 {
+		return []clips.Clip{}, nil
+	}
+	var w clips.Where
+	clips.PublicListing(&w, clips.MediaVideo)
+	return s.clips.ListByIDs(ctx, ids, &w)
+}
+
+// searchPlans makes a search statement run on the unnamed prepared
+// statement, which Postgres plans for the actual pattern every time. A
+// cached statement switches to a generic plan after five runs, and a
+// generic plan cannot know whether "%a%" or "%quokka%" is coming: at a few
+// hundred thousand clips the generic plans measured 100 times slower than
+// custom ones for the terms they did not fit. Planning these small
+// statements costs well under a millisecond.
+const searchPlans = pgx.QueryExecModeCacheDescribe
+
+// clipSearchTiers are the ranks of searchClips, each selecting the ids of
+// the newest publicly listed video clips in that rank. $1 is the pattern,
+// $2 how many ids the page still needs. A user's username and a game's name
+// are each matched once per user or game rather than once per clip.
+var clipSearchTiers = [4]string{
+	// 0: title.
+	`select c.id from clip c join "user" u on u.id = c.author_id
+	 where ` + visibleVideoClips + ` and c.title ilike $1
+	 order by c.published_at desc, c.id limit $2`,
+	// 1: author username, title not matching.
+	`select c.id from clip c join "user" u on u.id = c.author_id
+	 where ` + visibleVideoClips + ` and u.username ilike $1 and c.title not ilike $1
+	 order by c.published_at desc, c.id limit $2`,
+	// 2: game name or snapshot, neither title nor username matching. The two
+	// halves are unioned on their own first pages; the newest of the union
+	// are the newest of either. Games are few, so the name half starts from
+	// the matching games and reads each one's newest clips, which stays
+	// cheap whether a name matches nothing or everything.
+	`select x.id from (
+		(select n.id, n.published_at
+		 from game g
+		 cross join lateral (
+			select c.id, c.published_at from clip c join "user" u on u.id = c.author_id
+			where c.game_id = g.id and ` + visibleVideoClips + `
+			  and c.title not ilike $1 and u.username not ilike $1
+			order by c.published_at desc, c.id limit $2
+		 ) n
+		 where g.name ilike $1
+		 order by n.published_at desc, n.id limit $2)
+		union
+		(select c.id, c.published_at from clip c join "user" u on u.id = c.author_id
+		 where ` + visibleVideoClips + ` and c.game ilike $1
+		   and c.title not ilike $1 and u.username not ilike $1
+		 order by c.published_at desc, c.id limit $2)
+	 ) x
+	 order by x.published_at desc, x.id limit $2`,
+	// 3: description, nothing earlier matching. A clip without a game or a
+	// snapshot has nothing there to match.
+	`select c.id from clip c join "user" u on u.id = c.author_id
+	 left join game g on g.id = c.game_id
+	 where ` + visibleVideoClips + ` and c.description ilike $1
+	   and c.title not ilike $1 and u.username not ilike $1
+	   and (g.name ilike $1) is not true and (c.game ilike $1) is not true
+	 order by c.published_at desc, c.id limit $2`,
 }
 
 // searchUsers matches enabled users by username, most ready public clips
@@ -336,7 +423,7 @@ func (s *Service) searchUsers(ctx context.Context, pattern string, limit int) ([
 		 from "user" u
 		 where u.username ilike $1 and u.disabled_at is null
 		 order by clip_count desc, u.username
-		 limit $2`, pattern, limit)
+		 limit $2`, searchPlans, pattern, limit)
 	if err != nil {
 		return nil, fmt.Errorf("search users: %w", err)
 	}
@@ -365,23 +452,67 @@ var visibleVideoClips = func() string {
 // searchLocalGames matches games by name, slug or any visible clip's
 // game-name snapshot. Counting happens after the match, so a game found
 // only through snapshots counts the clips whose snapshot matched, as the
-// legacy query did.
+// legacy query did: a game whose name or slug matches counts all its
+// visible clips, any other game the visible clips whose snapshot matches.
+//
+// The statement computes those two cases apart, because the OR across game
+// and clip columns would read every clip. Matching games are counted one
+// by one through clip_listed_game_idx. The snapshots are matched once per
+// distinct (game, snapshot) pair rather than once per clip: a recursive
+// skip scan over the same index visits each pair once, and only pairs that
+// match and belong to a game not already counted are then counted. Usually
+// a clip's snapshot is its game's name, so that second part finds nothing
+// and costs one index probe per pair.
 func (s *Service) searchLocalGames(ctx context.Context, pattern string, limit int) ([]games.ListItem, error) {
 	rows, err := s.pool.Query(ctx,
-		`select `+games.RefColumns+`, count(*)::int as clip_count
-		 from clip c
-		 join "user" u on u.id = c.author_id
-		 join game g on g.id = c.game_id
-		 where `+visibleVideoClips+`
-		   and (g.name ilike $1 or g.slug ilike $1 or c.game ilike $1)
-		 group by g.id
-		 order by clip_count desc, g.name, g.id
-		 limit $2`, pattern, limit)
+		`with recursive matched as materialized (
+			select g.id from game g where g.name ilike $1 or g.slug ilike $1
+		 ), pairs(game_id, game) as (
+			(select c.game_id, c.game from clip c
+			 where c.status = 'ready' and c.privacy = 'public' and c.game_id is not null
+			 order by c.game_id, c.game limit 1)
+			union all
+			select n.game_id, n.game
+			from pairs p
+			cross join lateral (
+				select c.game_id, c.game from clip c
+				where c.status = 'ready' and c.privacy = 'public'
+				  and (c.game_id, c.game) > (p.game_id, p.game)
+				order by c.game_id, c.game limit 1
+			) n
+		 ), counts(game_id, clip_count) as (
+			select m.id, k.n
+			from matched m
+			cross join lateral (
+				select count(*)::int as n from clip c
+				where c.game_id = m.id and `+listedVideoClips+`
+			) k
+			where k.n > 0
+			union all
+			select c.game_id, count(*)::int
+			from pairs p
+			join clip c on c.game_id = p.game_id and c.game = p.game
+			where p.game ilike $1 and p.game_id not in (select id from matched)
+			  and `+listedVideoClips+`
+			group by c.game_id
+		 )
+		 select `+games.RefColumns+`, k.clip_count
+		 from counts k
+		 join game g on g.id = k.game_id
+		 order by k.clip_count desc, g.name, g.id
+		 limit $2`, searchPlans, pattern, limit)
 	if err != nil {
 		return nil, fmt.Errorf("search local games: %w", err)
 	}
 	return collectListItems(rows)
 }
+
+// listedVideoClips is visibleVideoClips over clip c alone: the author
+// test is an anti-join against the (few) disabled users instead of a join
+// to "user", so counts can come from clip_listed_game_idx without reading
+// clip rows. Every clip has an author, so the two agree.
+const listedVideoClips = `c.media_kind = 'video' and c.status = 'ready' and c.privacy = 'public'
+	and c.author_id not in (select du.id from "user" du where du.disabled_at is not null)`
 
 // searchSteamGridDBGames keeps SteamGridDB's ranked autocomplete hits that
 // the catalogue has with visible clips, in SteamGridDB's order. An upstream

@@ -181,6 +181,30 @@ export const clip = pgTable(
     index("clip_ready_visible_game_top_idx")
       .on(t.game_id, t.view_count.desc(), t.published_at.desc(), t.id)
       .where(sql`${t.status} = 'ready' and ${t.privacy} = 'public'`),
+    // Global search matches title, description and the game-name snapshot
+    // as substrings (ILIKE '%q%'), only over ready public clips. Trigram
+    // indexes (pg_trgm, created by the migration) serve queries of three or
+    // more characters.
+    index("clip_listed_title_trgm_idx")
+      .using("gin", t.title.op("gin_trgm_ops"))
+      .where(sql`${t.status} = 'ready' and ${t.privacy} = 'public'`),
+    index("clip_listed_description_trgm_idx")
+      .using("gin", t.description.op("gin_trgm_ops"))
+      .where(sql`${t.status} = 'ready' and ${t.privacy} = 'public'`),
+    index("clip_listed_game_trgm_idx")
+      .using("gin", t.game.op("gin_trgm_ops"))
+      .where(sql`${t.status} = 'ready' and ${t.privacy} = 'public'`),
+    // Counts of an author's ready public clips (user search ranks by it),
+    // answered from the index alone.
+    index("clip_listed_author_idx")
+      .on(t.author_id)
+      .where(sql`${t.status} = 'ready' and ${t.privacy} = 'public'`),
+    // Per-game counts of listed clips (games directory, game page, search)
+    // from the index alone, and the distinct (game, name snapshot) pairs
+    // search skip-scans.
+    index("clip_listed_game_idx")
+      .on(t.game_id, t.game, t.media_kind, t.author_id)
+      .where(sql`${t.status} = 'ready' and ${t.privacy} = 'public'`),
     check(
       "clip_privacy_check",
       sql`${t.privacy} in (${sql.raw(sqlStringList(CLIP_PRIVACY))})`,

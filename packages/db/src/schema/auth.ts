@@ -11,7 +11,6 @@ import {
   boolean,
   check,
   index,
-  integer,
   jsonb,
   pgTable,
   text,
@@ -64,6 +63,8 @@ export const user = pgTable(
   },
   (t) => [
     uniqueIndex("user_username_lower_unique").on(sql`lower(${t.username})`),
+    // Substring search over usernames (pg_trgm).
+    index("user_username_trgm_idx").using("gin", t.username.op("gin_trgm_ops")),
     check(
       "user_role_check",
       sql`${t.role} in (${sql.raw(sqlStringList(USER_ROLES))})`,

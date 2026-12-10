@@ -1,0 +1,334 @@
+package profiles
+
+import (
+	"context"
+	"fmt"
+	"math/rand/v2"
+	"reflect"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/zekurio/alloy/server/internal/clips"
+	"github.com/zekurio/alloy/server/internal/games"
+	"github.com/zekurio/alloy/server/internal/logx"
+	"github.com/zekurio/alloy/server/internal/testutil"
+)
+
+// legacySearchClips is the single-statement clip search the tiered one
+// replaced, kept as the reference its results must equal.
+func legacySearchClips(ctx context.Context, s *Service, pattern string, limit int) ([]clips.Clip, error) {
+	q := clips.Query{Limit: limit}
+	clips.PublicListing(&q.Where, clips.MediaVideo)
+	p := q.Where.Arg(pattern)
+	q.Where.And("c.title ilike " + p + " or c.description ilike " + p + " or u.username ilike " + p +
+		" or g.name ilike " + p + " or c.game ilike " + p)
+	q.OrderBy = `case
+			when c.title ilike ` + p + ` then 0
+			when u.username ilike ` + p + ` then 1
+			when g.name ilike ` + p + ` or c.game ilike ` + p + ` then 2
+			when c.description ilike ` + p + ` then 3
+			else 4
+		end, c.published_at desc, c.id`
+	return s.clips.List(ctx, &q)
+}
+
+// legacySearchLocalGames is the local game search the two-part statement
+// replaced, kept as its reference.
+func legacySearchLocalGames(ctx context.Context, s *Service, pattern string, limit int) ([]games.ListItem, error) {
+	rows, err := s.pool.Query(ctx,
+		`select `+games.RefColumns+`, count(*)::int as clip_count
+		 from clip c
+		 join "user" u on u.id = c.author_id
+		 join game g on g.id = c.game_id
+		 where `+visibleVideoClips+`
+		   and (g.name ilike $1 or g.slug ilike $1 or c.game ilike $1)
+		 group by g.id
+		 order by clip_count desc, g.name, g.id
+		 limit $2`, pattern, limit)
+	if err != nil {
+		return nil, err
+	}
+	return collectListItems(rows)
+}
+
+// searchCorpus is the vocabulary of the generated rows. Few, short pieces
+// make random queries hit several ranks at once; the odd characters check
+// that %, _ and \ stay literal and that matching ignores case.
+var searchCorpus = []string{
+	"ace", "Ace", "clutch", "CLUTCH", "zen", "vel", "dra", "ka", "lo", "mi",
+	"tor", "ren", "qu", "ix", "100%", "50_50", `back\slash`, "a_b", "x%y", "ÄÖü", "naïve",
+}
+
+// rareCorpus never appears in titles, so a query for it skips the title
+// rank and lands on the later ranks, where the exclusions between game
+// name, snapshot and description matter. "usr" is also used in usernames.
+var rareCorpus = []string{"sno", "wyx", "Plo", "usr"}
+
+var nonTitleCorpus = append(append([]string(nil), searchCorpus...), rareCorpus...)
+
+func corpusText(r *rand.Rand, words int) string { return wordsFrom(r, searchCorpus, words) }
+
+func wordsFrom(r *rand.Rand, corpus []string, words int) string {
+	parts := make([]string, words)
+	for i := range parts {
+		parts[i] = corpus[r.IntN(len(corpus))]
+	}
+	return strings.Join(parts, []string{" ", "", "-", " "}[r.IntN(4)])
+}
+
+type searchFixture struct {
+	svc  *Service
+	pool *pgxpool.Pool
+	text []string // every generated string, for substring queries
+}
+
+// newSearchFixture fills a database with users, games and clips whose
+// titles, descriptions, usernames, game names, slugs and snapshots overlap,
+// in every visibility state, with tied and missing publish times.
+func newSearchFixture(t *testing.T, seed uint64) *searchFixture {
+	t.Helper()
+	ctx := context.Background()
+	pool := testutil.DB(t)
+	r := rand.New(rand.NewPCG(seed, 1))
+	f := &searchFixture{pool: pool}
+
+	var userIDs []string
+	for i := range 40 {
+		name := strings.NewReplacer(" ", "_", "-", "_").Replace(wordsFrom(r, nonTitleCorpus, 1+r.IntN(2))) + fmt.Sprint(i)
+		var disabled *time.Time
+		if i%9 == 0 {
+			now := time.Now()
+			disabled = &now
+		}
+		var id string
+		if err := pool.QueryRow(ctx,
+			`insert into "user" (username, disabled_at) values ($1, $2) returning id`, name, disabled,
+		).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		userIDs = append(userIDs, id)
+		f.text = append(f.text, name)
+	}
+	type gameRow struct{ id, name string }
+	var gameRows []gameRow
+	// The last games get no visible video clips: none at all, or only
+	// hidden ones, so a matching name must not list them.
+	for i := range 16 {
+		name := wordsFrom(r, nonTitleCorpus, 1+r.IntN(2))
+		slug := strings.ToLower(corpusText(r, 1)) + fmt.Sprintf("-%d", i)
+		var id string
+		if err := pool.QueryRow(ctx,
+			`insert into game (source, name, slug) values ('custom', $1, $2) returning id`, name, slug,
+		).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		gameRows = append(gameRows, gameRow{id, name})
+		f.text = append(f.text, name, slug)
+	}
+
+	base := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
+	var rows [][]any
+	for range 700 {
+		title := corpusText(r, 1+r.IntN(3))
+		var description, snapshot, gameID *string
+		if r.IntN(3) == 0 {
+			d := wordsFrom(r, nonTitleCorpus, 2+r.IntN(3))
+			description = &d
+			f.text = append(f.text, d)
+		}
+		visibleGames := gameRows[:12]
+		switch k := r.IntN(10); {
+		case k < 5: // the snapshot is the game's name
+			g := visibleGames[r.IntN(len(visibleGames))]
+			gameID, snapshot = &g.id, &g.name
+		case k < 8: // a snapshot that differs from the game's name
+			g := visibleGames[r.IntN(len(visibleGames))]
+			s := wordsFrom(r, nonTitleCorpus, 1)
+			gameID, snapshot = &g.id, &s
+			f.text = append(f.text, s)
+		case k < 9: // no game, a typed name
+			s := wordsFrom(r, nonTitleCorpus, 1)
+			snapshot = &s
+		}
+		// Few distinct times so ties fall back to the id; some unpublished.
+		var published *time.Time
+		if r.IntN(25) != 0 {
+			p := base.Add(time.Duration(r.IntN(40)) * time.Hour)
+			published = &p
+		}
+		status := "ready"
+		if r.IntN(8) == 0 {
+			status = []string{"pending", "processing", "failed"}[r.IntN(3)]
+		}
+		privacy := "public"
+		if r.IntN(8) == 0 {
+			privacy = []string{"unlisted", "private"}[r.IntN(2)]
+		}
+		kind := "video"
+		if r.IntN(6) == 0 {
+			kind = "image"
+		}
+		rows = append(rows, []any{userIDs[r.IntN(len(userIDs))], title, description, snapshot, gameID, kind, status, privacy, published})
+		f.text = append(f.text, title)
+	}
+	// Each boundary token below is in no generated text. Its newest clip
+	// matches it in a higher rank and also in a lower one; three older
+	// clips match only in the lower rank. A rank that forgot to exclude the
+	// higher rank's matches would spend a page slot of three on the clip
+	// already returned, and the page would come up short.
+	boundaryUser := func(name string) string {
+		var id string
+		if err := pool.QueryRow(ctx, `insert into "user" (username) values ($1) returning id`, name).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	var boundaryGame string
+	if err := pool.QueryRow(ctx,
+		`insert into game (source, name, slug) values ('custom', 'jqg game', 'jqg-game') returning id`,
+	).Scan(&boundaryGame); err != nil {
+		t.Fatal(err)
+	}
+	plainAuthor := userIDs[1]
+	type boundaryClip struct {
+		author, title string
+		description   any
+		snapshot      any
+		gameID        any
+	}
+	boundaries := []struct{ newest, older boundaryClip }{
+		// title over username
+		{boundaryClip{author: boundaryUser("jqt_u"), title: "jqt"}, boundaryClip{author: "jqt_u", title: "plain"}},
+		// title over game snapshot
+		{boundaryClip{author: plainAuthor, title: "jqx", snapshot: "jqx"}, boundaryClip{author: plainAuthor, title: "plain", snapshot: "jqx"}},
+		// title over description
+		{boundaryClip{author: plainAuthor, title: "jqy", description: "jqy"}, boundaryClip{author: plainAuthor, title: "plain", description: "jqy"}},
+		// username over game snapshot
+		{boundaryClip{author: boundaryUser("jqv_u"), title: "plain", snapshot: "jqv"}, boundaryClip{author: plainAuthor, title: "plain", snapshot: "jqv"}},
+		// username over description
+		{boundaryClip{author: boundaryUser("jqz_u"), title: "plain", description: "jqz"}, boundaryClip{author: plainAuthor, title: "plain", description: "jqz"}},
+		// game name over description
+		{boundaryClip{author: plainAuthor, title: "plain", description: "jqg", gameID: boundaryGame}, boundaryClip{author: plainAuthor, title: "plain", description: "jqg"}},
+		// game snapshot over description
+		{boundaryClip{author: plainAuthor, title: "plain", description: "kwq", snapshot: "kwq"}, boundaryClip{author: plainAuthor, title: "plain", description: "kwq"}},
+	}
+	authorIDs := map[string]string{}
+	for _, b := range boundaries {
+		if b.newest.author != plainAuthor {
+			authorIDs[b.older.author] = b.newest.author
+		}
+	}
+	for _, b := range boundaries {
+		for i, c := range []boundaryClip{b.newest, b.older, b.older, b.older} {
+			author := c.author
+			if id, ok := authorIDs[author]; ok {
+				author = id
+			}
+			rows = append(rows, []any{author, c.title, c.description, c.snapshot, c.gameID, "video", "ready", "public",
+				base.Add(time.Duration(100-i) * time.Hour)})
+		}
+	}
+	// Games 12 and 13 have only clips nobody may list; 14 and 15 none.
+	for i, hidden := range [][3]string{{"image", "ready", "public"}, {"video", "ready", "private"}, {"video", "processing", "public"}} {
+		g := gameRows[12+i%2]
+		rows = append(rows, []any{userIDs[1], "hidden", nil, g.name, g.id, hidden[0], hidden[1], hidden[2], base})
+	}
+	if _, err := pool.CopyFrom(ctx, pgx.Identifier{"clip"},
+		[]string{"author_id", "title", "description", "game", "game_id", "media_kind", "status", "privacy", "published_at"},
+		pgx.CopyFromRows(rows)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `analyze`); err != nil {
+		t.Fatal(err)
+	}
+	gameService := games.New(games.Options{Pool: pool, Logger: logx.Discard()})
+	t.Cleanup(gameService.Close)
+	f.svc = New(Options{Pool: pool, Clips: clips.NewStore(pool), Games: gameService, Logger: logx.Discard()})
+	return f
+}
+
+// queries returns n search strings: substrings of the generated text (one
+// to six characters, case flipped at random), corpus words, LIKE
+// metacharacters alone, and strings that match nothing.
+func (f *searchFixture) queries(r *rand.Rand, n int) []string {
+	out := []string{"%", "_", `\`, "%%", "a", "A", "ace", "zz", "no such thing",
+		"jqt", "jqx", "jqy", "jqv", "jqz", "jqg", "kwq", "KWQ"}
+	for len(out) < n {
+		switch r.IntN(6) {
+		case 0:
+			out = append(out, nonTitleCorpus[r.IntN(len(nonTitleCorpus))])
+		case 1:
+			out = append(out, string("%_\\aeAx"[r.IntN(7)])+string("%_\\0lz"[r.IntN(6)]))
+		default:
+			runes := []rune(f.text[r.IntN(len(f.text))])
+			start := r.IntN(len(runes))
+			end := min(len(runes), start+1+r.IntN(6))
+			q := string(runes[start:end])
+			if r.IntN(2) == 0 {
+				q = strings.ToUpper(q)
+			}
+			if strings.TrimSpace(q) == "" {
+				continue
+			}
+			out = append(out, strings.TrimSpace(q))
+		}
+	}
+	return out
+}
+
+// TestSearchMatchesLegacy compares the tiered clip search and the two-part
+// local game search with the single statements they replaced, on a few
+// hundred random queries at several page sizes.
+func TestSearchMatchesLegacy(t *testing.T) {
+	ctx := context.Background()
+	f := newSearchFixture(t, 7)
+	r := rand.New(rand.NewPCG(11, 3))
+	nonEmpty := 0
+	for _, q := range f.queries(r, 300) {
+		pattern := "%" + games.EscapeLike(q) + "%"
+		for _, limit := range []int{1, 3, 8, 20} {
+			want, err := legacySearchClips(ctx, f.svc, pattern, limit)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := f.svc.searchClips(ctx, pattern, limit)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Errorf("searchClips(%q, %d) = %v, want %v", q, limit, clipIDs(got), clipIDs(want))
+			}
+			if len(want) > 0 {
+				nonEmpty++
+			}
+
+			wantGames, err := legacySearchLocalGames(ctx, f.svc, pattern, limit)
+			if err != nil {
+				t.Fatal(err)
+			}
+			gotGames, err := f.svc.searchLocalGames(ctx, pattern, limit)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(gotGames, wantGames) {
+				t.Errorf("searchLocalGames(%q, %d) = %v, want %v", q, limit, gotGames, wantGames)
+			}
+		}
+	}
+	// Guard against a fixture that tests nothing.
+	if nonEmpty < 400 {
+		t.Fatalf("only %d of 1200 searches found clips", nonEmpty)
+	}
+}
+
+func clipIDs(cs []clips.Clip) []string {
+	ids := make([]string, len(cs))
+	for i, c := range cs {
+		ids[i] = c.ID
+	}
+	return ids
+}
