@@ -5,6 +5,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf16"
+
+	"github.com/zekurio/alloy/server/internal/httpx"
 )
 
 // HTMLEscape escapes text for an HTML attribute value or element content:
@@ -52,10 +54,8 @@ const (
 // AccentColor is the theme-color of a clip embed for a game name (the linked
 // game's name, else the clip's free-text game).
 func AccentColor(gameName string) string {
-	name := strings.TrimFunc(gameName, func(r rune) bool {
-		// JavaScript's trim also removes the byte order mark.
-		return unicode.IsSpace(r) || r == '\uFEFF'
-	})
+	// JavaScript's trim also removes the byte order mark.
+	name := httpx.JSTrim(gameName)
 	hue := accentNoGameHue
 	if name != "" {
 		hue = int(StableHash(name) % 360)

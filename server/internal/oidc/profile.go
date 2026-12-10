@@ -5,7 +5,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"unicode"
+
+	"github.com/zekurio/alloy/server/internal/httpx"
 )
 
 // Role is a user role a provider's role claim can grant.
@@ -53,18 +54,6 @@ func ProfileFromClaims(claims map[string]any, s Settings) (*Profile, error) {
 	}, nil
 }
 
-// jsSpace is JavaScript's String.prototype.trim set: Unicode Zs, the ASCII
-// whitespace controls, the line and paragraph separators and the BOM.
-func jsSpace(r rune) bool {
-	switch r {
-	case '\t', '\n', '\v', '\f', '\r', '\u2028', '\u2029', '\ufeff':
-		return true
-	}
-	return unicode.Is(unicode.Zs, r)
-}
-
-func jsTrim(s string) string { return strings.TrimFunc(s, jsSpace) }
-
 // stringClaim is a string claim trimmed, or "" when it is absent, not a
 // string, or blank.
 func stringClaim(claims map[string]any, key string) string {
@@ -72,7 +61,7 @@ func stringClaim(claims map[string]any, key string) string {
 		return ""
 	}
 	s, _ := claims[key].(string)
-	return jsTrim(s)
+	return httpx.JSTrim(s)
 }
 
 func httpURLClaim(claims map[string]any, key string) string {
@@ -114,7 +103,7 @@ func roleFromClaim(value any) Role {
 }
 
 func roleFromString(value string) Role {
-	switch Role(strings.ToLower(jsTrim(value))) {
+	switch Role(strings.ToLower(httpx.JSTrim(value))) {
 	case RoleUser:
 		return RoleUser
 	case RoleAdmin:
@@ -158,7 +147,7 @@ var (
 // jsNumber converts a string as JavaScript's Number() does, except that
 // infinities come back as NaN (callers refuse both).
 func jsNumber(s string) float64 {
-	s = jsTrim(s)
+	s = httpx.JSTrim(s)
 	if s == "" {
 		return 0
 	}

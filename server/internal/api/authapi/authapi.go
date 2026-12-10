@@ -202,18 +202,6 @@ func readCookie(r *http.Request, name string) string {
 	return c.Value
 }
 
-// jsTrim trims what JavaScript's String.prototype.trim does, as the legacy
-// request schemas did.
-func jsTrim(s string) string {
-	return strings.TrimFunc(s, func(r rune) bool {
-		switch r {
-		case '\t', '\n', '\v', '\f', '\r', ' ', 0x00a0, 0x1680, 0x2028, 0x2029, 0x202f, 0x205f, 0x3000, 0xfeff:
-			return true
-		}
-		return r >= 0x2000 && r <= 0x200a
-	})
-}
-
 // requiredTrimmed validates a required string field that must not be blank
 // after trimming, and returns it trimmed.
 func requiredTrimmed(v *httpx.Validator, path string, value *string) string {
@@ -221,7 +209,7 @@ func requiredTrimmed(v *httpx.Validator, path string, value *string) string {
 		v.Add(path, "Required")
 		return ""
 	}
-	trimmed := jsTrim(*value)
+	trimmed := httpx.JSTrim(*value)
 	v.Check(trimmed != "", path, "Must not be empty")
 	return trimmed
 }

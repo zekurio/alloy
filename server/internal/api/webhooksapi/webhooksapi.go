@@ -6,9 +6,6 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
-	"strings"
-	"unicode"
-	"unicode/utf16"
 
 	"github.com/zekurio/alloy/server/internal/auth"
 	"github.com/zekurio/alloy/server/internal/httpx"
@@ -242,7 +239,7 @@ func requiredTrimmed(v *httpx.Validator, path string, field httpx.Optional[strin
 		v.Add(path, "Expected string")
 		return ""
 	}
-	value := trim(field.Value)
+	value := httpx.JSTrim(field.Value)
 	if value == "" {
 		v.Add(path, "Must not be empty")
 		return ""
@@ -261,7 +258,7 @@ func optionalTrimmed(v *httpx.Validator, path string, field httpx.Optional[strin
 		v.Add(path, "Expected string")
 		return ""
 	}
-	value := trim(field.Value)
+	value := httpx.JSTrim(field.Value)
 	checkLength(v, path, value, max)
 	return value
 }
@@ -269,15 +266,5 @@ func optionalTrimmed(v *httpx.Validator, path string, field httpx.Optional[strin
 // checkLength counts UTF-16 code units, as the legacy validator (and the
 // spec's maxLength for the web client) did.
 func checkLength(v *httpx.Validator, path, value string, max int) {
-	n := 0
-	for _, r := range value {
-		n += utf16.RuneLen(r)
-	}
-	v.Check(n <= max, path, "Must be at most "+strconv.Itoa(max)+" characters")
-}
-
-// trim removes leading and trailing whitespace the way String.prototype.trim
-// does, which also strips the byte-order mark.
-func trim(s string) string {
-	return strings.TrimFunc(s, func(r rune) bool { return unicode.IsSpace(r) || r == 0xFEFF })
+	v.Check(httpx.JSLength(value) <= max, path, "Must be at most "+strconv.Itoa(max)+" characters")
 }

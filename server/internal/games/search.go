@@ -34,7 +34,7 @@ type CatalogSearchResult struct {
 // re-ranked by the local score. A blank query returns nothing without a
 // call.
 func (s *Service) SearchSteamGridDB(ctx context.Context, query string) ([]SearchResult, error) {
-	trimmed := jsTrim(query)
+	trimmed := httpx.JSTrim(query)
 	if trimmed == "" {
 		return nil, nil
 	}

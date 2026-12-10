@@ -9,9 +9,7 @@ import (
 	"regexp"
 	"sort"
 	"strconv"
-	"strings"
 	"time"
-	"unicode/utf16"
 
 	"github.com/zekurio/alloy/server/internal/httpx"
 )
@@ -162,8 +160,8 @@ func (raw rawThemeInput) validate(where string) (ThemeInput, error) {
 	v := httpx.NewValidator(where)
 	var out ThemeInput
 	if v.Check(raw.Name != nil, "name", "Required") {
-		out.Name = jsTrim(*raw.Name)
-		n := jsLength(out.Name)
+		out.Name = httpx.JSTrim(*raw.Name)
+		n := httpx.JSLength(out.Name)
 		v.Check(n >= 1 && n <= ThemeNameMaxLength, "name",
 			fmt.Sprintf("Must be between 1 and %d characters", ThemeNameMaxLength))
 	}
@@ -189,8 +187,8 @@ func (raw rawThemeInput) validate(where string) (ThemeInput, error) {
 				seen[variant.ID] = true
 			}
 			if v.Check(rv.Name.Set, path+".name", "Required") && !rv.Name.Null {
-				name := jsTrim(rv.Name.Value)
-				n := jsLength(name)
+				name := httpx.JSTrim(rv.Name.Value)
+				n := httpx.JSLength(name)
 				v.Check(n >= 1 && n <= ThemeVariantNameMaxLength, path+".name",
 					fmt.Sprintf("Must be between 1 and %d characters", ThemeVariantNameMaxLength))
 				variant.Name = &name
@@ -347,25 +345,3 @@ func (s *Service) DeleteUserTheme(ctx context.Context, userID, id string) error 
 	}
 	return nil
 }
-
-// jsLength is the length of s in UTF-16 code units, as the legacy string
-// limits counted.
-func jsLength(s string) int {
-	n := 0
-	for _, r := range s {
-		n += utf16.RuneLen(r)
-	}
-	return n
-}
-
-// isJSWhitespace is what String.prototype.trim removes.
-func isJSWhitespace(r rune) bool {
-	switch r {
-	case '\t', '\n', '\v', '\f', '\r', ' ', 0x00a0, 0x1680, 0x2028, 0x2029,
-		0x202f, 0x205f, 0x3000, 0xfeff:
-		return true
-	}
-	return r >= 0x2000 && r <= 0x200a
-}
-
-func jsTrim(s string) string { return strings.TrimFunc(s, isJSWhitespace) }

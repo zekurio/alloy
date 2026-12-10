@@ -7,8 +7,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
-	"unicode/utf16"
 
 	"github.com/zekurio/alloy/server/internal/games"
 	"github.com/zekurio/alloy/server/internal/httpx"
@@ -125,12 +123,12 @@ func requiredTrimmed(v *httpx.Validator, path string, field httpx.Optional[strin
 }
 
 func checkTrimmed(v *httpx.Validator, path, raw string, max int) (string, bool) {
-	value := jsTrim(raw)
+	value := httpx.JSTrim(raw)
 	if value == "" {
 		v.Add(path, "Must not be empty")
 		return "", false
 	}
-	if utf16Length(value) > max {
+	if httpx.JSLength(value) > max {
 		v.Add(path, "Must be at most "+strconv.Itoa(max)+" characters")
 		return "", false
 	}
@@ -148,7 +146,7 @@ func assetURL(v *httpx.Validator, path string, field httpx.Optional[string]) htt
 	}
 	value := field.Value
 	switch {
-	case utf16Length(value) > assetURLMaxLength:
+	case httpx.JSLength(value) > assetURLMaxLength:
 		v.Add(path, "Must be at most "+strconv.Itoa(assetURLMaxLength)+" characters")
 	case !httpURLPrefix.MatchString(value) || !isAbsoluteHTTPURL(value):
 		v.Add(path, "Expected an http(s) URL")
@@ -184,20 +182,6 @@ func parseDateTime(value string) (time.Time, bool) {
 		return time.Time{}, false
 	}
 	return t, true
-}
-
-// jsTrim trims like JavaScript's String.prototype.trim, which also strips
-// the byte order mark.
-func jsTrim(s string) string {
-	return strings.TrimFunc(s, func(r rune) bool { return unicode.IsSpace(r) || r == '\uFEFF' })
-}
-
-func utf16Length(s string) int {
-	n := 0
-	for _, r := range s {
-		n += utf16.RuneLen(r)
-	}
-	return n
 }
 
 func (a *API) deleteGame(w http.ResponseWriter, r *http.Request) error {

@@ -11,7 +11,6 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
-	"unicode/utf16"
 
 	"github.com/zekurio/alloy/server/internal/accounts"
 	"github.com/zekurio/alloy/server/internal/auth"
@@ -99,16 +98,6 @@ func (a *API) respondUser(w http.ResponseWriter, r *http.Request, user *auth.Use
 	return httpx.OK(w, out)
 }
 
-// jsLength is the length of s in UTF-16 code units, as the legacy body
-// schema counted.
-func jsLength(s string) int {
-	n := 0
-	for _, r := range s {
-		n += utf16.RuneLen(r)
-	}
-	return n
-}
-
 type updateMeRequest struct {
 	Username                 httpx.Optional[string] `json:"username"`
 	DisplayName              httpx.Optional[string] `json:"displayName"`
@@ -127,12 +116,12 @@ func (a *API) updateMe(w http.ResponseWriter, r *http.Request) error {
 	v.Check(!body.DisplayName.Null, "displayName", "Expected string")
 	v.Check(!body.ClipAnnouncementsEnabled.Null, "clipAnnouncementsEnabled", "Expected boolean")
 	if username := body.Username.Ptr(); username != nil {
-		n := jsLength(*username)
+		n := httpx.JSLength(*username)
 		v.Check(n >= identity.UsernameMinLength && n <= identity.UsernameMaxLength, "username",
 			fmt.Sprintf("Must be between %d and %d characters", identity.UsernameMinLength, identity.UsernameMaxLength))
 	}
 	if name := body.DisplayName.Ptr(); name != nil {
-		v.Check(jsLength(*name) <= identity.DisplayNameMaxLength, "displayName",
+		v.Check(httpx.JSLength(*name) <= identity.DisplayNameMaxLength, "displayName",
 			fmt.Sprintf("Must be at most %d characters", identity.DisplayNameMaxLength))
 	}
 	if err := v.Err(); err != nil {

@@ -5,6 +5,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/zekurio/alloy/server/internal/httpx"
 )
 
 func TestExactNameKey(t *testing.T) {
@@ -24,8 +26,8 @@ func TestExactNameKey(t *testing.T) {
 		t.Errorf("exact key ignores punctuation")
 	}
 	// JavaScript's trim keeps U+0085.
-	if got := jsTrim("\u0085x"); got != "\u0085x" {
-		t.Errorf("jsTrim trimmed NEL: %q", got)
+	if got := httpx.JSTrim("\u0085x"); got != "\u0085x" {
+		t.Errorf("JSTrim trimmed NEL: %q", got)
 	}
 }
 

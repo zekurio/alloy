@@ -6,7 +6,6 @@ package securityapi
 
 import (
 	"net/http"
-	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -150,7 +149,7 @@ func (a *API) listLinkedAccounts(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (a *API) unlinkAccount(w http.ResponseWriter, r *http.Request) error {
-	accountID := strings.TrimFunc(r.PathValue("accountId"), isJSWhitespace)
+	accountID := httpx.JSTrim(r.PathValue("accountId"))
 	if accountID == "" {
 		return httpx.ValidationFailed("path parameters", httpx.Issue{Path: "accountId", Message: "Required"})
 	}
@@ -158,15 +157,4 @@ func (a *API) unlinkAccount(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return httpx.NoContent(w)
-}
-
-// isJSWhitespace is the set String.prototype.trim removes, which the legacy
-// server trimmed the account id with.
-func isJSWhitespace(r rune) bool {
-	switch r {
-	case '\t', '\n', '\v', '\f', '\r', ' ', 0x00a0, 0x1680, 0x2028, 0x2029,
-		0x202f, 0x205f, 0x3000, 0xfeff:
-		return true
-	}
-	return r >= 0x2000 && r <= 0x200a
 }
