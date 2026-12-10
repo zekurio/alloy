@@ -1,0 +1,158 @@
+package oidc
+
+import (
+	"testing"
+)
+
+func TestProfileFromClaims(t *testing.T) {
+	s := Settings{UIDClaim: "sub", UsernameClaim: "preferred_username", AvatarClaim: "picture", QuotaClaim: "alloy_quota", RoleClaim: "alloy_role"}
+	p, err := ProfileFromClaims(map[string]any{"sub": "  ", "id": " 7 ", "preferred_username": "\u00a0bob\ufeff", "picture": "ftp://x/y.png"}, s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.ProviderAccountID != "7" || p.UsernameHint != "bob" || p.AvatarURL != "" {
+		t.Fatalf("profile = %+v", p)
+	}
+	if _, err := ProfileFromClaims(map[string]any{"id": 7.0}, s); PublicMessage(err) != msgMissingSubject {
+		t.Fatalf("numeric id accepted: %v", err)
+	}
+	// The id fallback only applies to the sub UID claim.
+	s.UIDClaim = "oid"
+	if _, err := ProfileFromClaims(map[string]any{"id": "7"}, s); PublicMessage(err) != msgMissingSubject {
+		t.Fatalf("id fallback with a custom UID claim: %v", err)
+	}
+}
+
+func TestRoleFromClaim(t *testing.T) {
+	cases := []struct {
+		value any
+		want  Role
+	}{
+		{" ADMIN ", RoleAdmin},
+		{"user", RoleUser},
+		{"owner", ""},
+		{[]any{"user", "admin"}, RoleAdmin},
+		{[]any{"owner", 3.0, "User"}, RoleUser},
+		{[]any{"owner"}, ""},
+		{true, ""},
+		{nil, ""},
+	}
+	for _, tc := range cases {
+		if got := roleFromClaim(tc.value); got != tc.want {
+			t.Errorf("roleFromClaim(%#v) = %q, want %q", tc.value, got, tc.want)
+		}
+	}
+}
+
+func TestQuotaFromClaim(t *testing.T) {
+	cases := []struct {
+		value any
+		want  int64 // 0 = no quota
+	}{
+		{1.0, 1 << 30},
+		{"2", 2 << 30},
+		{" 0.5 ", 1 << 29},
+		{"0x2", 2 << 30},
+		{"1e1", 10 << 30},
+		{"", 0},
+		{"   ", 0},
+		{0.0, 0},
+		{-1.0, 0},
+		{"abc", 0},
+		{"Infinity", 0},
+		{"-0x2", 0},
+		{"1_000", 0},
+		{true, 0},
+		{nil, 0},
+		{9e6, 0}, // beyond 2^53 bytes
+	}
+	for _, tc := range cases {
+		got := quotaFromClaim(tc.value)
+		switch {
+		case tc.want == 0 && got != nil:
+			t.Errorf("quotaFromClaim(%#v) = %d, want none", tc.value, *got)
+		case tc.want != 0 && (got == nil || *got != tc.want):
+			t.Errorf("quotaFromClaim(%#v) = %v, want %d", tc.value, got, tc.want)
+		}
+	}
+}
+
+func TestHTTPURLClaim(t *testing.T) {
+	cases := map[string]string{
+		"https://CDN.example.com/a.png?x=1": "https://cdn.example.com/a.png?x=1",
+		"http://example.com:80":             "http://example.com/",
+		"http://example.com:8080/a":         "http://example.com:8080/a",
+		"javascript:alert(1)":               "",
+		"/relative.png":                     "",
+		"http:no-host":                      "",
+	}
+	for in, want := range cases {
+		if got := httpURLClaim(map[string]any{"picture": in}, "picture"); got != want {
+			t.Errorf("httpURLClaim(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestChallengePayload(t *testing.T) {
+	p, err := ParseChallengePayload([]byte(`{"browserNonce":"b","callbackURL":"https://a/","codeVerifier":"v","mode":"link","userId":"u","extra":1}`))
+	if err != nil || p.BrowserNonce != "b" || p.Mode != ModeLink || p.UserID != "u" || p.CodeVerifier != "v" {
+		t.Fatalf("payload = %+v, %v", p, err)
+	}
+	for _, raw := range []string{
+		`{"callbackURL":"x","mode":"sign-in"}`,
+		`{"browserNonce":"b","callbackURL":"x","mode":"other"}`,
+		`{"browserNonce":"b","callbackURL":"x","mode":"sign-in","userId":null}`,
+		`{"browserNonce":1,"callbackURL":"x","mode":"sign-in"}`,
+		`[]`,
+		`null`,
+	} {
+		if _, err := ParseChallengePayload([]byte(raw)); err != ErrInvalidChallengePayload {
+			t.Errorf("ParseChallengePayload(%s) = %v", raw, err)
+		}
+	}
+	if !BrowserNonceMatches("abc", "abc") || BrowserNonceMatches("", "") || BrowserNonceMatches("abd", "abc") {
+		t.Fatal("BrowserNonceMatches")
+	}
+}
+
+func TestRedirectURLs(t *testing.T) {
+	const public = "https://alloy.example.com"
+	trusted := []string{"https://app.example.com"}
+	cases := []struct {
+		in, want string
+		err      bool
+	}{
+		{"", public, false},
+		{"/clips/1?x=y#frag", "https://alloy.example.com/clips/1?x=y", false},
+		{"https://app.example.com/feed", "https://app.example.com/feed", false},
+		{"https://ALLOY.example.com:443", "https://alloy.example.com/", false},
+		{"https://evil.example.com/", "", true},
+		{"//evil.example.com/x", "", true},
+	}
+	for _, tc := range cases {
+		got, err := NormalizeCallbackURL(tc.in, public, trusted)
+		if (err != nil) != tc.err || got != tc.want {
+			t.Errorf("NormalizeCallbackURL(%q) = %q, %v", tc.in, got, err)
+		}
+		if err != nil && PublicMessage(err) != "OAuth callback URL is not trusted." {
+			t.Errorf("message %q", PublicMessage(err))
+		}
+	}
+	checks := map[string]string{
+		CallbackURLWithError("https://a.example.com/s?tab=1", "No way."): "https://a.example.com/s?oauth_error=No+way.&tab=1",
+		LoginURLWithError("https://a.example.com/s?tab=1#x", "No way."):  "https://a.example.com/login?oauth_error=No+way.",
+		FallbackErrorRedirect(public, GenericMessage):                    "https://alloy.example.com/login?oauth_error=OAuth+sign-in+failed.",
+		CallbackURLWithWelcome("https://a.example.com/"):                 "https://a.example.com/?welcome=true",
+		LoginURLWithLink("https://a.example.com/clips?id=2"):             "https://a.example.com/login?link=true&redirect=%2Fclips%3Fid%3D2",
+		LoginURLWithLink("https://a.example.com/"):                       "https://a.example.com/login?link=true",
+		LoginURLWithAccountReactivation("https://a.example.com/x"):       "https://a.example.com/login?reactivate=true&redirect=%2Fx",
+	}
+	for got, want := range checks {
+		if got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
+	if CallbackURL(public) != public+"/api/auth/oauth2/callback/oidc" {
+		t.Error("CallbackURL")
+	}
+}

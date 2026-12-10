@@ -1,0 +1,239 @@
+package clips
+
+import (
+	"context"
+	"encoding/json"
+	"hash/maphash"
+	"log/slog"
+	"sync"
+	"sync/atomic"
+
+	"github.com/zekurio/alloy/server/internal/db"
+)
+
+// QueueEvent is one delta on a user's upload-queue stream (the QueueEvent
+// schema). Name is the SSE event name, equal to the JSON "type".
+type QueueEvent interface {
+	Name() string
+	json.Marshaler
+}
+
+// QueueUpsert says a queue clip was added or changed.
+type QueueUpsert struct{ Clip QueueClip }
+
+// QueueProgress is an encode progress tick for one clip.
+type QueueProgress struct {
+	ID             string
+	EncodeProgress int
+}
+
+// QueueRemove says a clip left the queue.
+type QueueRemove struct{ ID string }
+
+func (QueueUpsert) Name() string   { return "upsert" }
+func (QueueProgress) Name() string { return "progress" }
+func (QueueRemove) Name() string   { return "remove" }
+
+func (e QueueUpsert) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Type string    `json:"type"`
+		Clip QueueClip `json:"clip"`
+	}{"upsert", e.Clip})
+}
+
+func (e QueueProgress) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Type           string `json:"type"`
+		ID             string `json:"id"`
+		EncodeProgress int    `json:"encodeProgress"`
+	}{"progress", e.ID, e.EncodeProgress})
+}
+
+func (e QueueRemove) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Type string `json:"type"`
+		ID   string `json:"id"`
+	}{"remove", e.ID})
+}
+
+// SubscriberBuffer is how many events a subscriber may fall behind before it
+// is dropped. The legacy server queued without bound; here a subscriber that
+// cannot keep up is closed with Lagged set, its stream ends, and the client
+// reconnects to a fresh snapshot, which the queue protocol already treats as
+// authoritative. Publishers never block.
+const SubscriberBuffer = 256
+
+const hubShards = 32
+
+// Hub fans queue events out to the open streams of each user, in process.
+// Publishing is best effort: callers fire and forget, so failures are logged,
+// never returned.
+type Hub struct {
+	q      db.Querier
+	log    *slog.Logger
+	seed   maphash.Seed
+	shards [hubShards]hubShard
+	// total counts open subscriptions, so publishers skip database reads
+	// while nobody listens.
+	total atomic.Int64
+}
+
+type hubShard struct {
+	mu   sync.RWMutex
+	subs map[string]map[*Subscription]struct{}
+}
+
+// NewHub builds a hub that reads queue rows through q.
+func NewHub(q db.Querier, log *slog.Logger) *Hub {
+	h := &Hub{q: q, log: log.With("scope", "clips"), seed: maphash.MakeSeed()}
+	for i := range h.shards {
+		h.shards[i].subs = make(map[string]map[*Subscription]struct{})
+	}
+	return h
+}
+
+func (h *Hub) shard(authorID string) *hubShard {
+	return &h.shards[maphash.String(h.seed, authorID)%hubShards]
+}
+
+// Subscription receives one user's queue events.
+type Subscription struct {
+	hub      *Hub
+	authorID string
+	ch       chan QueueEvent
+	lagged   atomic.Bool
+	closed   bool // guarded by the shard's write lock
+}
+
+// Subscribe opens a subscription to authorID's queue. Subscribe before
+// reading the snapshot, so nothing that happens meanwhile is missed; events
+// buffer until the stream drains them. Close it when the stream ends.
+func (h *Hub) Subscribe(authorID string) *Subscription {
+	sub := &Subscription{hub: h, authorID: authorID, ch: make(chan QueueEvent, SubscriberBuffer)}
+	shard := h.shard(authorID)
+	shard.mu.Lock()
+	set := shard.subs[authorID]
+	if set == nil {
+		set = make(map[*Subscription]struct{})
+		shard.subs[authorID] = set
+	}
+	set[sub] = struct{}{}
+	h.total.Add(1)
+	shard.mu.Unlock()
+	return sub
+}
+
+// Events delivers the events in publish order. It is closed by Close, or by
+// the hub when the subscriber fell SubscriberBuffer events behind (Lagged).
+func (s *Subscription) Events() <-chan QueueEvent { return s.ch }
+
+// Lagged reports whether the hub dropped this subscription for falling
+// behind. The stream should then end so the client resynchronizes.
+func (s *Subscription) Lagged() bool { return s.lagged.Load() }
+
+// Close unsubscribes. It is safe to call more than once.
+func (s *Subscription) Close() { s.hub.remove(s) }
+
+func (h *Hub) remove(sub *Subscription) {
+	shard := h.shard(sub.authorID)
+	shard.mu.Lock()
+	defer shard.mu.Unlock()
+	if sub.closed {
+		return
+	}
+	sub.closed = true
+	if set := shard.subs[sub.authorID]; set != nil {
+		delete(set, sub)
+		if len(set) == 0 {
+			delete(shard.subs, sub.authorID)
+		}
+	}
+	// Sends happen only under the read lock and closes only under the write
+	// lock, so no publisher can send on the closed channel.
+	close(sub.ch)
+	h.total.Add(-1)
+}
+
+func (h *Hub) hasSubscribers(authorID string) bool {
+	if h.total.Load() == 0 {
+		return false
+	}
+	shard := h.shard(authorID)
+	shard.mu.RLock()
+	n := len(shard.subs[authorID])
+	shard.mu.RUnlock()
+	return n > 0
+}
+
+func (h *Hub) publish(authorID string, event QueueEvent) {
+	if h.total.Load() == 0 {
+		return
+	}
+	shard := h.shard(authorID)
+	var lagging []*Subscription
+	shard.mu.RLock()
+	for sub := range shard.subs[authorID] {
+		if sub.lagged.Load() {
+			continue
+		}
+		select {
+		case sub.ch <- event:
+		default:
+			sub.lagged.Store(true)
+			lagging = append(lagging, sub)
+		}
+	}
+	shard.mu.RUnlock()
+	for _, sub := range lagging {
+		h.log.Warn("queue subscriber fell behind; closing its stream", "user", authorID)
+		h.remove(sub)
+	}
+}
+
+// PublishProgress sends an encode progress tick. It reads nothing: the
+// client patches the clip in place. Throttling is the caller's job.
+func (h *Hub) PublishProgress(authorID, clipID string, encodeProgress int) {
+	h.publish(authorID, QueueProgress{ID: clipID, EncodeProgress: encodeProgress})
+}
+
+// PublishRemove says the clip left authorID's queue.
+func (h *Hub) PublishRemove(authorID, clipID string) {
+	h.publish(authorID, QueueRemove{ID: clipID})
+}
+
+// PublishUpsert reads the clip as the queue shows it and sends it to
+// authorID's streams. When the queue no longer shows it (deleted, or
+// dismissed and idle) the upsert becomes a remove.
+func (h *Hub) PublishUpsert(ctx context.Context, authorID, clipID string) {
+	if !h.hasSubscribers(authorID) {
+		return
+	}
+	row, err := QueueClipByID(ctx, h.q, clipID)
+	if err != nil {
+		h.log.Warn("publish clip upsert failed", "clip", clipID, "err", err)
+		return
+	}
+	if row == nil {
+		h.PublishRemove(authorID, clipID)
+		return
+	}
+	h.publish(authorID, QueueUpsert{Clip: *row})
+}
+
+// PublishUpsertByID is PublishUpsert for a caller that does not know the
+// author. A clip that no longer exists publishes nothing.
+func (h *Hub) PublishUpsertByID(ctx context.Context, clipID string) {
+	if h.total.Load() == 0 {
+		return
+	}
+	var authorID string
+	err := h.q.QueryRow(ctx, `select author_id from clip where id = $1`, clipID).Scan(&authorID)
+	if db.IsNoRows(err) {
+		return
+	}
+	if err != nil {
+		h.log.Warn("publish clip upsert by id failed", "clip", clipID, "err", err)
+		return
+	}
+	h.PublishUpsert(ctx, authorID, clipID)
+}

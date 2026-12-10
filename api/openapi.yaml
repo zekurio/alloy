@@ -912,6 +912,8 @@ paths:
               schema:
                 type: string
                 format: uri
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /auth/oauth/pending:
     get:
@@ -3538,6 +3540,7 @@ paths:
         `Last-Modified`. Conditional requests, `Range` and `HEAD` work as
         described on `getClipSource`.
       security:
+        - {}
         - sessionCookie: []
       parameters:
         - $ref: '#/components/parameters/ClipId'
@@ -3587,6 +3590,7 @@ paths:
         `ETag: "wfm-<waveformVersion>"`, plus `Last-Modified`. Conditional
         requests, `Range` and `HEAD` work as described on `getClipSource`.
       security:
+        - {}
         - sessionCookie: []
       parameters:
         - $ref: '#/components/parameters/ClipId'

@@ -1,0 +1,95 @@
+package mediaqueue
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+
+	"github.com/zekurio/alloy/server/internal/media"
+)
+
+// screenshotFingerprint marks a committed screenshot; screenshots have no
+// ladder, so nothing about the transcoding settings can make them stale.
+const screenshotFingerprint = "screenshot:1"
+
+// runImageProcessing decodes a screenshot upload, publishes the normalized
+// PNG and its thumbnail, and commits them.
+func (q *Queue) runImageProcessing(ctx context.Context, claim *Claim) error {
+	id, runID, row := claim.ID, claim.RunID, &claim.Row
+	return q.withRunWorkspace(ctx, claim, "screenshot", func(w *runWorkspace) error {
+		if err := abortUnless(q.beginProcessing(ctx, id, runID)); err != nil {
+			return err
+		}
+		path := filepath.Join(w.workDir, "image")
+		if row.SourceKey != nil {
+			if err := q.storage.Clips.DownloadToFile(*row.SourceKey, path); err != nil {
+				return err
+			}
+		} else {
+			key, err := selectVideoTicketKey(ctx, q.pool, id)
+			if err != nil {
+				return err
+			}
+			if key == "" {
+				return errors.New("Uploaded screenshot is missing")
+			}
+			if err := q.storage.ForClipKey(key).DownloadToFile(key, path); err != nil {
+				return err
+			}
+		}
+		if err := q.ensureStillPresent(ctx, id, runID); err != nil {
+			return err
+		}
+		limits := q.config.UploadLimits()
+		contentType := ""
+		if row.SourceContentType != nil {
+			contentType = *row.SourceContentType
+		}
+		outDir := filepath.Join(w.workDir, "out")
+		if err := os.MkdirAll(outDir, 0o755); err != nil {
+			return err
+		}
+		image, err := q.tools.PrepareScreenshot(ctx, path, contentType, outDir, media.ScreenshotLimits{
+			MaxBytes: limits.ScreenshotMaxBytes, MaxPixels: limits.ScreenshotMaxPixels,
+		})
+		if err != nil {
+			return err
+		}
+		if err := q.ensureStillPresent(ctx, id, runID); err != nil {
+			return err
+		}
+		sourceKey := RunScopedSourceKey(id, runID)
+		thumbKey := RunScopedThumbKey(id, runID)
+		if err := w.uploads.reserve(ctx, sourceKey, thumbKey); err != nil {
+			return err
+		}
+		if _, err := q.storage.Clips.UploadFromFile(image.PNGPath, sourceKey); err != nil {
+			return err
+		}
+		if err := q.putClipThumbnail(ctx, thumbKey, image.ThumbnailPath, w.workDir); err != nil {
+			return err
+		}
+		if err := q.ensureStillPresent(ctx, id, runID); err != nil {
+			return err
+		}
+		ready := &readyPatch{
+			sourcePatch: sourcePatch{
+				SourceKey:         sourceKey,
+				SourceContentType: "image/png",
+				SourceSizeBytes:   image.PNGBytes,
+				Width:             image.Width,
+				Height:            image.Height,
+			},
+			thumbPatch:        thumbPatch{ThumbKey: &thumbKey, ThumbBlurHash: ptr(image.BlurHash)},
+			EncodeFingerprint: screenshotFingerprint,
+		}
+		if err := abortUnless(q.commitClipMediaReady(ctx, id, runID, ready, nil, claim.completion())); err != nil {
+			return err
+		}
+		w.retain(&sourceKey)
+		w.retain(&thumbKey)
+		q.hub.PublishUpsert(ctx, row.AuthorID, id)
+		return nil
+	})
+}

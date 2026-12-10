@@ -1,0 +1,95 @@
+package web
+
+import (
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+// discardWriter is a reusable ResponseWriter. Its ReadFrom stands in for
+// net/http's sendfile path and records what it was handed.
+type discardWriter struct {
+	header http.Header
+	status int
+	src    io.Reader
+}
+
+func (w *discardWriter) Header() http.Header         { return w.header }
+func (w *discardWriter) WriteHeader(status int)      { w.status = status }
+func (w *discardWriter) Write(b []byte) (int, error) { return len(b), nil }
+func (w *discardWriter) ReadFrom(src io.Reader) (int64, error) {
+	w.src = src
+	return io.Copy(io.Discard, src)
+}
+
+func TestAssetCopyHandsOverTheFile(t *testing.T) {
+	f := newFixture(t)
+	w := &discardWriter{header: http.Header{}}
+	if err := f.web.Serve(w, httptest.NewRequest("GET", "/assets/app-abc123.js", nil)); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := w.src.(*os.File); !ok {
+		t.Errorf("ReadFrom got %T, want *os.File so net/http can sendfile", w.src)
+	}
+}
+
+// realisticWeb serves the repository's index.html, about 6 KB, with a
+// typical public config.
+func realisticWeb(b *testing.B) *Web {
+	dist := writeDist(b)
+	if index, err := os.ReadFile("../../../packages/web/index.html"); err == nil {
+		if err := os.WriteFile(filepath.Join(dist, "index.html"), index, 0o644); err != nil {
+			b.Fatal(err)
+		}
+	}
+	w, err := New(Options{
+		Dir: dist, PublicServerURL: "https://alloy.example",
+		Clips: fakeClips{visibleID: visibleClip},
+		Instance: &fakeInstance{config: `{"setupRequired":false,"openRegistrations":true,"passkeyEnabled":true,` +
+			`"requireAuthToBrowse":false,"oidc":{"displayName":"Authentik","allowSignUp":true},` +
+			`"loginSplash":{"enabled":true,"blurPx":8,"darkenOpacity":0.4},"accentColors":{"light":"#654abb","dark":null}}`},
+		Sessions: &fakeSessions{},
+	})
+	if err != nil {
+		b.Fatal(err)
+	}
+	return w
+}
+
+func benchServe(b *testing.B, h *Web, req *http.Request) {
+	w := &discardWriter{header: http.Header{}}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for b.Loop() {
+		clear(w.header)
+		if err := h.Serve(w, req); err != nil {
+			b.Fatal(err)
+		}
+	}
+	if w.status != http.StatusOK {
+		b.Fatalf("status %d", w.status)
+	}
+}
+
+func BenchmarkShell(b *testing.B) {
+	benchServe(b, realisticWeb(b), httptest.NewRequest("GET", "/feed", nil))
+}
+
+func BenchmarkShellClipPermalink(b *testing.B) {
+	benchServe(b, realisticWeb(b), httptest.NewRequest("GET", "/games/cs2/clips/"+visibleID, nil))
+}
+
+func BenchmarkAsset(b *testing.B) {
+	req := httptest.NewRequest("GET", "/assets/app-abc123.js", nil)
+	req.Header.Set("Accept-Encoding", "gzip, deflate, br, zstd")
+	benchServe(b, realisticWeb(b), req)
+}
+
+func BenchmarkAssetHead(b *testing.B) {
+	req := httptest.NewRequest("HEAD", "/assets/app-abc123.js", nil)
+	req.Header.Set("Accept-Encoding", "gzip, deflate, br, zstd")
+	benchServe(b, realisticWeb(b), req)
+}

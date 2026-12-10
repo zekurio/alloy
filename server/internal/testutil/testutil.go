@@ -90,6 +90,32 @@ func randomName(prefix string) string {
 	return prefix + hex.EncodeToString(raw[:])
 }
 
+// retryTransient retries fn while the server is momentarily out of
+// connection slots or the template is busy. Many test binaries share one
+// server, so both happen under parallel runs.
+func retryTransient(ctx context.Context, fn func() error) error {
+	delay := 50 * time.Millisecond
+	for {
+		err := fn()
+		if err == nil {
+			return nil
+		}
+		switch db.ErrorCode(err) {
+		case "53300", "55006", "57P03": // too_many_connections, object_in_use, cannot_connect_now
+		default:
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return err
+		case <-time.After(delay):
+		}
+		if delay < time.Second {
+			delay *= 2
+		}
+	}
+}
+
 // DatabaseURL creates an isolated, migrated database and returns its URL.
 // The database is dropped when the test ends.
 func DatabaseURL(t testing.TB) string {
@@ -98,8 +124,11 @@ func DatabaseURL(t testing.TB) string {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 
-	admin, err := pgx.Connect(ctx, base)
-	if err != nil {
+	var admin *pgx.Conn
+	if err := retryTransient(ctx, func() (err error) {
+		admin, err = pgx.Connect(ctx, base)
+		return err
+	}); err != nil {
 		t.Fatalf("connect to test database server: %v", err)
 	}
 	defer admin.Close(context.Background())
@@ -135,8 +164,11 @@ func DatabaseURL(t testing.TB) string {
 	}
 
 	name := randomName("alloy_test_")
-	if _, err := admin.Exec(ctx, `create database `+pgx.Identifier{name}.Sanitize()+
-		` template `+pgx.Identifier{template}.Sanitize()); err != nil {
+	if err := retryTransient(ctx, func() error {
+		_, err := admin.Exec(ctx, `create database `+pgx.Identifier{name}.Sanitize()+
+			` template `+pgx.Identifier{template}.Sanitize())
+		return err
+	}); err != nil {
 		t.Fatalf("create test database: %v", err)
 	}
 	t.Cleanup(func() {
