@@ -64,8 +64,13 @@ function ClipMentionsRow(props: ClipMentionsRowProps) {
               aria-label={t("View tagged users")}
             >
               <AvatarGroup>
-                <For each={props.mentions.slice(0, 3)}>
-                  {(user) => <UserAvatar user={user} size="sm" />}
+                {/* Keyed by id: a refetch hands out new objects for the
+                    same users. */}
+                <For
+                  each={props.mentions.slice(0, 3)}
+                  keyed={(user) => user.id}
+                >
+                  {(user) => <UserAvatar user={user()} size="sm" />}
                 </For>
               </AvatarGroup>
             </button>
@@ -108,22 +113,24 @@ function MentionsListDialog(props: {
 }) {
   return (
     <Dialog open={props.open} onOpenChange={(next) => props.onOpenChange(next)}>
-      <DialogContent class="max-w-sm">
+      {/* On the body, as the legacy portal was: the mobile viewer's forced
+          dark subtree must not theme the list. */}
+      <DialogContent container={document.body} class="max-w-sm">
         <DialogHeader>
           <DialogTitle>{t("Tagged in clip")}</DialogTitle>
         </DialogHeader>
         <DialogBody class="my-2 max-h-[60vh] overflow-y-auto px-2 py-1">
           <ul class="flex flex-col">
-            <For each={props.mentions}>
+            <For each={props.mentions} keyed={(user) => user.id}>
               {(user) => (
                 <li>
                   <a
-                    href={userProfileHref(user.username)}
+                    href={userProfileHref(user().username)}
                     onClick={() => props.onOpenChange(false)}
                     class="hover:bg-surface-raised flex items-center gap-3 rounded-md px-2 py-2 text-sm"
                   >
-                    <UserAvatar user={user} size="md" />
-                    <span>{userChipData(user).name}</span>
+                    <UserAvatar user={user()} size="md" />
+                    <span>{userChipData(user()).name}</span>
                   </a>
                 </li>
               )}

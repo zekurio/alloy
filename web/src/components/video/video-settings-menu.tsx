@@ -253,8 +253,11 @@ export function VideoSettingsMenu(props: VideoSettingsMenuProps) {
             />
           )}
         />
+        {/* Outside fullscreen the sheet goes on the body, as the legacy
+            portal did, so a player inside the mobile viewer's forced dark
+            subtree doesn't hand the sheet that theme. */}
         <DrawerContent
-          container={props.sheetContainer}
+          container={props.sheetContainer ?? document.body}
           class={mobileDrawerContentClass}
         >
           <MobileDrawerHandle />

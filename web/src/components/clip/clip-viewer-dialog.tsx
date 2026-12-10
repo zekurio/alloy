@@ -162,6 +162,24 @@ export function ClipViewerDialog(props: ClipViewerDialogProps) {
     },
   )
 
+  // The content mounts a microtask after the dialog opens, not in the same
+  // flush. UI SDK (0.1.0-beta.24) binding a modal's content before it has
+  // handled the open re-shows the layer from inside its own setup and loses
+  // the cleanup that lifts `inert` off the page, which left the page dead
+  // after a second open of a cached clip. Held content (a close still
+  // animating, a reopen during it) stays mounted; a finished close resets it.
+  const [contentReady, setContentReady] = createSignal(false)
+  createEffect(open, (isOpen) => {
+    if (!isOpen) return
+    let live = true
+    queueMicrotask(() => {
+      if (live) setContentReady(true)
+    })
+    return () => {
+      live = false
+    }
+  })
+
   return (
     <Dialog
       open={open()}
@@ -170,10 +188,15 @@ export function ClipViewerDialog(props: ClipViewerDialogProps) {
       }}
       onOpenChangeComplete={(nextOpen) => {
         if (nextOpen) return
-        setCloses((count) => count + 1)
+        // UI SDK reports this from inside its own effect; writing a tick
+        // later keeps it from relaying the route change that closed us.
+        queueMicrotask(() => {
+          setCloses((count) => count + 1)
+          setContentReady(false)
+        })
       }}
     >
-      <Show when={shown().clipId}>
+      <Show when={contentReady() && shown().clipId}>
         {(clipId) => (
           <Errored fallback={viewerErrorView(closeViewer)}>
             <Loading fallback={<ClipViewerDialogFallback />}>
