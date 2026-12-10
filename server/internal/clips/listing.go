@@ -364,11 +364,14 @@ func (s *Store) ListRecommended(ctx context.Context, where Where, viewerID, rawC
 	)`
 	q.Joins = `left join author_views av on av.author_id = c.author_id
 	left join game_views gv on gv.game_id = c.game_id`
-	q.Score = `((1.0 + c.view_count)
-		/ power(extract(epoch from (` + asOfArg + `::timestamptz - c.published_at)) / 3600.0 + 2.0, 1.5)
-		* (1.0
-		   + least(2.0, ln(1.0 + coalesce(av.views, 0)))
-		   + 0.5 * least(2.0, ln(1.0 + coalesce(gv.views, 0)))))::double precision`
+	// Everything is cast to float8: with bare literals Postgres evaluates
+	// power() and ln() in numeric for every candidate row, which made this
+	// query about twenty times slower.
+	q.Score = `((1.0::float8 + c.view_count)
+		/ power(extract(epoch from (` + asOfArg + `::timestamptz - c.published_at))::float8 / 3600.0::float8 + 2.0::float8, 1.5::float8)
+		* (1.0::float8
+		   + least(2.0::float8, ln(1.0::float8 + coalesce(av.views, 0)::float8))
+		   + 0.5::float8 * least(2.0::float8, ln(1.0::float8 + coalesce(gv.views, 0)::float8))))`
 
 	q.Where.And("c.published_at <= " + asOfArg + "::timestamptz")
 	if after != nil {

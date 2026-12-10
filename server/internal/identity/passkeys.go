@@ -21,7 +21,9 @@ const PasskeyNameMaxLength = 64
 // PasskeyCredential is a registration the webauthn package verified, in the
 // form it is stored. The handler converts the webauthn result into it.
 type PasskeyCredential struct {
-	// CredentialID is the credential id as the client sent it (base64url).
+	// CredentialID is the unpadded base64url of the credential id from the
+	// authenticator data (webauthn.Registration.CredentialID), not the id the
+	// client posted.
 	// It is stored and looked up verbatim.
 	CredentialID string
 	// PublicKey is the COSE public key; it is stored base64url-encoded
