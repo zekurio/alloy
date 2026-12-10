@@ -20,7 +20,7 @@ function SwitchRoot(
 
   return (
     <SwitchPrimitive
-      aria-labelledby={props["aria-label"] ? undefined : rowLabelId}
+      aria-labelledby={props["aria-label"] ? undefined : rowLabelId()}
       data-size={props.size ?? "default"}
       class={cn(
         "peer group/switch relative inline-flex shrink-0 items-center rounded-full",

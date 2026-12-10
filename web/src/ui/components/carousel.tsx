@@ -63,7 +63,9 @@ function Carousel(props: DivProps & { opts?: CarouselOptions }) {
   const [settled, setSettled] = createSignal(false)
 
   onSettled(() => {
+    let alive = true
     const update = () => {
+      if (!alive) return
       setCanScrollPrev(controller.canPrevious())
       setCanScrollNext(controller.canNext())
       // The page count is null until the first measurement, so the controls
@@ -71,7 +73,14 @@ function Carousel(props: DivProps & { opts?: CarouselOptions }) {
       setSettled(controller.getPageCount() !== null)
     }
     update()
-    return controller.subscribe(update)
+    // The controller also notifies while its root is being disposed; a signal
+    // write there would land inside the owner being torn down, so the update
+    // runs a microtask later and is dropped once this carousel is gone.
+    const unsubscribe = controller.subscribe(() => queueMicrotask(update))
+    return () => {
+      alive = false
+      unsubscribe()
+    }
   })
 
   return (

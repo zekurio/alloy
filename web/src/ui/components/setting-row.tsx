@@ -1,19 +1,23 @@
 import type { JSX } from "@solidjs/web"
 import { createContext, createUniqueId, Show, useContext } from "solid-js"
+import type { Accessor } from "solid-js"
 
 import { cn } from "@/ui/lib/utils"
 
 // null outside a row's control slot; `undefined` would make the context
-// required.
-const SettingRowLabelContext = createContext<string | null>(null)
+// required. An accessor, because a row's `htmlFor` may change.
+const SettingRowLabelContext = createContext<Accessor<string | null> | null>(
+  null,
+)
 
 /**
  * Id of the enclosing {@link SettingRow}'s title, for a control that has no
- * name of its own. Undefined outside a row's control slot and in rows that
- * bind the title with `for`.
+ * name of its own. Reads undefined outside a row's control slot and in rows
+ * that bind the title with `for`.
  */
-export function useSettingRowLabelId(): string | undefined {
-  return useContext(SettingRowLabelContext) ?? undefined
+export function useSettingRowLabelId(): Accessor<string | undefined> {
+  const labelId = useContext(SettingRowLabelContext)
+  return () => labelId?.() ?? undefined
 }
 
 /**
@@ -93,7 +97,9 @@ export function SettingRow(props: {
           </Show>
         </div>
         <div class="shrink-0">
-          <SettingRowLabelContext value={props.htmlFor ? null : titleId}>
+          <SettingRowLabelContext
+            value={() => (props.htmlFor ? null : titleId)}
+          >
             {props.children}
           </SettingRowLabelContext>
         </div>

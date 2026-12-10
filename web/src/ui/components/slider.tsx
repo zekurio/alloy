@@ -43,7 +43,7 @@ function SliderRoot(
   }
   const touch = () => props.size === "touch"
   const labelledBy = () =>
-    props["aria-labelledby"] ?? (props["aria-label"] ? undefined : rowLabelId)
+    props["aria-labelledby"] ?? (props["aria-label"] ? undefined : rowLabelId())
 
   return (
     <SliderPrimitive

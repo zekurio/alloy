@@ -367,23 +367,25 @@ function LabelLink(props: {
         </Show>
       }
     >
-      {(renderLink) =>
-        renderLink()({
-          get href() {
-            return props.href ?? undefined
-          },
-          get class() {
-            return props.class
-          },
-          get ariaLabel() {
-            return props.ariaLabel
-          },
-          get children() {
-            return props.children
-          },
-          onClick: stopLabelLinkPropagation,
-        })
-      }
+      {(renderLink) => (
+        <>
+          {renderLink()({
+            get href() {
+              return props.href ?? undefined
+            },
+            get class() {
+              return props.class
+            },
+            get ariaLabel() {
+              return props.ariaLabel
+            },
+            get children() {
+              return props.children
+            },
+            onClick: stopLabelLinkPropagation,
+          })}
+        </>
+      )}
     </Show>
   )
 }
