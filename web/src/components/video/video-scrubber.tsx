@@ -1,0 +1,151 @@
+import { t } from "@alloy/i18n"
+import type { JSX } from "@solidjs/web"
+import { Show } from "solid-js"
+
+import { formatMediaDurationMs } from "@/lib/media-time"
+import { cn } from "@/ui/lib/utils"
+
+type RailHandler<E extends Event> = JSX.EventHandler<HTMLDivElement, E>
+
+export function VideoScrubber(props: {
+  currentTime: number
+  duration: number
+  bufferedEnd: number
+  onSeek: (sec: number) => void
+  /** Grows the invisible hit box only: the bar layers are absolutely centred,
+   *  so a 4px track is still easy to grab with a thumb. */
+  expandHitArea?: boolean
+  /** "translucent" uses white-on-transparent track colours suitable for
+   *  rails that sit on a plain dark background without a chrome surface. */
+  variant?: "default" | "translucent" | "edge"
+}) {
+  let rail: HTMLDivElement | undefined
+  let draggingId: number | null = null
+
+  const variant = () => props.variant ?? "default"
+  const progress = () =>
+    props.duration > 0 ? (props.currentTime / props.duration) * 100 : 0
+  const buffered = () =>
+    props.duration > 0 ? (props.bufferedEnd / props.duration) * 100 : 0
+
+  // Shared geometry for the three stacked bar layers (track → buffer →
+  // progress). The edge variant hugs the bottom as a thin 2px rail.
+  const barLayerClass = () =>
+    variant() === "edge"
+      ? "bottom-0 h-[2px]"
+      : "top-1/2 h-[4px] -translate-y-1/2"
+
+  const secFromClientX = (clientX: number): number => {
+    if (!rail || props.duration <= 0) return 0
+    const rect = rail.getBoundingClientRect()
+    const pct = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width))
+    return pct * props.duration
+  }
+
+  const onPointerDown: RailHandler<PointerEvent> = (e) => {
+    if (props.duration <= 0) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    draggingId = e.pointerId
+    props.onSeek(secFromClientX(e.clientX))
+  }
+  const onPointerMove: RailHandler<PointerEvent> = (e) => {
+    if (draggingId !== e.pointerId) return
+    props.onSeek(secFromClientX(e.clientX))
+  }
+  const onPointerUp: RailHandler<PointerEvent> = (e) => {
+    if (draggingId !== e.pointerId) return
+    e.currentTarget.releasePointerCapture(e.pointerId)
+    draggingId = null
+  }
+
+  const onKeyDown: RailHandler<KeyboardEvent> = (e) => {
+    if (e.key === "ArrowLeft") {
+      e.preventDefault()
+      props.onSeek(Math.max(0, props.currentTime - 5))
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault()
+      props.onSeek(Math.min(props.duration, props.currentTime + 5))
+    } else if (e.key === "Home") {
+      e.preventDefault()
+      props.onSeek(0)
+    } else if (e.key === "End") {
+      e.preventDefault()
+      props.onSeek(props.duration)
+    }
+  }
+
+  return (
+    <div
+      ref={rail}
+      role="slider"
+      aria-label={t("Seek")}
+      aria-valuemin={0}
+      aria-valuemax={Math.max(0, Math.round(props.duration))}
+      aria-valuenow={Math.round(props.currentTime)}
+      aria-valuetext={t("{current} of {duration}", {
+        current: formatMediaDurationMs(props.currentTime * 1000),
+        duration: formatMediaDurationMs(props.duration * 1000),
+      })}
+      tabindex={0}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+      onKeyDown={onKeyDown}
+      class={cn(
+        "group/scrub relative w-full cursor-pointer touch-none",
+        variant() === "edge" ? "h-3 rounded-none" : "h-3 rounded-full",
+        props.expandHitArea && variant() !== "edge" && "h-8",
+        "bg-transparent",
+        variant() !== "edge" &&
+          "transition-[height] duration-[var(--duration-fast)] ease-[var(--ease-out)] focus-visible:h-2",
+        "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+      )}
+    >
+      {/* Layer 1 — full track (the whole bar). */}
+      <div
+        aria-hidden="true"
+        class={cn(
+          "absolute left-0 w-full rounded-full",
+          barLayerClass(),
+          variant() === "edge" ? "bg-white/15" : "bg-white/20",
+        )}
+      />
+      {/* Layer 2 — buffered range. Kept dim so the played bar clearly reads
+          as the brightest of the three layers. */}
+      <div
+        aria-hidden="true"
+        class={cn(
+          "absolute left-0 rounded-full",
+          barLayerClass(),
+          variant() === "edge" ? "bg-white/25" : "bg-white/30",
+        )}
+        style={{ width: `${buffered()}%` }}
+      />
+      {/* Layer 3 — played progress. An accent glow lifts it off the buffered
+          range even when the underlying frame is bright. */}
+      <div
+        aria-hidden="true"
+        class={cn(
+          "absolute left-0 rounded-full bg-accent",
+          barLayerClass(),
+          variant() !== "edge" && "shadow-[0_0_8px_var(--accent-glow)]",
+        )}
+        style={{ width: `${progress()}%` }}
+      />
+      <Show when={variant() !== "edge"}>
+        <div
+          aria-hidden="true"
+          class={cn(
+            "absolute top-1/2 size-[10px] -translate-x-1/2 -translate-y-1/2 rounded-full",
+            "bg-accent",
+            variant() === "translucent"
+              ? "opacity-100"
+              : "opacity-0 transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-out)] group-hover/scrub:opacity-100 group-focus-visible/scrub:opacity-100",
+          )}
+          style={{ left: `${progress()}%` }}
+        />
+      </Show>
+    </div>
+  )
+}
