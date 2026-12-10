@@ -119,7 +119,9 @@ returning c.id, c.encode_request_id, c.encode_request_force`
 // The reconciliation claim creates a background request for a ready video
 // whose media lags the current generation, lacks a thumbnail, or whose cut
 // does not match its trim, unless that encode already failed in this
-// generation.
+// generation. The legacy query left that guard off the thumbnail branch, so
+// a quarantined clip without a thumbnail was claimed and settled again on
+// every pass, rewriting its row in a loop without doing any media work.
 const claimReconciliationSQL = `
 with candidate as (
 	select c.id
@@ -142,6 +144,7 @@ with candidate as (
 				c.encode_generation = $3::int
 				and c.thumb_key is null
 				and c.thumb_failed_at is null
+				and c.encode_failed_generation is distinct from $3::int
 			)
 			or (
 				(
