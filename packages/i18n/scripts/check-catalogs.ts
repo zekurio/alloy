@@ -30,7 +30,7 @@ const unquote = (literal: string) =>
 
 /** English key -> first file that uses it. */
 const keys = new Map<string, string>()
-const sources = globSync("packages/*/src/**/*.{ts,tsx}", {
+const sources = globSync("{packages/*,web}/src/**/*.{ts,tsx}", {
   cwd: root,
   exclude: ["packages/i18n/**"],
 }).sort()

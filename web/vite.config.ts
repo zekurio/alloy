@@ -1,0 +1,134 @@
+import { readdir, readFile, writeFile } from "node:fs/promises"
+import { join } from "node:path"
+import { fileURLToPath, URL } from "node:url"
+import { promisify } from "node:util"
+import { brotliCompress, constants as zlibConstants, gzip } from "node:zlib"
+
+import solid from "@solidjs/vite-plugin"
+import tailwindcss from "@tailwindcss/vite"
+import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from "vite"
+
+const DEFAULT_SERVER_URL = "http://localhost:2552"
+const workspaceRoot = fileURLToPath(new URL("..", import.meta.url))
+
+// api/web-serving.md section 2: the server looks for `<file>.br` and
+// `<file>.gz` beside these extensions only.
+const PRECOMPRESSED_EXTENSIONS = /\.(?:css|js|json|svg|txt|webmanifest)$/
+// Below this, the encoded file saves less than a packet.
+const PRECOMPRESS_MIN_BYTES = 1024
+const brotli = promisify(brotliCompress)
+const gzipAsync = promisify(gzip)
+
+/**
+ * Writes `.br` and `.gz` beside every compressible build file. The server
+ * picks one per request from Accept-Encoding, so browsers download the
+ * smallest form without any compression work at request time. index.html is
+ * skipped: the server fills in a nonce and boot data on every request.
+ */
+function precompressAssets(): Plugin {
+  let outDir = ""
+  return {
+    name: "alloy:precompress-assets",
+    apply: "build",
+    configResolved(config) {
+      outDir = config.build.outDir
+    },
+    async closeBundle() {
+      const files = await readdir(outDir, { recursive: true })
+      await Promise.all(
+        files
+          .filter((file) => PRECOMPRESSED_EXTENSIONS.test(file))
+          .map(async (file) => {
+            const path = join(outDir, file)
+            const source = await readFile(path)
+            if (source.byteLength < PRECOMPRESS_MIN_BYTES) return
+            const [br, gz] = await Promise.all([
+              brotli(source, {
+                params: {
+                  [zlibConstants.BROTLI_PARAM_QUALITY]:
+                    zlibConstants.BROTLI_MAX_QUALITY,
+                  [zlibConstants.BROTLI_PARAM_SIZE_HINT]: source.byteLength,
+                },
+              }),
+              gzipAsync(source, { level: zlibConstants.Z_BEST_COMPRESSION }),
+            ])
+            await Promise.all([
+              br.byteLength < source.byteLength
+                ? writeFile(`${path}.br`, br)
+                : undefined,
+              gz.byteLength < source.byteLength
+                ? writeFile(`${path}.gz`, gz)
+                : undefined,
+            ])
+          }),
+      )
+    },
+  }
+}
+
+function normalizeServerUrl(value: string): string {
+  const url = new URL(value)
+  url.pathname = url.pathname.replace(/\/api\/?$/, "") || "/"
+  url.search = ""
+  url.hash = ""
+  return url.toString().replace(/\/$/, "")
+}
+
+function apiProxy(mode: string): ProxyOptions {
+  const env = loadEnv(mode, process.cwd(), "")
+  const target = normalizeServerUrl(
+    env.VITE_SERVER_URL?.trim() || DEFAULT_SERVER_URL,
+  )
+
+  return {
+    target,
+    // Preserve the browser Origin for the CSRF and WebAuthn expectedOrigin
+    // checks; changeOrigin only makes the upstream Host header match.
+    changeOrigin: true,
+    configure(proxy) {
+      proxy.on("error", (_err, _req, res) => {
+        // Vite otherwise turns a refused connection into an opaque 502. Answer
+        // in the v1 error envelope so the app shows a real message.
+        if ("writeHead" in res && !res.headersSent) {
+          res.writeHead(503, { "Content-Type": "application/json" })
+        }
+        res.end(
+          JSON.stringify({
+            error: {
+              code: "upstream_unavailable",
+              message: `Could not reach the Alloy server at ${target}.`,
+            },
+          }),
+        )
+      })
+    },
+  }
+}
+
+export default defineConfig(({ mode }) => ({
+  cacheDir: "../node_modules/.vite/web-solid",
+  clearScreen: false,
+  publicDir: "../public",
+  resolve: {
+    tsconfigPaths: true,
+  },
+  // A pre-bundled @ui-sdk/core would be a second copy next to the one
+  // @ui-sdk/solid loads, and its components throw in development.
+  optimizeDeps: { exclude: ["@ui-sdk/core"] },
+  server: {
+    host: true,
+    port: 5174,
+    strictPort: true,
+    // The API server owns CORS; Vite serves the app and proxies /api.
+    cors: false,
+    fs: { allow: [workspaceRoot] },
+    proxy: { "/api": apiProxy(mode) },
+  },
+  preview: { host: true, port: 5174, strictPort: true },
+  build: {
+    // The server serves hashed files from /assets/* only (web-serving.md).
+    assetsDir: "assets",
+    target: "es2023",
+  },
+  plugins: [tailwindcss(), solid(), precompressAssets()],
+}))

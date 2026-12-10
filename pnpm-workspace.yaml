@@ -1,5 +1,6 @@
 packages:
   - "packages/*"
+  - "web"
 
 catalog:
   vite: 8.3.4

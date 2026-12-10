@@ -15,5 +15,8 @@
   "sortImports": true,
   "sortPackageJson": true,
   "sortTailwindcss": true,
-  "ignorePatterns": ["packages/web/src/routeTree.gen.ts"]
+  "ignorePatterns": [
+    "packages/web/src/routeTree.gen.ts",
+    "web/src/api/schema.gen.ts"
+  ]
 }
