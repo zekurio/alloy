@@ -2,6 +2,7 @@ package clips
 
 import (
 	"context"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -335,54 +336,82 @@ func (s *Store) ListRecommended(ctx context.Context, where Where, viewerID, rawC
 	// Millisecond precision, like the cursor that carries it forward.
 	asOf = asOf.UTC().Truncate(time.Millisecond)
 
-	q := Query{Where: where.Clone(), Limit: limit + 1}
+	w := where.Clone()
 	var viewer any
 	if viewerID != "" {
 		viewer = viewerID
 	}
-	viewerArg := q.Where.Arg(viewer)
-	asOfArg := q.Where.Arg(asOf)
+	viewerArg := w.Arg(viewer)
+	asOfArg := w.Arg(asOf)
 
-	// Qualified views are unique per viewer and clip, so the history reads
-	// preferences straight from clip_view through its (user_id, clip_id)
-	// index, with no separate preference store to maintain.
+	// Qualified views are unique per viewer and clip (a signed-in view's key
+	// is "user:<id>" and (clip_id, viewer_key) is the key of clip_view), so
+	// the history reads preferences straight from clip_view through its
+	// (user_id, clip_id) index, with no separate preference store to
+	// maintain, and may look its clips up by id: probing clip's key for each
+	// viewed clip beats hashing every visible clip, which a join planned for
+	// an unknown viewer did. Each boost is computed once per author or game
+	// rather than once per candidate clip.
 	var history Where
 	PublicListing(&history, MediaVideo)
-	q.With = `viewer_history as (
+	with := `viewer_history as (
 		select c.author_id, c.game_id
-		from clip_view v
-		join clip c on c.id = v.clip_id
+		from clip c
 		join "user" u on u.id = c.author_id
-		where v.user_id = ` + viewerArg + `::uuid and c.author_id <> ` + viewerArg + `::uuid
-		  and v.created_at <= ` + asOfArg + `::timestamptz and ` + history.SQL() + `
+		where c.id = any(array(
+			select v.clip_id from clip_view v
+			where v.user_id = ` + viewerArg + `::uuid and v.created_at <= ` + asOfArg + `::timestamptz
+		  ))
+		  and c.author_id <> ` + viewerArg + `::uuid and ` + history.SQL() + `
 	),
-	author_views as (
-		select author_id, count(*)::int as views from viewer_history group by author_id
+	author_boost as (
+		select author_id, least(2.0::float8, ln(1.0::float8 + count(*)::float8)) as boost
+		from viewer_history group by author_id
 	),
-	game_views as (
-		select game_id, count(*)::int as views from viewer_history group by game_id
+	game_boost as (
+		select game_id, least(2.0::float8, ln(1.0::float8 + count(*)::float8)) as boost
+		from viewer_history group by game_id
 	)`
-	q.Joins = `left join author_views av on av.author_id = c.author_id
-	left join game_views gv on gv.game_id = c.game_id`
 	// Everything is cast to float8: with bare literals Postgres evaluates
 	// power() and ln() in numeric for every candidate row, which made this
-	// query about twenty times slower.
-	q.Score = `((1.0::float8 + c.view_count)
+	// query about twenty times slower. A clip with no history for its
+	// author or game gets ln(1 + 0) = 0, which is what the coalesce supplies.
+	score := `((1.0::float8 + c.view_count)
 		/ power(extract(epoch from (` + asOfArg + `::timestamptz - c.published_at))::float8 / 3600.0::float8 + 2.0::float8, 1.5::float8)
-		* (1.0::float8
-		   + least(2.0::float8, ln(1.0::float8 + coalesce(av.views, 0)::float8))
-		   + 0.5::float8 * least(2.0::float8, ln(1.0::float8 + coalesce(gv.views, 0)::float8))))`
+		* (1.0::float8 + coalesce(ab.boost, 0.0::float8) + 0.5::float8 * coalesce(gb.boost, 0.0::float8)))`
 
-	q.Where.And("c.published_at <= " + asOfArg + "::timestamptz")
+	w.And("c.published_at <= " + asOfArg + "::timestamptz")
 	if after != nil {
-		score := q.Where.Arg(after.Score)
-		published := q.Where.Arg(after.PublishedAt)
-		q.Where.And(q.Score + " < " + score +
-			" or (abs(" + q.Score + " - " + score + ") < " + scoreTolerance +
+		scoreArg := w.Arg(after.Score)
+		published := w.Arg(after.PublishedAt)
+		w.And(score + " < " + scoreArg +
+			" or (abs(" + score + " - " + scoreArg + ") < " + scoreTolerance +
 			" and (c.published_at < " + published +
-			" or (c.published_at = " + published + " and c.id > " + q.Where.Arg(after.ID) + "::uuid)))")
+			" or (c.published_at = " + published + " and c.id > " + w.Arg(after.ID) + "::uuid)))")
 	}
-	q.OrderBy = q.Score + " desc, c.published_at desc, c.id"
+	// Every visible clip is a candidate and is scored, so the ranking runs
+	// over narrow rows (id, score, publish stamp) and only the page's rows
+	// are then built. The game join stays so the caller's conditions may
+	// refer to g; Postgres drops it when they do not. The page re-sorts on
+	// the same keys, so its order is the ranking's.
+	q := Query{
+		With: with + `,
+	ranked as (
+		select c.id, c.published_at, ` + score + ` as score
+		from clip c
+		join "user" u on u.id = c.author_id
+		left join game g on g.id = c.game_id
+		left join author_boost ab on ab.author_id = c.author_id
+		left join game_boost gb on gb.game_id = c.game_id
+		where ` + w.SQL() + `
+		order by score desc, c.published_at desc, c.id
+		limit ` + strconv.Itoa(limit+1) + `
+	)`,
+		Joins:   "join ranked rk on rk.id = c.id",
+		Score:   "rk.score",
+		OrderBy: "rk.score desc, rk.published_at desc, c.id",
+	}
+	q.Where.args = w.args
 
 	rows, scores, err := s.ListScored(ctx, &q)
 	if err != nil {
