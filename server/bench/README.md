@@ -32,6 +32,7 @@ run recreates the database. `run.sh node` needs `data/bench/node-baseline/bin/al
 and exits 2 if missing. `run.sh go` builds `server/cmd/alloy` in a temp directory.
 
 ## Compare
+
 ```sh
 (cd server && go run ./bench compare ../data/bench/results-node.json ../data/bench/results-go.json)
 ```

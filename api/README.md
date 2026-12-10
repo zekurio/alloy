@@ -22,13 +22,13 @@ else.
 
 **Methods.**
 
-| Method   | Use                                                         | Success               |
-| -------- | ----------------------------------------------------------- | --------------------- |
-| `GET`    | Read. Never changes state.                                  | `200`                 |
-| `POST`   | Create a resource, or run an action: `POST /x/{id}/verb`.   | `201` created, `200` action with a result, `204` action without |
-| `PUT`    | Replace or upsert at a known URL, including singleton file uploads. Idempotent. | `200` with the resource, or `204` |
-| `PATCH`  | Partial update. Absent fields are untouched.                | `200` with the resource |
-| `DELETE` | Remove. Idempotent where the resource allows it.            | `204`                 |
+| Method   | Use                                                                             | Success                                                         |
+| -------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `GET`    | Read. Never changes state.                                                      | `200`                                                           |
+| `POST`   | Create a resource, or run an action: `POST /x/{id}/verb`.                       | `201` created, `200` action with a result, `204` action without |
+| `PUT`    | Replace or upsert at a known URL, including singleton file uploads. Idempotent. | `200` with the resource, or `204`                               |
+| `PATCH`  | Partial update. Absent fields are untouched.                                    | `200` with the resource                                         |
+| `DELETE` | Remove. Idempotent where the resource allows it.                                | `204`                                                           |
 
 No `{ "success": true }` or `{ "deleted": true }` bodies: an action with
 nothing to return answers `204`.
@@ -50,25 +50,25 @@ documented as optional.
 English text for logs and fallbacks. `details` is optional and
 code-specific. Generic codes, one per status:
 
-| Status | Code                   |
-| ------ | ---------------------- |
-| 400    | `bad_request`          |
-| 400    | `validation_failed` (`details.issues: [{ path, message }]`) |
-| 400    | `invalid_cursor`       |
-| 401    | `unauthorized`         |
-| 403    | `forbidden`            |
-| 404    | `not_found`            |
-| 405    | `method_not_allowed`   |
-| 409    | `conflict`             |
-| 410    | `gone`                 |
-| 413    | `payload_too_large`    |
-| 415    | `unsupported_media_type` |
-| 416    | `range_not_satisfiable` (with `Content-Range: bytes */<size>`) |
-| 429    | `rate_limited` (with `Retry-After`) |
-| 500    | `internal` (message carries the request id) |
+| Status | Code                                                                      |
+| ------ | ------------------------------------------------------------------------- |
+| 400    | `bad_request`                                                             |
+| 400    | `validation_failed` (`details.issues: [{ path, message }]`)               |
+| 400    | `invalid_cursor`                                                          |
+| 401    | `unauthorized`                                                            |
+| 403    | `forbidden`                                                               |
+| 404    | `not_found`                                                               |
+| 405    | `method_not_allowed`                                                      |
+| 409    | `conflict`                                                                |
+| 410    | `gone`                                                                    |
+| 413    | `payload_too_large`                                                       |
+| 415    | `unsupported_media_type`                                                  |
+| 416    | `range_not_satisfiable` (with `Content-Range: bytes */<size>`)            |
+| 429    | `rate_limited` (with `Retry-After`)                                       |
+| 500    | `internal` (message carries the request id)                               |
 | 502    | `upstream_error` (an upstream service such as SteamGridDB answered badly) |
-| 503    | `upstream_unavailable` (an upstream service is unreachable or refusing) |
-| 507    | `insufficient_storage` |
+| 503    | `upstream_unavailable` (an upstream service is unreachable or refusing)   |
+| 507    | `insufficient_storage`                                                    |
 
 An operation may define more specific codes for the same status (for example
 `account_banned` on 403, `account_reactivation_required` on 409,
@@ -79,7 +79,7 @@ to codes:
 
 ```yaml
 x-error-codes:
-  '409': [username_taken, account_deletion_in_progress]
+  "409": [username_taken, account_deletion_in_progress]
 ```
 
 Each status in the map also appears in the operation's `responses`.
@@ -120,15 +120,15 @@ Extensions on operations:
 `https`. Clearing a cookie sends the same name and Path with an empty value
 and `Max-Age=0`.
 
-| Name                         | Path                         | Max-Age        | Value |
-| ---------------------------- | ---------------------------- | -------------- | ----- |
+| Name                         | Path                         | Max-Age          | Value                                      |
+| ---------------------------- | ---------------------------- | ---------------- | ------------------------------------------ |
 | `alloy_session`              | `/`                          | 34560000 (400 d) | session token (32 random bytes, base64url) |
-| `alloy_is_authenticated`     | `/`, not `HttpOnly`          | 34560000 (400 d) | `true`, for page JS |
-| `alloy_account_reactivation` | `/api/v1/auth/reactivate`    | 600            | reactivation token |
-| `alloy_oauth_state_oidc`     | `/api`                       | 600            | browser nonce of the OIDC state |
-| `alloy_oauth_pending_link`   | `/api/v1/auth/oauth/pending` | 600            | pending-link token |
-| `alloy_setup_access`         | `/api`                       | 3600           | the setup token |
-| `alloy_viewer`               | `/`                          | 31536000 (1 y) | anonymous viewer id (UUID) |
+| `alloy_is_authenticated`     | `/`, not `HttpOnly`          | 34560000 (400 d) | `true`, for page JS                        |
+| `alloy_account_reactivation` | `/api/v1/auth/reactivate`    | 600              | reactivation token                         |
+| `alloy_oauth_state_oidc`     | `/api`                       | 600              | browser nonce of the OIDC state            |
+| `alloy_oauth_pending_link`   | `/api/v1/auth/oauth/pending` | 600              | pending-link token                         |
+| `alloy_setup_access`         | `/api`                       | 3600             | the setup token                            |
+| `alloy_viewer`               | `/`                          | 31536000 (1 y)   | anonymous viewer id (UUID)                 |
 
 `alloy_oauth_state_oidc` has Path `/api` so it reaches both the v1 callback
 and its legacy alias. "Set session cookies" means setting `alloy_session`
@@ -151,15 +151,15 @@ provider redirect URIs, link-preview caches (Discord), and sent webhook
 payloads. The server keeps them as unversioned, read-only aliases that answer
 exactly like the v1 operation. New responses never emit them.
 
-| Legacy                                                   | v1 operation |
-| -------------------------------------------------------- | ------------ |
-| `GET /api/auth/oauth2/callback/oidc`                     | `handleOAuthCallback` (`provider` = `oidc`) |
-| `GET\|HEAD /api/assets/users/{key}`                      | `getUserAsset` |
-| `GET\|HEAD /api/assets/games/{key}`                      | `getGameAsset` |
-| `GET\|HEAD /api/clips/{id}/thumbnail`                    | `getClipThumbnail` |
-| `GET\|HEAD /api/clips/{id}/source/file`                  | `getClipSource` |
-| `GET\|HEAD /api/clips/{id}/rendition/{name}/file.mp4`    | `getClipRendition` |
-| `GET /api/oembed`                                        | `getOEmbed` |
+| Legacy                                                | v1 operation                                |
+| ----------------------------------------------------- | ------------------------------------------- |
+| `GET /api/auth/oauth2/callback/oidc`                  | `handleOAuthCallback` (`provider` = `oidc`) |
+| `GET\|HEAD /api/assets/users/{key}`                   | `getUserAsset`                              |
+| `GET\|HEAD /api/assets/games/{key}`                   | `getGameAsset`                              |
+| `GET\|HEAD /api/clips/{id}/thumbnail`                 | `getClipThumbnail`                          |
+| `GET\|HEAD /api/clips/{id}/source/file`               | `getClipSource`                             |
+| `GET\|HEAD /api/clips/{id}/rendition/{name}/file.mp4` | `getClipRendition`                          |
+| `GET /api/oembed`                                     | `getOEmbed`                                 |
 
 The OIDC callback alias is the exception to "never emitted": it stays the
 `redirect_uri` the server sends, because identity providers have it
