@@ -6,7 +6,9 @@
 #
 # A second instance from the flake's named module (lib.nixosModule) runs on
 # the same host with its own user, group, port, state, storage and database,
-# to check that two instances merge and stay apart.
+# to check that two instances merge and stay apart. That instance also runs
+# the game classifier unit, without a model bundle: the unit must start, and
+# the server must report game identification as configured.
 {
   nixpkgs,
   pkgs,
@@ -90,6 +92,7 @@ pkgs.testers.runNixOSTest {
       };
       publicServerUrl = "https://next.alloy.test";
       environment.ALLOY_STEAMGRIDDB_API_KEY = "vm-test";
+      machineLearning.enable = true;
     };
 
     environment.etc."alloy-node.service".source = nodeUnit;
@@ -125,6 +128,18 @@ pkgs.testers.runNixOSTest {
         machine.succeed("runuser -u postgres -- psql -v ON_ERROR_STOP=1 -d alloy-next -c 'select 1 from \"user\" limit 1'")
         machine.succeed("test \"$(stat -c %U ${nextStateDir})\" = alloy-next")
         machine.succeed("test \"$(stat -c %U /var/lib/alloy)\" = alloy")
+
+    with subtest("game identification"):
+        machine.wait_for_unit("alloy-next-ml.service")
+        machine.wait_until_succeeds(
+            "test \"$(curl --fail --silent http://127.0.0.1:3003/ping)\" = pong", timeout=120
+        )
+        # Only alloy-next enables it; the first instance has neither the
+        # unit nor the URL.
+        machine.fail("systemctl cat alloy-server-ml.service")
+        for port, enabled in [(2552, False), (2553, True)]:
+            instance = json.loads(machine.succeed(f"curl --fail --silent http://127.0.0.1:{port}/api/v1/instance"))
+            assert instance["gameIdentificationEnabled"] is enabled, f"port {port}: {instance}"
 
     with subtest("exposure score"):
         go_online = machine.succeed("systemd-analyze security --no-pager alloy-server.service")

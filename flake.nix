@@ -28,6 +28,9 @@
       # The Go server (server/), built next to the Node one until it
       # replaces it. `.override { webDist = null; }` serves the API only.
       alloy-server = pkgs.callPackage ./nix/server-package.nix { webDist = alloy-web; };
+      # The game classifier service (machine-learning/runtime) the Go server
+      # calls when ALLOY_ML_URL is set.
+      alloy-ml = pkgs.callPackage ./nix/ml-package.nix { };
       dockerImage = pkgs.dockerTools.buildLayeredImage {
         name = "alloy";
         tag = alloy.version;
@@ -76,6 +79,7 @@
         default = alloy;
         inherit
           alloy
+          alloy-ml
           alloy-server
           alloy-web
           dockerImage
@@ -85,7 +89,7 @@
 
       checks.${system} = {
         default = alloy;
-        inherit alloy-server alloy-web;
+        inherit alloy-ml alloy-server alloy-web;
         alloy-server-tests = pkgs.callPackage ./nix/server-tests.nix { inherit alloy-server; };
         nixos-module-security = import ./nix/module-security-test.nix {
           inherit

@@ -4,7 +4,8 @@
 and development shell. The Go server (`server/`) and the SolidJS web app
 (`web/`) are packaged next to the Node server until they replace it:
 `.#alloy-server`, `.#alloy-web` and `.#serverDockerImage` alongside `.#alloy`
-and `.#dockerImage`.
+and `.#dockerImage`. `.#alloy-ml` is the game classifier the Go server can
+call (`machine-learning/runtime`).
 
 ## Files
 
@@ -23,6 +24,10 @@ and `.#dockerImage`.
   PATH (the same `ffmpegPackage` override as `package.nix`). The flake's
   `alloy-server` serves `alloy-web` through `WEB_DIST_DIR`;
   `.override { webDist = null; }` builds an API-only server.
+- `ml-package.nix` builds `alloy-ml` with nixpkgs' Python packages and runs
+  its pytest suite, which needs no network. It uses Python 3.13 because
+  `pyproject.toml` excludes 3.14. nixpkgs' ONNX Runtime includes the OpenVINO
+  provider, which `alloy-ml` prefers over the plain CPU one.
 - `server-tests.nix` is the `alloy-server-tests` check: `gofmt -l`,
   `go vet ./...` and `go test ./...` against a throwaway Postgres in the
   build sandbox, with ffmpeg on PATH so the media tests run.
@@ -34,15 +39,18 @@ and `.#dockerImage`.
 - `module.nix` defines `services.alloy-server`, including PostgreSQL,
   storage, credentials, and systemd hardening. `implementation = "go"`
   runs the Go server and the SolidJS web app under the same unit and
-  hardening. See [Second instance](#second-instance) to run it twice.
+  hardening. See [Second instance](#second-instance) to run it twice and
+  [Game classifier](#game-classifier) for `machineLearning`.
 - `module-security-test.nix` checks production-mode and HTTPS enforcement,
   including environment overrides, that `implementation` picks the
-  package, and which sandbox options each implementation gets.
+  package, which sandbox options each implementation gets, and what
+  `machineLearning` adds to the server and as a unit.
 - `module-go-vm-test.nix` boots the module with `implementation = "go"` in
   a VM, uploads a clip through the API and waits for its renditions, so the
   Go sandbox is exercised by the server, Postgres and ffmpeg. It also gates
   the unit's `systemd-analyze security` exposure score, and runs a second,
-  named instance next to the first (see below).
+  named instance next to the first (see below), which also runs the
+  classifier unit without a model.
 - `dev-shell.nix` is the development shell (`nix develop`, or direnv through
   `.envrc`). It builds from the same nixpkgs as the packages.
 - `dev-dotenv.sh` and `dev-postgres.sh` back its entry hook. The first creates
@@ -81,6 +89,45 @@ services.alloy-next = {
 };
 ```
 
+## Game classifier
+
+`machineLearning.enable` runs `alloy-ml` as `<name>-ml.service` and points the
+server at it, which turns on game suggestions at upload. Only the Go server
+uses them. The server wants the unit but does not require it.
+
+| Option under `machineLearning` | Default                                         |                                                                       |
+| ------------------------------ | ----------------------------------------------- | --------------------------------------------------------------------- |
+| `enable`                       | `false`                                         | Run the local unit.                                                   |
+| `package`                      | the flake's `alloy-ml`                          |                                                                       |
+| `host`, `port`                 | `127.0.0.1`, `3003`                             | Listen address. A second instance needs its own port.                 |
+| `model`                        | `alloy-game-v1`                                 | Bundle name; also sent as `ALLOY_ML_MODEL`.                           |
+| `modelDir`                     | `/var/lib/<name>-ml/models`                     | Where bundles are read from.                                          |
+| `environment`                  | `{ }`                                           | Extra `MACHINE_LEARNING_*` variables for the unit.                    |
+| `url`                          | the local unit's URL when `enable`, else `null` | `ALLOY_ML_URL`. Set it alone to use a classifier that runs elsewhere. |
+
+The model is not packaged. Place the bundle by hand, as root, before or
+after the unit first starts:
+
+```sh
+install -Dm644 -t /var/lib/alloy-server-ml/models/game-classification/alloy-game-v1 \
+  model.onnx model_config.json labels.json
+```
+
+The files must be readable by others, as `install -m644` leaves them: the
+unit runs as a dynamic user, and systemd closes its state directory to
+everyone but root and the unit. A `modelDir` elsewhere needs the same and
+must not lie below `/home`. No restart is needed. Until the bundle is there
+the unit runs and answers `/predict` with 503, so suggestions fail while
+everything else works.
+
+The unit gets the Go server's sandbox with two exceptions: it may map
+writable executable memory (OpenVINO compiles its kernels at run time) and
+it keeps the non-process part of `/proc` (ONNX Runtime reads
+`/proc/cpuinfo`). It cannot download a model: `modelDir` is read-only to it,
+and on a loopback `host` it reaches loopback addresses only. A loaded
+`alloy-game-v1` takes about 1.1 GiB of memory and is unloaded after five
+idle minutes.
+
 ## Updating pnpm or dependencies
 
 Keep the exact pnpm version in `package.json`; `pnpm/action-setup` in the
@@ -117,6 +164,7 @@ nix flake check
 nix build .#alloy
 nix build .#alloy-server
 nix build .#alloy-web
+nix build .#alloy-ml
 nix develop --command pg_isready
 ```
 
