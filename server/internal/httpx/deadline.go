@@ -229,7 +229,7 @@ type Stream struct {
 	stall time.Duration
 
 	// mu orders writes against Stop, so Stop's past deadline is never
-	// replaced by a later one and never lands outside a write.
+	// replaced by a later one while the write it is meant for is blocked.
 	mu      sync.Mutex
 	writing bool
 	stopped bool
@@ -259,27 +259,35 @@ func (s *Stream) begin() error {
 	return nil
 }
 
-func (s *Stream) end() {
+// end closes the write begin opened. Stop may arrive after that write has
+// returned but before end runs; its past deadline then has nothing to
+// interrupt and would instead fail the chunk net/http writes to end the
+// response, so the client would see a cut-off stream. A write that
+// succeeded puts a live deadline back.
+func (s *Stream) end(err error) {
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.writing = false
-	s.mu.Unlock()
+	if s.stopped && err == nil && s.conn != nil {
+		s.conn.SetWriteDeadline(time.Now().Add(s.stall)) //nolint:errcheck
+	}
 }
 
 // Write writes p to the response.
-func (s *Stream) Write(p []byte) (int, error) {
+func (s *Stream) Write(p []byte) (n int, err error) {
 	if err := s.begin(); err != nil {
 		return 0, err
 	}
-	defer s.end()
+	defer func() { s.end(err) }()
 	return s.w.Write(p)
 }
 
 // WriteFlush writes p and flushes it to the client, as one deadline.
-func (s *Stream) WriteFlush(p []byte) error {
+func (s *Stream) WriteFlush(p []byte) (err error) {
 	if err := s.begin(); err != nil {
 		return err
 	}
-	defer s.end()
+	defer func() { s.end(err) }()
 	if _, err := s.w.Write(p); err != nil {
 		return err
 	}
