@@ -1,7 +1,6 @@
 package adminapi_test
 
 import (
-	"context"
 	"net/http"
 	"slices"
 	"testing"
@@ -33,6 +32,8 @@ var adminOperations = []struct {
 	{"replaceAdminOidcConfig", "PUT", "/admin/config/oidc"},
 	{"updateAdminAppearanceConfig", "PATCH", "/admin/config/appearance"},
 	{"updateAdminTranscodingConfig", "PATCH", "/admin/config/transcoding"},
+	{"updateAdminGameIdentificationConfig", "PATCH", "/admin/config/game-identification"},
+	{"getAdminGameIdentificationStatus", "GET", "/admin/game-identification/status"},
 	{"getAdminTranscodingCapabilities", "GET", "/admin/transcoding/capabilities"},
 }
 
@@ -218,19 +219,10 @@ func TestGetAdminTranscodingCapabilities(t *testing.T) {
 	// A binary that cannot be started still answers: no version, every
 	// encoder missing. Probing a real ffmpeg is the media package's test.
 	tools := &media.Tools{FFmpeg: "/nonexistent/ffmpeg", FFprobe: "/nonexistent/ffprobe", Logger: logx.Discard()}
-	api := adminapi.New(adminapi.Deps{
-		Pool:            f.pool,
-		Config:          f.config,
-		Sessions:        testutil.Sessions(f.pool),
-		Games:           f.games,
-		Storage:         f.storage,
-		Media:           tools,
-		Logger:          logx.Discard(),
-		WithAdminAccess: func(ctx context.Context, fn func() error) error { return fn() },
-		Lockout:         func(context.Context, config.SignInMethods) error { return nil },
-	})
+	deps := f.deps
+	deps.Media = tools
 	router := httpx.NewRouter("/api/v1")
-	api.Register(router)
+	adminapi.New(deps).Register(router)
 	client := testutil.Serve(t, router).As(testutil.SessionCookie(t, f.pool, f.adminID))
 
 	for _, query := range []string{"", "?refresh=true", "?refresh=yes"} {

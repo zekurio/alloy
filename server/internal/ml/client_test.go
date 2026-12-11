@@ -2,15 +2,19 @@ package ml
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/zekurio/alloy/server/internal/httpx"
 )
@@ -22,12 +26,29 @@ const validResponse = `{"game-classification":{
 		{"slug":"minecraft","name":"Minecraft","steamAppId":null,"score":0.051,"aliases":[]}
 	]}}`
 
-// fake starts a stand-in for alloy-ml and returns a client for it.
-func fake(t *testing.T, timeout time.Duration, handler http.HandlerFunc) *Client {
+const testModel = "alloy-game-v1"
+
+// service is a client and the stand-in for alloy-ml it calls.
+type service struct {
+	client *Client
+	url    string
+}
+
+func (s service) Predict(ctx context.Context, frames []Frame) (*Classification, error) {
+	return s.client.Predict(ctx, s.url, testModel, frames)
+}
+
+func (s service) PrepareModel(ctx context.Context) (*ModelStatus, error) {
+	return s.client.PrepareModel(ctx, s.url, testModel)
+}
+
+// fake starts a stand-in for alloy-ml and returns a client for it. timeout
+// bounds both kinds of call.
+func fake(t *testing.T, timeout time.Duration, handler http.HandlerFunc) service {
 	t.Helper()
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
-	return NewClient(Options{URL: server.URL, Model: "alloy-game-v1", Timeout: timeout})
+	return service{NewClient(Options{PredictTimeout: timeout, PrepareTimeout: timeout}), server.URL}
 }
 
 func respond(status int, body string) http.HandlerFunc {
@@ -241,8 +262,8 @@ func TestPredictTimeout(t *testing.T) {
 func TestPredictUnreachable(t *testing.T) {
 	server := httptest.NewServer(http.NotFoundHandler())
 	server.Close()
-	client := NewClient(Options{URL: server.URL, Model: "m", Timeout: 5 * time.Second})
-	_, err := client.Predict(context.Background(), testFrames)
+	client := NewClient(Options{PredictTimeout: 5 * time.Second})
+	_, err := client.Predict(context.Background(), server.URL, testModel, testFrames)
 	failure := expectFailure(t, err, 503, "upstream_unavailable", "is unavailable")
 	if failure.Status != 0 {
 		t.Errorf("Status = %d", failure.Status)
@@ -268,11 +289,352 @@ func TestPredictCancelled(t *testing.T) {
 	}
 }
 
-func TestPredictURL(t *testing.T) {
+func TestEndpoint(t *testing.T) {
 	for _, base := range []string{"http://ml.internal:3003", "http://ml.internal:3003/", "https://example.com/ml"} {
-		got := NewClient(Options{URL: base}).predictURL
+		got := endpoint(base, "/predict")
 		if want := strings.TrimSuffix(base, "/") + "/predict"; got != want {
 			t.Errorf("predict URL for %q = %q, want %q", base, got, want)
 		}
+	}
+}
+
+// The service and the model are chosen per call, and the calls share the
+// client's connections.
+func TestClientIsSharedAcrossTargets(t *testing.T) {
+	var connections atomic.Int32
+	var models []string
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/models/prepare" {
+			var body struct {
+				ModelName string `json:"modelName"`
+			}
+			json.NewDecoder(r.Body).Decode(&body) //nolint:errcheck
+			models = append(models, "prepare "+body.ModelName)
+			io.WriteString(w, `{"version":"1.0.0","modelName":"m","state":"downloading","error":null,"config":null}`) //nolint:errcheck
+			return
+		}
+		var entries map[string]struct {
+			Detection struct {
+				ModelName string `json:"modelName"`
+			} `json:"detection"`
+		}
+		json.Unmarshal([]byte(r.FormValue("entries")), &entries) //nolint:errcheck
+		models = append(models, "predict "+entries["game-classification"].Detection.ModelName)
+		io.WriteString(w, validResponse) //nolint:errcheck
+	})
+	start := func() *httptest.Server {
+		server := httptest.NewUnstartedServer(handler)
+		server.Config.ConnState = func(_ net.Conn, state http.ConnState) {
+			if state == http.StateNew {
+				connections.Add(1)
+			}
+		}
+		server.Start()
+		t.Cleanup(server.Close)
+		return server
+	}
+	first, second := start(), start()
+	client := NewClient(Options{PredictTimeout: 5 * time.Second})
+	ctx := context.Background()
+
+	for range 3 {
+		for _, model := range []string{"owner/one", "owner/two@main"} {
+			if _, err := client.Predict(ctx, first.URL, model, testFrames); err != nil {
+				t.Fatalf("Predict: %v", err)
+			}
+			if _, err := client.PrepareModel(ctx, first.URL, model); err != nil {
+				t.Fatalf("PrepareModel: %v", err)
+			}
+		}
+	}
+	if got := connections.Load(); got != 1 {
+		t.Errorf("12 calls to one service opened %d connections, want 1", got)
+	}
+	if len(models) != 12 || models[0] != "predict owner/one" || models[1] != "prepare owner/one" ||
+		models[2] != "predict owner/two@main" || models[3] != "prepare owner/two@main" {
+		t.Errorf("models asked for = %q", models)
+	}
+
+	// Another service is another connection, and going back reuses the first.
+	if _, err := client.Predict(ctx, second.URL+"/", "owner/one", testFrames); err != nil {
+		t.Fatalf("Predict at the second service: %v", err)
+	}
+	if _, err := client.PrepareModel(ctx, first.URL, "owner/one"); err != nil {
+		t.Fatalf("PrepareModel back at the first service: %v", err)
+	}
+	if got := connections.Load(); got != 2 {
+		t.Errorf("two services opened %d connections, want 2", got)
+	}
+}
+
+// prepared is a /models/prepare answer.
+func prepared(state, errorJSON, configJSON string) string {
+	return fmt.Sprintf(`{"version":"1.4.2","modelName":%q,"state":%q,"error":%s,"config":%s}`, testModel, state, errorJSON, configJSON)
+}
+
+const bundleConfig = `{"modelName":"alloy-game-classifier-v1","numClasses":73,"trainedAt":"2026-12-10T17:46:15Z","architecture":"convnext_tiny"}`
+
+func TestPrepareModel(t *testing.T) {
+	trained := time.Date(2026, 12, 10, 17, 46, 15, 0, time.UTC)
+	info := &ModelInfo{Name: "alloy-game-classifier-v1", Classes: 73, TrainedAt: &trained}
+	tests := []struct {
+		name, body string
+		want       ModelStatus
+	}{
+		{"loaded", prepared("loaded", "null", bundleConfig), ModelStatus{ServiceVersion: "1.4.2", State: ModelLoaded, Info: info}},
+		{"cached", prepared("cached", "null", bundleConfig), ModelStatus{ServiceVersion: "1.4.2", State: ModelCached, Info: info}},
+		{"downloading", prepared("downloading", "null", "null"), ModelStatus{ServiceVersion: "1.4.2", State: ModelDownloading}},
+		{"failed", prepared("failed", `"Repository owner/name was not found on Hugging Face."`, "null"),
+			ModelStatus{ServiceVersion: "1.4.2", State: ModelFailed, Reason: "Repository owner/name was not found on Hugging Face."}},
+		// Only the state is needed; what else is missing is reported as absent.
+		{"state alone", `{"state":"cached"}`, ModelStatus{State: ModelCached}},
+		{"failed without a reason", `{"state":"failed","error":null}`, ModelStatus{State: ModelFailed}},
+		// A reason or a description that does not belong to the state is dropped.
+		{"reason while downloading", prepared("downloading", `"stale"`, bundleConfig), ModelStatus{ServiceVersion: "1.4.2", State: ModelDownloading}},
+		{"description of a failed model", prepared("failed", `"Broken bundle."`, bundleConfig),
+			ModelStatus{ServiceVersion: "1.4.2", State: ModelFailed, Reason: "Broken bundle."}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var gotRequest, gotType, gotBody string
+			service := fake(t, 5*time.Second, func(w http.ResponseWriter, r *http.Request) {
+				body, _ := io.ReadAll(r.Body)
+				gotRequest, gotType, gotBody = r.Method+" "+r.URL.Path, r.Header.Get("Content-Type"), string(body)
+				w.Header().Set("Content-Type", "application/json")
+				io.WriteString(w, tt.body) //nolint:errcheck
+			})
+			got, err := service.PrepareModel(context.Background())
+			if err != nil {
+				t.Fatalf("PrepareModel: %v", err)
+			}
+			if !reflect.DeepEqual(*got, tt.want) {
+				t.Errorf("status = %+v (info %+v), want %+v", *got, got.Info, tt.want)
+			}
+			if gotRequest != "POST /models/prepare" || gotType != "application/json" || gotBody != `{"modelName":"alloy-game-v1"}` {
+				t.Errorf("request = %s, %s, %s", gotRequest, gotType, gotBody)
+			}
+		})
+	}
+}
+
+// Nothing the service says is taken at face value: strings are cleaned and
+// cut, and a description that cannot be right is left out.
+func TestPrepareModelUntrustedFields(t *testing.T) {
+	prepare := func(t *testing.T, body string) *ModelStatus {
+		t.Helper()
+		got, err := fake(t, 5*time.Second, respond(http.StatusOK, body)).PrepareModel(context.Background())
+		if err != nil {
+			t.Fatalf("PrepareModel(%s): %v", body, err)
+		}
+		return got
+	}
+	config := func(fields string) string { return prepared("loaded", "null", "{"+fields+"}") }
+
+	long := strings.Repeat("é", 5000)
+	got := prepare(t, fmt.Sprintf(`{"version":%q,"state":"failed","error":%q}`, long, long))
+	if n := utf8.RuneCountInString(got.ServiceVersion); n != maxVersionLength || !strings.HasSuffix(got.ServiceVersion, "…") {
+		t.Errorf("version has %d characters: %q", n, got.ServiceVersion)
+	}
+	if n := utf8.RuneCountInString(got.Reason); n != maxReasonLength || !strings.HasSuffix(got.Reason, "…") {
+		t.Errorf("reason has %d characters", n)
+	}
+	got = prepare(t, `{"version":" 1.0\u0000\u001b[31m ","state":"failed","error":"  Download failed:\n\tconnection‮ reset.\r\n"}`)
+	if got.ServiceVersion != "1.0[31m" || got.Reason != "Download failed: connection reset." {
+		t.Errorf("cleaned version = %q, reason = %q", got.ServiceVersion, got.Reason)
+	}
+	got = prepare(t, config(fmt.Sprintf(`"modelName":%q,"numClasses":2`, long)))
+	if got.Info == nil || utf8.RuneCountInString(got.Info.Name) != maxModelNameLength || got.Info.Classes != 2 || got.Info.TrainedAt != nil {
+		t.Errorf("info = %+v", got.Info)
+	}
+
+	// Fields of the wrong type count as absent.
+	got = prepare(t, `{"version":7,"state":"failed","error":["a","b"],"config":"none"}`)
+	if got.ServiceVersion != "" || got.State != ModelFailed || got.Reason != "" || got.Info != nil {
+		t.Errorf("status = %+v", got)
+	}
+
+	for _, fields := range []string{
+		``,
+		`"numClasses":73`,
+		`"modelName":"m"`,
+		`"modelName":"  ","numClasses":73`,
+		`"modelName":null,"numClasses":73`,
+		`"modelName":7,"numClasses":73`,
+		`"modelName":"m","numClasses":0`,
+		`"modelName":"m","numClasses":-3`,
+		`"modelName":"m","numClasses":73.5`,
+		`"modelName":"m","numClasses":"73"`,
+		`"modelName":"m","numClasses":4294967296`,
+		`"modelName":"m","numClasses":1e400`,
+	} {
+		if got := prepare(t, config(fields)); got.State != ModelLoaded || got.Info != nil {
+			t.Errorf("config {%s}: status = %+v, info = %+v", fields, got, got.Info)
+		}
+	}
+	for _, body := range []string{prepared("loaded", "null", "null"), prepared("loaded", "null", "[]"), `{"state":"loaded"}`} {
+		if got := prepare(t, body); got.State != ModelLoaded || got.Info != nil {
+			t.Errorf("%s: status = %+v", body, got)
+		}
+	}
+
+	times := []struct {
+		raw  string
+		want string // RFC 3339 in UTC, "" for none
+	}{
+		{`"2026-12-10T17:46:15Z"`, "2026-12-10T17:46:15Z"},
+		{`"2026-12-10T18:46:15.25+01:00"`, "2026-12-10T17:46:15.25Z"},
+		{`"2026-12-10t17:46:15z"`, ""},
+		{`"2026-12-10T17:46:15"`, ""},
+		{`"2026-12-10 17:46:15Z"`, ""},
+		{`"2026-12-10"`, ""},
+		{`"2026-13-40T17:46:15Z"`, ""},
+		{`"yesterday"`, ""},
+		{`""`, ""},
+		{`null`, ""},
+		{`1765388775`, ""},
+		// Parses, but its year in UTC has five digits or is negative.
+		{`"9999-12-31T23:59:59-01:00"`, ""},
+		{`"0000-01-01T00:00:00+01:00"`, ""},
+	}
+	for _, tt := range times {
+		got := prepare(t, config(`"modelName":"m","numClasses":1,"trainedAt":`+tt.raw))
+		if got.Info == nil {
+			t.Errorf("trainedAt %s: no info", tt.raw)
+			continue
+		}
+		formatted := ""
+		if got.Info.TrainedAt != nil {
+			formatted = got.Info.TrainedAt.Format(time.RFC3339Nano)
+		}
+		if formatted != tt.want {
+			t.Errorf("trainedAt %s = %q, want %q", tt.raw, formatted, tt.want)
+		}
+	}
+}
+
+func TestPrepareModelStatusFailures(t *testing.T) {
+	tests := []struct {
+		status     int
+		body       string
+		wantDetail string
+	}{
+		{http.StatusBadRequest, `{"detail":"Model name 'a b' is not valid."}`, "Model name 'a b' is not valid."},
+		{http.StatusNotFound, `{"detail":"Not Found"}`, "Not Found"},
+		{http.StatusInternalServerError, `Internal Server Error`, ""},
+		{http.StatusServiceUnavailable, `{"detail":"  Shutting\n down. "}`, "Shutting down."},
+		// A validation error's detail is a list: for the log, not for the admin.
+		{http.StatusUnprocessableEntity, `{"detail":[{"loc":["body","modelName"],"msg":"Field required"}]}`, ""},
+		{http.StatusBadGateway, `<html><body>` + strings.Repeat("proxy error ", 1000) + `</body></html>`, ""},
+		{http.StatusBadRequest, `{"detail":"` + strings.Repeat("x", 1000) + `"}`, strings.Repeat("x", maxReasonLength-1) + "…"},
+		// An answer that is not 200 is not a status, whatever it holds.
+		{http.StatusAccepted, prepared("downloading", "null", "null"), ""},
+		{http.StatusNoContent, ``, ""},
+	}
+	for _, tt := range tests {
+		t.Run(fmt.Sprint(tt.status), func(t *testing.T) {
+			_, err := fake(t, 5*time.Second, respond(tt.status, tt.body)).PrepareModel(context.Background())
+			var failure *Error
+			if !errors.As(err, &failure) {
+				t.Fatalf("error = %v, want an *Error", err)
+			}
+			if failure.Status != tt.status || failure.Message != fmt.Sprintf("Game identification service responded %d", tt.status) ||
+				failure.Detail != tt.wantDetail {
+				t.Errorf("failure = %d %q, detail %q", failure.Status, failure.Message, failure.Detail)
+			}
+			if len(err.Error()) > maxErrorDetailBytes+100 {
+				t.Errorf("the error carries %d bytes of the response", len(err.Error()))
+			}
+		})
+	}
+}
+
+func TestPrepareModelDoesNotFollowRedirects(t *testing.T) {
+	var followed bool
+	service := fake(t, 5*time.Second, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/elsewhere" {
+			followed = true
+			io.WriteString(w, prepared("loaded", "null", bundleConfig)) //nolint:errcheck
+			return
+		}
+		http.Redirect(w, r, "/elsewhere", http.StatusTemporaryRedirect)
+	})
+	_, err := service.PrepareModel(context.Background())
+	expectFailure(t, err, 502, "upstream_error", "responded 307")
+	if followed {
+		t.Error("the redirect was followed")
+	}
+}
+
+func TestPrepareModelUnusableBodies(t *testing.T) {
+	tests := []struct {
+		name, body, message string
+	}{
+		{"not JSON", `<html>`, "invalid JSON"},
+		{"truncated", `{"version":"1.0.0","state":"loa`, "invalid JSON"},
+		{"trailing data", prepared("loaded", "null", bundleConfig) + `x`, "invalid JSON"},
+		{"empty", ``, "invalid JSON"},
+		{"array", `[]`, "unexpected response"},
+		{"string", `"loaded"`, "unexpected response"},
+		{"no state", `{"version":"1.0.0"}`, "unexpected response"},
+		{"null state", `{"state":null}`, "unexpected response"},
+		{"state not a string", `{"state":1}`, "unexpected response"},
+		{"unknown state", prepared("warming", "null", "null"), "unexpected response"},
+		{"state in another case", prepared("Loaded", "null", bundleConfig), "unexpected response"},
+		{"too large", prepared("failed", `"`+strings.Repeat("e", maxStatusBytes)+`"`, "null"), "unexpected response"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := fake(t, 5*time.Second, respond(http.StatusOK, tt.body)).PrepareModel(context.Background())
+			failure := expectFailure(t, err, 502, "upstream_error", tt.message)
+			if failure.Detail != "" {
+				t.Errorf("detail = %q", failure.Detail)
+			}
+		})
+	}
+}
+
+func TestPrepareModelTimeout(t *testing.T) {
+	t.Run("no response", func(t *testing.T) {
+		_, err := fake(t, 50*time.Millisecond, hang).PrepareModel(context.Background())
+		expectFailure(t, err, 503, "upstream_unavailable", "timed out")
+	})
+	t.Run("stalled body", func(t *testing.T) {
+		service := fake(t, 50*time.Millisecond, func(w http.ResponseWriter, r *http.Request) {
+			io.WriteString(w, `{"version":"1.0.0",`) //nolint:errcheck
+			w.(http.Flusher).Flush()
+			hang(w, r)
+		})
+		_, err := service.PrepareModel(context.Background())
+		expectFailure(t, err, 503, "upstream_unavailable", "timed out")
+	})
+	// Five seconds unless the options say otherwise.
+	if got := NewClient(Options{}).prepareTimeout; got != 5*time.Second {
+		t.Errorf("default timeout = %v", got)
+	}
+}
+
+func TestPrepareModelUnreachable(t *testing.T) {
+	server := httptest.NewServer(http.NotFoundHandler())
+	server.Close()
+	_, err := NewClient(Options{}).PrepareModel(context.Background(), server.URL, testModel)
+	failure := expectFailure(t, err, 503, "upstream_unavailable", "is unavailable")
+	if failure.Status != 0 || failure.Detail != "" {
+		t.Errorf("failure = %+v", failure)
+	}
+}
+
+func TestPrepareModelCancelled(t *testing.T) {
+	started := make(chan struct{})
+	service := fake(t, 5*time.Second, func(w http.ResponseWriter, r *http.Request) {
+		close(started)
+		hang(w, r)
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	go func() {
+		<-started
+		cancel()
+	}()
+	if _, err := service.PrepareModel(ctx); !errors.Is(err, context.Canceled) {
+		t.Fatalf("error = %v, want one wrapping context.Canceled", err)
 	}
 }

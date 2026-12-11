@@ -30,8 +30,8 @@ type Deps struct {
 	Sessions *auth.Sessions
 	Games    *games.Service
 	Profiles *profiles.Service
-	// Classifier is the alloy-ml client behind identifyGame; nil when the
-	// instance has none configured.
+	// Classifier calls alloy-ml for identifyGame, at the URL and for the
+	// model the config holds at that moment.
 	Classifier *ml.Client
 	Logger     *slog.Logger
 	// Now is the clock that freezes a recommended feed's first page;

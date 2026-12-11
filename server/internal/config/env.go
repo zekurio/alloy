@@ -93,6 +93,12 @@ var envSettings = []envSetting{
 		return nil
 	}),
 	setting("ALLOY_UPLOAD_TTL_SEC", SectionLimits, "uploadTtlSec", integer(func(v *Values) *int { return &v.Limits.UploadTTLSec })),
+
+	setting("ALLOY_ML_URL", SectionGameIdentification, "url", func(v *Values, raw string) error {
+		v.GameIdentification.URL = &raw
+		return nil
+	}),
+	setting("ALLOY_ML_MODEL", SectionGameIdentification, "model", text(func(v *Values) *string { return &v.GameIdentification.Model })),
 }
 
 func boolean(field func(*Values) *bool) func(*Values, string) error {
@@ -240,6 +246,8 @@ func parseEnv(e *env.Env) (envDefaults, error) {
 			out.values.UploadLimits, is = check(out.values.UploadLimits)
 		case SectionLimits:
 			out.values.Limits, is = check(out.values.Limits)
+		case SectionGameIdentification:
+			out.values.GameIdentification, is = check(out.values.GameIdentification)
 		}
 		for _, issue := range is {
 			problems = append(problems, "Invalid "+envLabel(out.set[section], issue.Path)+": "+issue.Message)

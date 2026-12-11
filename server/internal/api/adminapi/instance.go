@@ -22,7 +22,7 @@ func (a *API) getInstance(w http.ResponseWriter, r *http.Request) error {
 	return httpx.OK(w, instanceInfo{
 		Version:                   a.deps.Version,
 		UploadLimits:              a.deps.Config.UploadLimits(),
-		GameIdentificationEnabled: a.deps.GameIdentification,
+		GameIdentificationEnabled: a.deps.Config.GameIdentification().Active(),
 	})
 }
 

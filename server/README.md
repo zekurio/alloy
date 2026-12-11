@@ -42,7 +42,7 @@ Domain packages:
 - `internal/mediaqueue` — clip media queue worker and the claim, heartbeat,
   retry and recovery store behind it.
 - `internal/ml` — client for `alloy-ml`, the game classifier behind upload-time
-  game identification.
+  game identification: classifying frames and asking whether a model is ready.
 - `internal/oidc` — OpenID Connect relying party: discovery, code exchange,
   claim validation and the guarded avatar fetch.
 - `internal/profiles` — public profiles, listings, user search, blocks and the
@@ -65,7 +65,8 @@ Domain packages:
 HTTP handler packages (`internal/api/*`):
 
 - `internal/api/adminapi` — admin games and runtime config, the transcoding
-  capability probe, and public instance metadata.
+  capability probe, the game classifier's status, and public instance
+  metadata.
 - `internal/api/adminapi/admingames` — stores admin-uploaded game artwork:
   validates, re-encodes, writes it and points the game row at it.
 - `internal/api/adminapi/instance` — queries behind the public instance

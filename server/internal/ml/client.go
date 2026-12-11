@@ -1,5 +1,9 @@
 // Package ml calls alloy-ml, the game classifier behind upload-time game
 // identification. The contract is section 4 of machine-learning/SPEC.md.
+//
+// Everything the service answers is untrusted: responses are bounded in
+// size, checked for shape, and the strings that reach an admin are cleaned
+// and cut to length.
 package ml
 
 import (
@@ -9,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"mime/multipart"
 	"net"
 	"net/http"
@@ -16,6 +21,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/zekurio/alloy/server/internal/httpx"
 )
@@ -26,8 +33,27 @@ const (
 	// An answer with predictTopK predictions is a few KiB; the limit only
 	// keeps a misbehaving service from filling memory.
 	maxResponseBytes = 1 << 20
-	// How much of an error response is kept for the log.
+	// A model's status is well under a KiB.
+	maxStatusBytes = 64 << 10
+	// How much of an error response is read, and how much of it is kept for
+	// the log.
+	maxErrorBodyBytes   = 4 << 10
 	maxErrorDetailBytes = 512
+
+	defaultPrepareTimeout = 5 * time.Second
+
+	// Lengths, in characters, of the service's strings that reach an admin.
+	maxVersionLength   = 64
+	maxModelNameLength = 200
+	maxReasonLength    = 300
+)
+
+// Messages of an *Error.
+const (
+	msgUnavailable = "Game identification service is unavailable"
+	msgTimedOut    = "Game identification service timed out"
+	msgUnexpected  = "Game identification service returned an unexpected response"
+	msgInvalidJSON = "Game identification service returned invalid JSON"
 )
 
 // Error is a failed alloy-ml call. Message is safe to show a client; the
@@ -40,7 +66,11 @@ type Error struct {
 	// Unavailable marks failures that mean "the classifier cannot be used
 	// right now" (503) rather than "it answered something unusable" (502).
 	Unavailable bool
-	cause       error
+	// Detail is the service's own explanation of an error response, the
+	// `detail` string of its JSON body, cleaned and cut to length; "" when
+	// it gave none. Unlike Message these are the service's words.
+	Detail string
+	cause  error
 }
 
 func (e *Error) Error() string {
@@ -109,51 +139,56 @@ type Classification struct {
 
 // Options configures a Client.
 type Options struct {
-	// URL is the service's base URL without a trailing slash.
-	URL string
-	// Model is the model name sent with each request.
-	Model string
-	// Timeout bounds one request, from connecting to the end of the body.
-	Timeout time.Duration
-	// HTTPClient replaces the default client.
-	HTTPClient *http.Client
+	// PredictTimeout bounds one classification, from connecting to the end
+	// of the body.
+	PredictTimeout time.Duration
+	// PrepareTimeout bounds one PrepareModel call the same way; 5 s when
+	// zero.
+	PrepareTimeout time.Duration
 }
 
-// Client calls one alloy-ml service. It is safe for concurrent use.
+// Client calls alloy-ml. The service's URL and the model are arguments of
+// each call, not of the client, because both are admin settings that change
+// while the server runs. One client serves the whole process, so its
+// connections are reused from request to request and survive a settings
+// change. It is safe for concurrent use.
 type Client struct {
-	predictURL string
-	model      string
-	timeout    time.Duration
-	http       *http.Client
+	predictTimeout time.Duration
+	prepareTimeout time.Duration
+	http           *http.Client
 }
 
 // NewClient builds a client.
 func NewClient(opts Options) *Client {
-	if opts.HTTPClient == nil {
-		opts.HTTPClient = &http.Client{
+	if opts.PrepareTimeout == 0 {
+		opts.PrepareTimeout = defaultPrepareTimeout
+	}
+	return &Client{
+		predictTimeout: opts.PredictTimeout,
+		prepareTimeout: opts.PrepareTimeout,
+		http: &http.Client{
 			// A redirect is not part of the contract, and following one
 			// would send the frames to wherever it points.
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-		}
-	}
-	return &Client{
-		predictURL: strings.TrimRight(opts.URL, "/") + "/predict",
-		model:      opts.Model,
-		timeout:    opts.Timeout,
-		http:       opts.HTTPClient,
+		},
 	}
 }
 
-// Predict classifies frames as one clip: the service averages over them.
-// Every failure is an *Error.
-func (c *Client) Predict(ctx context.Context, frames []Frame) (*Classification, error) {
-	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+// endpoint joins the service's base URL and an absolute path.
+func endpoint(baseURL, path string) string {
+	return strings.TrimRight(baseURL, "/") + path
+}
+
+// Predict asks the service at baseURL to classify frames as one clip with
+// model: the service averages over them. Every failure is an *Error.
+func (c *Client) Predict(ctx context.Context, baseURL, model string, frames []Frame) (*Classification, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.predictTimeout)
 	defer cancel()
 
-	body := c.predictBody(frames)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.predictURL, body.reader())
+	body := predictBody(model, frames)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint(baseURL, "/predict"), body.reader())
 	if err != nil {
-		return nil, newError(0, err, "Game identification service is unavailable")
+		return nil, newError(0, err, msgUnavailable)
 	}
 	req.ContentLength = body.size
 	// The frames are held in memory, so the transport may replay the body
@@ -162,49 +197,77 @@ func (c *Client) Predict(ctx context.Context, frames []Frame) (*Classification, 
 	req.Header.Set("Content-Type", body.contentType)
 	req.Header.Set("Accept", "application/json")
 
+	status, data, err := c.exchange(req, maxResponseBytes)
+	if err != nil {
+		return nil, err
+	}
+	var decoded predictResponse
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		return nil, decodeError(status, err)
+	}
+	classification, err := decoded.classification()
+	if err != nil {
+		return nil, newError(status, err, msgUnexpected)
+	}
+	return classification, nil
+}
+
+// exchange sends req and returns the status and body of a 2xx answer no
+// larger than limit. Every failure is an *Error.
+func (c *Client) exchange(req *http.Request, limit int) (int, []byte, error) {
 	res, err := c.http.Do(req)
 	if err != nil {
 		if isTimeout(err) {
-			return nil, newError(0, err, "Game identification service timed out")
+			return 0, nil, newError(0, err, msgTimedOut)
 		}
-		return nil, newError(0, err, "Game identification service is unavailable")
+		return 0, nil, newError(0, err, msgUnavailable)
 	}
 	defer res.Body.Close()
 
 	if res.StatusCode < 200 || res.StatusCode > 299 {
-		detail, _ := io.ReadAll(io.LimitReader(res.Body, maxErrorDetailBytes))
+		body, _ := io.ReadAll(io.LimitReader(res.Body, maxErrorBodyBytes))
 		var cause error
-		if text := strings.TrimSpace(string(detail)); text != "" {
-			cause = errors.New(text)
+		if text := strings.TrimSpace(string(body)); text != "" {
+			cause = errors.New(text[:min(len(text), maxErrorDetailBytes)])
 		}
-		return nil, newError(res.StatusCode, cause, "Game identification service responded "+strconv.Itoa(res.StatusCode))
+		failure := newError(res.StatusCode, cause, "Game identification service responded "+strconv.Itoa(res.StatusCode))
+		failure.Detail = errorDetail(body)
+		return 0, nil, failure
 	}
 
-	data, err := io.ReadAll(io.LimitReader(res.Body, maxResponseBytes+1))
+	data, err := io.ReadAll(io.LimitReader(res.Body, int64(limit)+1))
 	switch {
 	case err != nil && isTimeout(err):
 		// A stalled body is a timeout like a stalled connect.
-		return nil, newError(0, err, "Game identification service timed out")
+		return 0, nil, newError(0, err, msgTimedOut)
 	case err != nil:
-		return nil, newError(0, err, "Game identification service is unavailable")
-	case len(data) > maxResponseBytes:
-		return nil, newError(res.StatusCode, errors.New("response exceeds the size limit"),
-			"Game identification service returned an unexpected response")
+		return 0, nil, newError(0, err, msgUnavailable)
+	case len(data) > limit:
+		return 0, nil, newError(res.StatusCode, errors.New("response exceeds the size limit"), msgUnexpected)
 	}
+	return res.StatusCode, data, nil
+}
 
-	var decoded predictResponse
-	if err := json.Unmarshal(data, &decoded); err != nil {
-		var typeErr *json.UnmarshalTypeError
-		if errors.As(err, &typeErr) {
-			return nil, newError(res.StatusCode, err, "Game identification service returned an unexpected response")
-		}
-		return nil, newError(res.StatusCode, err, "Game identification service returned invalid JSON")
+// errorDetail returns the `detail` string of an error body shaped like
+// {"detail": "..."}, or "". A validation error's detail is a list, which is
+// for the log only.
+func errorDetail(body []byte) string {
+	var decoded struct {
+		Detail json.RawMessage `json:"detail"`
 	}
-	classification, err := decoded.classification()
-	if err != nil {
-		return nil, newError(res.StatusCode, err, "Game identification service returned an unexpected response")
+	if json.Unmarshal(body, &decoded) != nil {
+		return ""
 	}
-	return classification, nil
+	return clean(optionalString(decoded.Detail), maxReasonLength)
+}
+
+// decodeError tells a body that is not JSON from JSON of the wrong shape.
+func decodeError(status int, err error) *Error {
+	var typeErr *json.UnmarshalTypeError
+	if errors.As(err, &typeErr) {
+		return newError(status, err, msgUnexpected)
+	}
+	return newError(status, err, msgInvalidJSON)
 }
 
 // requestBody is a multipart body kept as the byte slices it is made of, so
@@ -230,7 +293,7 @@ func (b *requestBody) add(segment []byte) {
 
 // predictBody builds the form: the `entries` JSON, then every frame under
 // `images`.
-func (c *Client) predictBody(frames []Frame) *requestBody {
+func predictBody(model string, frames []Frame) *requestBody {
 	type options struct {
 		TopK            int     `json:"topK"`
 		MinScore        float64 `json:"minScore"`
@@ -244,7 +307,7 @@ func (c *Client) predictBody(frames []Frame) *requestBody {
 		Detection detection `json:"detection"`
 	}
 	entries, _ := json.Marshal(map[string]task{"game-classification": {Detection: detection{
-		ModelName: c.model,
+		ModelName: model,
 		Options:   options{TopK: predictTopK, MinScore: predictMinScore},
 	}}})
 
@@ -342,6 +405,157 @@ func (r predictResponse) classification() (*Classification, error) {
 		}
 	}
 	return out, nil
+}
+
+// States of a model, as the service reports them.
+const (
+	// ModelLoaded: in memory, ready to classify.
+	ModelLoaded = "loaded"
+	// ModelCached: on the service's disk, loaded on first use.
+	ModelCached = "cached"
+	// ModelDownloading: being fetched in the background.
+	ModelDownloading = "downloading"
+	// ModelFailed: the service cannot provide the model.
+	ModelFailed = "failed"
+)
+
+// ModelStatus is the service's answer to PrepareModel.
+type ModelStatus struct {
+	// ServiceVersion is alloy-ml's version, or "" when it gave none.
+	ServiceVersion string
+	// State is one of the Model* constants.
+	State string
+	// Reason is the service's sentence on why the model failed, or "" when
+	// it gave none.
+	Reason string
+	// Info is the model's own description, or nil when the service sent
+	// none it could have read from a bundle.
+	Info *ModelInfo
+}
+
+// ModelInfo is what a model bundle says about itself.
+type ModelInfo struct {
+	// Name is the bundle's own name, not necessarily the one it was asked
+	// for by.
+	Name string
+	// Classes is how many games the model tells apart, at least 1.
+	Classes int
+	// TrainedAt is nil when the bundle gives no usable timestamp.
+	TrainedAt *time.Time
+}
+
+// PrepareModel asks the service at baseURL whether it can serve model, which
+// also makes it start downloading a model it does not have. The service
+// answers at once, whatever the model's state. Every failure is an *Error.
+func (c *Client) PrepareModel(ctx context.Context, baseURL, model string) (*ModelStatus, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.prepareTimeout)
+	defer cancel()
+
+	payload, _ := json.Marshal(map[string]string{"modelName": model})
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint(baseURL, "/models/prepare"), bytes.NewReader(payload))
+	if err != nil {
+		return nil, newError(0, err, msgUnavailable)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json")
+
+	status, data, err := c.exchange(req, maxStatusBytes)
+	if err != nil {
+		return nil, err
+	}
+	if status != http.StatusOK {
+		return nil, newError(status, nil, "Game identification service responded "+strconv.Itoa(status))
+	}
+	var decoded prepareResponse
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		return nil, decodeError(status, err)
+	}
+	out := &ModelStatus{
+		ServiceVersion: clean(optionalString(decoded.Version), maxVersionLength),
+		State:          optionalString(decoded.State),
+	}
+	switch out.State {
+	case ModelLoaded, ModelCached:
+		out.Info = decoded.modelInfo()
+	case ModelDownloading:
+	case ModelFailed:
+		out.Reason = clean(optionalString(decoded.Error), maxReasonLength)
+	default:
+		return nil, newError(status, errors.New("state is missing or unknown"), msgUnexpected)
+	}
+	return out, nil
+}
+
+// prepareResponse is the wire shape of the /models/prepare response. Only
+// the state decides whether the answer is usable, so the other fields are
+// decoded one by one and a malformed one counts as absent.
+type prepareResponse struct {
+	Version json.RawMessage `json:"version"`
+	State   json.RawMessage `json:"state"`
+	Error   json.RawMessage `json:"error"`
+	Config  json.RawMessage `json:"config"`
+}
+
+// modelInfo reads the bundle's description. It needs a name and a class
+// count; without them there is nothing to describe.
+func (r prepareResponse) modelInfo() *ModelInfo {
+	var config struct {
+		ModelName  *string         `json:"modelName"`
+		NumClasses *int64          `json:"numClasses"`
+		TrainedAt  json.RawMessage `json:"trainedAt"`
+	}
+	if len(r.Config) == 0 || json.Unmarshal(r.Config, &config) != nil || config.ModelName == nil || config.NumClasses == nil {
+		return nil
+	}
+	name := clean(*config.ModelName, maxModelNameLength)
+	if name == "" || *config.NumClasses < 1 || *config.NumClasses > math.MaxInt32 {
+		return nil
+	}
+	return &ModelInfo{Name: name, Classes: int(*config.NumClasses), TrainedAt: timestamp(optionalString(config.TrainedAt))}
+}
+
+// timestamp parses an RFC 3339 timestamp. Anything else is nil, and so is a
+// time whose UTC year no longer fits the format's four digits.
+func timestamp(raw string) *time.Time {
+	parsed, err := time.Parse(time.RFC3339, raw)
+	if err != nil {
+		return nil
+	}
+	parsed = parsed.UTC()
+	if year := parsed.Year(); year < 0 || year > 9999 {
+		return nil
+	}
+	return &parsed
+}
+
+// optionalString decodes a JSON string; absent, null and any other type
+// are "".
+func optionalString(raw json.RawMessage) string {
+	var out string
+	if len(raw) == 0 || json.Unmarshal(raw, &out) != nil {
+		return ""
+	}
+	return out
+}
+
+// clean makes one of the service's strings fit to show: runs of whitespace
+// become one space, unprintable characters go, and what is left is cut to
+// max characters.
+func clean(text string, max int) string {
+	text = strings.Map(func(r rune) rune {
+		switch {
+		case unicode.IsSpace(r):
+			return ' '
+		case unicode.IsPrint(r):
+			return r
+		}
+		return -1
+	}, text)
+	text = strings.Join(strings.Fields(text), " ")
+	if utf8.RuneCountInString(text) <= max {
+		return text
+	}
+	return string([]rune(text)[:max-1]) + "…"
 }
 
 func isTimeout(err error) bool {

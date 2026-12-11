@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
+	"encoding/json"
 	"fmt"
 	"io"
 	"mime/multipart"
@@ -15,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/zekurio/alloy/server/internal/ml"
+	"github.com/zekurio/alloy/server/internal/config"
 	"github.com/zekurio/alloy/server/internal/spectest"
 	"github.com/zekurio/alloy/server/internal/testutil"
 )
@@ -30,28 +31,39 @@ type fakeML struct {
 	status int
 	body   string
 	calls  int
-	// frames is the number of images in the last request.
+	// frames is the number of images in the last request, and model the
+	// model it asked for.
 	frames int
+	model  string
 }
 
 func newFakeML(t *testing.T) *fakeML {
 	f := &fakeML{status: http.StatusOK, body: classification(false)}
 	f.server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		frames := 0
+		frames, model := 0, ""
 		if form, err := r.MultipartReader(); err == nil {
 			for {
 				part, err := form.NextPart()
 				if err != nil {
 					break
 				}
-				if part.FormName() == "images" {
+				switch part.FormName() {
+				case "images":
 					frames++
+				case "entries":
+					var entries map[string]struct {
+						Detection struct {
+							ModelName string `json:"modelName"`
+						} `json:"detection"`
+					}
+					json.NewDecoder(part).Decode(&entries) //nolint:errcheck
+					model = entries["game-classification"].Detection.ModelName
 				}
 			}
 		}
 		f.mu.Lock()
 		f.calls++
-		f.frames = frames
+		f.frames, f.model = frames, model
 		status, body := f.status, f.body
 		f.mu.Unlock()
 		if r.Method != http.MethodPost || r.URL.Path != "/predict" {
@@ -65,10 +77,6 @@ func newFakeML(t *testing.T) *fakeML {
 	return f
 }
 
-func (f *fakeML) client(timeout time.Duration) *ml.Client {
-	return ml.NewClient(ml.Options{URL: f.server.URL, Model: "alloy-game-v1", Timeout: timeout})
-}
-
 func (f *fakeML) answer(status int, body string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -79,6 +87,14 @@ func (f *fakeML) seen() (calls, frames int) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.calls, f.frames
+}
+
+// asked returns the number of requests so far and the model the last one
+// named.
+func (f *fakeML) asked() (calls int, model string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.calls, f.model
 }
 
 // classification is a /predict answer with the given predictions, each a
@@ -207,10 +223,68 @@ func TestIdentifyGameDisabled(t *testing.T) {
 	expectError(t, identify(t, f.client, jpegFrame), "identifyGame", 401, "unauthorized")
 }
 
+// The classifier and its model are admin settings: a saved change applies to
+// the next request, with no restart.
+func TestIdentifyGameFollowsSettings(t *testing.T) {
+	t.Parallel()
+	first, second := newFakeML(t), newFakeML(t)
+	f := setup(t, false)
+	w := seed(t, f.pool)
+	carol := f.as(t, w.carol)
+	save := func(body string) {
+		t.Helper()
+		var req config.GameIdentificationRequest
+		if err := json.Unmarshal([]byte(body), &req); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := f.config.UpdateGameIdentification(context.Background(), req); err != nil {
+			t.Fatalf("save %s: %v", body, err)
+		}
+	}
+	expectCalls := func(classifier *fakeML, calls int, model string) {
+		t.Helper()
+		if gotCalls, gotModel := classifier.asked(); gotCalls != calls || gotModel != model {
+			t.Fatalf("classifier was asked %d times, last for %q; want %d times, last for %q", gotCalls, gotModel, calls, model)
+		}
+	}
+	disabled := func() {
+		t.Helper()
+		expectError(t, identify(t, carol, jpegFrame), "identifyGame", 503, "game_identification_disabled")
+	}
+
+	// Enabled by default, but without a classifier URL.
+	disabled()
+
+	save(fmt.Sprintf(`{"url":%q}`, first.server.URL+"/"))
+	identified(t, identify(t, carol, jpegFrame))
+	expectCalls(first, 1, "zekurio/alloy-game-classifier-v1")
+
+	save(`{"model":"owner/other@v2"}`)
+	identified(t, identify(t, carol, jpegFrame))
+	expectCalls(first, 2, "owner/other@v2")
+
+	save(`{"enabled":false}`)
+	disabled()
+	expectCalls(first, 2, "owner/other@v2")
+
+	// Another classifier, switched on in the same save.
+	save(fmt.Sprintf(`{"enabled":true,"url":%q,"model":"local-bundle"}`, second.server.URL))
+	identified(t, identify(t, carol, jpegFrame))
+	expectCalls(first, 2, "owner/other@v2")
+	expectCalls(second, 1, "local-bundle")
+
+	// A classifier that is gone is an outage, not "disabled".
+	second.server.Close()
+	expectError(t, identify(t, carol, jpegFrame), "identifyGame", 503, "upstream_unavailable")
+
+	save(`{"url":null}`)
+	disabled()
+}
+
 func TestIdentifyGameRequestValidation(t *testing.T) {
 	t.Parallel()
 	classifier := newFakeML(t)
-	f := setupWith(t, false, classifier.client(5*time.Second))
+	f := setupWith(t, false, classifier.server.URL, 5*time.Second)
 	w := seed(t, f.pool)
 	carol := f.as(t, w.carol)
 
@@ -272,7 +346,7 @@ func TestIdentifyGameRequestValidation(t *testing.T) {
 func TestIdentifyGameMatching(t *testing.T) {
 	t.Parallel()
 	classifier := newFakeML(t)
-	f := setupWith(t, false, classifier.client(5*time.Second))
+	f := setupWith(t, false, classifier.server.URL, 5*time.Second)
 	w := seed(t, f.pool)
 	carol := f.as(t, w.carol)
 
@@ -379,7 +453,7 @@ func TestIdentifyGameMatching(t *testing.T) {
 func TestIdentifyGameClassifierFailures(t *testing.T) {
 	t.Parallel()
 	classifier := newFakeML(t)
-	f := setupWith(t, false, classifier.client(5*time.Second))
+	f := setupWith(t, false, classifier.server.URL, 5*time.Second)
 	w := seed(t, f.pool)
 	carol := f.as(t, w.carol)
 
@@ -415,7 +489,7 @@ func TestIdentifyGameClassifierFailures(t *testing.T) {
 		}
 	}))
 	t.Cleanup(stalled.Close)
-	slow := setupWith(t, false, ml.NewClient(ml.Options{URL: stalled.URL, Model: "m", Timeout: 100 * time.Millisecond}))
+	slow := setupWith(t, false, stalled.URL, 100*time.Millisecond)
 	user := testutil.CreateUser(t, slow.pool, testutil.UserOptions{})
 	expectError(t, identify(t, slow.as(t, user), jpegFrame), "identifyGame", 503, "upstream_unavailable")
 
@@ -427,7 +501,7 @@ func TestIdentifyGameClassifierFailures(t *testing.T) {
 func TestIdentifyGameRateLimit(t *testing.T) {
 	t.Parallel()
 	classifier := newFakeML(t)
-	f := setupWith(t, false, classifier.client(5*time.Second))
+	f := setupWith(t, false, classifier.server.URL, 5*time.Second)
 	w := seed(t, f.pool)
 	carol := f.as(t, w.carol)
 

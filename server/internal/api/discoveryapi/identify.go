@@ -42,7 +42,10 @@ type identifyResponse struct {
 }
 
 func (a *API) identifyGame(w http.ResponseWriter, r *http.Request) error {
-	if a.classifier == nil {
+	// Read once per request: an admin may change the classifier or its
+	// model at any time, and one request must see one pair of them.
+	settings := a.config.GameIdentification()
+	if !settings.Active() {
 		return httpx.NewError(http.StatusServiceUnavailable, "game_identification_disabled",
 			"Game identification is not configured")
 	}
@@ -50,7 +53,7 @@ func (a *API) identifyGame(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	classification, err := a.classifier.Predict(r.Context(), frames)
+	classification, err := a.classifier.Predict(r.Context(), *settings.URL, settings.Model, frames)
 	if err != nil {
 		return ml.HTTPError(err)
 	}

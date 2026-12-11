@@ -1,5 +1,6 @@
 // Package config holds the admin-editable settings: sign-in options, the
-// OIDC provider, appearance, limits, upload limits and transcoding.
+// OIDC provider, appearance, limits, upload limits, transcoding and game
+// identification.
 //
 // Every setting resolves in three layers: a built-in value, then the
 // ALLOY_* environment variable when it is set, then the value an admin saved
@@ -24,18 +25,20 @@ import (
 type Section string
 
 const (
-	SectionAuth         Section = "auth"
-	SectionOIDC         Section = "oidc"
-	SectionAppearance   Section = "appearance"
-	SectionTranscoding  Section = "transcoding"
-	SectionUploadLimits Section = "uploadLimits"
-	SectionLimits       Section = "limits"
+	SectionAuth               Section = "auth"
+	SectionOIDC               Section = "oidc"
+	SectionAppearance         Section = "appearance"
+	SectionTranscoding        Section = "transcoding"
+	SectionUploadLimits       Section = "uploadLimits"
+	SectionLimits             Section = "limits"
+	SectionGameIdentification Section = "gameIdentification"
 )
 
 // Sections lists every section in load order.
 var Sections = []Section{
 	SectionAuth, SectionOIDC, SectionAppearance,
 	SectionTranscoding, SectionUploadLimits, SectionLimits,
+	SectionGameIdentification,
 }
 
 // Auth holds the sign-in settings.
@@ -254,14 +257,39 @@ const (
 	maxSafeInteger  = 1<<53 - 1
 )
 
+// GameIdentification is where upload-time game suggestions come from: an
+// alloy-ml classifier and the model it is asked for.
+type GameIdentification struct {
+	// Enabled has no effect without a URL.
+	Enabled bool `json:"enabled"`
+	// URL is the classifier's base URL without a trailing slash; nil when
+	// there is none, which encodes as null.
+	URL *string `json:"url"`
+	// Model is a Hugging Face repository (owner/name, optionally @revision)
+	// the classifier downloads, or the plain name of a bundle placed in its
+	// model directory by hand.
+	Model string `json:"model"`
+}
+
+// Clone returns a deep copy.
+func (g GameIdentification) Clone() GameIdentification {
+	g.URL = clonePtr(g.URL)
+	return g
+}
+
+// Active reports whether suggestions are on: the section is enabled and has
+// a classifier URL. It says nothing about the classifier being reachable.
+func (g GameIdentification) Active() bool { return g.Enabled && g.URL != nil }
+
 // Values is every section, resolved.
 type Values struct {
-	Auth         Auth
-	OIDC         OIDC
-	Appearance   Appearance
-	Transcoding  Transcoding
-	UploadLimits UploadLimits
-	Limits       Limits
+	Auth               Auth
+	OIDC               OIDC
+	Appearance         Appearance
+	Transcoding        Transcoding
+	UploadLimits       UploadLimits
+	Limits             Limits
+	GameIdentification GameIdentification
 }
 
 // Clone returns a deep copy.
@@ -270,6 +298,7 @@ func (v Values) Clone() Values {
 	v.Appearance = v.Appearance.Clone()
 	v.Transcoding = v.Transcoding.Clone()
 	v.Limits = v.Limits.Clone()
+	v.GameIdentification = v.GameIdentification.Clone()
 	return v
 }
 
@@ -319,6 +348,10 @@ func builtinValues() Values {
 			GameAssetMaxBytes:   10 << 20,
 		},
 		Limits: Limits{UploadTTLSec: 900},
+		GameIdentification: GameIdentification{
+			Enabled: true,
+			Model:   "zekurio/alloy-game-classifier-v1",
+		},
 	}
 }
 

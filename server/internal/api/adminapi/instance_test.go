@@ -1,16 +1,11 @@
 package adminapi_test
 
 import (
-	"context"
 	"net/http"
 	"testing"
 
-	"github.com/zekurio/alloy/server/internal/api/adminapi"
 	"github.com/zekurio/alloy/server/internal/config"
-	"github.com/zekurio/alloy/server/internal/httpx"
-	"github.com/zekurio/alloy/server/internal/logx"
 	"github.com/zekurio/alloy/server/internal/spectest"
-	"github.com/zekurio/alloy/server/internal/testutil"
 )
 
 func TestGetInstance(t *testing.T) {
@@ -46,30 +41,37 @@ func TestGetInstance(t *testing.T) {
 	}
 }
 
-func TestGetInstanceWithGameIdentification(t *testing.T) {
+// gameIdentificationEnabled follows the admin setting from the next request
+// on: enabled, with a classifier URL.
+func TestGetInstanceFollowsGameIdentification(t *testing.T) {
 	f := newFixture(t)
-	api := adminapi.New(adminapi.Deps{
-		Pool:               f.pool,
-		Config:             f.config,
-		Sessions:           testutil.Sessions(f.pool),
-		Games:              f.games,
-		Storage:            f.storage,
-		Media:              f.tools,
-		Logger:             logx.Discard(),
-		Version:            testVersion,
-		GameIdentification: true,
-		WithAdminAccess:    func(ctx context.Context, fn func() error) error { return fn() },
-		Lockout:            func(context.Context, config.SignInMethods) error { return nil },
-	})
-	router := httpx.NewRouter("/api/v1")
-	api.Register(router)
-	res := spectest.Check(t, testutil.Serve(t, router).Get("/api/v1/instance").Expect(t, http.StatusOK), "getInstance")
-	var body struct {
-		GameIdentificationEnabled bool `json:"gameIdentificationEnabled"`
+	enabled := func() bool {
+		t.Helper()
+		var body struct {
+			GameIdentificationEnabled bool `json:"gameIdentificationEnabled"`
+		}
+		spectest.Check(t, f.anon.Get("/api/v1/instance").Expect(t, http.StatusOK), "getInstance").JSON(t, &body)
+		return body.GameIdentificationEnabled
 	}
-	res.JSON(t, &body)
-	if !body.GameIdentificationEnabled {
-		t.Errorf("gameIdentificationEnabled with a classifier: %s", res.Body)
+	steps := []struct {
+		patch map[string]any
+		want  bool
+	}{
+		{map[string]any{"url": "http://ml.internal:3003"}, true},
+		{map[string]any{"model": "local-bundle"}, true},
+		{map[string]any{"enabled": false}, false},
+		{map[string]any{"enabled": true, "url": nil}, false},
+		{map[string]any{"url": "http://ml.internal:3003"}, true},
+		{map[string]any{"url": " "}, false},
+	}
+	if enabled() {
+		t.Fatal("enabled without a classifier URL")
+	}
+	for _, step := range steps {
+		f.admin.Do(http.MethodPatch, "/api/v1/admin/config/game-identification", step.patch).Expect(t, http.StatusOK)
+		if got := enabled(); got != step.want {
+			t.Fatalf("after %v: gameIdentificationEnabled = %v, want %v", step.patch, got, step.want)
+		}
 	}
 }
 

@@ -243,29 +243,28 @@ func (a *App) build(ctx context.Context) error {
 		return httpx.OK(w, map[string]string{"status": "ok"})
 	})
 
+	// One client for the process: the classifier's URL and model are admin
+	// settings each request reads for itself.
+	classifier := ml.NewClient(ml.Options{PredictTimeout: e.MLTimeout})
 	admin := adminapi.New(adminapi.Deps{
-		Pool:               pool,
-		Config:             a.Config,
-		Sessions:           a.Sessions,
-		Games:              a.Games,
-		Storage:            a.Storage,
-		Media:              a.Media,
-		Logger:             a.scoped("admin"),
-		Version:            Version,
-		GameIdentification: e.ML.URL != "",
-		WithAdminAccess:    a.Identity.WithAdminAccess,
-		Lockout:            a.Identity.LockoutCheck(),
-		TranscodingHook:    mediaqueue.TranscodingHook,
-		PublicAuthConfig:   func() any { return a.Identity.PublicAuthConfig() },
+		Pool:             pool,
+		Config:           a.Config,
+		Sessions:         a.Sessions,
+		Games:            a.Games,
+		Storage:          a.Storage,
+		Media:            a.Media,
+		Classifier:       classifier,
+		Logger:           a.scoped("admin"),
+		Version:          Version,
+		WithAdminAccess:  a.Identity.WithAdminAccess,
+		Lockout:          a.Identity.LockoutCheck(),
+		TranscodingHook:  mediaqueue.TranscodingHook,
+		PublicAuthConfig: func() any { return a.Identity.PublicAuthConfig() },
 	})
 	admin.Register(a.Router)
 	admin.RegisterInstanceAuth(a.Router)
 
 	webhooksapi.New(webhooksapi.Deps{Sessions: a.Sessions, Webhooks: a.Webhooks}).Register(a.Router)
-	var classifier *ml.Client
-	if e.ML.URL != "" {
-		classifier = ml.NewClient(ml.Options{URL: e.ML.URL, Model: e.ML.Model, Timeout: e.ML.Timeout})
-	}
 	discoveryapi.New(discoveryapi.Deps{
 		Config:     a.Config,
 		Sessions:   a.Sessions,
