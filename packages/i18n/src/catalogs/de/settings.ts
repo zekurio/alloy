@@ -19,11 +19,8 @@ export const SETTINGS_MESSAGES = {
   "Add variant": "Variante hinzufügen",
   "Added {count} theme": "{count} Theme hinzugefügt",
   "Added {count} themes": "{count} Themes hinzugefügt",
-  "All changes saved": "Alle Änderungen gespeichert",
   "Alloy Web {version}": "Alloy Web {version}",
   "Announce my clips": "Meine Clips ankündigen",
-  "Another theme file has the same name.":
-    "Eine andere Theme-Datei hat denselben Namen.",
   Appearance: "Aussehen",
   Background: "Hintergrund",
   Border: "Rahmen",
@@ -45,7 +42,6 @@ export const SETTINGS_MESSAGES = {
     "Fehlende Farben werden aus Hintergrund und Akzent abgeleitet.",
   "Couldn't delete theme": "Theme konnte nicht gelöscht werden",
   "Couldn't load settings": "Einstellungen konnten nicht geladen werden",
-  "Couldn't read this file.": "Diese Datei konnte nicht gelesen werden.",
   "Couldn't save": "Konnte nicht gespeichert werden",
   "Couldn't save changes": "Änderungen konnten nicht gespeichert werden",
   "Couldn't save preference": "Einstellung konnte nicht gespeichert werden",
@@ -92,10 +88,8 @@ export const SETTINGS_MESSAGES = {
   "Light mode accent": "Akzent im hellen Modus",
   "Light variant": "Helle Variante",
   Live: "Live",
-  "Local theme file: {file}": "Lokale Theme-Datei: {file}",
   "Muted text": "Gedämpfter Text",
   "No settings found.": "Keine Einstellungen gefunden.",
-  "Open themes folder": "Theme-Ordner öffnen",
   Personal: "Persönlich",
   "Pick a color for {label}": "Farbe für {label} wählen",
   "Pick a theme for both modes, or one of its swatches for just light or dark.":
@@ -109,8 +103,6 @@ export const SETTINGS_MESSAGES = {
   "Save theme": "Theme speichern",
   "Search settings": "Einstellungen durchsuchen",
   Settings: "Einstellungen",
-  "Some theme files couldn't be loaded.":
-    "Einige Theme-Dateien konnten nicht geladen werden.",
   Status: "Status",
   "Strong border": "Kräftiger Rahmen",
   Success: "Erfolg",
@@ -124,13 +116,9 @@ export const SETTINGS_MESSAGES = {
     "Dieses Element nutzt keine Theme-Farbe.",
   "Theme JSON": "Theme-JSON",
   "Theme actions": "Theme-Aktionen",
-  "Theme file names need a letter or number.":
-    "Namen von Theme-Dateien brauchen einen Buchstaben oder eine Ziffer.",
   "Theme files": "Theme-Dateien",
   "Theme files can be at most 256 KB.":
     "Theme-Dateien dürfen höchstens 256 KB groß sein.",
-  "Theme files in this folder show up here and update when you save them.":
-    "Theme-Dateien in diesem Ordner erscheinen hier und werden beim Speichern aktualisiert.",
   "Theme name": "Theme-Name",
   Themes: "Themes",
   "This isn't valid JSON.": "Das ist kein gültiges JSON.",
@@ -155,8 +143,6 @@ export const SETTINGS_MESSAGES = {
   "{label} hex value": "Hex-Wert für {label}",
   "{label} hue": "Farbton für {label}",
   "{label} saturation and brightness": "Sättigung und Helligkeit für {label}",
-  "{saturation}% saturation, {brightness}% brightness":
-    "{saturation} % Sättigung, {brightness} % Helligkeit",
   "{theme} ({variant})": "{theme} ({variant})",
   "{theme} copy": "{theme} (Kopie)",
   "{theme} will be deleted from your account. Modes that use it go back to Alloy.":

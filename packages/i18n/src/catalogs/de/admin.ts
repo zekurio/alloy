@@ -203,7 +203,6 @@ export const ADMIN_MESSAGES = {
   "Public clips are announced here as soon as they finish encoding.":
     "Öffentliche Clips werden hier angekündigt, sobald ihre Kodierung fertig ist.",
   Quality: "Qualität",
-  "Quality preset": "Qualitätsvoreinstellung",
   "Queuing announcement…": "Ankündigung wird eingereiht…",
   "Quota claim": "Kontingent-Claim",
   "Quota must be blank or a positive GiB value within the safe integer range.":
@@ -291,8 +290,6 @@ export const ADMIN_MESSAGES = {
   "Tag people": "Nutzer markieren",
   "Tagged in clip": "Im Clip getaggt",
   "Test delivered": "Test zugestellt",
-  "Test sound": "Sound testen",
-  "Test {title} sound": "{title}-Sound testen",
   "The first account becomes the admin. Enter the setup token from the server log, or the value of ALLOY_SETUP_TOKEN if you set one.":
     "Das erste Konto wird Admin. Gib den Setup-Token aus dem Server-Log ein oder den Wert von ALLOY_SETUP_TOKEN, falls du einen gesetzt hast.",
   "The game and its artwork will be removed. This can't be undone.":
@@ -301,8 +298,6 @@ export const ADMIN_MESSAGES = {
     "Die generierte Wand aus Clip-Vorschaubildern hinter dem Anmeldeformular.",
   "The provider's issuer or the full URL of its discovery document.":
     "Der Aussteller des Anbieters oder die vollständige URL seines Discovery-Dokuments.",
-  "The rolling window the clip hotkey saves.":
-    "Das gleitende Zeitfenster, das der Clip-Hotkey speichert.",
   "The selected {backend} encoder isn't available for {codec} on this server.":
     "Der ausgewählte {backend}-Encoder ist für {codec} auf diesem Server nicht verfügbar.",
   "The server's accent color and login backdrop.":
@@ -346,8 +341,6 @@ export const ADMIN_MESSAGES = {
   "Video codec": "Videocodec",
   "Video codec, hardware acceleration, quality, audio, and the rendition ladder for new uploads.":
     "Videocodec, Hardware-Beschleunigung, Qualität, Audio und die Qualitätsstufen-Leiter für neue Uploads.",
-  "Video encoder": "Video-Encoder",
-  "Video encoding": "Codierung",
   Webhooks: "Webhooks",
   "Who can create an account and how they authenticate.":
     "Wer ein Konto erstellen kann und wie die Anmeldung erfolgt.",

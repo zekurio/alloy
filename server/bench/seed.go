@@ -204,8 +204,9 @@ func applyMigrations(ctx context.Context, conn *pgx.Conn) error {
 
 	applied := 0
 	for _, entry := range journal.Entries {
-		// The benchmark database stops before the v1 asset URL rewrite so the
-		// legacy server, which only knows 0000-0003, starts on a clean slate.
+		// The seed is a database as the last TypeScript server left it, at
+		// migration 0003 with its asset URLs. Each run's server migrates
+		// its clone from there, as an upgraded instance does.
 		if entry.Idx > 3 {
 			continue
 		}
@@ -608,9 +609,8 @@ func insertSeedData(ctx context.Context, conn *pgx.Conn, storageRoot string, med
 		})
 	}
 
-	// The legacy server refuses to start with passkeys enabled unless an
-	// active admin has some sign-in method, so the seeded admin gets a
-	// (never-used) passkey row.
+	// The seeded admin gets a (never-used) passkey row, so the instance has
+	// an active admin with a sign-in method, as a real one does.
 	passkeyRows := [][]any{{
 		randomUUID(r), users[0].ID, "bench-admin-credential",
 		"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", 0, "Bench admin passkey",

@@ -106,7 +106,7 @@ function apiProxy(mode: string): ProxyOptions {
 }
 
 export default defineConfig(({ mode }) => ({
-  cacheDir: "../node_modules/.vite/web-solid",
+  cacheDir: "../node_modules/.vite/web",
   clearScreen: false,
   publicDir: "../public",
   resolve: {
@@ -117,14 +117,14 @@ export default defineConfig(({ mode }) => ({
   optimizeDeps: { exclude: ["@ui-sdk/core"] },
   server: {
     host: true,
-    port: 5174,
+    port: 5173,
     strictPort: true,
     // The API server owns CORS; Vite serves the app and proxies /api.
     cors: false,
     fs: { allow: [workspaceRoot] },
     proxy: { "/api": apiProxy(mode) },
   },
-  preview: { host: true, port: 5174, strictPort: true },
+  preview: { host: true, port: 5173, strictPort: true },
   build: {
     // The server serves hashed files from /assets/* only (web-serving.md).
     assetsDir: "assets",

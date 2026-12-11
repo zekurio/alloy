@@ -6,70 +6,69 @@ import (
 	"os"
 )
 
+// runCompare prints two results files side by side, with the second as a
+// ratio of the first.
 func runCompare(args []string) error {
 	if len(args) != 2 {
 		return fmt.Errorf("compare needs exactly two results files")
 	}
-	left, err := readResults(args[0])
+	before, err := readResults(args[0])
 	if err != nil {
 		return err
 	}
-	right, err := readResults(args[1])
+	after, err := readResults(args[1])
 	if err != nil {
 		return err
 	}
-	leftByName := scenariosByName(left)
-	rightByName := scenariosByName(right)
+	beforeByName := scenariosByName(before)
+	afterByName := scenariosByName(after)
 
 	var order []string
 	seen := map[string]bool{}
-	for _, sc := range left.Scenarios {
-		if !seen[sc.Name] {
-			seen[sc.Name] = true
-			order = append(order, sc.Name)
-		}
-	}
-	for _, sc := range right.Scenarios {
-		if !seen[sc.Name] {
-			seen[sc.Name] = true
-			order = append(order, sc.Name)
+	for _, results := range []resultsFile{before, after} {
+		for _, sc := range results.Scenarios {
+			if !seen[sc.Name] {
+				seen[sc.Name] = true
+				order = append(order, sc.Name)
+			}
 		}
 	}
 
-	fmt.Printf("### %s vs %s\n\n", left.Target, right.Target)
-	fmt.Println("| scenario | node rps | go rps | rps go/node | node p50 ms | go p50 ms | node p99 ms | go p99 ms | node CPU ms/req | go CPU ms/req | CPU go/node |")
+	a, b := before.Label, after.Label
+	fmt.Printf("### %s vs %s\n\n", a, b)
+	fmt.Printf("| scenario | %[1]s rps | %[2]s rps | rps %[2]s/%[1]s | %[1]s p50 ms | %[2]s p50 ms | %[1]s p99 ms | %[2]s p99 ms | %[1]s CPU ms/req | %[2]s CPU ms/req | CPU %[2]s/%[1]s |\n", a, b)
 	fmt.Println("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
 	for _, name := range order {
-		node, hasNode := leftByName[name]
-		goRes, hasGo := rightByName[name]
-		if !hasNode || !hasGo || node.Skipped || goRes.Skipped {
+		left, hasLeft := beforeByName[name]
+		right, hasRight := afterByName[name]
+		if !hasLeft || !hasRight || left.Skipped || right.Skipped {
 			reason := "missing"
-			if hasNode && node.Skipped {
-				reason = "node skipped"
+			if hasLeft && left.Skipped {
+				reason = a + " skipped"
 			}
-			if hasGo && goRes.Skipped {
-				reason = "go skipped"
+			if hasRight && right.Skipped {
+				reason = b + " skipped"
 			}
 			fmt.Printf("| %s | - | - | - | - | - | - | - | - | - | %s |\n", name, reason)
 			continue
 		}
 		fmt.Printf("| %s | %.0f | %.0f | %s | %.2f | %.2f | %.2f | %.2f | %.3f | %.3f | %s |\n",
 			name,
-			node.RequestsPerSecond, goRes.RequestsPerSecond, ratio(goRes.RequestsPerSecond, node.RequestsPerSecond),
-			node.LatencyMS.P50MS, goRes.LatencyMS.P50MS,
-			node.LatencyMS.P99MS, goRes.LatencyMS.P99MS,
-			node.CPUMillisecondsPerRequest, goRes.CPUMillisecondsPerRequest,
-			ratio(goRes.CPUMillisecondsPerRequest, node.CPUMillisecondsPerRequest),
+			left.RequestsPerSecond, right.RequestsPerSecond, ratio(right.RequestsPerSecond, left.RequestsPerSecond),
+			left.LatencyMS.P50MS, right.LatencyMS.P50MS,
+			left.LatencyMS.P99MS, right.LatencyMS.P99MS,
+			left.CPUMillisecondsPerRequest, right.CPUMillisecondsPerRequest,
+			ratio(right.CPUMillisecondsPerRequest, left.CPUMillisecondsPerRequest),
 		)
 	}
 
 	fmt.Println()
-	fmt.Println("| memory | node | go | go/node |")
+	fmt.Printf("| memory | %[1]s | %[2]s | %[2]s/%[1]s |\n", a, b)
 	fmt.Println("|---|---:|---:|---:|")
-	printMemoryRow("idle RSS MiB", left.Memory.IdleRSSBytes, right.Memory.IdleRSSBytes)
-	printMemoryRow("peak RSS MiB", left.Memory.PeakRSSBytes, right.Memory.PeakRSSBytes)
-	printMemoryRow("final RSS MiB", left.Memory.FinalRSSBytes, right.Memory.FinalRSSBytes)
-	printMemoryRow("final HWM MiB", left.Memory.FinalHWMBytes, right.Memory.FinalHWMBytes)
+	printMemoryRow("idle RSS MiB", before.Memory.IdleRSSBytes, after.Memory.IdleRSSBytes)
+	printMemoryRow("peak RSS MiB", before.Memory.PeakRSSBytes, after.Memory.PeakRSSBytes)
+	printMemoryRow("final RSS MiB", before.Memory.FinalRSSBytes, after.Memory.FinalRSSBytes)
+	printMemoryRow("final HWM MiB", before.Memory.FinalHWMBytes, after.Memory.FinalHWMBytes)
 	return nil
 }
 
@@ -100,11 +99,11 @@ func ratio(numerator, denominator float64) string {
 	return fmt.Sprintf("%.2fx", numerator/denominator)
 }
 
-func printMemoryRow(label string, node, goBytes int64) {
+func printMemoryRow(label string, before, after int64) {
 	fmt.Printf("| %s | %.1f | %.1f | %s |\n",
 		label,
-		float64(node)/(1024*1024),
-		float64(goBytes)/(1024*1024),
-		ratio(float64(goBytes), float64(node)),
+		float64(before)/(1024*1024),
+		float64(after)/(1024*1024),
+		ratio(float64(after), float64(before)),
 	)
 }

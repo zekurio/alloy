@@ -52,7 +52,7 @@ func TestAssetCopyHandsOverTheFile(t *testing.T) {
 // typical public config.
 func realisticWeb(b *testing.B) *Web {
 	dist := writeDist(b)
-	if index, err := os.ReadFile("../../../packages/web/index.html"); err == nil {
+	if index, err := os.ReadFile("../../../web/index.html"); err == nil {
 		if err := os.WriteFile(filepath.Join(dist, "index.html"), index, 0o644); err != nil {
 			b.Fatal(err)
 		}

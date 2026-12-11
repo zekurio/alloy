@@ -1,5 +1,4 @@
-# The Go server (server/). It replaces the Node server in package.nix; until
-# then both are built side by side.
+# The Go server (server/), a static binary wrapped with ffmpeg on its PATH.
 {
   lib,
   buildGoModule,
@@ -65,7 +64,7 @@ buildGoModule (finalAttrs: {
   };
 
   meta = {
-    description = "Open-source and self-hostable alternative to Medal.tv (Go server)";
+    description = "Open-source and self-hostable alternative to Medal.tv";
     homepage = "https://github.com/zekurio/alloy";
     license = lib.licenses.mit;
     mainProgram = "alloy";

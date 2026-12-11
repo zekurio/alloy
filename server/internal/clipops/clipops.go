@@ -21,8 +21,7 @@ import (
 	"github.com/zekurio/alloy/server/internal/uploads"
 )
 
-// MediaQueue is the part of the clip media queue (legacy
-// packages/server/src/queue) these operations call.
+// MediaQueue is the part of the clip media queue these operations call.
 type MediaQueue interface {
 	// RequestClipMedia is requestClipMedia(clipId, { force, requireIdle, tx }):
 	// it records a durable media request on the clip row through q, normally
@@ -48,8 +47,7 @@ type ClipDeleter interface {
 	DeleteClipRowAndAssets(ctx context.Context, clipID string, opts uploads.DeleteOptions) (bool, error)
 }
 
-// WebhookPublisher is the clip.published outbox (legacy
-// packages/server/src/webhooks/publish.ts).
+// WebhookPublisher is the clip.published outbox.
 type WebhookPublisher interface {
 	// ClaimClipPublishedDeliveries is claimClipPublishedDeliveries(executor,
 	// clipId, dedupKey): it inserts one clip.published delivery per webhook

@@ -1,23 +1,24 @@
 #!/usr/bin/env bash
-# Run one benchmark target end to end: clone the seeded template database,
-# start the server, drive it, and stop it again.
+# Run the benchmark end to end: clone the seeded template database, build and
+# start the server from the working tree, drive it, and stop it again. The
+# label names the results file, so two runs can be compared.
 set -euo pipefail
 
 usage() {
-  echo "usage: $0 <node|go> [extra args for 'go run ./bench run']" >&2
+  echo "usage: $0 <label> [extra args for 'go run ./bench run']" >&2
   exit 2
 }
 
-target="${1:-}"
-[[ "$target" == "node" || "$target" == "go" ]] || usage
-shift || true
+label="${1:-}"
+[[ "$label" =~ ^[a-z0-9][a-z0-9_-]*$ ]] || usage
+shift
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 bench_dir="$root/data/bench"
 storage="${BENCH_STORAGE:-$bench_dir/storage}"
-results="${BENCH_RESULTS:-$bench_dir/results-$target.json}"
-log="$bench_dir/server-$target.log"
-db="alloy_bench_$target"
+results="${BENCH_RESULTS:-$bench_dir/results-$label.json}"
+log="$bench_dir/server-$label.log"
+db="alloy_bench_run"
 
 if [[ -z "${DATABASE_URL:-}" ]]; then
   echo "DATABASE_URL is not set; run inside 'nix develop'" >&2
@@ -64,46 +65,30 @@ find_port() {
 port="$(find_port)"
 [[ -n "$port" ]] || { echo "could not find a free port" >&2; exit 2; }
 
-# The packaged Node baseline sets NODE_ENV=production, which refuses an http
-# loopback PUBLIC_SERVER_URL. It still listens on http://127.0.0.1:$port; the
-# public URL only feeds cookies, origins and setup checks.
-if [[ "$target" == node ]]; then
-  public_url="https://bench.local:$port"
-else
-  public_url="http://localhost:$port"
-fi
-
 env_args=(
   "DATABASE_URL=$target_url"
   "PORT=$port"
-  "PUBLIC_SERVER_URL=$public_url"
+  "PUBLIC_SERVER_URL=http://localhost:$port"
   "ALLOY_STORAGE_FS_CLIPS_PATH=$storage/clips"
   "ALLOY_STORAGE_FS_THUMBNAILS_PATH=$storage/thumbnails"
   "ALLOY_STORAGE_FS_ASSETS_PATH=$storage/assets"
   "ALLOY_STEAMGRIDDB_API_KEY=bench"
   # Search asks SteamGridDB for games. Send that call to a closed local port
-  # so it fails at once on both servers: the benchmark then measures the
-  # server, not a round trip to a real service that answers 401.
+  # so it fails at once: the benchmark then measures the server, not a round
+  # trip to a real service that answers 401.
   "HTTPS_PROXY=http://127.0.0.1:9"
   "HTTP_PROXY=http://127.0.0.1:9"
   "NO_PROXY=localhost,127.0.0.1"
-  "NODE_USE_ENV_PROXY=1"
   "ALLOY_REQUIRE_AUTH_TO_BROWSE=false"
   "LOG_FORMAT=json"
 )
 
 build_dir=""
-shell_pid=""
 server_pid=""
 cleanup() {
-  for pid in "${server_pid:-}" "${shell_pid:-}"; do
-    [[ -n "$pid" ]] || continue
-    if kill -0 "$pid" 2>/dev/null; then
-      kill -TERM "$pid" 2>/dev/null || true
-    fi
-  done
-  if [[ -n "$shell_pid" ]]; then
-    wait "$shell_pid" 2>/dev/null || true
+  if [[ -n "$server_pid" ]]; then
+    kill -TERM "$server_pid" 2>/dev/null || true
+    wait "$server_pid" 2>/dev/null || true
   fi
   if [[ -n "$build_dir" ]]; then
     rm -rf "$build_dir"
@@ -111,34 +96,17 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-if [[ "$target" == node ]]; then
-  server_cmd="$root/data/bench/node-baseline/bin/alloy"
-  if [[ ! -x "$server_cmd" ]]; then
-    echo "missing $server_cmd" >&2
-    echo "the production Node baseline is built separately; cannot run node target" >&2
-    exit 2
-  fi
-else
-  build_dir="$(mktemp -d "${TMPDIR:-/tmp}/alloy-bench.XXXXXX")"
-  ( cd "$root/server" && go build -o "$build_dir/alloy" ./cmd/alloy )
-  server_cmd="$build_dir/alloy"
-fi
+build_dir="$(mktemp -d "${TMPDIR:-/tmp}/alloy-bench.XXXXXX")"
+( cd "$root/server" && go build -o "$build_dir/alloy" ./cmd/alloy )
 
-echo "starting $target server on port $port (log: $log)"
-env -u ALLOY_SETUP_TOKEN "${env_args[@]}" "$server_cmd" >"$log" 2>&1 &
-shell_pid=$!
-server_pid=$shell_pid
+echo "starting server on port $port (log: $log)"
+env -u ALLOY_SETUP_TOKEN "${env_args[@]}" "$build_dir/alloy" >"$log" 2>&1 &
+server_pid=$!
 
 ready=0
 for _ in $(seq 1 150); do
-  if ! kill -0 "$shell_pid" 2>/dev/null; then
+  if ! kill -0 "$server_pid" 2>/dev/null; then
     break
-  fi
-  if [[ "$target" == node && "$server_pid" == "$shell_pid" ]]; then
-    child="$(pgrep -P "$shell_pid" | head -n1 || true)"
-    if [[ -n "$child" ]]; then
-      server_pid="$child"
-    fi
   fi
   if curl -fsS --max-time 1 "http://127.0.0.1:$port/health" >/dev/null 2>&1; then
     ready=1
@@ -154,7 +122,7 @@ fi
 
 set +e
 ( cd "$root/server" && go run ./bench run \
-  --target "$target" \
+  --label "$label" \
   --base-url "http://127.0.0.1:$port" \
   --pid "$server_pid" \
   --storage "$storage" \

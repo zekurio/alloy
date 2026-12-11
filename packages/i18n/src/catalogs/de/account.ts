@@ -25,10 +25,8 @@ export const ACCOUNT_MESSAGES = {
   "Avatar imported from {provider}": "Avatar von {provider} importiert",
   "Back to sign in": "Zurück zur Anmeldung",
   Banner: "Banner",
-  Block: "Blockieren",
   "Browsers signed in to your account.":
     "Browser, die bei deinem Konto angemeldet sind.",
-  Connect: "Verbinden",
   "Connect additional sign-in methods to your account.":
     "Verbinde weitere Anmeldemethoden mit deinem Konto.",
   Connected: "Verbunden",
@@ -47,7 +45,6 @@ export const ACCOUNT_MESSAGES = {
     "Einrichtung deines Passkey-Kontos konnte nicht abgeschlossen werden",
   "Couldn't link account": "Konto konnte nicht verknüpft werden",
   "Couldn't load passkeys": "Passkeys konnten nicht geladen werden",
-  "Couldn't load profile": "Profil konnte nicht geladen werden",
   "Couldn't load sessions": "Sitzungen konnten nicht geladen werden",
   "Couldn't make your recovery key":
     "Dein Wiederherstellungsschlüssel konnte nicht erstellt werden",
@@ -104,8 +101,6 @@ export const ACCOUNT_MESSAGES = {
     "Gib diesem Passkey einen Namen, damit du ihn später wiedererkennst.",
   "Hide your profile and clips until you reactivate your account.":
     "Blende dein Profil und deine Clips aus, bis du dein Konto reaktivierst.",
-  "How you appear to everyone else on this server.":
-    "Wie du für alle anderen auf diesem Server erscheinst.",
   "How you appear to everyone else on this server. Click the banner or picture to change it.":
     "Wie du für alle anderen auf diesem Server erscheinst. Klicke auf das Banner oder Bild, um es zu ändern.",
   "I've saved it": "Ich habe ihn gespeichert",
@@ -140,14 +135,11 @@ export const ACCOUNT_MESSAGES = {
   "Not your account?": "Nicht dein Konto?",
   "Open account menu for {name}": "Kontomenü für {name} öffnen",
   "Open library": "Bibliothek öffnen",
-  "Open security settings": "Sicherheitseinstellungen öffnen",
   "Open the link in a browser that does.":
     "Öffne den Link in einem Browser, der sie unterstützt.",
   "Open {name}'s profile": "Profil von {name} öffnen",
   "Passkey registration failed": "Passkey-Registrierung fehlgeschlagen",
   Passkeys: "Passkeys",
-  "Passkeys and linked accounts stay tied to your server's web address.":
-    "Passkeys und verknüpfte Konten bleiben an die Webadresse deines Servers gebunden.",
   People: "Nutzer",
   "Permanently removes every clip you uploaded. This can't be undone.":
     "Entfernt dauerhaft jeden Clip, den du hochgeladen hast. Das kann nicht rückgängig gemacht werden.",
@@ -155,7 +147,6 @@ export const ACCOUNT_MESSAGES = {
     "Entfernt dein Konto und deine Clips dauerhaft. Kann nicht rückgängig gemacht werden.",
   Private: "Privat",
   Profile: "Profil",
-  "Profile preview": "Profilvorschau",
   "Profile sections": "Profilabschnitte",
   Public: "Öffentlich",
   Reactivate: "Reaktivieren",
@@ -169,7 +160,6 @@ export const ACCOUNT_MESSAGES = {
   "Remove banner": "Banner entfernen",
   "Remove passkey": "Passkey entfernen",
   "Remove this passkey?": "Diesen Passkey entfernen?",
-  "Remove unavailable device": "Nicht verfügbares Gerät entfernen",
   "Rename passkey": "Passkey umbenennen",
   "Replace recovery key": "Wiederherstellungsschlüssel ersetzen",
   "Replace your recovery key?": "Wiederherstellungsschlüssel ersetzen?",
@@ -188,8 +178,6 @@ export const ACCOUNT_MESSAGES = {
   "Show this profile?": "Dieses Profil anzeigen?",
   "Shown instead of your username.":
     "Wird anstelle deines Nutzernamens angezeigt.",
-  "Shown instead of your username. Leave empty to use it.":
-    "Wird anstelle deines Nutzernamens angezeigt. Leer lassen, um ihn zu verwenden.",
   "Sign in": "Anmelden",
   "Sign in again before linking this account.":
     "Melde dich erneut an, bevor du dieses Konto verknüpfst.",
@@ -215,7 +203,6 @@ export const ACCOUNT_MESSAGES = {
   "Signed in as {username}. Link your {provider} account to sign in with it next time.":
     "Angemeldet als {username}. Verknüpfe dein {provider}-Konto, um dich beim nächsten Mal damit anzumelden.",
   "Signed in {date}": "Angemeldet am {date}",
-  "Signed out": "Abgemeldet",
   "Signing out…": "Wird abgemeldet…",
   "Synced from your sign-in provider each time you sign in. Change it there.":
     "Wird bei jeder Anmeldung von deinem Anmeldeanbieter übernommen. Ändere ihn dort.",

@@ -2,15 +2,6 @@ packages:
   - "packages/*"
   - "web"
 
-catalog:
-  vite: 8.3.4
-
 allowBuilds:
+  # tsx (the i18n catalog check) runs on esbuild.
   esbuild: true
-  # Native image decoding for server-side BlurHash computation (game art).
-  sharp: true
-
-overrides:
-  # drizzle-kit asks for an older line.
-  esbuild: 0.28.1
-  vite: "catalog:"

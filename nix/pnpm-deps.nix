@@ -1,5 +1,5 @@
-# The workspace's pnpm store, fetched once from pnpm-lock.yaml and shared by
-# the Node package (package.nix) and the web app build (web-package.nix).
+# The workspace's pnpm store, fetched from pnpm-lock.yaml for the web app
+# build (web-package.nix).
 {
   lib,
   fetchPnpmDeps,
@@ -9,7 +9,7 @@
     inherit lib;
     root = ../.;
   },
-  hash ? "sha256-Zd7+4gT9L9uf3FFPP4bAKd9UEKEw2R7vAPTZWyp+Wms=",
+  hash ? "sha256-mp9sOOfrpM+gz20f6eqyhOZEtKHbYKtbtY8ZTPq7bos=",
 }:
 
 fetchPnpmDeps {

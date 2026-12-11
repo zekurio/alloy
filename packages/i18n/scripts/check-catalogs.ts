@@ -1,6 +1,6 @@
 // Fails when a literal English key passed to t(), tp(), translate() or
-// message() in packages/*/src has no entry in a non-English catalog. Keys
-// built at runtime (server errors, settings metadata) are not covered.
+// message() in web/src has no entry in a non-English catalog. Keys built at
+// runtime (server errors, settings metadata) are not covered.
 import { globSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 
@@ -30,10 +30,7 @@ const unquote = (literal: string) =>
 
 /** English key -> first file that uses it. */
 const keys = new Map<string, string>()
-const sources = globSync("{packages/*,web}/src/**/*.{ts,tsx}", {
-  cwd: root,
-  exclude: ["packages/i18n/**"],
-}).sort()
+const sources = globSync("web/src/**/*.{ts,tsx}", { cwd: root }).sort()
 
 for (const file of sources) {
   const source = readFileSync(join(root, file), "utf8")

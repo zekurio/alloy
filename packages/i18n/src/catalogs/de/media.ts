@@ -6,15 +6,10 @@ export const MEDIA_MESSAGES = {
   "1 linked clip": "1 verknüpfter Clip",
   AV1: "AV1",
   "Add a description…": "Beschreibung hinzufügen…",
-  "Add a title to import this clip.":
-    "Gib einen Titel ein, um diesen Clip zu importieren.",
-  "Add details before the file enters your library.":
-    "Ergänze die Details, bevor die Datei in deiner Bibliothek gespeichert wird.",
   "Add game": "Spiel hinzufügen",
   "Add hashtag...": "Hashtag hinzufügen...",
   "All games": "Alle Spiele",
   "All media": "Alle Medien",
-  "All sources": "Alle Quellen",
   "All users": "Alle Nutzer",
   "Any visibility": "Jede Sichtbarkeit",
   "Arrow keys move the crop. Shift + arrow keys resize it.":
@@ -24,7 +19,6 @@ export const MEDIA_MESSAGES = {
   "Awaiting upload": "Warten auf Upload",
   "Back to library": "Zurück zur Bibliothek",
   "Be the first to post one.": "Sei der Erste, der etwas postet.",
-  Bitrate: "Bitrate",
   Blur: "Weichzeichnen",
   "Captures and clips will appear here.":
     "Aufnahmen und Clips erscheinen hier.",
@@ -33,15 +27,9 @@ export const MEDIA_MESSAGES = {
   "Choose date": "Datum wählen",
   "Clear date": "Datum löschen",
   "Clear selection": "Auswahl aufheben",
-  "Click media to edit.": "Medien zum Bearbeiten anklicken.",
   "Click the avatar or banner to add media.":
     "Klicke auf Avatar oder Banner, um Medien hinzuzufügen.",
-  Clip: "Clip",
   "Clip actions": "Clip-Aktionen",
-  "Clip deleted from server, but the local copy couldn't be removed":
-    "Clip vom Server gelöscht, aber die lokale Kopie konnte nicht entfernt werden",
-  "Clip deleted from server, but the local sync link couldn't be cleared":
-    "Clip vom Server gelöscht, aber der lokale Sync-Link konnte nicht gelöscht werden",
   "Clip link disabled": "Clip-Link deaktiviert",
   "Clip link is disabled": "Clip-Link ist deaktiviert",
   "Clip not found": "Clip nicht gefunden",
@@ -50,16 +38,11 @@ export const MEDIA_MESSAGES = {
   Clips: "Clips",
   "Clips and screenshots from this user will show up here.":
     "Clips und Screenshots von diesem Nutzer erscheinen hier.",
-  "Clips from everyone on this server": "Clips von allen auf diesem Server",
-  "Clips from this user will show up here once they upload.":
-    "Clips von diesem Nutzer erscheinen hier, sobald er etwas hochlädt.",
   "Copy link": "Link kopieren",
   "Copying…": "Wird kopiert…",
   "Could not export screenshot": "Screenshot konnte nicht exportiert werden",
-  "Could not read screenshot.": "Screenshot konnte nicht gelesen werden.",
   "Couldn't add game": "Spiel konnte nicht hinzugefügt werden",
   "Couldn't copy link": "Link konnte nicht kopiert werden",
-  "Couldn't copy the clip link": "Clip-Link konnte nicht kopiert werden",
   "Couldn't create game": "Spiel konnte nicht erstellt werden",
   "Couldn't crop image": "Bild konnte nicht zugeschnitten werden",
   "Couldn't delete clip": "Clip konnte nicht gelöscht werden",
@@ -76,10 +59,8 @@ export const MEDIA_MESSAGES = {
   "Couldn't load posts": "Beiträge konnten nicht geladen werden",
   "Couldn't load recommendations": "Empfehlungen konnten nicht geladen werden",
   "Couldn't load screenshot": "Screenshot konnte nicht geladen werden",
-  "Couldn't load screenshots": "Screenshots konnten nicht geladen werden",
   "Couldn't load this game": "Dieses Spiel konnte nicht geladen werden",
   "Couldn't open image": "Bild konnte nicht geöffnet werden",
-  "Couldn't prepare clip": "Clip konnte nicht vorbereitet werden",
   "Couldn't reach SteamGridDB": "SteamGridDB konnte nicht erreicht werden",
   "Couldn't search": "Suche fehlgeschlagen",
   "Couldn't share clip": "Clip konnte nicht geteilt werden",
@@ -118,8 +99,6 @@ export const MEDIA_MESSAGES = {
   "Edit cover": "Cover bearbeiten",
   "Edit icon": "Symbol bearbeiten",
   "Edit {title}": "{title} bearbeiten",
-  "Everything you've uploaded, public or not":
-    "Alles, was du hochgeladen hast, ob öffentlich oder nicht",
   "Exit fullscreen": "Vollbild beenden",
   Failed: "Fehlgeschlagen",
   "File Location": "Dateispeicherort",
@@ -132,21 +111,15 @@ export const MEDIA_MESSAGES = {
   Game: "Spiel",
   "Game not found": "Spiel nicht gefunden",
   Games: "Spiele",
-  "Games with posts on this server": "Spiele mit Beiträgen auf diesem Server",
-  High: "Hoch",
   "Image dimensions": "Bildabmessungen",
   "Image dimensions are too large": "Die Bildabmessungen sind zu groß",
   "Image editing is unavailable": "Die Bildbearbeitung ist nicht verfügbar",
   "Image tools": "Bildwerkzeuge",
-  "Import clip": "Clip importieren",
-  "Import media": "Medien importieren",
-  "Importing...": "Wird importiert...",
   "It may have been deleted, or you may not have access to it.":
     "Vielleicht wurde es gelöscht oder du hast keinen Zugriff darauf.",
   "Keep editing": "Weiter bearbeiten",
   "Leave without saving? Your edits will be lost.":
     "Ohne Speichern verlassen? Deine Änderungen gehen verloren.",
-  Left: "Links",
   Library: "Bibliothek",
   "Link copied": "Link kopiert",
   "Link created": "Link erstellt",
@@ -193,8 +166,6 @@ export const MEDIA_MESSAGES = {
   Pause: "Pause",
   "Pause (Space)": "Pause (Leertaste)",
   Paused: "Pausiert",
-  "Pick a game to import this clip.":
-    "Wähle ein Spiel, um diesen Clip zu importieren.",
   "Pick another game or add a capture.":
     "Wähle ein anderes Spiel oder füge eine Aufnahme hinzu.",
   Play: "Abspielen",
@@ -209,7 +180,6 @@ export const MEDIA_MESSAGES = {
   "Poster updated": "Poster aktualisiert",
   "Posting...": "Wird gepostet...",
   Posts: "Beiträge",
-  "Preparing...": "Wird vorbereitet...",
   "Press Enter to add {name}": "Drück Enter, um {name} hinzuzufügen.",
   "Press Tab to add #{tag}": "Drück Tab, um #{tag} hinzuzufügen.",
   "Preview unavailable in this browser — scrubbing and trimming still work.":
@@ -223,12 +193,10 @@ export const MEDIA_MESSAGES = {
   Published: "Veröffentlicht",
   Recent: "Aktuell",
   Recommended: "Empfohlen",
-  "Recommended videos": "Empfohlene Videos",
   Redo: "Wiederholen",
   "Redo (Ctrl+Shift+Z)": "Wiederholen (Strg+Umschalt+Z)",
   "Remove #{tag}": "#{tag} entfernen",
   "Remove from queue": "Aus Warteschlange entfernen",
-  "Removing...": "Wird entfernt...",
   "Reset trim": "Zuschnitt zurücksetzen",
   Retry: "Wiederholen",
   "Rotate left": "Nach links drehen",
@@ -237,16 +205,10 @@ export const MEDIA_MESSAGES = {
     "Die Abmessungen des gedrehten Bildes sind zu groß",
   Rotation: "Drehung",
   "Save trim": "Zuschnitt speichern",
-  "Saved to library": "In der Bibliothek gespeichert",
-  "Saves the current game or display as a PNG.":
-    "Speichert das aktuelle Spiel oder den Bildschirm als PNG.",
   Screenshot: "Screenshot",
   "Screenshot exceeds {limit}": "Der Screenshot ist größer als {limit}",
   "Screenshot preview": "Screenshot-Vorschau",
-  "Screenshot shortcut": "Screenshot-Tastenkürzel",
   Screenshots: "Screenshots",
-  "Screenshots from everyone on this server":
-    "Screenshots von allen auf diesem Server",
   "Search SteamGridDB…": "SteamGridDB durchsuchen…",
   "Search clips and games...": "Clips und Spiele suchen...",
   "Search failed": "Suche fehlgeschlagen",
@@ -263,11 +225,9 @@ export const MEDIA_MESSAGES = {
   "Show the whole clip": "Ganzen Clip anzeigen",
   "Show {count} more": "{count} weitere anzeigen",
   "Sign in to see recommendations": "Melde dich an, um Empfehlungen zu sehen",
-  "Sign in to upload.": "Melde dich an, um hochzuladen.",
   Source: "Quelle",
   Square: "Quadratisch",
   "Square app tile": "Quadratische App-Kachel",
-  Started: "Gestartet",
   Stop: "Stoppen",
   "Suggested game: {name}, {percent}% match":
     "Vorgeschlagenes Spiel: {name}, {percent} % Übereinstimmung",
@@ -278,12 +238,6 @@ export const MEDIA_MESSAGES = {
     "Sie werden vom Server entfernt. Das kann nicht rückgängig gemacht werden.",
   "This clip is no longer available.": "Dieser Clip ist nicht mehr verfügbar.",
   "This game doesn't exist.": "Dieses Spiel gibt es nicht.",
-  "This key can't be used in a shortcut.":
-    "Diese Taste kann nicht in einem Tastenkürzel verwendet werden.",
-  "This shortcut is already assigned to clips.":
-    "Dieses Tastenkürzel ist bereits Clips zugewiesen.",
-  "This shortcut is already assigned to screenshots.":
-    "Dieses Tastenkürzel ist bereits Screenshots zugewiesen.",
   "This video source is not supported by the browser.":
     "Diese Videoquelle wird vom Browser nicht unterstützt.",
   Title: "Titel",
@@ -326,7 +280,6 @@ export const MEDIA_MESSAGES = {
   "Video loading was aborted.": "Das Laden des Videos wurde abgebrochen.",
   "Video playback failed.": "Die Videowiedergabe ist fehlgeschlagen.",
   "Video player": "Videoplayer",
-  "Videos and images": "Videos und Bilder",
   Visibility: "Sichtbarkeit",
   "Visibility updated, but couldn't copy the link":
     "Sichtbarkeit aktualisiert, aber der Link konnte nicht kopiert werden",
@@ -350,11 +303,7 @@ export const MEDIA_MESSAGES = {
   "{count} clips set to {visibility}": "{count} Clips auf {visibility} gesetzt",
   "{count} failed": "{count} fehlgeschlagen",
   "{count} game": "{count} Spiel",
-  "{count} game with posts on this server":
-    "{count} Spiel mit Beiträgen auf diesem Server",
   "{count} games": "{count} Spiele",
-  "{count} games with posts on this server":
-    "{count} Spiele mit Beiträgen auf diesem Server",
   "{count} item": "{count} Element",
   "{count} items": "{count} Elemente",
   "{count} linked clips": "{count} verknüpfte Clips",

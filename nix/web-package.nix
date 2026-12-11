@@ -1,5 +1,5 @@
 # The SolidJS web app (web/) as a static build: the output is web/dist, with
-# index.html at its root, for the Go server's WEB_DIST_DIR.
+# index.html at its root, for the server's WEB_DIST_DIR.
 {
   lib,
   stdenvNoCC,
@@ -21,8 +21,7 @@ stdenvNoCC.mkDerivation {
   inherit version pnpmDeps;
 
   # api/ is not needed: web/src/api/schema.gen.ts is generated from
-  # api/openapi.yaml and committed. The other workspace manifests keep the
-  # frozen-lockfile install consistent with the lockfile's importers.
+  # api/openapi.yaml and committed.
   src = lib.fileset.toSource {
     inherit root;
     fileset = lib.fileset.intersection cleaned (
@@ -34,13 +33,12 @@ stdenvNoCC.mkDerivation {
         ../public
         ../web
         ../packages/i18n
-        (lib.fileset.fileFilter (file: file.name == "package.json") ../packages)
       ]
     );
   };
 
   # Only the web app and its workspace dependencies.
-  pnpmWorkspaces = [ "@alloy/web-solid..." ];
+  pnpmWorkspaces = [ "@alloy/web..." ];
 
   nativeBuildInputs = [
     nodejs_24
@@ -55,7 +53,7 @@ stdenvNoCC.mkDerivation {
     export DO_NOT_TRACK=1
     mkdir -p "$HOME"
 
-    pnpm --filter @alloy/web-solid build
+    pnpm --filter @alloy/web build
 
     runHook postBuild
   '';

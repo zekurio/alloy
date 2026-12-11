@@ -1,7 +1,6 @@
 import type { TranslationCatalog } from "../catalog"
 
 export const ERRORS_MESSAGES = {
-  "API server unavailable": "Der Server ist derzeit nicht erreichbar",
   "Account not found.": "Konto nicht gefunden.",
   "Account recovery failed": "Kontowiederherstellung fehlgeschlagen",
   "Account state changed during sign-in. Try again.":
@@ -9,25 +8,16 @@ export const ERRORS_MESSAGES = {
   "Copy error": "Fehler kopieren",
   "Could not allocate a unique username":
     "Ein eindeutiger Nutzername konnte nicht vergeben werden",
-  "Could not clear staged import.":
-    "Der vorbereitete Import konnte nicht aufgeräumt werden.",
   "Could not create a recovery key":
     "Wiederherstellungsschlüssel konnte nicht erstellt werden",
-  "Could not create session.": "Sitzung konnte nicht erstellt werden.",
   "Could not create user.": "Nutzer konnte nicht erstellt werden.",
-  "Could not import clip.": "Clip konnte nicht importiert werden.",
   "Could not link OAuth account.": "OAuth-Konto konnte nicht verknüpft werden.",
   "Could not load the recovery key":
     "Wiederherstellungsschlüssel konnte nicht geladen werden",
-  "Could not open the passkey link":
-    "Passkey-Link konnte nicht geöffnet werden",
   "Could not prepare clip.": "Clip konnte nicht vorbereitet werden.",
   "Could not read video metadata":
     "Videometadaten konnten nicht gelesen werden",
-  "Could not start sign-in.": "Anmeldung konnte nicht gestartet werden.",
-  "Could not start sign-up.": "Registrierung konnte nicht gestartet werden.",
   "Could not start upload.": "Upload konnte nicht gestartet werden.",
-  "Could not verify passkey.": "Passkey konnte nicht verifiziert werden.",
   "Couldn't copy error details": "Fehlerdetails konnten nicht kopiert werden",
   "Enter the setup token first.": "Gib zuerst den Setup-Token ein.",
   "Failed to fetch":

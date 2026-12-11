@@ -1,29 +1,26 @@
 # Nix packaging
 
-`flake.nix` exposes the Linux server packages, container images, NixOS module,
-and development shell. The Go server (`server/`) and the SolidJS web app
-(`web/`) are packaged next to the Node server until they replace it:
-`.#alloy-server`, `.#alloy-web` and `.#serverDockerImage` alongside `.#alloy`
-and `.#dockerImage`. `.#alloy-ml` is the game classifier the Go server can
+`flake.nix` exposes the Linux server package, container image, NixOS module,
+and development shell. `.#alloy` is the Go server (`server/`) serving the
+SolidJS web app (`web/`); `.#alloy-server` is the same package under its
+earlier name, and `.#alloy-web` the web app alone. `.#dockerImage` is the
+server's container image. `.#alloy-ml` is the game classifier the server can
 call (`machine-learning/runtime`).
 
 ## Files
 
-- `pnpm-deps.nix` fetches the workspace's pnpm store from the lockfile. The
-  flake passes the one fetch to both `package.nix` and `web-package.nix`.
-- `package.nix` builds the Node server and the legacy React web app, and
-  packages the server's runtime dependency closure. It uses Node 24 for
-  builds and the slim Node 24 package at runtime.
-- `web-package.nix` builds the SolidJS web app; the output is `web/dist`.
-  The API client (`web/src/api/schema.gen.ts`) is committed, so `api/` is
-  not a build input; regenerate it with `pnpm --filter @alloy/web-solid
+- `pnpm-deps.nix` fetches the workspace's pnpm store from the lockfile for
+  `web-package.nix`.
+- `web-package.nix` builds the SolidJS web app with Node 24; the output is
+  `web/dist`. The API client (`web/src/api/schema.gen.ts`) is committed, so
+  `api/` is not a build input; regenerate it with `pnpm --filter @alloy/web
   gen:api` after a spec change.
 - `server-package.nix` builds the Go server with `buildGoModule`: a static
   binary (`CGO_ENABLED=0`) with the migrations embedded, the version from
   `package.json` stamped into `internal/server.Version`, and ffmpeg on its
-  PATH (the same `ffmpegPackage` override as `package.nix`). The flake's
-  `alloy-server` serves `alloy-web` through `WEB_DIST_DIR`;
-  `.override { webDist = null; }` builds an API-only server.
+  PATH (override `ffmpegPackage` for another build). The flake's `alloy`
+  serves `alloy-web` through `WEB_DIST_DIR`; `.override { webDist = null; }`
+  builds an API-only server.
 - `ml-package.nix` builds `alloy-ml` with nixpkgs' Python packages and runs
   its pytest suite, which needs no network. It uses Python 3.13 because
   `pyproject.toml` excludes 3.14. nixpkgs' ONNX Runtime includes the OpenVINO
@@ -37,20 +34,21 @@ call (`machine-learning/runtime`).
 - `source.nix` excludes local state and generated artifacts from the build
   source, including nested workspace outputs.
 - `module.nix` defines `services.alloy-server`, including PostgreSQL,
-  storage, credentials, and systemd hardening. `implementation = "go"`
-  runs the Go server and the SolidJS web app under the same unit and
-  hardening. See [Second instance](#second-instance) to run it twice and
-  [Game classifier](#game-classifier) for `machineLearning`.
-- `module-security-test.nix` checks production-mode and HTTPS enforcement,
-  including environment overrides, that `implementation` picks the
-  package, which sandbox options each implementation gets, and what
-  `machineLearning` adds to the server and as a unit.
-- `module-go-vm-test.nix` boots the module with `implementation = "go"` in
-  a VM, uploads a clip through the API and waits for its renditions, so the
-  Go sandbox is exercised by the server, Postgres and ffmpeg. It also gates
-  the unit's `systemd-analyze security` exposure score, and runs a second,
-  named instance next to the first (see below), which also runs the
-  classifier unit without a model.
+  storage, credentials, and systemd hardening. See
+  [Second instance](#second-instance) to run it twice,
+  [Game classifier](#game-classifier) for `machineLearning`, and
+  [Upgrading from the Node server](#upgrading-from-the-node-server) for a
+  host that ran the earlier implementation.
+- `module-test.nix` holds the module's two checks. `nixos-module-eval`
+  evaluates configurations: production-mode and HTTPS enforcement, including
+  environment overrides, the default package, the sandbox and limits on the
+  unit, the refusal of the removed `implementation` option, and what
+  `machineLearning` adds to the server and as a unit. `nixos-module-vm`
+  boots the module in a VM, uploads a clip through the API and waits for its
+  renditions, so the sandbox is exercised by the server, Postgres and
+  ffmpeg. It also gates the unit's `systemd-analyze security` exposure
+  score, and runs a second, named instance next to the first (see below),
+  which also runs the classifier unit without a model.
 - `dev-shell.nix` is the development shell (`nix develop`, or direnv through
   `.envrc`). It builds from the same nixpkgs as the packages.
 - `dev-dotenv.sh` and `dev-postgres.sh` back its entry hook. The first creates
@@ -77,7 +75,6 @@ set), and `database.name` and `database.user`. With the local PostgreSQL,
 imports = [ (alloy.lib.nixosModule { name = "alloy-next"; }) ];
 services.alloy-next = {
   enable = true;
-  implementation = "go";
   user = "alloy-next";
   group = "alloy-next";
   port = 2553;
@@ -92,8 +89,8 @@ services.alloy-next = {
 ## Game classifier
 
 `machineLearning.enable` runs `alloy-ml` as `<name>-ml.service` and points the
-server at it, which turns on game suggestions at upload. Only the Go server
-uses them. The server wants the unit but does not require it.
+server at it, which turns on game suggestions at upload. The server wants the
+unit but does not require it.
 
 | Option under `machineLearning` | Default                                         |                                                                       |
 | ------------------------------ | ----------------------------------------------- | --------------------------------------------------------------------- |
@@ -120,13 +117,36 @@ must not lie below `/home`. No restart is needed. Until the bundle is there
 the unit runs and answers `/predict` with 503, so suggestions fail while
 everything else works.
 
-The unit gets the Go server's sandbox with two exceptions: it may map
+The unit gets the server's sandbox with two exceptions: it may map
 writable executable memory (OpenVINO compiles its kernels at run time) and
 it keeps the non-process part of `/proc` (ONNX Runtime reads
 `/proc/cpuinfo`). It cannot download a model: `modelDir` is read-only to it,
 and on a loopback `host` it reaches loopback addresses only. A loaded
 `alloy-game-v1` takes about 1.1 GiB of memory and is unloaded after five
 idle minutes.
+
+## Upgrading from the Node server
+
+Releases up to 0.1.8 ran a Node server with a React web app through this
+module, and development builds chose between the two servers with
+`implementation`. A host on such a configuration changes as follows when its
+flake input moves past the removal:
+
+- `implementation` is gone. A configuration that still sets it fails to
+  evaluate with a message; delete the line.
+- `package` defaults to the Go server, which continues from the same
+  database and storage. It applies its own migrations at the first start,
+  and they are not reversible: back up the database first if going back
+  must stay possible.
+- The unit runs under a stricter sandbox than the Node server had: no
+  capabilities, a system call filter, restricted address families,
+  protected kernel interfaces and, without `accelerationDevices`, no
+  writable executable memory.
+- `environment.ALLOY_MIGRATIONS_DIR` is no longer read and draws a warning.
+  Every other option and variable keeps its meaning. The unit sets
+  `ALLOY_ENV`, so `NODE_ENV` is only checked, never read.
+- The web app is the SolidJS one and the API lives under `/api/v1`. Old
+  clip links, embeds and the OIDC redirect URI keep working.
 
 ## Updating pnpm or dependencies
 
@@ -139,12 +159,12 @@ Install with the pinned pnpm and commit any intended lockfile changes. If the
 dependency store changes, regenerate `hash` in `pnpm-deps.nix`:
 
 1. Temporarily set `hash` to `""`.
-2. Run `nix build .#alloy --print-build-logs` on an x86_64-linux builder.
+2. Run `nix build .#alloy-web --print-build-logs` on an x86_64-linux builder.
 3. Copy the reported `got: sha256-...` hash into `hash`.
 4. Rebuild with the real hash and run `nix flake check`.
 
 A stale hash goes unnoticed while the old output is still in the store;
-`nix build .#alloy.pnpmDeps --rebuild` refetches it and reports a mismatch.
+`nix build .#alloy-web.pnpmDeps --rebuild` refetches it and reports a mismatch.
 
 Pinning pnpm does not pin nixpkgs' fetcher implementation, so a nixpkgs update
 still needs a package build.
@@ -153,7 +173,7 @@ still needs a package build.
 
 After a change to `server/go.mod` or `server/go.sum`, regenerate `vendorHash`
 in `server-package.nix` the same way as the pnpm `hash`: set it to `""`, run
-`nix build .#alloy-server`, and copy the reported hash. The test check reuses
+`nix build .#alloy`, and copy the reported hash. The test check reuses
 the package's vendored modules.
 
 ## Validation
@@ -162,7 +182,6 @@ the package's vendored modules.
 pnpm verify
 nix flake check
 nix build .#alloy
-nix build .#alloy-server
 nix build .#alloy-web
 nix build .#alloy-ml
 nix develop --command pg_isready

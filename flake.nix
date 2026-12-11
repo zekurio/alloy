@@ -21,22 +21,27 @@
     let
       system = "x86_64-linux";
       pkgs = import nixpkgs { inherit system; };
-      pnpmDeps = pkgs.callPackage ./nix/pnpm-deps.nix { };
-      alloy = pkgs.callPackage ./nix/package.nix { inherit pnpmDeps; };
-      # The SolidJS web app (web/), which speaks the Go server's /api/v1.
-      alloy-web = pkgs.callPackage ./nix/web-package.nix { inherit pnpmDeps; };
-      # The Go server (server/), built next to the Node one until it
-      # replaces it. `.override { webDist = null; }` serves the API only.
+      # The SolidJS web app (web/), which speaks the server's /api/v1.
+      alloy-web = pkgs.callPackage ./nix/web-package.nix { };
+      # The Go server (server/) serving the web app.
+      # `.override { webDist = null; }` serves the API only.
       alloy-server = pkgs.callPackage ./nix/server-package.nix { webDist = alloy-web; };
-      # The game classifier service (machine-learning/runtime) the Go server
+      # The game classifier service (machine-learning/runtime) the server
       # calls when ALLOY_ML_URL is set.
       alloy-ml = pkgs.callPackage ./nix/ml-package.nix { };
       dockerImage = pkgs.dockerTools.buildLayeredImage {
         name = "alloy";
-        tag = alloy.version;
-        contents = [ alloy ];
+        tag = alloy-server.version;
+        # Go reads the system CA store for outbound HTTPS (SteamGridDB, OIDC,
+        # webhooks).
+        contents = [
+          alloy-server
+          pkgs.cacert
+        ];
+        # os.TempDir() is /tmp, which the image would otherwise lack.
+        extraCommands = "mkdir -m 1777 tmp";
         config = {
-          Cmd = [ "${pkgs.lib.getExe alloy}" ];
+          Cmd = [ "${pkgs.lib.getExe alloy-server}" ];
           ExposedPorts."2552/tcp" = { };
           # Uploads live under /data, a volume, so that they outlive the
           # container. Without these the server writes below its working
@@ -49,64 +54,34 @@
           Volumes."/data" = { };
         };
       };
-      # The Go server's image with the web app, separate from the published
-      # one above until it replaces it.
-      serverDockerImage = pkgs.dockerTools.buildLayeredImage {
-        name = "alloy-server";
-        tag = alloy-server.version;
-        # Node bundles its CA store; Go reads the system one for outbound
-        # HTTPS (SteamGridDB, OIDC, webhooks).
-        contents = [
-          alloy-server
-          pkgs.cacert
-        ];
-        # os.TempDir() is /tmp, which the image would otherwise lack.
-        extraCommands = "mkdir -m 1777 tmp";
-        config = {
-          Cmd = [ "${pkgs.lib.getExe alloy-server}" ];
-          ExposedPorts."2552/tcp" = { };
-          Env = [
-            "ALLOY_STORAGE_FS_CLIPS_PATH=/data/clips"
-            "ALLOY_STORAGE_FS_THUMBNAILS_PATH=/data/thumbnails"
-            "ALLOY_STORAGE_FS_ASSETS_PATH=/data/assets"
-          ];
-          Volumes."/data" = { };
-        };
+      moduleTests = import ./nix/module-test.nix {
+        inherit
+          nixpkgs
+          pkgs
+          self
+          system
+          ;
       };
     in
     {
+      # `alloy` and `alloy-server` are one package: existing configurations
+      # use either name.
       packages.${system} = {
-        default = alloy;
+        default = alloy-server;
+        alloy = alloy-server;
         inherit
-          alloy
           alloy-ml
           alloy-server
           alloy-web
           dockerImage
-          serverDockerImage
           ;
       };
 
       checks.${system} = {
-        default = alloy;
         inherit alloy-ml alloy-server alloy-web;
         alloy-server-tests = pkgs.callPackage ./nix/server-tests.nix { inherit alloy-server; };
-        nixos-module-security = import ./nix/module-security-test.nix {
-          inherit
-            nixpkgs
-            pkgs
-            self
-            system
-            ;
-        };
-        nixos-module-go = import ./nix/module-go-vm-test.nix {
-          inherit
-            nixpkgs
-            pkgs
-            self
-            system
-            ;
-        };
+        nixos-module-eval = moduleTests.eval;
+        nixos-module-vm = moduleTests.vm;
       };
 
       devShells.${system}.default = pkgs.callPackage ./nix/dev-shell.nix { };

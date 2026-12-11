@@ -23,7 +23,7 @@ func TestHTMLEscape(t *testing.T) {
 }
 
 // Expected values come from the web app's stableHash and oklchToHex run in
-// Node (packages/contracts/src/color.ts).
+// Node (web/src/lib/contracts.ts).
 func TestAccentColorMatchesJavaScript(t *testing.T) {
 	for name, want := range map[string]string{
 		"":                 "#00b2de",

@@ -1,6 +1,7 @@
-# The development shell: Node, pnpm, PostgreSQL, and FFmpeg from the same
-# nixpkgs the packages build with, plus a repo-local Postgres that the entry
-# hook starts. `nix develop` enters it; `.envrc` does the same through direnv.
+# The development shell: Go for the server, Node and pnpm for the web app,
+# PostgreSQL, and FFmpeg from the same nixpkgs the packages build with, plus
+# a repo-local Postgres that the entry hook starts. `nix develop` enters it;
+# `.envrc` does the same through direnv.
 {
   lib,
   mkShell,
@@ -37,17 +38,18 @@ let
 in
 mkShell {
   packages = [
-    nodejs_24
-    pnpmPackage
-    postgresql_17
-    typescript-language-server
-    nixd
-    nil
-    # Rendition transcoding and poster extraction in the media pipeline.
-    ffmpeg-headless
-    # The API server (server/).
+    # The server (server/).
     go
     gopls
+    # The web app (web/) and the workspace's TypeScript checks.
+    nodejs_24
+    pnpmPackage
+    typescript-language-server
+    postgresql_17
+    # Rendition transcoding and poster extraction in the media pipeline.
+    ffmpeg-headless
+    nixd
+    nil
     alloy-dotenv
     alloy-postgres
   ];
@@ -57,7 +59,7 @@ mkShell {
   # here, so dev starts from the built-in defaults; export
   # ALLOY_OPEN_REGISTRATIONS etc. to test env defaults under admin overrides.
   env = {
-    NODE_ENV = "development";
+    ALLOY_ENV = "development";
     PORT = "2552";
     PUBLIC_SERVER_URL = "http://localhost:2552";
     # Dev serves the web app from Vite (5173); the server adds its own public

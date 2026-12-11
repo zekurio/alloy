@@ -88,7 +88,7 @@ func contentType(name string) string {
 }
 
 // precompressible lists the extensions the web build writes .br and .gz
-// variants for (the precompress plugin in packages/web/vite.config.ts).
+// variants for (the precompress plugin in web/vite.config.ts).
 func precompressible(name string) bool {
 	for _, ext := range [...]string{".css", ".js", ".json", ".svg", ".txt", ".webmanifest"} {
 		if strings.HasSuffix(name, ext) {

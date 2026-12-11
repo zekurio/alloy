@@ -59,8 +59,7 @@ const (
 type scenario struct {
 	Name           string
 	Method         string
-	NodePath       string
-	GoPath         string
+	Path           string
 	Auth           bool
 	RotateSessions bool
 	Headers        map[string]string
@@ -71,26 +70,26 @@ type scenario struct {
 func scenarios() []scenario {
 	rangeHeader := map[string]string{"Range": "bytes=0-65535"}
 	return []scenario{
-		{Name: "health", Method: "GET", NodePath: "/health", GoPath: "/health"},
-		{Name: "feed_recent", Method: "GET", NodePath: "/api/feed?sort=recent&limit=24", GoPath: "/api/v1/feed?sort=recent&limit=24", Verify: verifyItems},
-		{Name: "feed_top", Method: "GET", NodePath: "/api/feed?sort=top&limit=24", GoPath: "/api/v1/feed?sort=top&limit=24", Verify: verifyItems},
-		{Name: "feed_recommended_auth", Method: "GET", NodePath: "/api/feed?sort=recommended&limit=24", GoPath: "/api/v1/feed?sort=recommended&limit=24", Auth: true, Verify: verifyItems},
-		{Name: "clip_detail", Method: "GET", NodePath: "/api/clips/{clip}", GoPath: "/api/v1/clips/{clip}", Vary: varyClip, Verify: verifyObject},
-		{Name: "clip_detail_auth", Method: "GET", NodePath: "/api/clips/{clip}", GoPath: "/api/v1/clips/{clip}", Auth: true, Vary: varyClip, Verify: verifyObject},
-		{Name: "session", Method: "GET", NodePath: "/api/auth/session", GoPath: "/api/v1/auth/session", Auth: true, Verify: verifyObject},
-		{Name: "search", Method: "GET", NodePath: "/api/search?q={q}", GoPath: "/api/v1/search?q={q}", Vary: varySearch, Verify: verifySearch},
-		{Name: "games_list", Method: "GET", NodePath: "/api/games?limit=24", GoPath: "/api/v1/games?limit=24", Verify: verifyItems},
-		{Name: "game_detail", Method: "GET", NodePath: "/api/games/{slug}", GoPath: "/api/v1/games/{slug}", Vary: varySlug, Verify: verifyObject},
-		{Name: "profile", Method: "GET", NodePath: "/api/users/{username}", GoPath: "/api/v1/users/{username}", Vary: varyUsername, Verify: verifyObject},
-		{Name: "profile_clips", Method: "GET", NodePath: "/api/users/{username}/media?limit=24", GoPath: "/api/v1/users/{username}/clips?limit=24", Vary: varyUsername, Verify: verifyItems},
-		{Name: "tag_clips", Method: "GET", NodePath: "/api/tags/{tag}/clips", GoPath: "/api/v1/tags/{tag}/clips", Vary: varyTag, Verify: verifyItems},
-		{Name: "thumbnail", Method: "GET", NodePath: "/api/clips/{clip}/thumbnail", GoPath: "/api/v1/clips/{clip}/media/thumbnail", Vary: varyClip},
-		{Name: "thumbnail_webp", Method: "GET", NodePath: "/api/clips/{clip}/thumbnail?w=320", GoPath: "/api/v1/clips/{clip}/media/thumbnail?w=320", Vary: varyClip},
-		{Name: "rendition_range", Method: "GET", NodePath: "/api/clips/{clip}/rendition/720p/file.mp4", GoPath: "/api/v1/clips/{clip}/media/renditions/720p", Headers: rangeHeader, Vary: varyClip},
-		{Name: "rendition_full", Method: "GET", NodePath: "/api/clips/{clip}/rendition/720p/file.mp4", GoPath: "/api/v1/clips/{clip}/media/renditions/720p", Vary: varyClip},
+		{Name: "health", Method: "GET", Path: "/health"},
+		{Name: "feed_recent", Method: "GET", Path: "/api/v1/feed?sort=recent&limit=24", Verify: verifyItems},
+		{Name: "feed_top", Method: "GET", Path: "/api/v1/feed?sort=top&limit=24", Verify: verifyItems},
+		{Name: "feed_recommended_auth", Method: "GET", Path: "/api/v1/feed?sort=recommended&limit=24", Auth: true, Verify: verifyItems},
+		{Name: "clip_detail", Method: "GET", Path: "/api/v1/clips/{clip}", Vary: varyClip, Verify: verifyObject},
+		{Name: "clip_detail_auth", Method: "GET", Path: "/api/v1/clips/{clip}", Auth: true, Vary: varyClip, Verify: verifyObject},
+		{Name: "session", Method: "GET", Path: "/api/v1/auth/session", Auth: true, Verify: verifyObject},
+		{Name: "search", Method: "GET", Path: "/api/v1/search?q={q}", Vary: varySearch, Verify: verifySearch},
+		{Name: "games_list", Method: "GET", Path: "/api/v1/games?limit=24", Verify: verifyItems},
+		{Name: "game_detail", Method: "GET", Path: "/api/v1/games/{slug}", Vary: varySlug, Verify: verifyObject},
+		{Name: "profile", Method: "GET", Path: "/api/v1/users/{username}", Vary: varyUsername, Verify: verifyObject},
+		{Name: "profile_clips", Method: "GET", Path: "/api/v1/users/{username}/clips?limit=24", Vary: varyUsername, Verify: verifyItems},
+		{Name: "tag_clips", Method: "GET", Path: "/api/v1/tags/{tag}/clips", Vary: varyTag, Verify: verifyItems},
+		{Name: "thumbnail", Method: "GET", Path: "/api/v1/clips/{clip}/media/thumbnail", Vary: varyClip},
+		{Name: "thumbnail_webp", Method: "GET", Path: "/api/v1/clips/{clip}/media/thumbnail?w=320", Vary: varyClip},
+		{Name: "rendition_range", Method: "GET", Path: "/api/v1/clips/{clip}/media/renditions/720p", Headers: rangeHeader, Vary: varyClip},
+		{Name: "rendition_full", Method: "GET", Path: "/api/v1/clips/{clip}/media/renditions/720p", Vary: varyClip},
 		// Authenticated on purpose: anonymous views are rate limited to 60 per
 		// address per 10 minutes, which would make the scenario measure 429s.
-		{Name: "view", Method: "POST", NodePath: "/api/clips/{clip}/view", GoPath: "/api/v1/clips/{clip}/views", Auth: true, RotateSessions: true, Vary: varyClip},
+		{Name: "view", Method: "POST", Path: "/api/v1/clips/{clip}/views", Auth: true, RotateSessions: true, Vary: varyClip},
 	}
 }
 
@@ -136,7 +135,7 @@ type memorySummary struct {
 }
 
 type resultsFile struct {
-	Target      string           `json:"target"`
+	Label       string           `json:"label"`
 	GeneratedAt string           `json:"generated_at"`
 	BaseURL     string           `json:"base_url"`
 	PID         int              `json:"pid"`
@@ -156,7 +155,7 @@ type driveResult struct {
 
 func runBench(_ context.Context, args []string) error {
 	fl := flag.NewFlagSet("run", flag.ContinueOnError)
-	target := fl.String("target", "", "node or go")
+	label := fl.String("label", "", "name recorded in the results, such as baseline")
 	baseURL := fl.String("base-url", "", "server base URL")
 	pid := fl.Int("pid", 0, "server process id")
 	storage := fl.String("storage", "", "storage root written by seed")
@@ -168,11 +167,8 @@ func runBench(_ context.Context, args []string) error {
 	if err := fl.Parse(args); err != nil {
 		return err
 	}
-	if *target != "node" && *target != "go" {
-		return errors.New("--target must be node or go")
-	}
-	if *baseURL == "" || *storage == "" || *out == "" || *pid <= 0 {
-		return errors.New("run needs --base-url, --pid, --storage and --out")
+	if *label == "" || *baseURL == "" || *storage == "" || *out == "" || *pid <= 0 {
+		return errors.New("run needs --label, --base-url, --pid, --storage and --out")
 	}
 	if *duration <= 0 || *warmup < 0 || *concurrency <= 0 {
 		return errors.New("--duration and --concurrency must be positive; --warmup may be zero")
@@ -214,7 +210,7 @@ func runBench(_ context.Context, args []string) error {
 	}
 
 	results := resultsFile{
-		Target:      *target,
+		Label:       *label,
 		GeneratedAt: time.Now().UTC().Format(time.RFC3339),
 		BaseURL:     *baseURL,
 		PID:         *pid,
@@ -229,8 +225,8 @@ func runBench(_ context.Context, args []string) error {
 
 	failures := 0
 	for _, sc := range selected {
-		path := sc.path(*target, data, 0)
-		verifyErr := verifyScenario(client, *baseURL, *target, sc, data, sessions.Tokens)
+		path := sc.path(data, 0)
+		verifyErr := verifyScenario(client, *baseURL, sc, data, sessions.Tokens)
 		if verifyErr != nil {
 			failures++
 			fmt.Fprintf(os.Stderr, "verify FAIL %-22s %s %s\n  %v\n", sc.Name, sc.Method, path, verifyErr)
@@ -247,7 +243,7 @@ func runBench(_ context.Context, args []string) error {
 
 		if *warmup > 0 {
 			warmCtx, cancel := context.WithTimeout(context.Background(), *warmup)
-			_ = drive(warmCtx, client, *baseURL, *target, sc, data, *concurrency, sessions.Tokens)
+			_ = drive(warmCtx, client, *baseURL, sc, data, *concurrency, sessions.Tokens)
 			cancel()
 		}
 
@@ -257,7 +253,7 @@ func runBench(_ context.Context, args []string) error {
 		}
 		stopSampling := samplePeakRSS(*pid)
 		ctx, cancel := context.WithTimeout(context.Background(), *duration)
-		dr := drive(ctx, client, *baseURL, *target, sc, data, *concurrency, sessions.Tokens)
+		dr := drive(ctx, client, *baseURL, sc, data, *concurrency, sessions.Tokens)
 		cancel()
 		peak := stopSampling()
 		cpuEnd, err := readCPU(*pid)
@@ -363,11 +359,8 @@ func selectScenarios(all []scenario, only string) ([]scenario, error) {
 	return selected, nil
 }
 
-func (sc scenario) path(target string, data seedData, n int) string {
-	path := sc.NodePath
-	if target == "go" {
-		path = sc.GoPath
-	}
+func (sc scenario) path(data seedData, n int) string {
+	path := sc.Path
 	switch sc.Vary {
 	case varyClip:
 		path = strings.ReplaceAll(path, "{clip}", data.ClipIDs[n%len(data.ClipIDs)])
@@ -409,8 +402,8 @@ func newRequest(ctx context.Context, method, rawURL string, sc scenario, tokens 
 	return req, nil
 }
 
-func verifyScenario(client *http.Client, baseURL, target string, sc scenario, data seedData, tokens []string) error {
-	path := sc.path(target, data, 0)
+func verifyScenario(client *http.Client, baseURL string, sc scenario, data seedData, tokens []string) error {
+	path := sc.path(data, 0)
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	req, err := newRequest(ctx, sc.Method, baseURL+path, sc, tokens, 0)
@@ -487,7 +480,7 @@ func checkVerify(body []byte, kind verifyKind) error {
 	return nil
 }
 
-func drive(ctx context.Context, client *http.Client, baseURL, target string, sc scenario, data seedData, concurrency int, tokens []string) driveResult {
+func drive(ctx context.Context, client *http.Client, baseURL string, sc scenario, data seedData, concurrency int, tokens []string) driveResult {
 	var seq atomic.Int64
 	start := time.Now()
 	var wg sync.WaitGroup
@@ -502,7 +495,7 @@ func drive(ctx context.Context, client *http.Client, baseURL, target string, sc 
 					break
 				}
 				n := int(seq.Add(1) - 1)
-				path := sc.path(target, data, n)
+				path := sc.path(data, n)
 				req, err := newRequest(ctx, sc.Method, baseURL+path, sc, tokens, n)
 				if err != nil {
 					local.Errors++
@@ -733,7 +726,7 @@ func printTable(results resultsFile) {
 	}
 	w.Flush()
 	fmt.Printf("\nmemory %s: idle RSS %.1f MiB, peak RSS %.1f MiB, final RSS %.1f MiB (HWM %.1f MiB)\n",
-		results.Target,
+		results.Label,
 		float64(results.Memory.IdleRSSBytes)/(1024*1024),
 		float64(results.Memory.PeakRSSBytes)/(1024*1024),
 		float64(results.Memory.FinalRSSBytes)/(1024*1024),

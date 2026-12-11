@@ -20,13 +20,6 @@ let
   packagesForSystem =
     self.packages.${pkgs.stdenv.hostPlatform.system}
       or (throw "alloy only packages x86_64-linux for now");
-  defaultPackage =
-    {
-      node = packagesForSystem.default;
-      go = packagesForSystem.alloy-server;
-    }
-    .${cfg.implementation};
-
   systemdDirectoryName =
     root: path:
     let
@@ -80,10 +73,9 @@ let
     if effectivePublicServerUrl == null then "" else effectivePublicServerUrl;
   # Set at exec, after systemd applies environment and environmentFile, so
   # neither can lower production mode or replace the asserted HTTPS origin.
-  # The Node server reads NODE_ENV; the Go server reads ALLOY_ENV first.
+  # ALLOY_ENV decides the mode; the server reads NODE_ENV only without it.
   serverStart = pkgs.writeShellScript "${name}-start" ''
     exec ${pkgs.coreutils}/bin/env \
-      NODE_ENV=production \
       ALLOY_ENV=production \
       PUBLIC_SERVER_URL=${lib.escapeShellArg publicServerUrlForService} \
       ${lib.getExe cfg.package}
@@ -101,11 +93,10 @@ let
       ml.host;
   mlListensOnLoopback = lib.hasPrefix "127." ml.host || ml.host == "::1" || ml.host == "localhost";
   hasAccelerationDevices = cfg.accelerationDevices != [ ];
-  # Sandboxing the Go server runs under. V8 rules some of it out for the
-  # Node server, which keeps its sandbox. Everything here also holds for the
-  # ffmpeg children, which inherit it; nix/module-go-vm-test.nix transcodes
-  # an upload under it.
-  goSandbox = {
+  # Sandboxing the server runs under. Everything here also holds for the
+  # ffmpeg children, which inherit it; nix/module-test.nix transcodes an
+  # upload under it.
+  sandbox = {
     # Port 2552 needs no capability and the service never changes users.
     CapabilityBoundingSet = "";
     AmbientCapabilities = "";
@@ -140,42 +131,31 @@ let
   # GPU drivers are the exception: the NVIDIA stack reads /proc/driver and
   # JIT-compiles kernels into writable executable memory, and the module
   # test cannot exercise any of them. With acceleration devices both stay
-  # off. Go needs neither; the packaged software ffmpeg transcodes under
-  # both in the module test.
+  # off. The server needs neither; the packaged software ffmpeg transcodes
+  # under both in the module test.
   // lib.optionalAttrs (!hasAccelerationDevices) {
     ProcSubset = "pid";
     MemoryDenyWriteExecute = true;
   };
 in
 {
+  imports = [
+    (lib.mkRemovedOptionModule [ "services" name "implementation" ] ''
+      The Go server with the SolidJS web app is the only implementation, so
+      there is nothing left to choose. The "node" implementation (the
+      TypeScript server and the React web app) was removed; the Go server
+      continues from its database and storage.
+    '')
+  ];
+
   options.services.${name} = {
     enable = lib.mkEnableOption "Alloy";
 
-    implementation = lib.mkOption {
-      type = lib.types.enum [
-        "node"
-        "go"
-      ];
-      default = "node";
-      description = ''
-        Which server the default package runs. "node" is the TypeScript
-        server with the legacy React web app. "go" is its Go rewrite
-        (packages.alloy-server), which serves the versioned /api/v1 API and
-        the SolidJS web app (packages.alloy-web). Both read the same
-        environment, but the two web apps use different APIs, so switching
-        changes the web app too. The Go server runs under a
-        stricter systemd sandbox (no capabilities, a system call filter,
-        restricted address families, protected kernel interfaces, and, when
-        accelerationDevices is empty, no writable executable memory). Set
-        this to "go" too when package is a Go build.
-      '';
-    };
-
     package = lib.mkOption {
       type = lib.types.package;
-      default = defaultPackage.override { ffmpegPackage = cfg.ffmpegPackage; };
-      defaultText = lib.literalExpression ''inputs.alloy.packages.''${pkgs.stdenv.hostPlatform.system}.''${if config.services.${name}.implementation == "go" then "alloy-server" else "default"}.override { ffmpegPackage = config.services.${name}.ffmpegPackage; }'';
-      description = "Alloy package to run. Overrides implementation.";
+      default = packagesForSystem.alloy.override { ffmpegPackage = cfg.ffmpegPackage; };
+      defaultText = lib.literalExpression ''inputs.alloy.packages.''${pkgs.stdenv.hostPlatform.system}.alloy.override { ffmpegPackage = config.services.${name}.ffmpegPackage; }'';
+      description = "Alloy package to run.";
     };
 
     ffmpegPackage = lib.mkOption {
@@ -460,8 +440,7 @@ in
           Base URL of the alloy-ml classifier Alloy asks for game suggestions
           (ALLOY_ML_URL, with model as ALLOY_ML_MODEL). Null turns the
           feature off. Set only this, without enable, to use a classifier
-          that runs elsewhere. Only the Go server reads it; set
-          ALLOY_ML_TIMEOUT_MS through environment.
+          that runs elsewhere. Set ALLOY_ML_TIMEOUT_MS through environment.
         '';
       };
     };
@@ -510,6 +489,11 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    warnings = lib.optional (hasEnv "ALLOY_MIGRATIONS_DIR") ''
+      services.${name}.environment.ALLOY_MIGRATIONS_DIR is no longer read:
+      the migrations are embedded in the server. Remove it.
+    '';
+
     assertions = [
       {
         assertion = pkgs.stdenv.hostPlatform.system == "x86_64-linux";
@@ -631,7 +615,7 @@ in
           StateDirectory = lib.mkIf (managedStateDirectory != null) managedStateDirectory;
           ReadWritePaths = serverExternalWritePaths;
         }
-        // lib.optionalAttrs (cfg.implementation == "go") goSandbox
+        // sandbox
         // lib.optionalAttrs (cfg.tasksMax != null) {
           TasksMax = cfg.tasksMax;
         }
@@ -691,7 +675,7 @@ in
         RestartSec = 5;
         UMask = "0077";
 
-        # The Go server's sandbox (goSandbox above), with three differences.
+        # The server's sandbox (sandbox above), with three differences.
         # MemoryDenyWriteExecute is off: nixpkgs' ONNX Runtime has the
         # OpenVINO provider, which alloy-ml prefers and which JIT-compiles
         # its kernels; under it the first /predict fails ("can't protect").
