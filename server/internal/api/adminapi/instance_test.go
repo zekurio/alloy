@@ -19,12 +19,16 @@ func TestGetInstance(t *testing.T) {
 		t.Errorf("Vary %q, want none", vary)
 	}
 	var body struct {
-		Version      string              `json:"version"`
-		UploadLimits config.UploadLimits `json:"uploadLimits"`
+		Version                   string              `json:"version"`
+		UploadLimits              config.UploadLimits `json:"uploadLimits"`
+		GameIdentificationEnabled *bool               `json:"gameIdentificationEnabled"`
 	}
 	res.JSON(t, &body)
 	if body.Version != testVersion || body.UploadLimits != f.config.UploadLimits() {
 		t.Errorf("body %+v", body)
+	}
+	if body.GameIdentificationEnabled == nil || *body.GameIdentificationEnabled {
+		t.Errorf("gameIdentificationEnabled without a classifier: %s", res.Body)
 	}
 
 	// Admin changes apply immediately.
@@ -34,6 +38,40 @@ func TestGetInstance(t *testing.T) {
 	f.anon.Get("/api/v1/instance").Expect(t, http.StatusOK).JSON(t, &body)
 	if body.UploadLimits.AvatarMaxBytes != 12345 {
 		t.Errorf("avatarMaxBytes %d after save", body.UploadLimits.AvatarMaxBytes)
+	}
+}
+
+// gameIdentificationEnabled follows the admin setting from the next request
+// on: enabled, with a classifier URL.
+func TestGetInstanceFollowsGameIdentification(t *testing.T) {
+	f := newFixture(t)
+	enabled := func() bool {
+		t.Helper()
+		var body struct {
+			GameIdentificationEnabled bool `json:"gameIdentificationEnabled"`
+		}
+		spectest.Check(t, f.anon.Get("/api/v1/instance").Expect(t, http.StatusOK), "getInstance").JSON(t, &body)
+		return body.GameIdentificationEnabled
+	}
+	steps := []struct {
+		patch map[string]any
+		want  bool
+	}{
+		{map[string]any{"url": "http://ml.internal:3003"}, true},
+		{map[string]any{"model": "local-bundle"}, true},
+		{map[string]any{"enabled": false}, false},
+		{map[string]any{"enabled": true, "url": nil}, false},
+		{map[string]any{"url": "http://ml.internal:3003"}, true},
+		{map[string]any{"url": " "}, false},
+	}
+	if enabled() {
+		t.Fatal("enabled without a classifier URL")
+	}
+	for _, step := range steps {
+		f.admin.Do(http.MethodPatch, "/api/v1/admin/config/game-identification", step.patch).Expect(t, http.StatusOK)
+		if got := enabled(); got != step.want {
+			t.Fatalf("after %v: gameIdentificationEnabled = %v, want %v", step.patch, got, step.want)
+		}
 	}
 }
 

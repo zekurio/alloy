@@ -4600,6 +4600,83 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         "500": { $ref: "#/components/responses/Internal" }
 
+  /games/identify:
+    post:
+      operationId: identifyGame
+      tags: [discovery]
+      summary: Suggest the game shown in frames of an upload
+      description: |
+        Upload-time game suggestions. The client sends a few downscaled frames
+        of the file being uploaded; the server forwards them to the configured
+        `alloy-ml` classifier and matches its predictions to games.
+
+        Only available while the admin setting `gameIdentification` is
+        enabled and has a classifier `url`; `getInstance` reports that as
+        `gameIdentificationEnabled`. Otherwise the operation answers
+        `503 game_identification_disabled`. The classifier is asked for the
+        configured `gameIdentification.model`.
+
+        Request: `multipart/form-data` with 1 to 5 files in the repeated
+        field `frames`. Each is a JPEG, PNG or WebP of at most 2 MiB and at
+        most 4,194,304 pixels whose bytes match its declared type
+        (`400 invalid_image`). The whole body is limited to 10 MiB
+        (`413 payload_too_large`). Frames are not stored.
+
+        All frames count as one clip: the classifier averages over them and
+        returns up to 5 predictions, best first. When it judges the frames to
+        show none of the games it knows, `isOutOfDistribution` is `true` and
+        `items` is empty.
+
+        Per prediction, first match wins:
+        1. a catalogue row whose name equals the predicted name or one of its
+           aliases, compared exactly (case-insensitive) and then normalised as
+           in `lookupGames` → `game`;
+        2. a SteamGridDB autocomplete result for the predicted name with the
+           same exact or normalised name, then one matching an alias, else the
+           best-ranked result → `catalogMatch`, with `iconUrl` or `logoUrl`
+           filled in;
+        3. otherwise both are `null` and the suggestion cannot be picked.
+
+        No catalogue row is created: the client passes `catalogMatch.id` to
+        `resolveGame` when the user picks that suggestion. SteamGridDB errors
+        never fail the request; the suggestion keeps `catalogMatch: null`.
+
+        Classifier failures: `503 upstream_unavailable` when it cannot be
+        reached, times out (`ALLOY_ML_TIMEOUT_MS`, default 10 s) or answers
+        5xx, which includes the time it spends downloading a model it does
+        not have yet; `502 upstream_error` for any other status or an
+        unusable body.
+      security:
+        - sessionCookie: []
+      x-browse-gated: true
+      x-rate-limit: "20 per minute per user"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: "#/components/schemas/IdentifyGameRequest" }
+            encoding:
+              frames: { contentType: "image/jpeg, image/png, image/webp" }
+      responses:
+        "200":
+          description: Suggestions, best first.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IdentifyGameResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/Internal" }
+        "502": { $ref: "#/components/responses/BadGateway" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+      x-error-codes:
+        "400": [invalid_image]
+        "503": [game_identification_disabled]
+
   /games/{slug}:
     get:
       operationId: getGame
@@ -5671,7 +5748,8 @@ paths:
         editable setting falls back to.
 
         **Resolution model.** Every editable section (`auth`, `oidc`,
-        `appearance`, `transcoding`, `uploadLimits`, `limits`) resolves as:
+        `appearance`, `transcoding`, `uploadLimits`, `limits`,
+        `gameIdentification`) resolves as:
         built-in default → `ALLOY_*` environment variable, if set → value
         saved by an admin, if any. `storage` and `authBaseURL` come from the
         deployment environment only and are read-only.
@@ -5691,8 +5769,9 @@ paths:
           `/admin/config/oidc`) lay the body over the defaults: a field left
           out of the body is reset.
         - PATCH sections (`/admin/config/auth`, `/admin/config/appearance`,
-          `/admin/config/transcoding`) lay the body over the current values:
-          send the field's value from `defaults` to reset it.
+          `/admin/config/transcoding`, `/admin/config/game-identification`)
+          lay the body over the current values: send the field's value from
+          `defaults` to reset it.
         There is no other reset operation.
 
         Saved values that no longer validate (for example after an
@@ -5978,6 +6057,99 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "500": { $ref: "#/components/responses/Internal" }
+
+  /admin/config/game-identification:
+    patch:
+      operationId: updateAdminGameIdentificationConfig
+      tags: [admin]
+      summary: Change the game classifier and its model
+      description: |
+        Partial update of `enabled`, `url` and `model`; at least one must be
+        present (`{}` is `400 validation_failed`, "No updates provided").
+        Fields are laid over the current values; send a
+        `defaults.gameIdentification` value to reset that field.
+
+        `url` and `model` are trimmed. `url` must be an absolute `http` or
+        `https` URL without userinfo, query or fragment; a trailing slash is
+        dropped; `null` or a blank string removes it. `model` names what the
+        classifier loads:
+        - a Hugging Face repository, `owner/name`, optionally with
+          `@revision` (a branch, tag or commit). The classifier downloads
+          `model.onnx`, `model_config.json` and `labels.json` from the
+          repository's root the first time the model is used and keeps them
+          on its disk;
+        - or a plain name without `/`: a bundle that was placed in the
+          classifier's model directory by hand. It is never downloaded.
+
+        Takes effect for the next `identifyGame` request and in
+        `getInstance`. Nothing is sent to the classifier by the save itself;
+        `getAdminGameIdentificationStatus` reports on the new model and
+        makes the classifier fetch it.
+      security:
+        - sessionCookie: []
+      x-required-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              {
+                $ref: "#/components/schemas/UpdateAdminGameIdentificationConfigRequest",
+              }
+      responses:
+        "200":
+          description: The whole runtime configuration after the save.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminConfig" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "500": { $ref: "#/components/responses/Internal" }
+
+  /admin/game-identification/status:
+    get:
+      operationId: getAdminGameIdentificationStatus
+      tags: [admin]
+      summary: Ask the classifier whether the configured model is ready
+      description: |
+        Reports whether upload-time game suggestions can work right now, for
+        the current `gameIdentification` settings.
+
+        Without asking the classifier: `disabled` when `enabled` is false,
+        else `unconfigured` when there is no `url`.
+
+        Otherwise the server asks the classifier to prepare the configured
+        model and reports what it answers. Preparing a Hugging Face model
+        that is not on the classifier's disk starts its download in the
+        background, so this operation is also what fetches a newly chosen
+        model: clients poll it while the state is `downloading`.
+        - `ready`: the model's files are on the classifier's disk;
+          `modelInfo` describes it.
+        - `downloading`: the classifier is fetching the model.
+        - `failed`: the classifier cannot provide the model (the repository
+          or one of the three files does not exist, the download failed, the
+          classifier is offline, a hand-placed bundle is missing, or the
+          bundle does not load); `message` says which. The classifier
+          retries a failed download when asked again after a minute.
+        - `unreachable`: the classifier did not answer within 5 s or
+          answered with an error; `message` says which.
+
+        Never answers `502` or `503` for a classifier failure; those are
+        states.
+      security:
+        - sessionCookie: []
+      x-required-role: admin
+      responses:
+        "200":
+          description: The classifier's state for the configured model.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GameIdentificationStatus" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "500": { $ref: "#/components/responses/Internal" }
 
   /admin/transcoding/capabilities:
@@ -8501,16 +8673,76 @@ components:
           maxItems: 50
           items: { $ref: "#/components/schemas/GameNameLookupResult" }
 
+    IdentifyGameRequest:
+      type: object
+      required: [frames]
+      properties:
+        frames:
+          type: array
+          minItems: 1
+          maxItems: 5
+          description: Frames of one upload, each a JPEG, PNG or WebP of at most 2 MiB.
+          items: { type: string, format: binary }
+
+    GameIdentifySuggestion:
+      type: object
+      description: One classifier prediction and the game it was matched to.
+      required: [name, slug, confidence, steamAppId, game, catalogMatch]
+      properties:
+        name:
+          type: string
+          description: The classifier's name for the game.
+        slug:
+          type: string
+          description: The classifier's label for the game, unique within one response. Not a catalogue slug.
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Calibrated probability of this prediction.
+        steamAppId:
+          type: [integer, "null"]
+          description: Steam app id of the predicted game, `null` for games not on Steam.
+        game:
+          oneOf:
+            - $ref: "#/components/schemas/GameRef"
+            - type: "null"
+          description: The matching catalogue row, when the instance already has one.
+        catalogMatch:
+          oneOf:
+            - $ref: "#/components/schemas/CatalogGameSearchResult"
+            - type: "null"
+          description: The matching SteamGridDB game when `game` is `null`; pass its `id` to `resolveGame`.
+
+    IdentifyGameResponse:
+      type: object
+      required: [modelName, isOutOfDistribution, items]
+      properties:
+        modelName:
+          type: string
+          description: Name of the classifier model that answered.
+          examples: ["alloy-game-v1"]
+        isOutOfDistribution:
+          type: boolean
+          description: "`true` when the frames look like none of the games the model knows; `items` is then empty."
+        items:
+          type: array
+          maxItems: 5
+          items: { $ref: "#/components/schemas/GameIdentifySuggestion" }
+
     InstanceInfo:
       type: object
       description: Public, unauthenticated instance metadata.
-      required: [version, uploadLimits]
+      required: [version, uploadLimits, gameIdentificationEnabled]
       properties:
         version:
           type: string
           description: Informational application SemVer, from the server's package version.
           examples: ["0.1.0"]
         uploadLimits: { $ref: "#/components/schemas/UploadLimits" }
+        gameIdentificationEnabled:
+          type: boolean
+          description: Whether `identifyGame` is available, that is whether game identification is enabled and has a classifier URL. Says nothing about the classifier being reachable right now.
 
     UploadLimits:
       type: object
@@ -9053,6 +9285,7 @@ components:
           storage,
           appearance,
           transcoding,
+          gameIdentification,
           defaults,
           authBaseURL,
         ]
@@ -9072,6 +9305,8 @@ components:
         storage: { $ref: "#/components/schemas/StorageConfig" }
         appearance: { $ref: "#/components/schemas/AppearanceConfig" }
         transcoding: { $ref: "#/components/schemas/TranscodingConfig" }
+        gameIdentification:
+          { $ref: "#/components/schemas/GameIdentificationConfig" }
         defaults: { $ref: "#/components/schemas/AdminConfigDefaults" }
         authBaseURL:
           type: string
@@ -9099,6 +9334,7 @@ components:
           uploadLimits,
           appearance,
           transcoding,
+          gameIdentification,
         ]
       properties:
         openRegistrations: { type: boolean }
@@ -9112,6 +9348,89 @@ components:
         uploadLimits: { $ref: "#/components/schemas/UploadLimits" }
         appearance: { $ref: "#/components/schemas/AppearanceConfig" }
         transcoding: { $ref: "#/components/schemas/TranscodingConfig" }
+        gameIdentification:
+          { $ref: "#/components/schemas/GameIdentificationConfig" }
+
+    GameIdentificationConfig:
+      type: object
+      description: |
+        Upload-time game suggestions from an `alloy-ml` classifier. They are
+        on while `enabled` is true and `url` is set.
+      required: [enabled, url, model]
+      properties:
+        enabled:
+          type: boolean
+          description: Built-in default true. Has no effect without a `url`.
+        url:
+          type: [string, "null"]
+          format: uri
+          description: Base URL of the `alloy-ml` classifier, without a trailing slash; null when there is none. Built-in default null (`ALLOY_ML_URL`).
+        model:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{0,95}(/[A-Za-z0-9][A-Za-z0-9._-]{0,95})?(@[A-Za-z0-9][A-Za-z0-9._-]{0,63})?$"
+          description: |
+            The model the classifier is asked for: a Hugging Face repository
+            (`owner/name`, optionally `@revision`) that it downloads on first
+            use, or a plain name for a bundle placed in its model directory
+            by hand. Built-in default `zekurio/alloy-game-classifier-v1`
+            (`ALLOY_ML_MODEL`).
+          examples: ["zekurio/alloy-game-classifier-v1"]
+
+    UpdateAdminGameIdentificationConfigRequest:
+      type: object
+      description: At least one property is required. `url` and `model` are trimmed before validation.
+      minProperties: 1
+      properties:
+        enabled: { type: boolean }
+        url:
+          type: [string, "null"]
+          description: An absolute `http` or `https` URL without userinfo, query or fragment. Null or a blank string removes it.
+        model:
+          type: string
+          description: Must match the pattern of `GameIdentificationConfig.model` after trimming.
+
+    GameIdentificationStatus:
+      type: object
+      description: Whether upload-time game suggestions can work right now. See `getAdminGameIdentificationStatus` for the states.
+      required: [state, model, serviceVersion, message, modelInfo]
+      properties:
+        state:
+          type: string
+          enum:
+            [disabled, unconfigured, unreachable, downloading, ready, failed]
+        model:
+          type: string
+          description: The configured model this status is about.
+        serviceVersion:
+          type: [string, "null"]
+          description: The classifier's version; null when it was not asked or did not answer.
+        message:
+          type: [string, "null"]
+          description: Why, in the classifier's or the server's words, for `failed` and `unreachable`; null otherwise. English, for admins; not a stable code.
+        modelInfo:
+          description: The model's own description; null unless `state` is `ready`.
+          oneOf:
+            - { $ref: "#/components/schemas/GameIdentificationModelInfo" }
+            - { type: "null" }
+
+    GameIdentificationModelInfo:
+      type: object
+      description: Read from the model bundle's `model_config.json`.
+      required: [name, classes, trainedAt]
+      properties:
+        name:
+          type: string
+          description: The name the bundle gives itself; not necessarily the configured `model`.
+        classes:
+          type: integer
+          minimum: 1
+          description: How many games the model can tell apart.
+        trainedAt:
+          type: [string, "null"]
+          format: date-time
+          description: When the model was trained, if the bundle says.
 
     OidcTokenAuthMethod:
       type: string

@@ -26,6 +26,7 @@ import (
 	"github.com/zekurio/alloy/server/internal/httpx"
 	"github.com/zekurio/alloy/server/internal/logx"
 	"github.com/zekurio/alloy/server/internal/media"
+	"github.com/zekurio/alloy/server/internal/ml"
 	"github.com/zekurio/alloy/server/internal/spectest"
 	"github.com/zekurio/alloy/server/internal/storage"
 	"github.com/zekurio/alloy/server/internal/testutil"
@@ -51,6 +52,7 @@ type fixture struct {
 	tools    *media.Tools
 	sgdb     *fakeSGDB
 	router   *httpx.Router
+	deps     adminapi.Deps
 	anon     *testutil.Client
 	admin    *testutil.Client
 	user     *testutil.Client
@@ -103,15 +105,16 @@ func newFixture(t *testing.T) *fixture {
 	t.Cleanup(f.games.Close)
 
 	var adminAccess sync.Mutex
-	api := adminapi.New(adminapi.Deps{
-		Pool:     f.pool,
-		Config:   f.config,
-		Sessions: testutil.Sessions(f.pool),
-		Games:    f.games,
-		Storage:  f.storage,
-		Media:    f.tools,
-		Logger:   logx.Discard(),
-		Version:  testVersion,
+	f.deps = adminapi.Deps{
+		Pool:       f.pool,
+		Config:     f.config,
+		Sessions:   testutil.Sessions(f.pool),
+		Games:      f.games,
+		Storage:    f.storage,
+		Media:      f.tools,
+		Classifier: ml.NewClient(ml.Options{}),
+		Logger:     logx.Discard(),
+		Version:    testVersion,
 		WithAdminAccess: func(ctx context.Context, fn func() error) error {
 			adminAccess.Lock()
 			defer adminAccess.Unlock()
@@ -135,7 +138,8 @@ func newFixture(t *testing.T) *fixture {
 		},
 		PublicAuthConfig: func() any { return publicAuthConfig(f.config) },
 		TempDir:          f.tempDir,
-	})
+	}
+	api := adminapi.New(f.deps)
 	f.router = httpx.NewRouter("/api/v1")
 	api.Register(f.router)
 	api.RegisterInstanceAuth(f.router)

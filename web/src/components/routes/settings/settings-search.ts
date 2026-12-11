@@ -272,6 +272,30 @@ const CATEGORIES = [
     ],
   },
   {
+    id: "admin/game-suggestions",
+    group: "admin",
+    label: message("Game suggestions"),
+    title: message("Game suggestions"),
+    description: message(
+      "The classifier that suggests the game of a new upload, and its model.",
+    ),
+    options: [
+      message("Classifier"),
+      message("Classifier URL"),
+      message("Model"),
+      message("Status"),
+    ],
+    aliases: [
+      alias("alloy-ml"),
+      alias("machine learning", message("Classifier")),
+      alias("game detection", message("Game suggestions")),
+      alias("identify games", message("Game suggestions")),
+      alias("hugging face", message("Model")),
+      alias("huggingface", message("Model")),
+      alias("repository", message("Model")),
+    ],
+  },
+  {
     id: "admin/users",
     group: "admin",
     label: message("Users"),

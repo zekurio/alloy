@@ -1,7 +1,7 @@
 // Package adminapi serves the admin operations on games and runtime config,
-// the transcoding capability probe, and the public instance metadata
-// (getInstance, and the auth-tagged getPublicAuthConfig and
-// listLoginBackdrops through RegisterInstanceAuth).
+// the transcoding capability probe, the game classifier's status, and the
+// public instance metadata (getInstance, and the auth-tagged
+// getPublicAuthConfig and listLoginBackdrops through RegisterInstanceAuth).
 //
 // Users, invites, passkey links and webhooks are other packages' routes.
 package adminapi
@@ -19,6 +19,7 @@ import (
 	"github.com/zekurio/alloy/server/internal/games"
 	"github.com/zekurio/alloy/server/internal/httpx"
 	"github.com/zekurio/alloy/server/internal/media"
+	"github.com/zekurio/alloy/server/internal/ml"
 	"github.com/zekurio/alloy/server/internal/storage"
 )
 
@@ -35,6 +36,10 @@ type Deps struct {
 	// Version is the application version getInstance reports (the
 	// informational SemVer of the build).
 	Version string
+
+	// Classifier calls alloy-ml for getAdminGameIdentificationStatus, at the
+	// URL and for the model the config holds at that moment. Required.
+	Classifier *ml.Client
 
 	// WithAdminAccess runs fn holding the admin-access lock, which
 	// serialises everything that can take away the last admin's access
@@ -68,8 +73,8 @@ type API struct {
 // New builds the handlers. It panics when a required dependency is missing,
 // since that is a wiring bug.
 func New(deps Deps) *API {
-	if deps.WithAdminAccess == nil || deps.Lockout == nil {
-		panic("adminapi: WithAdminAccess and Lockout are required")
+	if deps.WithAdminAccess == nil || deps.Lockout == nil || deps.Classifier == nil {
+		panic("adminapi: WithAdminAccess, Lockout and Classifier are required")
 	}
 	if deps.Logger == nil {
 		deps.Logger = slog.Default()
@@ -88,8 +93,8 @@ func New(deps Deps) *API {
 	}
 }
 
-// Register adds getInstance and the admin game, config and transcoding
-// operations.
+// Register adds getInstance and the admin game, config, transcoding and
+// game identification operations.
 func (a *API) Register(r *httpx.Router) {
 	r.Handle("getInstance", http.MethodGet, "/instance", a.getInstance)
 
@@ -113,6 +118,8 @@ func (a *API) Register(r *httpx.Router) {
 	r.Handle("replaceAdminOidcConfig", http.MethodPut, "/admin/config/oidc", a.replaceOIDCConfig, admin)
 	r.Handle("updateAdminAppearanceConfig", http.MethodPatch, "/admin/config/appearance", a.updateAppearanceConfig, admin)
 	r.Handle("updateAdminTranscodingConfig", http.MethodPatch, "/admin/config/transcoding", a.updateTranscodingConfig, admin)
+	r.Handle("updateAdminGameIdentificationConfig", http.MethodPatch, "/admin/config/game-identification", a.updateGameIdentificationConfig, admin)
+	r.Handle("getAdminGameIdentificationStatus", http.MethodGet, "/admin/game-identification/status", a.getGameIdentificationStatus, admin)
 	r.Handle("getAdminTranscodingCapabilities", http.MethodGet, "/admin/transcoding/capabilities", a.getTranscodingCapabilities, admin)
 }
 

@@ -328,6 +328,234 @@ func TestLoadDropsStaleOverrides(t *testing.T) {
 	}
 }
 
+func TestGameIdentificationLayers(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	update := func(s *Store, body string) AdminConfig {
+		t.Helper()
+		cfg, err := s.UpdateGameIdentification(ctx, decode[GameIdentificationRequest](t, body))
+		if err != nil {
+			t.Fatalf("%s: %v", body, err)
+		}
+		return cfg
+	}
+
+	// Built in: on, but without a classifier, and the published model.
+	s := f.load(nil)
+	builtin := GameIdentification{Enabled: true, Model: "zekurio/alloy-game-classifier-v1"}
+	if got := s.GameIdentification(); !reflect.DeepEqual(got, builtin) || got.Active() {
+		t.Fatalf("built-in = %+v, active %v", got, got.Active())
+	}
+
+	// The environment sets the defaults.
+	vars := map[string]string{"ALLOY_ML_URL": " http://ml.internal:3003/ ", "ALLOY_ML_MODEL": "local-bundle"}
+	s = f.load(vars)
+	fromEnv := GameIdentification{Enabled: true, URL: ptr("http://ml.internal:3003"), Model: "local-bundle"}
+	if got := s.GameIdentification(); !reflect.DeepEqual(got, fromEnv) || !got.Active() || f.row("gameIdentification") != "" {
+		t.Fatalf("from environment = %+v, row = %s", got, f.row("gameIdentification"))
+	}
+
+	// A saved value wins; fields left out of the PATCH stay.
+	update(s, `{"model":" owner/name@main "}`)
+	cfg := update(s, `{"enabled":false}`)
+	saved := GameIdentification{Enabled: false, URL: ptr("http://ml.internal:3003"), Model: "owner/name@main"}
+	if !reflect.DeepEqual(cfg.GameIdentification, saved) || !reflect.DeepEqual(cfg.Defaults.GameIdentification, fromEnv) ||
+		s.GameIdentification().Active() {
+		t.Fatalf("saved = %+v, defaults = %+v", cfg.GameIdentification, cfg.Defaults.GameIdentification)
+	}
+	if got := f.row("gameIdentification"); got != `{"enabled":false,"model":"owner/name@main"}` {
+		t.Fatalf("row = %s", got)
+	}
+
+	// Saved values survive a restart and are reported as overriding env.
+	s = f.load(vars)
+	if !reflect.DeepEqual(s.GameIdentification(), saved) {
+		t.Fatalf("after reload = %+v", s.GameIdentification())
+	}
+	if logs := f.logs.String(); !strings.Contains(logs, "ALLOY_ML_MODEL is set, but a value saved in the admin settings overrides it.") ||
+		strings.Contains(logs, "ALLOY_ML_URL") {
+		t.Fatalf("override log: %s", logs)
+	}
+
+	// Removing the URL the environment sets is itself a saved value, whether
+	// it is sent as null or as a blank string.
+	for _, body := range []string{`{"url":null}`, `{"url":"  "}`} {
+		update(s, `{"url":"http://elsewhere:3003"}`)
+		if cfg := update(s, body); cfg.GameIdentification.URL != nil || !strings.Contains(f.row("gameIdentification"), `"url":null`) {
+			t.Fatalf("%s: url = %v, row = %s", body, cfg.GameIdentification.URL, f.row("gameIdentification"))
+		}
+	}
+
+	// Saving a default hands that field back to the environment, and the
+	// last one deletes the row.
+	update(s, `{"url":"http://ml.internal:3003/"}`)
+	if got := f.row("gameIdentification"); got != `{"enabled":false,"model":"owner/name@main"}` {
+		t.Fatalf("row after resetting the url = %s", got)
+	}
+	update(s, `{"enabled":true,"model":"local-bundle"}`)
+	if got := f.row("gameIdentification"); got != "" || !reflect.DeepEqual(s.GameIdentification(), fromEnv) {
+		t.Fatalf("row after resetting everything = %s, settings = %+v", got, s.GameIdentification())
+	}
+	// So a later environment change takes effect.
+	s = f.load(map[string]string{"ALLOY_ML_MODEL": "other-bundle"})
+	if got := s.GameIdentification(); got.URL != nil || got.Model != "other-bundle" {
+		t.Fatalf("after an environment change = %+v", got)
+	}
+
+	// Without the variables a saved value still applies over the built-in.
+	update(s, `{"url":"https://ml.example.com/classifier"}`)
+	s = f.load(nil)
+	want := GameIdentification{Enabled: true, URL: ptr("https://ml.example.com/classifier"), Model: builtin.Model}
+	if !reflect.DeepEqual(s.GameIdentification(), want) || !reflect.DeepEqual(s.Defaults().GameIdentification, builtin) {
+		t.Fatalf("without env = %+v", s.GameIdentification())
+	}
+}
+
+func TestGameIdentificationIgnoresInvalidSavedValues(t *testing.T) {
+	f := newFixture(t)
+	vars := map[string]string{"ALLOY_ML_URL": "http://ml.internal:3003"}
+	fromEnv := GameIdentification{Enabled: true, URL: ptr("http://ml.internal:3003"), Model: "zekurio/alloy-game-classifier-v1"}
+
+	// A value the rules refuse, a value of the wrong type, and a row that is
+	// valid once normalized.
+	for _, row := range []string{
+		`{"enabled":false,"url":"ftp://ml.internal"}`,
+		`{"enabled":false,"model":"owner/name/extra"}`,
+		`{"enabled":false,"model":7}`,
+	} {
+		f.setRow("gameIdentification", row)
+		s := f.load(vars)
+		// The whole section falls back to its defaults, valid fields included,
+		// and the row is kept for an environment that makes it valid again.
+		if got := s.GameIdentification(); !reflect.DeepEqual(got, fromEnv) {
+			t.Fatalf("%s: settings = %+v", row, got)
+		}
+		if got := f.row("gameIdentification"); got != compactJSON(t, []byte(row)) {
+			t.Fatalf("%s: row = %s", row, got)
+		}
+		if !strings.Contains(f.logs.String(), "Ignoring the saved gameIdentification settings") {
+			t.Fatalf("%s: missing log: %s", row, f.logs.String())
+		}
+	}
+
+	// The next save starts from the defaults and replaces the row.
+	s := f.load(vars)
+	if _, err := s.UpdateGameIdentification(context.Background(), decode[GameIdentificationRequest](t, `{"model":"fixed"}`)); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.row("gameIdentification"); got != `{"model":"fixed"}` || !s.GameIdentification().Enabled {
+		t.Fatalf("row = %s, settings = %+v", got, s.GameIdentification())
+	}
+
+	// Stored values are normalized like sent ones, and the row is rewritten
+	// without what equals a default.
+	f.setRow("gameIdentification", `{"url":" http://ml.internal:3003/ ","model":" bundle ","legacyField":1}`)
+	s = f.load(vars)
+	if got := s.GameIdentification(); got.Model != "bundle" || *got.URL != "http://ml.internal:3003" || f.row("gameIdentification") != `{"model":"bundle"}` {
+		t.Fatalf("settings = %+v, row = %s", got, f.row("gameIdentification"))
+	}
+}
+
+func TestGameIdentificationValidation(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	s := f.load(nil)
+	longModel := strings.Repeat("m", 96) + "/" + strings.Repeat("n", 96)
+
+	accepted := []struct {
+		body string
+		want GameIdentification
+	}{
+		{`{"url":" http://127.0.0.1:3003/ "}`, GameIdentification{Enabled: true, URL: ptr("http://127.0.0.1:3003")}},
+		{`{"url":"https://ml.example.com/classifier//"}`, GameIdentification{Enabled: true, URL: ptr("https://ml.example.com/classifier")}},
+		{`{"url":"http://[::1]:3003"}`, GameIdentification{Enabled: true, URL: ptr("http://[::1]:3003")}},
+		{`{"url":""}`, GameIdentification{Enabled: true}},
+		{`{"url":null,"enabled":false}`, GameIdentification{}},
+		{`{"enabled":true,"model":" local-bundle "}`, GameIdentification{Enabled: true, Model: "local-bundle"}},
+		{`{"model":"owner/name"}`, GameIdentification{Enabled: true, Model: "owner/name"}},
+		{`{"model":"Owner-1/name_2.x@v1.0"}`, GameIdentification{Enabled: true, Model: "Owner-1/name_2.x@v1.0"}},
+		{`{"model":"bundle@0123abc"}`, GameIdentification{Enabled: true, Model: "bundle@0123abc"}},
+		{`{"model":"` + longModel + `@main"}`, GameIdentification{Enabled: true, Model: longModel + "@main"}},
+		// Unknown fields are ignored, as everywhere.
+		{`{"model":"m","timeoutMs":5}`, GameIdentification{Enabled: true, Model: "m"}},
+	}
+	for _, tt := range accepted {
+		cfg, err := s.UpdateGameIdentification(ctx, decode[GameIdentificationRequest](t, tt.body))
+		if err != nil {
+			t.Fatalf("%s: %v", tt.body, err)
+		}
+		if tt.want.Model == "" {
+			tt.want.Model = cfg.GameIdentification.Model
+		}
+		if !reflect.DeepEqual(cfg.GameIdentification, tt.want) {
+			t.Errorf("%s: saved %+v, want %+v", tt.body, cfg.GameIdentification, tt.want)
+		}
+	}
+
+	before, row := s.GameIdentification(), f.row("gameIdentification")
+	refused := []struct {
+		body  string
+		paths []string
+	}{
+		{`{"url":"127.0.0.1:3003"}`, []string{"url"}},
+		{`{"url":"ml.internal"}`, []string{"url"}},
+		{`{"url":"/classifier"}`, []string{"url"}},
+		{`{"url":"//ml.internal:3003"}`, []string{"url"}},
+		{`{"url":"ftp://ml.internal"}`, []string{"url"}},
+		{`{"url":"unix:///run/alloy-ml.sock"}`, []string{"url"}},
+		{`{"url":"http://"}`, []string{"url"}},
+		{`{"url":"http://:3003"}`, []string{"url"}},
+		{`{"url":"http:ml.internal"}`, []string{"url"}},
+		{`{"url":"http://user@ml.internal"}`, []string{"url"}},
+		{`{"url":"http://user:secret@ml.internal"}`, []string{"url"}},
+		{`{"url":"http://ml.internal/?model=x"}`, []string{"url"}},
+		{`{"url":"http://ml.internal?"}`, []string{"url"}},
+		{`{"url":"http://ml.internal/#top"}`, []string{"url"}},
+		{`{"url":"http://ml.internal#"}`, []string{"url"}},
+		{`{"url":"http://ml internal"}`, []string{"url"}},
+		{`{"url":"http://ml.internal/a\nb"}`, []string{"url"}},
+		{`{"url":"http://ml.internal:port"}`, []string{"url"}},
+		{`{"url":"http://ml.internal/` + strings.Repeat("a", 2048) + `"}`, []string{"url"}},
+		{`{"model":""}`, []string{"model"}},
+		{`{"model":"   "}`, []string{"model"}},
+		{`{"model":null}`, []string{"model"}},
+		{`{"model":"owner/name/extra"}`, []string{"model"}},
+		{`{"model":"/name"}`, []string{"model"}},
+		{`{"model":"owner/"}`, []string{"model"}},
+		{`{"model":"owner/name@"}`, []string{"model"}},
+		{`{"model":"owner/name@a@b"}`, []string{"model"}},
+		{`{"model":".hidden"}`, []string{"model"}},
+		{`{"model":"../escape"}`, []string{"model"}},
+		{`{"model":"owner name"}`, []string{"model"}},
+		{`{"model":"owner/näme"}`, []string{"model"}},
+		{`{"model":"https://huggingface.co/owner/name"}`, []string{"model"}},
+		{`{"model":"owner\nname"}`, []string{"model"}},
+		{`{"model":"` + strings.Repeat("m", 97) + `"}`, []string{"model"}},
+		{`{"model":"owner/name@` + strings.Repeat("r", 65) + `"}`, []string{"model"}},
+		// Within the pattern, over the length limit.
+		{`{"model":"` + longModel + `@` + strings.Repeat("r", 7) + `"}`, []string{"model"}},
+		{`{"enabled":null}`, []string{"enabled"}},
+		{`{"enabled":null,"url":"nope","model":"a b"}`, []string{"enabled", "url", "model"}},
+	}
+	for _, tt := range refused {
+		_, err := s.UpdateGameIdentification(ctx, decode[GameIdentificationRequest](t, tt.body))
+		if err == nil {
+			t.Errorf("%s: saved", tt.body)
+		} else if paths := issuePaths(t, err); !reflect.DeepEqual(paths, tt.paths) {
+			t.Errorf("%s: issues = %v, want %v", tt.body, paths, tt.paths)
+		}
+	}
+	for _, body := range []string{`{}`, `{"timeoutMs":5}`} {
+		_, err := s.UpdateGameIdentification(ctx, decode[GameIdentificationRequest](t, body))
+		if apiErr := wantAPIError(t, err, 400, "validation_failed"); !strings.Contains(apiErr.Message, "No updates provided") {
+			t.Errorf("%s: message = %s", body, apiErr.Message)
+		}
+	}
+	if !reflect.DeepEqual(s.GameIdentification(), before) || f.row("gameIdentification") != row {
+		t.Fatalf("a refused save was applied: %+v, row = %s", s.GameIdentification(), f.row("gameIdentification"))
+	}
+}
+
 func TestLoadDropsUnknownKeys(t *testing.T) {
 	f := newFixture(t)
 	f.setRow("auth", `{"passkeyEnabled":false,"legacyField":1}`)
@@ -570,7 +798,9 @@ func TestSubscribe(t *testing.T) {
 
 func TestGettersReturnCopies(t *testing.T) {
 	f := newFixture(t)
-	s := f.load(map[string]string{"ALLOY_ACCENT_COLOR_LIGHT": "#111111", "ALLOY_DEFAULT_STORAGE_QUOTA_BYTES": "10"})
+	s := f.load(map[string]string{
+		"ALLOY_ACCENT_COLOR_LIGHT": "#111111", "ALLOY_DEFAULT_STORAGE_QUOTA_BYTES": "10", "ALLOY_ML_URL": "http://ml.internal:3003",
+	})
 
 	tc := s.Transcoding()
 	tc.Tiers[0].Height = 1
@@ -582,13 +812,18 @@ func TestGettersReturnCopies(t *testing.T) {
 	*ap.AccentColors.Light = "#000000"
 	lim := s.Limits()
 	*lim.DefaultStorageQuotaBytes = 99
+	gi := s.GameIdentification()
+	*gi.URL = "http://mutated"
 	cfg := s.AdminConfig()
 	cfg.Transcoding.Tiers[1].Height = 2
 	cfg.Defaults.OIDC.Scopes[0] = "mutated"
+	*cfg.GameIdentification.URL = "http://mutated"
+	*cfg.Defaults.GameIdentification.URL = "http://mutated"
 
 	if s.Transcoding().Tiers[0].Height != 1080 || !s.Transcoding().Tiers[0].IsOG() || s.Transcoding().Tiers[1].Height != 720 ||
 		s.OIDC().Scopes[0] != "openid" || len(s.OIDC().AuthParams) != 0 || s.Defaults().OIDC.Scopes[0] != "openid" ||
-		*s.Appearance().AccentColors.Light != "#111111" || *s.Limits().DefaultStorageQuotaBytes != 10 {
+		*s.Appearance().AccentColors.Light != "#111111" || *s.Limits().DefaultStorageQuotaBytes != 10 ||
+		*s.GameIdentification().URL != "http://ml.internal:3003" || *s.Defaults().GameIdentification.URL != "http://ml.internal:3003" {
 		t.Fatal("a getter leaked shared state")
 	}
 }
@@ -605,7 +840,7 @@ func TestAdminConfigJSON(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, key := range []string{"openRegistrations", "passkeyEnabled", "requireAuthToBrowse", "oidc", "limits",
-		"uploadLimits", "storage", "appearance", "transcoding", "defaults", "authBaseURL"} {
+		"uploadLimits", "storage", "appearance", "transcoding", "gameIdentification", "defaults", "authBaseURL"} {
 		if _, ok := got[key]; !ok {
 			t.Errorf("missing %s", key)
 		}
@@ -637,6 +872,11 @@ func TestAdminConfigJSON(t *testing.T) {
 	}
 	if v, ok := got["limits"].(map[string]any)["defaultStorageQuotaBytes"]; !ok || v != nil {
 		t.Errorf("limits = %v", got["limits"])
+	}
+	// No classifier is a null url, not a missing one.
+	identification := map[string]any{"enabled": true, "url": nil, "model": "zekurio/alloy-game-classifier-v1"}
+	if !reflect.DeepEqual(got["gameIdentification"], identification) || !reflect.DeepEqual(defaults["gameIdentification"], identification) {
+		t.Errorf("gameIdentification = %v, defaults = %v", got["gameIdentification"], defaults["gameIdentification"])
 	}
 	if got["authBaseURL"] != "http://localhost:2552" {
 		t.Errorf("authBaseURL = %v", got["authBaseURL"])

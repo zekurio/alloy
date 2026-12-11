@@ -19,6 +19,7 @@ import (
 	"github.com/zekurio/alloy/server/internal/games"
 	"github.com/zekurio/alloy/server/internal/httpx"
 	"github.com/zekurio/alloy/server/internal/logx"
+	"github.com/zekurio/alloy/server/internal/ml"
 	"github.com/zekurio/alloy/server/internal/profiles"
 	"github.com/zekurio/alloy/server/internal/spectest"
 	"github.com/zekurio/alloy/server/internal/testutil"
@@ -65,6 +66,7 @@ func (f *fakeSGDB) status(path string, status int) {
 
 type fixture struct {
 	pool   *pgxpool.Pool
+	config *config.Store
 	client *testutil.Client
 	sgdb   *fakeSGDB
 }
@@ -72,6 +74,13 @@ type fixture struct {
 // setup builds the discovery routes on a fresh database. gated turns the
 // instance's "require sign-in to browse" setting on.
 func setup(t *testing.T, gated bool) *fixture {
+	t.Helper()
+	return setupWith(t, gated, "", 5*time.Second)
+}
+
+// setupWith is setup with ALLOY_ML_URL pointing at a game classifier ("" for
+// none) that gets timeout to answer a classification.
+func setupWith(t *testing.T, gated bool, classifierURL string, timeout time.Duration) *fixture {
 	t.Helper()
 	ctx := context.Background()
 	url := testutil.DatabaseURL(t)
@@ -84,7 +93,8 @@ func setup(t *testing.T, gated bool) *fixture {
 	if gated {
 		gate = "1"
 	}
-	cfg, err := config.Load(ctx, pool, testutil.Env(t, url, map[string]string{"ALLOY_REQUIRE_AUTH_TO_BROWSE": gate}), logx.Discard())
+	vars := map[string]string{"ALLOY_REQUIRE_AUTH_TO_BROWSE": gate, "ALLOY_ML_URL": classifierURL}
+	cfg, err := config.Load(ctx, pool, testutil.Env(t, url, vars), logx.Discard())
 	if err != nil {
 		t.Fatalf("load config: %v", err)
 	}
@@ -100,16 +110,17 @@ func setup(t *testing.T, gated bool) *fixture {
 	})
 	t.Cleanup(gameService.Close)
 	api := New(Deps{
-		Config:   cfg,
-		Sessions: sessions,
-		Games:    gameService,
-		Profiles: profiles.New(profiles.Options{Pool: pool, Clips: clips.NewStore(pool), Games: gameService, Logger: logx.Discard()}),
-		Logger:   logx.Discard(),
+		Config:     cfg,
+		Sessions:   sessions,
+		Games:      gameService,
+		Profiles:   profiles.New(profiles.Options{Pool: pool, Clips: clips.NewStore(pool), Games: gameService, Logger: logx.Discard()}),
+		Classifier: ml.NewClient(ml.Options{PredictTimeout: timeout}),
+		Logger:     logx.Discard(),
 	})
 	router := httpx.NewRouter("/api/v1")
 	api.Register(router)
 	spectest.AssertRoutesInSpec(t, router.Routes())
-	return &fixture{pool: pool, client: testutil.Serve(t, sessions.Attach(router)), sgdb: fake}
+	return &fixture{pool: pool, config: cfg, client: testutil.Serve(t, sessions.Attach(router)), sgdb: fake}
 }
 
 // world is the seeded data most tests share.

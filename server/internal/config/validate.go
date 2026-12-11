@@ -212,6 +212,61 @@ func (l *Limits) validate(is *issues) {
 	checkRange(is, "uploadTtlSec", int64(l.UploadTTLSec), UploadTTLMinSec, UploadTTLMaxSec)
 }
 
+// Bounds on the game identification settings. The model pattern is the one
+// GameIdentificationConfig.model has in the spec.
+const (
+	classifierURLMaxLength   = 2048
+	classifierModelMaxLength = 200
+)
+
+var classifierModelPattern = regexp.MustCompile(
+	`^[A-Za-z0-9][A-Za-z0-9._-]{0,95}(/[A-Za-z0-9][A-Za-z0-9._-]{0,95})?(@[A-Za-z0-9][A-Za-z0-9._-]{0,63})?$`)
+
+func (g *GameIdentification) normalize() {
+	g.Model = strings.TrimSpace(g.Model)
+	if g.URL == nil {
+		return
+	}
+	// A blank URL is no URL. The pointer is replaced, never written through:
+	// the value may share it with a published snapshot.
+	trimmed := strings.TrimSpace(*g.URL)
+	if trimmed == "" {
+		g.URL = nil
+		return
+	}
+	trimmed = strings.TrimRight(trimmed, "/")
+	g.URL = &trimmed
+}
+
+func (g *GameIdentification) validate(is *issues) {
+	if g.URL != nil {
+		switch {
+		case len(*g.URL) > classifierURLMaxLength:
+			is.add("url", "Must be at most "+strconv.Itoa(classifierURLMaxLength)+" characters")
+		case !isServiceURL(*g.URL):
+			is.add("url", "Expected an absolute http or https URL without userinfo, query or fragment")
+		}
+	}
+	switch {
+	case g.Model == "":
+		is.add("model", "Must not be empty")
+	case len(g.Model) > classifierModelMaxLength:
+		is.add("model", "Must be at most "+strconv.Itoa(classifierModelMaxLength)+" characters")
+	case !classifierModelPattern.MatchString(g.Model):
+		is.add("model", `Expected a Hugging Face repository ("owner/name", optionally "@revision") or a model name without "/"`)
+	}
+}
+
+// isServiceURL accepts the base URL of an HTTP service the server calls: an
+// absolute http or https URL with a host and no userinfo, query or fragment.
+func isServiceURL(raw string) bool {
+	if strings.ContainsAny(raw, " \t\r\n?#") {
+		return false
+	}
+	u, err := url.Parse(raw)
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Hostname() != "" && u.User == nil
+}
+
 func checkRange(is *issues, path string, value, low, high int64) {
 	is.check(value >= low && value <= high, path,
 		"Must be between "+strconv.FormatInt(low, 10)+" and "+strconv.FormatInt(high, 10))

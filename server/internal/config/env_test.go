@@ -85,6 +85,10 @@ func TestEnvDefaults(t *testing.T) {
 			return v.Limits.DefaultStorageQuotaBytes != nil && *v.Limits.DefaultStorageQuotaBytes == 1<<30
 		}},
 		{"ALLOY_UPLOAD_TTL_SEC", "3600", func(v Values) bool { return v.Limits.UploadTTLSec == 3600 }},
+		{"ALLOY_ML_URL", "HTTP://ml.internal:3003/classifier/", func(v Values) bool {
+			return v.GameIdentification.URL != nil && *v.GameIdentification.URL == "HTTP://ml.internal:3003/classifier"
+		}},
+		{"ALLOY_ML_MODEL", "owner/name@v2", func(v Values) bool { return v.GameIdentification.Model == "owner/name@v2" }},
 	}
 	covered := map[string]bool{}
 	for _, tt := range tests {
@@ -149,6 +153,14 @@ func TestEnvDefaultsInvalid(t *testing.T) {
 		{map[string]string{"ALLOY_OIDC_AUTH_PARAMS": `["prompt"]`}, "Invalid ALLOY_OIDC_AUTH_PARAMS: Expected a JSON object"},
 		{map[string]string{"ALLOY_OIDC_AUTH_PARAMS": `{"prompt":null}`}, "Invalid ALLOY_OIDC_AUTH_PARAMS: Expected a string, number, or boolean for prompt"},
 		{map[string]string{"ALLOY_OIDC_AUTH_PARAMS": `{`}, "Invalid ALLOY_OIDC_AUTH_PARAMS: Expected JSON"},
+		{map[string]string{"ALLOY_ML_URL": "127.0.0.1:3003"}, "Invalid ALLOY_ML_URL: Expected an absolute http or https URL"},
+		{map[string]string{"ALLOY_ML_URL": "ftp://ml.internal"}, "Invalid ALLOY_ML_URL: Expected an absolute http or https URL"},
+		{map[string]string{"ALLOY_ML_URL": "http://"}, "Invalid ALLOY_ML_URL: Expected an absolute http or https URL"},
+		{map[string]string{"ALLOY_ML_URL": "http://ml.internal:3003/?x=1"}, "Invalid ALLOY_ML_URL: Expected an absolute http or https URL"},
+		{map[string]string{"ALLOY_ML_URL": "http://user:secret@ml.internal:3003"}, "Invalid ALLOY_ML_URL: Expected an absolute http or https URL"},
+		{map[string]string{"ALLOY_ML_MODEL": "owner/name/extra"}, "Invalid ALLOY_ML_MODEL: Expected a Hugging Face repository"},
+		{map[string]string{"ALLOY_ML_MODEL": strings.Repeat("m", 96) + "/" + strings.Repeat("n", 96) + "@" + strings.Repeat("r", 7)},
+			"Invalid ALLOY_ML_MODEL: Must be at most 200 characters"},
 		// A cross-field rule names every variable of the section.
 		{map[string]string{"ALLOY_OIDC_ENABLED": "true", "ALLOY_OIDC_ISSUER_URL": "https://auth.example.com"},
 			"Invalid ALLOY_OIDC_ENABLED, ALLOY_OIDC_ISSUER_URL: Enter a client ID before enabling sign-in."},

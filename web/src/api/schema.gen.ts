@@ -905,12 +905,35 @@ export type LookupGamesResponse = {
   items: GameNameLookupResult[]
 }
 
+export type IdentifyGameRequest = {
+  frames: string[]
+}
+
+/**
+ * One classifier prediction and the game it was matched to.
+ */
+export type GameIdentifySuggestion = {
+  name: string
+  slug: string
+  confidence: number
+  steamAppId: number | null
+  game: GameRef | null
+  catalogMatch: CatalogGameSearchResult | null
+}
+
+export type IdentifyGameResponse = {
+  modelName: string
+  isOutOfDistribution: boolean
+  items: GameIdentifySuggestion[]
+}
+
 /**
  * Public, unauthenticated instance metadata.
  */
 export type InstanceInfo = {
   version: string
   uploadLimits: UploadLimits
+  gameIdentificationEnabled: boolean
 }
 
 /**
@@ -1146,6 +1169,7 @@ export type AdminConfig = {
   storage: StorageConfig
   appearance: AppearanceConfig
   transcoding: TranscodingConfig
+  gameIdentification: GameIdentificationConfig
   defaults: AdminConfigDefaults
   authBaseURL: string
 }
@@ -1165,6 +1189,46 @@ export type AdminConfigDefaults = {
   uploadLimits: UploadLimits
   appearance: AppearanceConfig
   transcoding: TranscodingConfig
+  gameIdentification: GameIdentificationConfig
+}
+
+/**
+ * Upload-time game suggestions from an `alloy-ml` classifier. They are
+ * on while `enabled` is true and `url` is set.
+ */
+export type GameIdentificationConfig = {
+  enabled: boolean
+  url: string | null
+  model: string
+}
+
+/**
+ * At least one property is required. `url` and `model` are trimmed before validation.
+ */
+export type UpdateAdminGameIdentificationConfigRequest = {
+  enabled?: boolean
+  url?: string | null
+  model?: string
+}
+
+/**
+ * Whether upload-time game suggestions can work right now. See `getAdminGameIdentificationStatus` for the states.
+ */
+export type GameIdentificationStatus = {
+  state: "disabled" | "unconfigured" | "unreachable" | "downloading" | "ready" | "failed"
+  model: string
+  serviceVersion: string | null
+  message: string | null
+  modelInfo: GameIdentificationModelInfo | null
+}
+
+/**
+ * Read from the model bundle's `model_config.json`.
+ */
+export type GameIdentificationModelInfo = {
+  name: string
+  classes: number
+  trainedAt: string | null
 }
 
 /**
@@ -1920,6 +1984,11 @@ export interface Operations {
     body: LookupGamesRequest
     response: LookupGamesResponse
   }
+  /** Suggest the game shown in frames of an upload — `POST /games/identify` */
+  identifyGame: {
+    body: RawBody
+    response: IdentifyGameResponse
+  }
   /** Get a game by slug — `GET /games/{slug}` */
   getGame: {
     path: {
@@ -2158,6 +2227,15 @@ export interface Operations {
     body: UpdateAdminTranscodingConfigRequest
     response: AdminConfig
   }
+  /** Change the game classifier and its model — `PATCH /admin/config/game-identification` */
+  updateAdminGameIdentificationConfig: {
+    body: UpdateAdminGameIdentificationConfigRequest
+    response: AdminConfig
+  }
+  /** Ask the classifier whether the configured model is ready — `GET /admin/game-identification/status` */
+  getAdminGameIdentificationStatus: {
+    response: GameIdentificationStatus
+  }
   /** Probe which encoders ffmpeg can use — `GET /admin/transcoding/capabilities` */
   getAdminTranscodingCapabilities: {
     query?: {
@@ -2259,6 +2337,7 @@ export const OPERATIONS: Readonly<
   searchGames: ["GET", "/games/search"],
   resolveGame: ["POST", "/games/resolve"],
   lookupGames: ["POST", "/games/lookup"],
+  identifyGame: ["POST", "/games/identify"],
   getGame: ["GET", "/games/{slug}"],
   listGameCreators: ["GET", "/games/{slug}/creators"],
   listUsers: ["GET", "/users"],
@@ -2293,5 +2372,7 @@ export const OPERATIONS: Readonly<
   replaceAdminOidcConfig: ["PUT", "/admin/config/oidc"],
   updateAdminAppearanceConfig: ["PATCH", "/admin/config/appearance"],
   updateAdminTranscodingConfig: ["PATCH", "/admin/config/transcoding"],
+  updateAdminGameIdentificationConfig: ["PATCH", "/admin/config/game-identification"],
+  getAdminGameIdentificationStatus: ["GET", "/admin/game-identification/status"],
   getAdminTranscodingCapabilities: ["GET", "/admin/transcoding/capabilities"],
 }

@@ -26,6 +26,7 @@ Postgres on top. Every variable is optional unless the table says otherwise.
 | `ALLOY_TRANSCODE_CONCURRENCY`           | integer, 1 to 16                     | `1`                            | No       | How many encodes the media queue may run at once.                                                       |
 | `ALLOY_TRANSCODE_THREADS`               | integer, 0 to 64                     | `0`                            | No       | Software encoder threads per ffmpeg run; `0` lets ffmpeg pick.                                          |
 | `ALLOY_STEAMGRIDDB_API_KEY`             | string                               | none                           | Yes      | SteamGridDB key for game search, artwork and canonical names.                                           |
+| `ALLOY_ML_TIMEOUT_MS`                   | integer, 1000 to 60000               | `10000`                        | No       | How long one classification request to `alloy-ml` may take, in milliseconds; read at startup only.      |
 | `ALLOY_SETUP_TOKEN`                     | string, at least 32 chars            | empty                          | No       | Fixed first-run setup token; empty generates one.                                                       |
 | `LOG_FORMAT`                            | string                               | empty                          | No       | `json` selects one JSON object per log line; any other value logs human-readable lines.                 |
 | `ALLOY_DB_POOL_MAX`                     | integer, 1 to 1000                   | `10`                           | No       | Caps the number of open Postgres connections.                                                           |
@@ -107,6 +108,17 @@ an admin resets it, which hands the setting back to the variable.
 | `ALLOY_DEFAULT_STORAGE_QUOTA_BYTES` | integer              | none    | No       | Storage quota of new accounts; unset means unlimited.     |
 | `ALLOY_UPLOAD_TTL_SEC`              | integer, 60 to 86400 | `900`   | No       | How long an upload ticket stays valid after it is issued. |
 
+### Game identification
+
+Upload-time game suggestions from an `alloy-ml` classifier. They are on while
+the setting is enabled and a URL is set. Enabled has no variable: it is on
+until an admin turns it off. `ALLOY_ML_TIMEOUT_MS` is a deploy-time variable.
+
+| Variable         | Type                        | Default                            | Required | Purpose                                                                                                                                                                               |
+| ---------------- | --------------------------- | ---------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ALLOY_ML_URL`   | `http://` or `https://` URL | none                               | No       | Base URL of the classifier, without userinfo, query or fragment.                                                                                                                      |
+| `ALLOY_ML_MODEL` | string                      | `zekurio/alloy-game-classifier-v1` | No       | Model the classifier is asked for: a Hugging Face repository (`owner/name`, optionally `@revision`) it downloads on first use, or the name of a bundle placed in its model directory. |
+
 ## Test-only
 
 These are read by tests, not by the running server.
@@ -124,7 +136,9 @@ carries over, with these differences:
   binary and applied at startup; remove the variable.
 - `ALLOY_ENV` selects the mode. `NODE_ENV` is still read, but only while
   `ALLOY_ENV` is unset.
-- `ALLOY_DB_POOL_MAX` is an addition, and optional.
+- `ALLOY_DB_POOL_MAX`, `ALLOY_ML_URL`, `ALLOY_ML_TIMEOUT_MS` and
+  `ALLOY_ML_MODEL` are additions. All are optional, and game identification
+  stays off until `ALLOY_ML_URL` or the admin settings name a classifier.
 
 Every other variable keeps its name and meaning. The first start
 applies the migrations the database has not seen, and they are not

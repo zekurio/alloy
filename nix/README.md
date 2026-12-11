@@ -4,7 +4,8 @@
 and development shell. `.#alloy` is the Go server (`server/`) serving the
 SolidJS web app (`web/`); `.#alloy-server` is the same package under its
 earlier name, and `.#alloy-web` the web app alone. `.#dockerImage` is the
-server's container image.
+server's container image. `.#alloy-ml` is the game classifier the server can
+call (`machine-learning/runtime`).
 
 ## Files
 
@@ -20,6 +21,10 @@ server's container image.
   PATH (override `ffmpegPackage` for another build). The flake's `alloy`
   serves `alloy-web` through `WEB_DIST_DIR`; `.override { webDist = null; }`
   builds an API-only server.
+- `ml-package.nix` builds `alloy-ml` with nixpkgs' Python packages and runs
+  its pytest suite, which needs no network. It uses Python 3.13 because
+  `pyproject.toml` excludes 3.14. nixpkgs' ONNX Runtime includes the OpenVINO
+  provider, which `alloy-ml` prefers over the plain CPU one.
 - `server-tests.nix` is the `alloy-server-tests` check: `gofmt -l`,
   `go vet ./...` and `go test ./...` against a throwaway Postgres in the
   build sandbox, with ffmpeg on PATH so the media tests run.
@@ -30,17 +35,23 @@ server's container image.
   source, including nested workspace outputs.
 - `module.nix` defines `services.alloy-server`, including PostgreSQL,
   storage, credentials, and systemd hardening. See
-  [Second instance](#second-instance) to run it twice and
+  [Second instance](#second-instance) to run it twice,
+  [Game classifier](#game-classifier) for `machineLearning`, and
   [Upgrading from the Node server](#upgrading-from-the-node-server) for a
   host that ran the earlier implementation.
 - `module-test.nix` holds the module's two checks. `nixos-module-eval`
   evaluates configurations: production-mode and HTTPS enforcement, including
   environment overrides, the default package, the sandbox and limits on the
-  unit, and the refusal of the removed `implementation` option. `nixos-module-vm`
+  unit, the refusal of the removed `implementation` option, and what
+  `machineLearning` adds to the server and as a unit. `nixos-module-vm`
   boots the module in a VM, uploads a clip through the API and waits for its
   renditions, so the sandbox is exercised by the server, Postgres and
   ffmpeg. It also gates the unit's `systemd-analyze security` exposure
   score, and runs a second, named instance next to the first (see below).
+  Both run a classifier unit. One is offline and gets a bundle placed by
+  hand; the other downloads the same bundle from an nginx that stands in for
+  Hugging Face. The bundle comes from `write_bundle` in the classifier's
+  `tests/helpers.py`.
 - `dev-shell.nix` is the development shell (`nix develop`, or direnv through
   `.envrc`). It builds from the same nixpkgs as the packages.
 - `dev-dotenv.sh` and `dev-postgres.sh` back its entry hook. The first creates
@@ -77,6 +88,112 @@ services.alloy-next = {
   environmentFile = "/run/secrets/alloy-next.env";
 };
 ```
+
+## Game classifier
+
+`machineLearning.enable` runs `alloy-ml` as `<name>-ml.service` and points the
+server at it, which turns on game suggestions at upload. The server wants the
+unit but does not require it.
+
+| Option under `machineLearning` | Default                                         |                                                                                           |
+| ------------------------------ | ----------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `enable`                       | `false`                                         | Run the local unit.                                                                       |
+| `package`                      | the flake's `alloy-ml`                          |                                                                                           |
+| `host`, `port`                 | `127.0.0.1`, `3003`                             | Listen address. A second instance needs its own port.                                     |
+| `model`                        | `null`                                          | `ALLOY_ML_MODEL`. `null` leaves the server's default, `zekurio/alloy-game-classifier-v1`. |
+| `offline`                      | `false`                                         | Forbid downloads; see [Offline](#offline).                                                |
+| `environment`                  | `{ }`                                           | Extra variables for the unit, such as `MACHINE_LEARNING_MODEL_TTL` or `HF_ENDPOINT`.      |
+| `url`                          | the local unit's URL when `enable`, else `null` | `ALLOY_ML_URL`. Set it alone to use a classifier that runs elsewhere.                     |
+
+`url` and `model` are defaults. An admin can change the classifier URL and
+the model under **Settings → Administration**, and a saved value wins until
+it is reset.
+
+### Models
+
+A model name is either a Hugging Face repository, `owner/name` or
+`owner/name@revision`, or the plain name of a bundle placed by hand. The
+package holds no model. The first request for a repository makes the unit
+download its `model.onnx`, `model_config.json` and `labels.json` from Hugging
+Face, about 190 MiB for the default model. Until a model is there, requests
+for it fail, so suggestions fail while everything else works.
+
+The unit keeps models in its cache directory, `/var/cache/<name>-ml`, under
+`models`. systemd places the directory in `/var/cache/private`, which only
+root can enter. Nothing clears it at a restart or reboot, so the unit
+downloads each model once. A model an admin no longer uses stays until
+someone empties the directory:
+
+```sh
+systemctl stop alloy-server-ml
+systemctl clean --what=cache alloy-server-ml
+systemctl start alloy-server-ml
+```
+
+The unit then downloads again what it is asked for. A host that does not keep
+`/var/cache` across reboots downloads again after each one unless
+`/var/cache/private/<name>-ml` is persisted.
+
+The default model takes about 190 MiB on disk and, while loaded, about
+1.1 GiB of memory. A model is unloaded after five idle minutes
+(`MACHINE_LEARNING_MODEL_TTL`).
+
+### Offline
+
+`machineLearning.offline = true` sets `HF_HUB_OFFLINE` and gives the unit its
+cache directory read-only. On a loopback `host` it also drops all the unit's
+traffic but loopback. The unit then classifies with what is in the directory.
+That is a model it downloaded before `offline` was set, or a bundle that root
+places by hand:
+
+```sh
+install -Dm644 -t /var/cache/alloy-server-ml/models/game-classification/my-model \
+  model.onnx model_config.json labels.json
+```
+
+Set `machineLearning.model = "my-model"` to use it. This works before or
+after the unit first starts and needs no restart. The files must be readable
+by others, as `install -m644` leaves them.
+
+The same command places a bundle without `offline`. The unit cannot write
+next to directories that root made, so downloads fail until the tree belongs
+to the unit:
+
+```sh
+chown -R --reference=/var/cache/alloy-server-ml/ /var/cache/alloy-server-ml/models
+```
+
+### Sandbox
+
+The unit runs as a dynamic user under the server's sandbox, with these
+differences:
+
+- It may map writable executable memory, because OpenVINO compiles its
+  kernels at run time.
+- It keeps the non-process part of `/proc`, because ONNX Runtime reads
+  `/proc/cpuinfo`.
+- On disk it can write only to its cache directory and a private `/tmp`.
+- It may open IPv4 and IPv6 sockets only. Without Unix sockets it cannot
+  reach nscd, so glibc resolves names from `/etc/hosts` and the servers in
+  `/etc/resolv.conf`. That resolves `huggingface.co` with or without
+  systemd-resolved. A name that only another NSS module knows, such as an
+  mDNS `.local` name, does not resolve, which rules out an `HF_ENDPOINT`
+  mirror on such a name.
+
+To download, the unit connects to the DNS servers and, over HTTPS, to
+`huggingface.co` and the storage hosts it redirects to. systemd filters a
+unit's traffic by address, not by port or host name, and those addresses
+change. So without `offline` nothing filters the unit's outgoing traffic.
+With `offline` and a loopback `host` the unit has `IPAddressDeny=any` and
+`IPAddressAllow=localhost`. With `offline` and any other `host` it has no
+filter, because the filter would also drop the requests of the server that
+the address is opened for.
+
+The unit verifies requests to the Hub against the CA certificates of nixpkgs'
+`cacert` that `alloy-ml` is built with, not against `security.pki`. Only the
+Xet transfers of large files read `/etc/ssl/certs`. For a mirror behind a
+private CA, set
+`environment.SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt"`.
 
 ## Upgrading from the Node server
 
@@ -136,6 +253,7 @@ pnpm verify
 nix flake check
 nix build .#alloy
 nix build .#alloy-web
+nix build .#alloy-ml
 nix develop --command pg_isready
 ```
 

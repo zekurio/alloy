@@ -210,6 +210,9 @@ func (s *Store) resolveSection(section Section, overrides tree) (any, issues) {
 	case SectionLimits:
 		v, is := resolve(d.Limits, overrides)
 		return v, is
+	case SectionGameIdentification:
+		v, is := resolve(d.GameIdentification, overrides)
+		return v, is
 	}
 	panic("config: unknown section " + string(section))
 }
@@ -229,6 +232,8 @@ func (s *Store) defaultOf(section Section) any {
 		return d.UploadLimits
 	case SectionLimits:
 		return d.Limits
+	case SectionGameIdentification:
+		return d.GameIdentification
 	}
 	panic("config: unknown section " + string(section))
 }
@@ -256,6 +261,8 @@ func (s *Store) applyResolved(values *Values, section Section, overrides tree) {
 		values.UploadLimits = v
 	case Limits:
 		values.Limits = v.Clone()
+	case GameIdentification:
+		values.GameIdentification = v.Clone()
 	}
 }
 
@@ -303,6 +310,11 @@ func (s *Store) UploadLimits() UploadLimits { return s.current().values.UploadLi
 
 // Limits returns a copy of the account and upload-ticket limits.
 func (s *Store) Limits() Limits { return s.current().values.Limits.Clone() }
+
+// GameIdentification returns a copy of the game classifier settings.
+func (s *Store) GameIdentification() GameIdentification {
+	return s.current().values.GameIdentification.Clone()
+}
 
 // SetupComplete reports whether the first admin exists.
 func (s *Store) SetupComplete() bool { return s.setup.Load() }

@@ -9,6 +9,7 @@ import { AdminWebhooksCard } from "@/components/admin/admin-webhooks-card"
 import { AppearanceSettingsContent } from "@/components/routes/settings/admin-appearance-settings"
 import { AuthSettingsContent } from "@/components/routes/settings/admin-auth-settings"
 import { useAdminConfigContext } from "@/components/routes/settings/admin-config-context"
+import { GameIdentificationSettingsContent } from "@/components/routes/settings/admin-game-identification-settings"
 import { TranscodingSettingsContent } from "@/components/routes/settings/admin-transcoding-settings"
 import { t } from "@/i18n"
 import { errorMessage } from "@/lib/error-message"
@@ -60,6 +61,10 @@ export const AdminUploadLimitsPanel = withAdminConfig(
 )
 
 export const AdminTranscodingPanel = withAdminConfig(TranscodingSettingsContent)
+
+export const AdminGameSuggestionsPanel = withAdminConfig(
+  GameIdentificationSettingsContent,
+)
 
 export function AdminUsersPanel() {
   return (

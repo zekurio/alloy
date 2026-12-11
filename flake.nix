@@ -26,6 +26,9 @@
       # The Go server (server/) serving the web app.
       # `.override { webDist = null; }` serves the API only.
       alloy-server = pkgs.callPackage ./nix/server-package.nix { webDist = alloy-web; };
+      # The game classifier service (machine-learning/runtime) the server
+      # calls once it has a classifier URL (ALLOY_ML_URL or the admin setting).
+      alloy-ml = pkgs.callPackage ./nix/ml-package.nix { };
       dockerImage = pkgs.dockerTools.buildLayeredImage {
         name = "alloy";
         tag = alloy-server.version;
@@ -67,6 +70,7 @@
         default = alloy-server;
         alloy = alloy-server;
         inherit
+          alloy-ml
           alloy-server
           alloy-web
           dockerImage
@@ -74,7 +78,7 @@
       };
 
       checks.${system} = {
-        inherit alloy-server alloy-web;
+        inherit alloy-ml alloy-server alloy-web;
         alloy-server-tests = pkgs.callPackage ./nix/server-tests.nix { inherit alloy-server; };
         nixos-module-eval = moduleTests.eval;
         nixos-module-vm = moduleTests.vm;

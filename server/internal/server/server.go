@@ -39,6 +39,7 @@ import (
 	"github.com/zekurio/alloy/server/internal/identity"
 	"github.com/zekurio/alloy/server/internal/media"
 	"github.com/zekurio/alloy/server/internal/mediaqueue"
+	"github.com/zekurio/alloy/server/internal/ml"
 	"github.com/zekurio/alloy/server/internal/oidc"
 	"github.com/zekurio/alloy/server/internal/profiles"
 	"github.com/zekurio/alloy/server/internal/storage"
@@ -242,6 +243,9 @@ func (a *App) build(ctx context.Context) error {
 		return httpx.OK(w, map[string]string{"status": "ok"})
 	})
 
+	// One client for the process: the classifier's URL and model are admin
+	// settings each request reads for itself.
+	classifier := ml.NewClient(ml.Options{PredictTimeout: e.MLTimeout})
 	admin := adminapi.New(adminapi.Deps{
 		Pool:             pool,
 		Config:           a.Config,
@@ -249,6 +253,7 @@ func (a *App) build(ctx context.Context) error {
 		Games:            a.Games,
 		Storage:          a.Storage,
 		Media:            a.Media,
+		Classifier:       classifier,
 		Logger:           a.scoped("admin"),
 		Version:          Version,
 		WithAdminAccess:  a.Identity.WithAdminAccess,
@@ -261,11 +266,12 @@ func (a *App) build(ctx context.Context) error {
 
 	webhooksapi.New(webhooksapi.Deps{Sessions: a.Sessions, Webhooks: a.Webhooks}).Register(a.Router)
 	discoveryapi.New(discoveryapi.Deps{
-		Config:   a.Config,
-		Sessions: a.Sessions,
-		Games:    a.Games,
-		Profiles: a.Profiles,
-		Logger:   a.scoped("discovery"),
+		Config:     a.Config,
+		Sessions:   a.Sessions,
+		Games:      a.Games,
+		Profiles:   a.Profiles,
+		Classifier: classifier,
+		Logger:     a.scoped("discovery"),
 	}).Register(a.Router)
 	mediaapi.New(mediaapi.Deps{
 		Clips:           a.Clips,

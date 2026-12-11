@@ -1,13 +1,18 @@
 import type { TranslationCatalog } from "../catalog"
 
 export const ADMIN_MESSAGES = {
+  "A Hugging Face repository, owner/name with an optional @revision, that the classifier downloads on first use. A name without a slash is a model placed on the classifier's disk by hand.":
+    "Ein Hugging-Face-Repository, owner/name mit optionaler @revision, das der Klassifikator bei der ersten Verwendung herunterlädt. Ein Name ohne Schrägstrich ist ein Modell, das von Hand auf dem Datenträger des Klassifikators abgelegt wurde.",
   "Add hashtag": "Hashtag hinzufügen",
+  "Add the classifier URL above to start suggesting games.":
+    "Trage oben die Klassifikator-URL ein, um Spiele vorzuschlagen.",
   "Add tier": "Stufe hinzufügen",
   "Add webhook": "Webhook hinzufügen",
   Admin: "Admin",
   Administration: "Administration",
   Advanced: "Erweitert",
   "Alloy default": "Alloy-Standard",
+  "alloy-ml {version}": "alloy-ml {version}",
   "Announce published clips to Discord or your own endpoint.":
     "Kündige veröffentlichte Clips auf Discord oder deinem eigenen Endpunkt an.",
   "Apple VideoToolbox": "Apple VideoToolbox",
@@ -31,6 +36,14 @@ export const ADMIN_MESSAGES = {
     "Änderungen gelten sofort für neue Uploads, Screenshot-Bearbeitungen und wartende Screenshots, sobald deren Verarbeitung beginnt.",
   "Changes apply to new uploads. Existing clips re-encode in the background and keep playing their current renditions until replacements are ready.":
     "Änderungen gelten für neue Uploads. Vorhandene Clips werden im Hintergrund neu codiert und spielen ihre aktuellen Renditionen weiter ab, bis die neuen bereit sind.",
+  "Check again": "Erneut prüfen",
+  "Check the URL and that alloy-ml is running. Uploads work without suggestions meanwhile.":
+    "Prüfe die URL und ob alloy-ml läuft. Uploads funktionieren solange ohne Vorschläge.",
+  Checked: "Geprüft",
+  "Checking the classifier…": "Klassifikator wird geprüft…",
+  "Checking...": "Wird geprüft...",
+  Classifier: "Klassifikator",
+  "Classifier URL": "Klassifikator-URL",
   "Client ID": "Client-ID",
   "Client secret": "Client-Secret",
   "Client secret basic": "Client Secret Basic",
@@ -41,6 +54,7 @@ export const ADMIN_MESSAGES = {
   "Colors buttons, links, and highlights in the Alloy theme for everyone on this server.":
     "Färbt Schaltflächen, Links und Hervorhebungen im Alloy-Theme für alle auf diesem Server.",
   "Copy callback URL": "Callback-URL kopieren",
+  "Couldn't check the classifier": "Klassifikator konnte nicht geprüft werden",
   "Couldn't copy callback URL": "Callback-URL konnte nicht kopiert werden",
   "Couldn't create the link": "Link konnte nicht erstellt werden",
   "Couldn't create webhook": "Webhook konnte nicht erstellt werden",
@@ -50,6 +64,8 @@ export const ADMIN_MESSAGES = {
     "SteamGridDB-Bilder konnten nicht geladen werden",
   "Couldn't load accounts": "Konten konnten nicht geladen werden",
   "Couldn't load webhooks": "Webhooks konnten nicht geladen werden",
+  "Couldn't load {model}": "{model} konnte nicht geladen werden",
+  "Couldn't reach the classifier": "Klassifikator nicht erreichbar",
   "Couldn't reannounce clip": "Clip konnte nicht erneut angekündigt werden",
   "Couldn't remove from queue":
     "Eintrag konnte nicht aus der Warteschlange entfernt werden",
@@ -90,6 +106,7 @@ export const ADMIN_MESSAGES = {
   "Disable Link": "Link deaktivieren",
   Discord: "Discord",
   "Display name": "Anzeigename",
+  "Downloading {model}…": "{model} wird heruntergeladen…",
   "Edit game": "Spiel bearbeiten",
   "Edit user": "Nutzer bearbeiten",
   "Edit user accounts, roles, and moderation state.":
@@ -104,11 +121,17 @@ export const ADMIN_MESSAGES = {
   "Endpoint URL": "Endpunkt-URL",
   "Endpoints are only needed when the provider has no discovery document. Claims name the profile fields Alloy reads.":
     "Endpunkte braucht es nur, wenn der Anbieter kein Discovery-Dokument hat. Claims benennen die Profilfelder, die Alloy liest.",
+  "Enter a full URL, such as http://127.0.0.1:3003.":
+    "Gib eine vollständige URL ein, etwa http://127.0.0.1:3003.",
+  "Enter a Hugging Face repository or a model name.":
+    "Gib ein Hugging-Face-Repository oder einen Modellnamen ein.",
   "Enter a VA-API render node path.": "Gib einen VA-API-Render-Node-Pfad an.",
   "Enter a positive quota, or leave it empty, and an upload link lifetime from {min} to {max} minutes.":
     "Gib ein positives Kontingent ein oder lass es leer, und eine Gültigkeit für Upload-Links von {min} bis {max} Minuten.",
   "Enter positive limits up to {size} MiB or {pixels} megapixels.":
     "Gib positive Limits bis zu {size} MiB oder {pixels} Megapixeln ein.",
+  "Enter the repository as owner/name, not its web address.":
+    "Gib das Repository als owner/name ein, nicht seine Webadresse.",
   "Every public clip is announced once per webhook. Authors can opt out in their preferences.":
     "Jeder öffentliche Clip wird pro Webhook einmal angekündigt. Autoren können dies in ihren Einstellungen abwählen.",
   "Every upload is encoded into these renditions. Tiers above the source resolution are skipped, and the selected link preview tier powers social embeds.":
@@ -122,6 +145,9 @@ export const ADMIN_MESSAGES = {
     "Dateigrößenlimits vor der Größenanpassung. Für diese Bilder gilt außerdem ein Dekodierungslimit von 24 Megapixeln.",
   Fluxer: "Fluxer",
   "Game artwork size (MiB)": "Spielgrafik-Größe (MiB)",
+  "Game suggestions": "Spielvorschläge",
+  "Game suggestions are off. New uploads don't ask the classifier.":
+    "Spielvorschläge sind aus. Neue Uploads fragen den Klassifikator nicht.",
   Generic: "Generisch",
   "Give people an account on their first sign-in. When off, only accounts that are already linked can sign in.":
     "Legt beim ersten Anmelden ein Konto an. Wenn aus, können sich nur bereits verknüpfte Konten anmelden.",
@@ -156,6 +182,10 @@ export const ADMIN_MESSAGES = {
     "Leer lassen, um die aktuelle URL zu behalten.",
   "Leave blank to keep the current secret.":
     "Leer lassen, um das aktuelle Secret zu behalten.",
+  "Leave the query and fragment out of the URL.":
+    "Lass Query und Fragment aus der URL weg.",
+  "Leave the user name and password out of the URL.":
+    "Lass Benutzername und Passwort aus der URL weg.",
   "Let anyone create an account with a passkey. Single sign-on has its own Create accounts setting.":
     "Erlaube allen, ein Konto mit einem Passkey zu erstellen. Single Sign-on hat eine eigene Einstellung „Konten erstellen“.",
   "Link preview": "Link-Vorschau",
@@ -178,6 +208,7 @@ export const ADMIN_MESSAGES = {
     "Maximale Größe jedes hochgeladenen Spielcovers, Titelbilds, Logos oder Symbols.",
   "Maximum width × height, including rotated screenshot edits.":
     "Maximales Produkt aus Breite und Höhe, auch bei gedrehten Screenshots.",
+  Model: "Modell",
   "NVIDIA NVENC": "NVIDIA NVENC",
   "Never used": "Nie verwendet",
   "New webhook": "Neuer Webhook",
@@ -212,6 +243,7 @@ export const ADMIN_MESSAGES = {
   "Re-encoding": "Wird neu codiert",
   "Read claims from the user info endpoint as well as the ID token.":
     "Liest Claims zusätzlich zum ID-Token auch vom User-Info-Endpunkt.",
+  "Ready to suggest games": "Bereit, Spiele vorzuschlagen",
   Reannounce: "Erneut ankündigen",
   "Redirect signed-out visitors to login before they can browse.":
     "Leite abgemeldete Besucher zum Login weiter, bevor sie browsen können.",
@@ -257,6 +289,8 @@ export const ADMIN_MESSAGES = {
   "Setup token": "Setup-Token",
   "Show a sloped, scrolling wall of random public clip thumbnails behind the login form.":
     "Zeig hinter dem Login-Formular eine schräge, scrollende Wand aus zufälligen Vorschaubildern öffentlicher Clips.",
+  "Show suggested games under the game picker of new uploads.":
+    "Zeigt vorgeschlagene Spiele unter der Spielauswahl neuer Uploads.",
   "Show the backdrop": "Hintergrund anzeigen",
   "Show the sign-in button for this provider.":
     "Zeigt die Anmeldeschaltfläche für diesen Anbieter.",
@@ -285,11 +319,17 @@ export const ADMIN_MESSAGES = {
   "Storage quota in GiB for new accounts.":
     "Speicherkontingent in GiB für neue Konten.",
   "Suggested accents": "Vorgeschlagene Akzente",
+  "Suggestions stay off until it loads. A failed download is retried when you check again after a minute.":
+    "Bis dahin bleiben Vorschläge aus. Ein fehlgeschlagener Download wird wiederholt, wenn du nach einer Minute erneut prüfst.",
   "Suggests the username for new accounts, and sets it on every sign-in while usernames are managed.":
     "Schlägt den Nutzernamen für neue Konten vor und setzt ihn bei jeder Anmeldung, solange Nutzernamen verwaltet werden.",
   "Tag people": "Nutzer markieren",
   "Tagged in clip": "Im Clip getaggt",
   "Test delivered": "Test zugestellt",
+  "The classifier is fetching a couple hundred megabytes from Hugging Face, which can take a few minutes. Suggestions start working as soon as it finishes, even if you close settings.":
+    "Der Klassifikator lädt einige hundert Megabyte von Hugging Face, das kann ein paar Minuten dauern. Vorschläge funktionieren, sobald der Download fertig ist, auch wenn du die Einstellungen schließt.",
+  "The classifier that suggests the game of a new upload, and its model.":
+    "Der Klassifikator, der das Spiel eines neuen Uploads vorschlägt, und sein Modell.",
   "The first account becomes the admin. Enter the setup token from the server log, or the value of ALLOY_SETUP_TOKEN if you set one.":
     "Das erste Konto wird Admin. Gib den Setup-Token aus dem Server-Log ein oder den Wert von ALLOY_SETUP_TOKEN, falls du einen gesetzt hast.",
   "The game and its artwork will be removed. This can't be undone.":
@@ -310,6 +350,8 @@ export const ADMIN_MESSAGES = {
     "Diesem ersten Konto wird die Admin-Rolle zugewiesen.",
   "This game has no SteamGridDB artwork":
     "Dieses Spiel hat keine SteamGridDB-Bilder",
+  "This is the status of the saved settings. Save to check yours.":
+    "Das ist der Status der gespeicherten Einstellungen. Speichere, um deine Änderungen zu prüfen.",
   "Tiers must differ in height, max FPS, or codec.":
     "Stufen müssen sich in Höhe, max. FPS oder Codec unterscheiden.",
   "Token URL": "Token-URL",
@@ -328,6 +370,11 @@ export const ADMIN_MESSAGES = {
     "Aktualisiere Rolle und Speicherkontingent für {username}.",
   "Upload limits": "Upload-Limits",
   "Upload link lifetime (minutes)": "Gültigkeit von Upload-Links (Minuten)",
+  "Use an http or https URL.": "Verwende eine http- oder https-URL.",
+  "Use at most {count} characters.": "Verwende höchstens {count} Zeichen.",
+  "Use owner/name, optionally followed by @revision, or a plain name. Only letters, digits, dots, dashes and underscores.":
+    "Verwende owner/name, optional gefolgt von @revision, oder einen einfachen Namen. Nur Buchstaben, Ziffern, Punkte, Binde- und Unterstriche.",
+  "Use the default, {model}": "Standard verwenden: {model}",
   "Use the secret from the environment": "Secret aus der Umgebung verwenden",
   "Use this {label} artwork": "Dieses Bild für {label} verwenden",
   "Used to sign each payload so your endpoint can verify it.":
@@ -341,7 +388,12 @@ export const ADMIN_MESSAGES = {
   "Video codec": "Videocodec",
   "Video codec, hardware acceleration, quality, audio, and the rendition ladder for new uploads.":
     "Videocodec, Hardware-Beschleunigung, Qualität, Audio und die Qualitätsstufen-Leiter für neue Uploads.",
+  "View on Hugging Face": "Auf Hugging Face ansehen",
   Webhooks: "Webhooks",
+  "When someone uploads a clip, Alloy sends a few of its frames to an alloy-ml classifier and suggests the games it recognizes.":
+    "Beim Hochladen eines Clips schickt Alloy einige seiner Frames an einen alloy-ml-Klassifikator und schlägt die erkannten Spiele vor.",
+  "Where alloy-ml listens. Leave empty to turn suggestions off.":
+    "Wo alloy-ml erreichbar ist. Leer lassen, um Vorschläge auszuschalten.",
   "Who can create an account and how they authenticate.":
     "Wer ein Konto erstellen kann und wie die Anmeldung erfolgt.",
   "Whoever opens the link can add a passkey to this account and sign in. It replaces any earlier link for this account.":
@@ -355,6 +407,9 @@ export const ADMIN_MESSAGES = {
   "{codec} isn't available with {backend} on this server.":
     "{codec} ist auf diesem Server nicht mit {backend} verfügbar.",
   "{kbps} kbps": "{kbps} kbps",
+  "{model} · recognizes {games}": "{model} · erkennt {games}",
+  "{model} · recognizes {games} · trained {date}":
+    "{model} · erkennt {games} · trainiert am {date}",
   "{provider} renders the clip link as a playable preview.":
     "{provider} zeigt den Clip-Link als abspielbare Vorschau an.",
 } satisfies TranslationCatalog

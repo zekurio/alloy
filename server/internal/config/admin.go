@@ -38,14 +38,15 @@ type AdminOIDC struct {
 // AdminConfigDefaults is what each editable setting resolves to without
 // saved values.
 type AdminConfigDefaults struct {
-	OpenRegistrations   bool         `json:"openRegistrations"`
-	PasskeyEnabled      bool         `json:"passkeyEnabled"`
-	RequireAuthToBrowse bool         `json:"requireAuthToBrowse"`
-	OIDC                AdminOIDC    `json:"oidc"`
-	Limits              Limits       `json:"limits"`
-	UploadLimits        UploadLimits `json:"uploadLimits"`
-	Appearance          Appearance   `json:"appearance"`
-	Transcoding         Transcoding  `json:"transcoding"`
+	OpenRegistrations   bool               `json:"openRegistrations"`
+	PasskeyEnabled      bool               `json:"passkeyEnabled"`
+	RequireAuthToBrowse bool               `json:"requireAuthToBrowse"`
+	OIDC                AdminOIDC          `json:"oidc"`
+	Limits              Limits             `json:"limits"`
+	UploadLimits        UploadLimits       `json:"uploadLimits"`
+	Appearance          Appearance         `json:"appearance"`
+	Transcoding         Transcoding        `json:"transcoding"`
+	GameIdentification  GameIdentification `json:"gameIdentification"`
 }
 
 // AdminConfig is the getAdminConfig response, and the response of every
@@ -60,6 +61,7 @@ type AdminConfig struct {
 	Storage             Storage             `json:"storage"`
 	Appearance          Appearance          `json:"appearance"`
 	Transcoding         Transcoding         `json:"transcoding"`
+	GameIdentification  GameIdentification  `json:"gameIdentification"`
 	Defaults            AdminConfigDefaults `json:"defaults"`
 	AuthBaseURL         string              `json:"authBaseURL"`
 }
@@ -93,6 +95,7 @@ func (s *Store) adminConfig(snap *snapshot) AdminConfig {
 		Storage:             s.storage,
 		Appearance:          v.Appearance,
 		Transcoding:         v.Transcoding,
+		GameIdentification:  v.GameIdentification,
 		Defaults: AdminConfigDefaults{
 			OpenRegistrations:   d.Auth.OpenRegistrations,
 			PasskeyEnabled:      d.Auth.PasskeyEnabled,
@@ -102,6 +105,7 @@ func (s *Store) adminConfig(snap *snapshot) AdminConfig {
 			UploadLimits:        d.UploadLimits,
 			Appearance:          d.Appearance,
 			Transcoding:         d.Transcoding,
+			GameIdentification:  d.GameIdentification,
 		},
 		AuthBaseURL: s.authBaseURL,
 	}
@@ -490,6 +494,39 @@ func (s *Store) UpdateTranscoding(ctx context.Context, req TranscodingRequest, h
 		}
 	}
 	return s.commit(ctx, SectionTranscoding, next, nil, extra)
+}
+
+// GameIdentificationRequest is the updateAdminGameIdentificationConfig body.
+type GameIdentificationRequest struct {
+	Enabled httpx.Optional[bool] `json:"enabled"`
+	// URL is trimmed and loses its trailing slash; null or blank removes it
+	// (itself a saved value when the environment sets a URL).
+	URL httpx.Optional[string] `json:"url"`
+	// Model is trimmed.
+	Model httpx.Optional[string] `json:"model"`
+}
+
+// UpdateGameIdentification lays the body over the current classifier
+// settings and saves the result. Readers see it from their next read on;
+// nothing is sent to the classifier.
+func (s *Store) UpdateGameIdentification(ctx context.Context, req GameIdentificationRequest) (AdminConfig, error) {
+	if !req.Enabled.Set && !req.URL.Set && !req.Model.Set {
+		return AdminConfig{}, httpx.ValidationFailed(requestBody, httpx.Issue{Message: "No updates provided"})
+	}
+	s.writeMu.Lock()
+	defer s.writeMu.Unlock()
+	var is issues
+	next := s.current().values.GameIdentification.Clone()
+	take(&is, "enabled", req.Enabled, &next.Enabled)
+	if req.URL.Set {
+		next.URL = req.URL.Ptr()
+	}
+	take(&is, "model", req.Model, &next.Model)
+	next, problems := check(next)
+	if err := failed(append(is, problems...)); err != nil {
+		return AdminConfig{}, err
+	}
+	return s.commit(ctx, SectionGameIdentification, next, nil, nil)
 }
 
 // commit saves a validated section and returns the admin view of the

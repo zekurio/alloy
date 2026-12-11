@@ -487,6 +487,75 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
     animation: alloy-delayed-appear var(--duration-base) var(--ease-out) 150ms
       backwards;
   }
+
+  /* Work in progress on a sparkles icon: the star breathes while its two
+     small marks blink out of step. Used while a game is being detected. */
+  @keyframes alloy-sparkle-star {
+    0%,
+    100% {
+      transform: scale(0.8) rotate(-10deg);
+      opacity: 0.65;
+    }
+    50% {
+      transform: scale(1) rotate(0deg);
+      opacity: 1;
+    }
+  }
+  @keyframes alloy-sparkle-mark {
+    0%,
+    100% {
+      transform: scale(0.3);
+      opacity: 0;
+    }
+    50% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+  .animate-sparkle > * {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: alloy-sparkle-mark 1.8s var(--ease-in-out) infinite;
+  }
+  .animate-sparkle > path:first-child {
+    animation-name: alloy-sparkle-star;
+  }
+  .animate-sparkle > circle {
+    animation-delay: -0.9s;
+  }
+
+  /* A highlight that crosses the text from left to right and leaves it
+     between passes: the band is narrower than the gap around it. */
+  @keyframes alloy-text-shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: 0% 0;
+    }
+  }
+  .animate-text-shimmer {
+    background: linear-gradient(
+        100deg,
+        var(--foreground-faint) 42%,
+        var(--foreground) 50%,
+        var(--foreground-faint) 58%
+      )
+      0 0 / 250% 100%;
+    background-clip: text;
+    color: transparent;
+    animation: alloy-text-shimmer 1.8s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .animate-sparkle > * {
+      animation: none;
+    }
+    .animate-text-shimmer {
+      animation: none;
+      background: none;
+      color: var(--foreground-faint);
+    }
+  }
 }
 
 /* Mobile settings sheet — at full-screen size a plain fade reads as a rough

@@ -19,6 +19,7 @@ import {
   type SelectedFile,
   stripExtension,
 } from "@/components/upload/new-clip-helpers"
+import { useGameIdentification } from "@/components/upload/use-game-identification"
 import type {
   WebUploadAction,
   WebUploadMetadata,
@@ -79,6 +80,13 @@ export function UploadEditorBody(props: UploadEditorBodyProps) {
     mentions: [],
     tags: [],
   }))
+  const gameIdentification = useGameIdentification(
+    () => props.selected,
+    () =>
+      metadata.game() === null &&
+      !props.uploadAction.publishing &&
+      !props.uploadAction.awaitingLinkCopy,
+  )
   const canPublish = () =>
     !props.uploadAction.publishing &&
     !props.uploadAction.awaitingLinkCopy &&
@@ -161,6 +169,7 @@ export function UploadEditorBody(props: UploadEditorBodyProps) {
             }
             titleInvalid={metadata.titleInvalid()}
             gameInvalid={false}
+            gameIdentification={gameIdentification()}
           />
           <Show when={metadata.descriptionInvalid()}>
             <p class="text-destructive text-xs">

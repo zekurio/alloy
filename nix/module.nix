@@ -14,6 +14,8 @@
 
 let
   cfg = config.services.${name};
+  ml = cfg.machineLearning;
+  mlUnit = "${name}-ml";
 
   packagesForSystem =
     self.packages.${pkgs.stdenv.hostPlatform.system}
@@ -78,6 +80,19 @@ let
       PUBLIC_SERVER_URL=${lib.escapeShellArg publicServerUrlForService} \
       ${lib.getExe cfg.package}
   '';
+  # A wildcard listen address is not one to connect to, and an IPv6 literal
+  # needs brackets in a URL.
+  mlConnectHost =
+    if ml.host == "0.0.0.0" then
+      "127.0.0.1"
+    else if ml.host == "::" then
+      "[::1]"
+    else if lib.hasInfix ":" ml.host then
+      "[${ml.host}]"
+    else
+      ml.host;
+  mlListensOnLoopback = lib.hasPrefix "127." ml.host || ml.host == "::1" || ml.host == "localhost";
+  mlCacheDir = "/var/cache/${mlUnit}";
   hasAccelerationDevices = cfg.accelerationDevices != [ ];
   # Sandboxing the server runs under. Everything here also holds for the
   # ffmpeg children, which inherit it; nix/module-test.nix transcodes an
@@ -348,6 +363,97 @@ in
 
     };
 
+    machineLearning = {
+      enable = lib.mkEnableOption ''
+        a local alloy-ml classifier (${mlUnit}.service) for upload-time game
+        suggestions. It downloads the model it is asked for from Hugging
+        Face, about 190 MiB for the default one, into /var/cache/${mlUnit};
+        see offline to forbid that
+      '';
+
+      package = lib.mkOption {
+        type = lib.types.package;
+        default = packagesForSystem.alloy-ml;
+        defaultText = lib.literalExpression "inputs.alloy.packages.\${pkgs.stdenv.hostPlatform.system}.alloy-ml";
+        description = "alloy-ml package the local classifier runs.";
+      };
+
+      host = lib.mkOption {
+        type = lib.types.str;
+        default = "127.0.0.1";
+        description = ''
+          Address the local classifier listens on. It has no authentication,
+          so keep it on loopback unless an Alloy server on another host uses
+          it.
+        '';
+      };
+
+      port = lib.mkOption {
+        type = lib.types.port;
+        default = 3003;
+        description = "TCP port the local classifier listens on.";
+      };
+
+      model = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        example = "zekurio/alloy-game-classifier-v1@main";
+        description = ''
+          Model Alloy asks the classifier for (ALLOY_ML_MODEL): a Hugging
+          Face repository as owner/name or owner/name@revision, which the
+          classifier downloads, or the plain name of a bundle placed by hand
+          (see offline). Null leaves the server's built-in default,
+          zekurio/alloy-game-classifier-v1. This is a default like url: an
+          admin can choose another model under Settings → Administration,
+          and the saved value wins.
+        '';
+      };
+
+      offline = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = ''
+          Forbid the local classifier to download models (HF_HUB_OFFLINE).
+          The unit then gets its cache directory read-only and, listening
+          on a loopback address, is denied all traffic but loopback. It
+          classifies with what is already in the directory: a model
+          downloaded earlier, or a bundle placed by hand as model.onnx,
+          model_config.json and labels.json in
+          /var/cache/${mlUnit}/models/game-classification/<name>, with
+          model set to <name>. A request for a model that is not there is
+          answered with an error, so suggestions fail while everything else
+          works.
+        '';
+      };
+
+      environment = lib.mkOption {
+        type = lib.types.attrsOf lib.types.str;
+        default = { };
+        example = {
+          MACHINE_LEARNING_MODEL_TTL = "0";
+        };
+        description = ''
+          Additional environment variables for the local classifier; see
+          `machine-learning/runtime/README.md`. Values here override the ones
+          this module sets.
+        '';
+      };
+
+      url = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = if ml.enable then "http://${mlConnectHost}:${toString ml.port}" else null;
+        defaultText = lib.literalExpression ''if config.services.${name}.machineLearning.enable then "http://''${host}:''${toString port}" else null'';
+        example = "http://ml.internal:3003";
+        description = ''
+          Base URL of the alloy-ml classifier Alloy asks for game suggestions
+          (ALLOY_ML_URL). Null sets no URL, which leaves the feature off
+          until an admin enters one under Settings → Administration. Set
+          only this, without enable, to use a classifier that runs
+          elsewhere. Set ALLOY_ML_TIMEOUT_MS through environment.
+        '';
+      };
+    };
+
     database = {
       enable = lib.mkEnableOption "a local PostgreSQL server for Alloy" // {
         default = true;
@@ -465,8 +571,16 @@ in
       description = if name == "alloy-server" then "Alloy server" else "Alloy server (${name})";
       wantedBy = [ "multi-user.target" ];
       requires = lib.optional cfg.database.enable "postgresql.target";
-      wants = [ "network-online.target" ] ++ lib.optional cfg.database.enable "postgresql.target";
-      after = [ "network-online.target" ] ++ lib.optional cfg.database.enable "postgresql.target";
+      # Game suggestions are optional, so the classifier is wanted, never
+      # required: the server starts and keeps running without it.
+      wants =
+        [ "network-online.target" ]
+        ++ lib.optional cfg.database.enable "postgresql.target"
+        ++ lib.optional ml.enable "${mlUnit}.service";
+      after =
+        [ "network-online.target" ]
+        ++ lib.optional cfg.database.enable "postgresql.target"
+        ++ lib.optional ml.enable "${mlUnit}.service";
 
       environment =
         {
@@ -483,6 +597,12 @@ in
         }
         // lib.optionalAttrs (!isDatabaseUnixSocket) {
           PGPORT = toString cfg.database.port;
+        }
+        // lib.optionalAttrs (ml.url != null) {
+          ALLOY_ML_URL = ml.url;
+        }
+        // lib.optionalAttrs (ml.model != null) {
+          ALLOY_ML_MODEL = ml.model;
         }
         // cfg.environment;
 
@@ -530,6 +650,104 @@ in
         // lib.optionalAttrs (managedStateDirectory != null) {
           StateDirectoryMode = "0750";
         };
+    };
+
+    systemd.services.${mlUnit} = lib.mkIf ml.enable {
+      description =
+        if name == "alloy-server" then "Alloy game classifier" else "Alloy game classifier (${name})";
+      wantedBy = [ "multi-user.target" ];
+
+      # MACHINE_LEARNING_PRELOAD_MODEL stays unset: a model that cannot be
+      # had at startup (Hugging Face out of reach, or offline without the
+      # bundle) would fail the unit, while without it only /predict fails
+      # until the model is there.
+      environment = {
+        MACHINE_LEARNING_HOST = ml.host;
+        MACHINE_LEARNING_PORT = toString ml.port;
+        MACHINE_LEARNING_CACHE_FOLDER = "${mlCacheDir}/models";
+        # huggingface-hub's own files, such as its Xet staging area and
+        # logs. Its default is ~/.cache/huggingface, and the dynamic user
+        # has no HOME.
+        HF_HOME = "${mlCacheDir}/huggingface";
+      }
+      // lib.optionalAttrs (ml.model != null) {
+        MACHINE_LEARNING_DEFAULT_MODEL = ml.model;
+      }
+      // lib.optionalAttrs ml.offline {
+        HF_HUB_OFFLINE = "true";
+      }
+      // ml.environment;
+
+      serviceConfig = {
+        ExecStart = lib.getExe ml.package;
+        DynamicUser = true;
+        # Where models are downloaded to and bundles are placed by hand. A
+        # cache directory, not a state directory: everything the unit
+        # writes there can be fetched again, so it belongs with what
+        # backups skip and `systemctl clean --what=cache` empties. Nothing
+        # clears /var/cache by itself, so a model (about 190 MiB) is
+        # downloaded once, not at every start. Under DynamicUser the
+        # directory lies in /var/cache/private, which only root can enter,
+        # and is mapped to the unit's user. Offline the unit writes nothing
+        # and gets it read-only.
+        CacheDirectory = if ml.offline then "${mlUnit}::ro" else mlUnit;
+        CacheDirectoryMode = "0750";
+        Restart = "on-failure";
+        RestartSec = 5;
+        UMask = "0077";
+
+        # The server's sandbox (sandbox above), with three differences.
+        # MemoryDenyWriteExecute is off: nixpkgs' ONNX Runtime has the
+        # OpenVINO provider, which alloy-ml prefers and which JIT-compiles
+        # its kernels; under it the first /predict fails ("can't protect").
+        # ProcSubset=pid is off: ONNX Runtime reads the CPU's features from
+        # /proc/cpuinfo and warns of slower inference without it. AF_UNIX
+        # is left out, also for downloads: without the nscd socket glibc
+        # resolves names itself from /etc/hosts and the servers in
+        # /etc/resolv.conf, and the CA certificates are files in the Nix
+        # store and /etc, all readable under ProtectSystem. Lost are the
+        # lookups only nscd can make (mDNS names, the name of the unit's own
+        # user), and the classifier makes neither.
+        NoNewPrivileges = true;
+        PrivateDevices = true;
+        PrivateTmp = true;
+        ProtectSystem = "strict";
+        ProtectHome = true;
+        CapabilityBoundingSet = "";
+        AmbientCapabilities = "";
+        RestrictAddressFamilies = [
+          "AF_INET"
+          "AF_INET6"
+        ];
+        RestrictNamespaces = true;
+        ProtectKernelTunables = true;
+        ProtectKernelModules = true;
+        ProtectKernelLogs = true;
+        ProtectControlGroups = true;
+        ProtectClock = true;
+        ProtectHostname = true;
+        ProtectProc = "invisible";
+        LockPersonality = true;
+        RestrictRealtime = true;
+        RestrictSUIDSGID = true;
+        SystemCallArchitectures = "native";
+        # @resources stays in: the inference threads set their CPU affinity.
+        SystemCallFilter = [
+          "@system-service"
+          "~@privileged"
+        ];
+        RemoveIPC = true;
+      }
+      # Offline the classifier makes no connections of its own, so it may
+      # only talk to loopback. IPAddressDeny also filters by the peer's
+      # address on the way in, so it only fits while every client is local.
+      # A unit that downloads gets no filter: Hugging Face serves from CDN
+      # addresses that no list can name, and systemd cannot filter outgoing
+      # traffic by port.
+      // lib.optionalAttrs (ml.offline && mlListensOnLoopback) {
+        IPAddressDeny = "any";
+        IPAddressAllow = "localhost";
+      };
     };
   };
 }
