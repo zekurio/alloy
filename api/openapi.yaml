@@ -4609,6 +4609,80 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         "500": { $ref: "#/components/responses/Internal" }
 
+  /games/identify:
+    post:
+      operationId: identifyGame
+      tags: [discovery]
+      summary: Suggest the game shown in frames of an upload
+      description: |
+        Upload-time game suggestions. The client sends a few downscaled frames
+        of the file being uploaded; the server forwards them to the configured
+        `alloy-ml` classifier and matches its predictions to games.
+
+        Only available when the instance has a classifier configured
+        (`ALLOY_ML_URL`); `getInstance` reports that as
+        `gameIdentificationEnabled`. Without one the operation answers
+        `503 game_identification_disabled`.
+
+        Request: `multipart/form-data` with 1 to 5 files in the repeated
+        field `frames`. Each is a JPEG, PNG or WebP of at most 2 MiB and at
+        most 4,194,304 pixels whose bytes match its declared type
+        (`400 invalid_image`). The whole body is limited to 10 MiB
+        (`413 payload_too_large`). Frames are not stored.
+
+        All frames count as one clip: the classifier averages over them and
+        returns up to 5 predictions, best first. When it judges the frames to
+        show none of the games it knows, `isOutOfDistribution` is `true` and
+        `items` is empty.
+
+        Per prediction, first match wins:
+        1. a catalogue row whose name equals the predicted name or one of its
+           aliases, compared exactly (case-insensitive) and then normalised as
+           in `lookupGames` → `game`;
+        2. a SteamGridDB autocomplete result for the predicted name with the
+           same exact or normalised name, then one matching an alias, else the
+           best-ranked result → `catalogMatch`, with `iconUrl` or `logoUrl`
+           filled in;
+        3. otherwise both are `null` and the suggestion cannot be picked.
+
+        No catalogue row is created: the client passes `catalogMatch.id` to
+        `resolveGame` when the user picks that suggestion. SteamGridDB errors
+        never fail the request; the suggestion keeps `catalogMatch: null`.
+
+        Classifier failures: `503 upstream_unavailable` when it cannot be
+        reached, times out (`ALLOY_ML_TIMEOUT_MS`, default 10 s) or answers
+        5xx; `502 upstream_error` for any other status or an unusable body.
+      security:
+        - sessionCookie: []
+      x-browse-gated: true
+      x-rate-limit: "20 per minute per user"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: "#/components/schemas/IdentifyGameRequest" }
+            encoding:
+              frames: { contentType: "image/jpeg, image/png, image/webp" }
+      responses:
+        "200":
+          description: Suggestions, best first.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IdentifyGameResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/Internal" }
+        "502": { $ref: "#/components/responses/BadGateway" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+      x-error-codes:
+        "400": [invalid_image]
+        "503": [game_identification_disabled]
+
   /games/{slug}:
     get:
       operationId: getGame
@@ -8514,16 +8588,76 @@ components:
           maxItems: 50
           items: { $ref: "#/components/schemas/GameNameLookupResult" }
 
+    IdentifyGameRequest:
+      type: object
+      required: [frames]
+      properties:
+        frames:
+          type: array
+          minItems: 1
+          maxItems: 5
+          description: Frames of one upload, each a JPEG, PNG or WebP of at most 2 MiB.
+          items: { type: string, format: binary }
+
+    GameIdentifySuggestion:
+      type: object
+      description: One classifier prediction and the game it was matched to.
+      required: [name, slug, confidence, steamAppId, game, catalogMatch]
+      properties:
+        name:
+          type: string
+          description: The classifier's name for the game.
+        slug:
+          type: string
+          description: The classifier's label for the game, unique within one response. Not a catalogue slug.
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Calibrated probability of this prediction.
+        steamAppId:
+          type: [integer, "null"]
+          description: Steam app id of the predicted game, `null` for games not on Steam.
+        game:
+          oneOf:
+            - $ref: "#/components/schemas/GameRef"
+            - type: "null"
+          description: The matching catalogue row, when the instance already has one.
+        catalogMatch:
+          oneOf:
+            - $ref: "#/components/schemas/CatalogGameSearchResult"
+            - type: "null"
+          description: The matching SteamGridDB game when `game` is `null`; pass its `id` to `resolveGame`.
+
+    IdentifyGameResponse:
+      type: object
+      required: [modelName, isOutOfDistribution, items]
+      properties:
+        modelName:
+          type: string
+          description: Name of the classifier model that answered.
+          examples: ["alloy-game-v1"]
+        isOutOfDistribution:
+          type: boolean
+          description: "`true` when the frames look like none of the games the model knows; `items` is then empty."
+        items:
+          type: array
+          maxItems: 5
+          items: { $ref: "#/components/schemas/GameIdentifySuggestion" }
+
     InstanceInfo:
       type: object
       description: Public, unauthenticated instance metadata (legacy `ServerInfo`).
-      required: [version, uploadLimits]
+      required: [version, uploadLimits, gameIdentificationEnabled]
       properties:
         version:
           type: string
           description: Informational application SemVer, from the server's package version.
           examples: ["0.1.0"]
         uploadLimits: { $ref: "#/components/schemas/UploadLimits" }
+        gameIdentificationEnabled:
+          type: boolean
+          description: Whether `identifyGame` is available, that is whether the instance has a classifier configured. Says nothing about the classifier being reachable right now.
 
     UploadLimits:
       type: object

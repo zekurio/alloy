@@ -26,6 +26,9 @@ Postgres on top. Every variable is optional unless the table says otherwise.
 | `ALLOY_TRANSCODE_CONCURRENCY`           | integer, 1 to 16                     | `1`                            | No       | How many encodes the media queue may run at once.                                                       |
 | `ALLOY_TRANSCODE_THREADS`               | integer, 0 to 64                     | `0`                            | No       | Software encoder threads per ffmpeg run; `0` lets ffmpeg pick.                                          |
 | `ALLOY_STEAMGRIDDB_API_KEY`             | string                               | none                           | Yes      | SteamGridDB key for game search, artwork and canonical names.                                           |
+| `ALLOY_ML_URL`                          | `http://` or `https://` URL          | empty                          | No       | Base URL of the `alloy-ml` game classifier; empty turns upload-time game identification off.            |
+| `ALLOY_ML_TIMEOUT_MS`                   | integer, 1000 to 60000               | `10000`                        | No       | How long one classification request to `alloy-ml` may take, in milliseconds.                            |
+| `ALLOY_ML_MODEL`                        | string                               | `alloy-game-v1`                | No       | Model name sent to `alloy-ml` with each request.                                                        |
 | `ALLOY_SETUP_TOKEN`                     | string, at least 32 chars            | empty                          | No       | Fixed first-run setup token; empty generates one.                                                       |
 | `LOG_FORMAT`                            | string                               | empty                          | No       | `json` selects one JSON object per log line; any other value logs human-readable lines.                 |
 | `ALLOY_DB_POOL_MAX`                     | integer, 1 to 1000                   | `10`                           | No       | Caps the number of open Postgres connections.                                                           |
@@ -138,6 +141,8 @@ New in the Go server:
 
 - `ALLOY_ENV` — picks the mode and falls back to `NODE_ENV`.
 - `ALLOY_DB_POOL_MAX` — caps the Postgres pool.
+- `ALLOY_ML_URL`, `ALLOY_ML_TIMEOUT_MS`, `ALLOY_ML_MODEL` — locate and tune the
+  `alloy-ml` game classifier.
 - Test-only: `ALLOY_TEST_DATABASE_URL`, `SQLDUMP`, `VIEWER`,
   `WEBAUTHN_WRITE_VECTORS`.
 

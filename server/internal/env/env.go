@@ -15,6 +15,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Env is the validated deploy-time configuration.
@@ -40,6 +41,7 @@ type Env struct {
 	Storage                     Storage
 	Transcode                   Transcode
 	SteamGridDBAPIKey           string
+	ML                          ML
 	// SetupToken is the fixed first-run setup token, or empty to generate one.
 	SetupToken string
 	// LogJSON selects one JSON object per log line.
@@ -64,6 +66,18 @@ type Transcode struct {
 	FfprobePath string
 	Concurrency int
 	Threads     int
+}
+
+// ML locates the alloy-ml game classifier behind upload-time game
+// identification.
+type ML struct {
+	// URL is the service's base URL without a trailing slash; empty disables
+	// the feature.
+	URL string
+	// Timeout bounds one classification request.
+	Timeout time.Duration
+	// Model is the model name sent with each request.
+	Model string
 }
 
 // Lookup returns a raw environment variable, trimmed, and whether it was set
@@ -178,6 +192,14 @@ func Parse(lookup func(string) (string, bool)) (*Env, error) {
 	if e.SteamGridDBAPIKey == "" {
 		p.fail("ALLOY_STEAMGRIDDB_API_KEY", "is required")
 	}
+
+	if raw := p.text("ALLOY_ML_URL", ""); raw != "" {
+		if e.ML.URL, err = normalizeURL(raw, false); err != nil {
+			p.fail("ALLOY_ML_URL", "expected an absolute http(s) URL")
+		}
+	}
+	e.ML.Timeout = time.Duration(p.integer("ALLOY_ML_TIMEOUT_MS", 10_000, 1000, 60_000)) * time.Millisecond
+	e.ML.Model = p.text("ALLOY_ML_MODEL", "alloy-game-v1")
 
 	e.SetupToken = p.text("ALLOY_SETUP_TOKEN", "")
 	if e.SetupToken != "" && len(e.SetupToken) < 32 {

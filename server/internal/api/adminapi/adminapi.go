@@ -35,6 +35,9 @@ type Deps struct {
 	// Version is the application version getInstance reports (the
 	// informational SemVer of the build).
 	Version string
+	// GameIdentification says whether the instance has a game classifier
+	// configured, which getInstance reports.
+	GameIdentification bool
 
 	// WithAdminAccess runs fn holding the admin-access lock, which
 	// serialises everything that can take away the last admin's access
