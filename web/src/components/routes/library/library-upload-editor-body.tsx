@@ -67,7 +67,7 @@ export function UploadEditorBody(props: UploadEditorBodyProps) {
     initialDurationMs: () => props.selected.durationMs,
   })
   const waveform = useMediaWaveform(
-    () => (isImage() ? null : props.previewUrl),
+    () => (isImage() ? null : props.selected.file),
     () => `upload:${props.previewUrl}`,
     () => props.selected.durationMs,
   )

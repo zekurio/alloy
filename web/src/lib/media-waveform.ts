@@ -41,7 +41,18 @@ const EMPTY_WAVEFORM_DATA: MediaWaveformData = {
   hasAudio: false,
 }
 
-type WaveformRequest = { url: string; key: string; durationMs: number }
+/**
+ * A URL for media the server holds, the file itself for a local one. The
+ * page's content security policy does not let scripts fetch `blob:` URLs,
+ * so a picked file cannot be read through its object URL.
+ */
+export type WaveformSource = string | Blob
+
+type WaveformRequest = {
+  source: WaveformSource
+  key: string
+  durationMs: number
+}
 type WaveformOutcome =
   | { key: string; data: MediaWaveformData }
   | { key: string; error: unknown }
@@ -52,20 +63,20 @@ type WaveformOutcome =
  * Decoding stops when the last editor using it leaves.
  */
 export function useMediaWaveform(
-  mediaUrl: Accessor<string | null>,
-  cacheKey: Accessor<string | null> = mediaUrl,
+  media: Accessor<WaveformSource | null>,
+  cacheKey: Accessor<string | null>,
   durationHintMs: Accessor<number> = () => 0,
 ): Accessor<MediaWaveformState> {
   const request = createMemo<WaveformRequest | null>(
     () => {
-      const url = mediaUrl()
+      const source = media()
       const key = cacheKey()
       const durationMs = finiteDurationMs(durationHintMs())
-      return url && key
-        ? { url, key: `${key}:${durationMs}`, durationMs }
+      return source && key
+        ? { source, key: `${key}:${durationMs}`, durationMs }
         : null
     },
-    { equals: (a, b) => a?.key === b?.key && a?.url === b?.url },
+    { equals: (a, b) => a?.key === b?.key && a?.source === b?.source },
   )
   const [outcome, setOutcome] = createSignal<WaveformOutcome | null>(null)
 
@@ -139,7 +150,7 @@ function subscribeWaveform(
   if (!entry) {
     const controller = new AbortController()
     const promise = loadMediaWaveform(
-      request.url,
+      request.source,
       request.durationMs,
       controller.signal,
     )
@@ -182,27 +193,12 @@ function subscribeWaveform(
  * touching the editors.
  */
 async function loadMediaWaveform(
-  mediaUrl: string,
+  source: WaveformSource,
   durationHintMs: number,
   signal: AbortSignal,
 ): Promise<MediaWaveformData> {
-  const response = await fetch(mediaUrl, {
-    credentials: mediaRequestCredentials(mediaUrl),
-    signal,
-  })
-  if (!response.ok) {
-    throw new Error(`Waveform source answered ${response.status}`)
-  }
-  const length = Number(response.headers.get("content-length"))
-  if (length > MAX_DECODE_BYTES) {
-    void response.body?.cancel()
-    throw new Error("Waveform source is too large to decode")
-  }
-  const bytes = await response.arrayBuffer()
+  const bytes = await readSource(source, signal)
   signal.throwIfAborted()
-  if (bytes.byteLength > MAX_DECODE_BYTES) {
-    throw new Error("Waveform source is too large to decode")
-  }
 
   const hintedSeconds = durationHintMs / 1000
   // The decoder can't tell "no audio" from "can't decode", so a container
@@ -272,6 +268,35 @@ async function loadMediaWaveform(
     durationMs: durationSeconds * 1000,
     hasAudio: true,
   }
+}
+
+async function readSource(
+  source: WaveformSource,
+  signal: AbortSignal,
+): Promise<ArrayBuffer> {
+  if (typeof source !== "string") {
+    if (source.size > MAX_DECODE_BYTES) {
+      throw new Error("Waveform source is too large to decode")
+    }
+    return source.arrayBuffer()
+  }
+  const response = await fetch(source, {
+    credentials: mediaRequestCredentials(source),
+    signal,
+  })
+  if (!response.ok) {
+    throw new Error(`Waveform source answered ${response.status}`)
+  }
+  const length = Number(response.headers.get("content-length"))
+  if (length > MAX_DECODE_BYTES) {
+    void response.body?.cancel()
+    throw new Error("Waveform source is too large to decode")
+  }
+  const bytes = await response.arrayBuffer()
+  if (bytes.byteLength > MAX_DECODE_BYTES) {
+    throw new Error("Waveform source is too large to decode")
+  }
+  return bytes
 }
 
 async function decodeAudio(bytes: ArrayBuffer): Promise<AudioBuffer> {
