@@ -104,7 +104,7 @@ function EnrollButton(props: { token: string }) {
     setPending(true)
     try {
       await enrollPasskey(props.token)
-      navigate("/", { replace: true })
+      navigate("/")
     } catch (cause) {
       setPending(false)
       // The passkey is added either way; a disabled account finishes
