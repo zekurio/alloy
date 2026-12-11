@@ -12,6 +12,7 @@ import {
   UPLOAD_TTL_MAX_SEC,
   UPLOAD_TTL_MIN_SEC,
 } from "@/lib/contracts"
+import { getInstanceInfo } from "@/lib/instance-queries"
 import { Callout } from "@/ui/components/callout"
 import { Input } from "@/ui/components/input"
 import { SettingRow, SettingRows } from "@/ui/components/setting-row"
@@ -19,12 +20,6 @@ import { SettingRow, SettingRows } from "@/ui/components/setting-row"
 import { createSavedForm, useAdminConfigMutation } from "./admin-config-context"
 import { SettingsSections, SettingsSubsection } from "./settings-panel"
 import { useSettingsSaveBar } from "./settings-save-context"
-
-/**
- * The `query` key under which the public instance info (`getInstance`) is
- * cached; it carries the effective upload limits.
- */
-const INSTANCE_QUERY_KEY = "instance"
 
 const MIB = 1024 * 1024
 const GIB = 1024 * MIB
@@ -124,7 +119,7 @@ export function UploadLimitsSettingsContent(props: { config: AdminConfig }) {
           throw new Error(t("Fix the invalid settings before saving."))
         const updated = await saveLimits.mutateAsync(result.data)
         // Upload screens read the effective limits from the instance info.
-        revalidate(INSTANCE_QUERY_KEY)
+        revalidate(getInstanceInfo.key)
         current.reset(draftFromLimits(updated.uploadLimits))
       },
     },

@@ -1,8 +1,7 @@
 import { t } from "@alloy/i18n"
-import { query } from "@solidjs/router"
 
-import { api } from "@/api/client"
 import type { UploadLimits } from "@/api/schema.gen"
+import { getInstanceInfo } from "@/lib/instance-queries"
 import { requireObjectUrl, revokeObjectUrl } from "@/lib/object-url"
 import { formatBytes } from "@/lib/storage-format"
 import { teardownVideoElement } from "@/lib/video-events"
@@ -17,10 +16,6 @@ type VideoSession = {
 }
 
 export type ProbedFile = Omit<SelectedFile, "contentType">
-
-// The public instance info carries the effective upload limits. Same key as
-// the settings screens use, so an admin's limit change revalidates it here.
-const getInstanceInfo = query(() => api.getInstance(), "instance")
 
 /** The instance's effective upload limits (legacy `serverInfo.uploadLimits`). */
 export async function fetchUploadLimits(): Promise<UploadLimits> {
