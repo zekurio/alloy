@@ -3,9 +3,8 @@
 How the server answers requests that are not API calls: the built web app,
 its static files, the per-request `index.html` (app shell), the clip
 permalink metadata for link-preview crawlers, and the headers every response
-carries. Source of truth: `packages/server/src/web.ts`, `web-html.ts`,
-`web-clip-head.ts`, `app.ts`, `clips/embed-media.ts`,
-`clips/embed-metadata.ts`, `clips/permalink.ts`, `clips/access.ts`.
+carries. Implemented in `server/internal/web` and
+`server/internal/web/linkpreview`.
 
 `<origin>` below is the configured public server URL (`PUBLIC_SERVER_URL`).
 Every absolute URL the server writes into HTML is built from it with a path
@@ -36,10 +35,10 @@ Production requires an `https:` URL that is not a loopback host.
 These are the web build's files, not uploaded images (those are served by
 the API under `/api/v1/assets/users/...` and `/api/v1/assets/games/...`).
 
-- Maps the request path onto `<dist>/assets/...`. The path is
-  percent-decoded and resolved against `<dist>`. If decoding fails, or the
-  result escapes `<dist>`, or it is not a regular file, the answer is the
-  plain-text 404. There is no fallback to the app shell under `/assets/`.
+- Looks the percent-decoded request path up among the files indexed under
+  `<dist>/assets/` at startup. A path that names no regular file there,
+  including one that would escape the directory, gets the plain-text 404.
+  There is no fallback to the app shell under `/assets/`.
 - `Cache-Control: public, max-age=31536000, immutable`. Every file here has
   a content hash in its name, and new deploys reference new names through
   `index.html`.
@@ -82,8 +81,8 @@ the API under `/api/v1/assets/users/...` and `/api/v1/assets/games/...`).
     1024 bytes, and only when the compressed form is smaller. `index.html`
     is never precompressed.
 - `HEAD` sends the same headers without a body.
-- Quirk to drop: a direct request for `/assets/x.js.br` is served as the
-  raw file with `application/octet-stream`.
+- A `.br` or `.gz` file next to a precompressible file is only a variant of
+  it: a direct request for `/assets/x.js.br` gets the plain-text 404.
 
 ## 3. Fixed static files
 
@@ -109,9 +108,10 @@ section 2.
 
 Steps, in order:
 
-1. If the pathname is exactly `/health` or starts with `/api/`: plain-text 404
-   (an unknown API path never returns HTML). `/api` without a trailing slash
-   and `/health/` are not caught by this rule and get the app shell.
+1. A pathname that starts with `/api/` never reaches this step: an unknown
+   API path gets the JSON error of section 6, never HTML, and `/health` is
+   the probe endpoint. `/api` without a trailing slash and `/health/` get
+   the app shell.
 2. Compute the clip head (section 5). It is non-empty only for a clip
    permalink whose clip an anonymous visitor may see.
 3. **Sign-in gate.** If the instance setting "require sign-in to browse" is
@@ -154,8 +154,7 @@ Steps, in order:
 
       `NONCE` is the same HTML-escaped nonce. `JSON` is the public auth
       config, `PublicAuthConfig` (the same object, built by the same function,
-      as the body of the public auth-config endpoint; legacy
-      `GET /api/auth-config`):
+      as the body of `getPublicAuthConfig`):
 
       ```json
       {
@@ -170,7 +169,7 @@ Steps, in order:
       ```
 
       `oidc` is `null` unless OIDC sign-in is enabled and usable. The JSON
-      is compact `JSON.stringify` output, then escaped: every `<` becomes
+      is compact, then escaped: every `<` becomes
       `\u003c`, every U+2028 becomes `\u2028`, every U+2029 becomes
       `\u2029`. Nothing else is escaped, and no HTML escaping is applied
       inside the script. Only public, non-secret values go here. The web app
@@ -236,8 +235,8 @@ No description tags are emitted for clips.
   `<origin>/games/{encodeURIComponent(game slug, or "uncategorised" when the clip has no game)}/clips/{encodeURIComponent(clipId)}`.
   It may differ from the requested URL (other slug, trailing slash).
 - `{oembedUrl}`: `<origin>/api/v1/oembed?url={permalink, form-urlencoded}`
-  (legacy: `<origin>/api/oembed?url=…`). Built with URLSearchParams, so the
-  encoding is `application/x-www-form-urlencoded` (`:` → `%3A`, `/` → `%2F`).
+  (legacy: `<origin>/api/oembed?url=…`). The encoding is
+  `application/x-www-form-urlencoded` (`:` → `%3A`, `/` → `%2F`).
 - `{username}`: the author's username; `og:site_name` matches the oEmbed
   `provider_name`.
 - `og:type`: `video.other` when a video URL exists (below), else `website`.
@@ -249,7 +248,7 @@ No description tags are emitted for clips.
   non-empty, `hue = stableHash(name) mod 360`; otherwise `hue = 220`.
   `stableHash` iterates over UTF-16 code units: `h = (h*31 + unit) mod 2^32`,
   starting at 0. Convert OKLCH(L=0.7, C=0.15, hue) to sRGB hex
-  (`packages/contracts/src/color.ts` `oklchToHex`): OKLab → LMS → linear
+  (`oklchToHex` in `web/src/lib/contracts.ts`): OKLab → LMS → linear
   sRGB with Ottosson's matrices, sRGB transfer function, clamp to [0,1],
   round each channel to 0–255, then lower-case `#rrggbb`.
 - `{posterUrl}`: present when the clip has a thumbnail:
@@ -283,18 +282,17 @@ No description tags are emitted for clips.
 The thumbnail, source and rendition media routes, `GET` of a clip's JSON,
 `POST` of its view, and the oEmbed endpoint therefore stay reachable while
 "require sign-in to browse" is on. The handlers still apply clip privacy.
-The Go allowlist must match the v1 paths and the legacy aliases of these
-routes.
+None of them is browse-gated, on its v1 path or its legacy alias.
 
 ## 6. 404 behaviour
 
-- Unknown `/api/...` paths, missing files under `/assets/`, missing fixed
-  static files, and every request whose method no route answers (for
-  example `POST /` or `POST /health`) get Hono's default:
-  `404`, `Content-Type: text/plain; charset=UTF-8`, body `404 Not Found`.
-  Under `/api` the v1 contract replaces this with the standard JSON error
-  body: `404 not_found` for an unknown path, `405 method_not_allowed` for a
-  known path asked with another method.
+- Missing files under `/assets/`, missing fixed static files, and every
+  request outside `/api/` whose method no route answers (for example
+  `POST /` or `POST /health`) get the plain-text 404: `404`,
+  `Content-Type: text/plain; charset=UTF-8`, body `404 Not Found`.
+- Under `/api/` the answer is the standard JSON error body: `404 not_found`
+  for an unknown path, `405 method_not_allowed` for a known path asked with
+  another method.
 - Any other unknown page path gets the app shell with `200`; the web app
   renders its own not-found view. A permalink to a clip that does not exist
   or is not visible also gets `200` with the default head (or `302` to
@@ -339,7 +337,7 @@ static files, media, `/health`, errors and 404s:
   | `X-Permitted-Cross-Domain-Policies` | `none`        |
   | `X-XSS-Protection`                  | `0`           |
 
-  `X-Powered-By` is removed. Deliberately absent:
+  `X-Powered-By` is not sent. Deliberately absent:
   `Strict-Transport-Security` (the reverse proxy's job),
   `Cross-Origin-Opener-Policy` (OAuth popups), `Cross-Origin-Resource-Policy`
   (cross-origin media embeds), `Origin-Agent-Cluster`,

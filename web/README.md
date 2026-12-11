@@ -10,16 +10,18 @@ by the server as described in `api/web-serving.md`.
 Run from the repository root, inside the Nix dev shell (`nix develop`):
 
 ```sh
-pnpm --filter @alloy/web-solid dev        # http://localhost:5174, proxies /api
-pnpm --filter @alloy/web-solid build      # writes web/dist
-pnpm --filter @alloy/web-solid typecheck
-pnpm --filter @alloy/web-solid gen:api    # after api/openapi.yaml changes
-pnpm verify                               # format, lint, typecheck; must pass
+pnpm --filter @alloy/web dev        # http://localhost:5173, proxies /api
+pnpm --filter @alloy/web build      # writes web/dist
+pnpm --filter @alloy/web typecheck
+pnpm --filter @alloy/web gen:api    # after api/openapi.yaml changes
+pnpm verify                         # format, lint, typecheck; must pass
 ```
 
 The dev server proxies `/api` to `VITE_SERVER_URL` (default
-`http://localhost:2552`). The server must trust the dev origin: add
-`http://localhost:5174` to `TRUSTED_ORIGINS`.
+`http://localhost:2552`). The server must trust the dev origin,
+`http://localhost:5173`, in `TRUSTED_ORIGINS`; the dev shell and
+`.env.example` set it. `pnpm dev` from the root starts the server and this
+dev server together.
 
 ## Dependencies
 
@@ -57,9 +59,10 @@ through barrel files.
 ### Routes
 
 `src/router.tsx` lists every URL; each points at a module in `src/routes`
-loaded with `lazy`, so every route is its own chunk. File names keep the
-legacy TanStack names (`(app)/_app.games.$gameId.tsx`). A route module's
-default export is the page; type its props with its pattern:
+loaded with `lazy`, so every route is its own chunk. A file is named after
+its layout and path, with dots for slashes and `$` for a parameter
+(`(app)/_app.games.$gameId.tsx`). A route module's default export is the
+page; type its props with its pattern:
 
 ```tsx
 export default function GamePage(props: RouteProps<"/games/:gameId">) {
@@ -159,8 +162,8 @@ knows it, the session is cleared and cached reads are revalidated. Sign-in
 helpers in `@/lib/auth-client` store the new session themselves; sign out
 with `completeSignOutFlow()` from `@/lib/auth-flow`.
 
-In `pnpm dev` without an API server, the config falls back to a fixed
-signed-out one (DEV only; the branch is not in builds).
+When the web dev server runs without an API server, the config falls back
+to a fixed signed-out one (DEV only; the branch is not in builds).
 
 ## Talking to the API
 

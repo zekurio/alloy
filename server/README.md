@@ -98,8 +98,8 @@ Composition root:
 
 Benchmark harness:
 
-- `bench` — the same HTTP workload against the legacy Node server and the Go
-  server; see `bench/README.md`.
+- `bench` — a fixed HTTP workload against the server, and a comparison of two
+  runs; see `bench/README.md`.
 
 Domain packages form a DAG and never import `internal/api/...` or
 `internal/server`. Handlers live in `internal/api/<x>api`; each exposes
@@ -111,7 +111,7 @@ wires them.
 **Routes.** Register every operation with its spec `operationId`:
 
 ```go
-r.Handle("getClip", "GET", "/clips/{clipId}", h.getClip, httpx.Use(h.sessions.BrowseGate(h.gated)))
+r.Handle("getGame", "GET", "/games/{slug}", a.getGame, httpx.Use(a.sessions.BrowseGate(a.config.RequireAuthToBrowse)))
 ```
 
 A test compares the registered operations with `api/openapi.yaml`, so the
@@ -146,8 +146,7 @@ the request; background work gets its context from its worker.
 cgo is off (`CGO_ENABLED=0`) and stays off. Image work goes through ffmpeg,
 which the server needs anyway, rather than a native imaging library.
 
-**Comments** say why, not what, and carry over the reasoning recorded in the
-TypeScript server this was ported from when it still applies.
+**Comments** say why, not what.
 
 ## Running
 
@@ -180,7 +179,16 @@ a migrated template database per test and drops it afterwards; without a
 database URL the test is skipped. Handler tests build a router with only their
 own package's routes and drive it over HTTP with `testutil.Serve`.
 
-Migrations are plain SQL in `migrations/`, listed in
-`migrations/meta/_journal.json`. Add a file `NNNN_descriptive_name.sql` and
-a journal entry whose `when` is the current Unix time in milliseconds
-(later than every existing entry). Never edit a merged migration.
+## Migrations
+
+Migrations are hand-written SQL in `migrations/`, listed in
+`migrations/meta/_journal.json`, embedded in the binary and applied at
+startup. Add a file `NNNN_descriptive_name.sql` with the next number,
+separating statements with `--> statement-breakpoint` as the existing files
+do, and a journal entry with the next `idx`, the file name without `.sql` as
+`tag`, and a `when` of the current Unix time in milliseconds (later than
+every existing entry). Never edit a merged migration; add a new one.
+
+The applied migrations are recorded in `drizzle.__drizzle_migrations`, the
+table the Node server used up to 0.1.8, so a database from that server
+continues with the migrations it has not seen.

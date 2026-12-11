@@ -6,7 +6,8 @@
 
 The open-source, self-hosted alternative to Medal.tv. Alloy handles clip and
 screenshot uploads, playback, editing, profiles, recommendations, search, and
-server administration through a self-hosted server and web app.
+server administration through a self-hosted Go server and the web app it
+serves.
 
 Alloy is early and under active development. Expect sharp edges.
 
@@ -74,7 +75,8 @@ passkey?" on the sign-in page, creates a new passkey, and gets a new key.
 Without the key, an admin can make them a passkey link from the account's
 menu. See
 [`.env.example`](.env.example) for authentication, storage, and transcoding
-options.
+options, and [`server/ENVIRONMENT.md`](server/ENVIRONMENT.md) for every
+variable.
 
 Sign-in, single sign-on, appearance, upload limits, and transcoding can be
 set with `ALLOY_*` environment variables, through
@@ -98,6 +100,16 @@ release, and `unstable` follows `dev`. The image listens on port 2552 and
 keeps clips, thumbnails, and assets under `/data`; mount a volume there. You
 still need to provide PostgreSQL and the environment above. See
 [RELEASING.md](.github/RELEASING.md#container-images).
+
+#### Game suggestions
+
+The upload dialog can suggest the game from frames of the file. This is off
+unless `ALLOY_ML_URL` points at an `alloy-ml` classifier, a separate service
+described in
+[`machine-learning/runtime/README.md`](machine-learning/runtime/README.md).
+On NixOS, `services.alloy-server.machineLearning.enable` runs it next to the
+server; see [`nix/README.md`](nix/README.md#game-classifier). The model is not
+shipped with either and has to be placed by hand.
 
 #### Webhooks
 
@@ -123,12 +135,12 @@ The `clip.published` body carries `event`, `deliveryId`, `timestamp`, a
 `clip` object (`id`, `url`, `title`, `description`, `game`, `durationMs`,
 `thumbnailUrl`, `videoUrl`, `createdAt`, `publishedAt`), and an `author`
 object (`id`, `username`, `displayName`, `url`). The exact shape is
-`ClipPublishedPayload` in `packages/contracts/src/webhooks.ts`.
+`WebhookClipPublishedPayload` in [`api/openapi.yaml`](api/openapi.yaml).
 
 ### Development
 
-With Nix, the flake's dev shell provides Node, pnpm, PostgreSQL, and ffmpeg,
-and starts a repo-local Postgres:
+With Nix, the flake's dev shell provides Go, Node, pnpm, PostgreSQL, and
+ffmpeg, and starts a repo-local Postgres:
 
 ```bash
 nix develop        # or `direnv allow` to enter it on `cd`
@@ -136,22 +148,37 @@ pnpm install
 pnpm dev
 ```
 
-Without Nix: install Node 24 and pnpm 11, provide a PostgreSQL database, copy
-`.env.example` to `.env`, then run `pnpm install && pnpm dev`.
+Without Nix: install Go 1.26, Node 24, pnpm 11, and ffmpeg, provide a
+PostgreSQL database, copy `.env.example` to `.env`, then run
+`pnpm install && pnpm dev`.
+
+`pnpm dev` runs the Go server, which applies its migrations on start and
+listens on port 2552, together with the Vite dev server. Open the web app at
+<http://localhost:5173>.
 
 ```bash
-pnpm fmt                         # format the repository
+pnpm fmt                         # format everything but Go
 pnpm lint                        # run type-aware linting
 pnpm typecheck                   # check every TypeScript package
 pnpm verify                      # format check, lint, and typecheck
 ```
 
-Unit tests have been removed in preparation for E2E testing. The E2E suite
-is not configured yet. The Nix security test remains.
+The server has its own checks, run from `server/`:
 
-Run `pnpm verify` before opening a pull request. The
-[contributing guide](.github/CONTRIBUTING.md) covers branch, commit, and PR
-conventions, and package READMEs hold the deeper implementation notes.
+```bash
+gofmt -l .                       # list files that need formatting
+go vet ./...
+go test ./...                    # uses the dev shell's Postgres
+```
+
+The web app has no automated tests; an E2E suite is planned but not
+configured yet. `nix flake check` builds the packages, runs the server tests,
+and boots the NixOS module in a VM.
+
+Run `pnpm verify` and, for server changes, the Go checks before opening a
+pull request. The [contributing guide](.github/CONTRIBUTING.md) covers branch,
+commit, and PR conventions, and the READMEs under `server/`, `web/`, `api/`,
+and `nix/` hold the deeper implementation notes.
 
 ### Contributing
 

@@ -2,8 +2,7 @@
 
 Alloy uses English source text as message keys. `t("Settings")` translates
 with the active client locale; `translate(locale, "Settings")` uses an
-explicit locale, including on the server. Unknown runtime messages fall back
-to their original text.
+explicit locale. Unknown runtime messages fall back to their original text.
 
 ## Add or change a message
 
@@ -39,12 +38,12 @@ names, and other non-translated search aliases separate from marked messages.
 ## Validation
 
 `pnpm lint` runs `scripts/check-catalogs.ts`. It collects the literal keys
-passed to `t()`, `tp()`, `translate()`, and `message()` in `packages/*/src`
-and fails if a non-English catalog lacks one. Keys built at runtime, such as
+passed to `t()`, `tp()`, `translate()`, and `message()` in `web/src` and
+fails if a non-English catalog lacks one. Keys built at runtime, such as
 server error messages, are invisible to it.
 
-Unit tests have been removed in preparation for E2E testing. Until E2E
-coverage is available, manually check:
+The package has no automated tests beyond that check. Until E2E coverage is
+available, manually check:
 
 - Each non-English catalog translates known runtime errors.
 - Translations preserve placeholders and boundary whitespace in sentence fragments.

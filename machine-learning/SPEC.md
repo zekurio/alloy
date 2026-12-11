@@ -4,7 +4,7 @@ This document defines the shared contracts between the three subsystems of Alloy
 
 1. **Part 1 (`machine-learning/dataset/`)** — Gameplay screenshot scraping, quality filtering, perceptual deduplication, grouped stratified splitting, and Colab bundle packaging.
 2. **Part 2 (`machine-learning/training/`)** — Vision classifier training on Google Colab GPUs, temperature & OOD calibration, held-out evaluation, and ONNX export.
-3. **Part 3 (`machine-learning/runtime/` + `packages/*`)** — `alloy-ml` inference microservice (modeled on `immich-ml`) and Alloy server/web upload integration.
+3. **Part 3 (`machine-learning/runtime/` + `server/` + `web/`)** — `alloy-ml` inference microservice (modeled on `immich-ml`) and Alloy server/web upload integration.
 
 All large generated data (scraped images, tar bundles, checkpoints, local model cache) MUST live under `data/ml/`, which is excluded by both `.gitignore` and `nix/source.nix`.
 
@@ -77,7 +77,7 @@ data/ml/                       # Gitignored local working artifacts
 
 - `index` is contiguous `0 .. num_classes - 1`.
 - `slug` is lowercase ASCII `[a-z0-9-]+`, unique across `classes` and `ood_games`.
-- `name` is the canonical game title (matching SteamGridDB / Steam canonical naming so Alloy's `lookupIndexedGamesByName` and `searchGames` resolve it cleanly).
+- `name` is the canonical game title (matching SteamGridDB / Steam canonical naming so Alloy's catalogue name lookup and SteamGridDB search resolve it cleanly).
 - `steam_appid` is an integer or `null` for non-Steam titles.
 
 ### `manifest.jsonl` and `splits/{train,val,test,ood}.jsonl`
@@ -260,39 +260,45 @@ If `returnEmbedding: true`, includes `"embedding": [float, ...]` (mean-pooled L2
 - `ALLOY_ML_TIMEOUT_MS` (integer, default `10000`, range `1000..60000`).
 - `ALLOY_ML_MODEL` (string, default `alloy-game-v1`).
 
-### `GET /api/server-info`
+The API contract is `api/openapi.yaml`; the operations below are named by their `operationId`.
 
-Extends `ServerInfo` with:
+### `GET /api/v1/instance` (`getInstance`)
+
+`InstanceInfo` reports whether a classifier is configured:
 
 ```ts
-export interface ServerInfo {
+export type InstanceInfo = {
   version: string
   uploadLimits: UploadLimits
   gameIdentificationEnabled: boolean
 }
 ```
 
-### `POST /api/games/identify`
+`gameIdentificationEnabled` is `true` when `ALLOY_ML_URL` is set. It says nothing about `alloy-ml` being reachable.
 
-- Requires authenticated session (`requireSession`), rate-limited per viewer.
-- Accepts `multipart/form-data` with 1 to 5 image files under field name `frames` (each <= 2 MiB, total body <= 10 MiB, JPEG/PNG/WebP).
-- Returns `503` if `ALLOY_ML_URL` is not configured or `alloy-ml` is unreachable/unhealthy.
+### `POST /api/v1/games/identify` (`identifyGame`)
+
+- Requires an authenticated session, rate-limited to 20 requests per minute per user.
+- Accepts `multipart/form-data` with 1 to 5 image files under field name `frames` (each <= 2 MiB and <= 4,194,304 pixels, total body <= 10 MiB, JPEG/PNG/WebP).
+- Returns `503 game_identification_disabled` if `ALLOY_ML_URL` is not configured, `503 upstream_unavailable` if `alloy-ml` is unreachable, times out, or answers 5xx, and `502 upstream_error` for any other status or an unusable body.
 - Forwards frames to `alloy-ml`'s `POST /predict`.
-- Resolves each predicted game name against local indexed games (`lookupIndexedGamesByName`), and if not yet in Alloy's database, searches SteamGridDB (`searchGames`) read-only to attach a matching `SteamGridDBSearchResult` (without persisting unpicked rows).
-- Response JSON (`GameIdentifyResponse`):
+- Resolves each predicted game name and its aliases against the catalogue rows Alloy already has (`game`), and if there is none, searches SteamGridDB read-only to attach a matching `CatalogGameSearchResult` (`catalogMatch`) without persisting unpicked rows. The client passes `catalogMatch.id` to `resolveGame` when the user picks that suggestion.
+- When `alloy-ml` marks the frames out of distribution, `isOutOfDistribution` is `true` and `items` is empty.
+- Response JSON (`IdentifyGameResponse`):
+
   ```ts
-  export interface GameIdentifySuggestion {
+  export type GameIdentifySuggestion = {
     name: string
     slug: string
     confidence: number
     steamAppId: number | null
-    game: GameRow | null
-    steamgriddb: SteamGridDBSearchResult | null
+    game: GameRef | null
+    catalogMatch: CatalogGameSearchResult | null
   }
 
-  export interface GameIdentifyResponse {
+  export type IdentifyGameResponse = {
     modelName: string
     isOutOfDistribution: boolean
-    suggestions: GameIdentifySuggestion[]
+    items: GameIdentifySuggestion[]
   }
   ```

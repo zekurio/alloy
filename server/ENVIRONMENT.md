@@ -1,6 +1,6 @@
 # Environment variables
 
-The Go server reads these once at startup. `internal/env` parses the
+The server reads these once at startup. `internal/env` parses the
 deploy-time variables and fails boot on an invalid value. `internal/config`
 reads the admin-setting variables as defaults and layers saved values from
 Postgres on top. Every variable is optional unless the table says otherwise.
@@ -10,7 +10,7 @@ Postgres on top. Every variable is optional unless the table says otherwise.
 | Variable                                | Type                                 | Default                        | Required | Purpose                                                                                                 |
 | --------------------------------------- | ------------------------------------ | ------------------------------ | -------- | ------------------------------------------------------------------------------------------------------- |
 | `ALLOY_ENV`                             | `development` or `production`        | `NODE_ENV`, else `development` | No       | Selects production mode, which requires an HTTPS, non-loopback `PUBLIC_SERVER_URL`.                     |
-| `NODE_ENV`                              | `development` or `production`        | none                           | No       | Read only when `ALLOY_ENV` is unset, as the legacy fallback for the mode.                               |
+| `NODE_ENV`                              | `development` or `production`        | none                           | No       | Selects the mode only while `ALLOY_ENV` is unset; set `ALLOY_ENV` instead.                              |
 | `DATABASE_URL`                          | `postgres://` or `postgresql://` URL | none                           | Yes      | Postgres connection URL; migrations run against it at startup.                                          |
 | `PUBLIC_SERVER_URL`                     | URL                                  | `http://localhost:2552`        | No       | Externally reachable base URL, without query, fragment or trailing slash; its origin is always trusted. |
 | `PORT`                                  | integer, 1 to 65535                  | `2552`                         | No       | Port the server listens on.                                                                             |
@@ -114,39 +114,27 @@ an admin resets it, which hands the setting back to the variable.
 
 These are read by tests, not by the running server.
 
-| Variable                  | Type   | Default | Required | Purpose                                                                               |
-| ------------------------- | ------ | ------- | -------- | ------------------------------------------------------------------------------------- |
-| `ALLOY_TEST_DATABASE_URL` | URL    | none    | No       | Database for `testutil`; preferred over `DATABASE_URL`. Tests skip without either.    |
-| `SQLDUMP`                 | path   | none    | No       | Directory where the SQL dump test writes captured queries; the test skips when empty. |
-| `VIEWER`                  | string | none    | No       | Viewer ID used by the SQL dump for the recommended feed.                              |
-| `WEBAUTHN_WRITE_VECTORS`  | path   | none    | No       | File where the vector test writes Go-made inputs for the legacy verifier.             |
+| Variable                  | Type   | Default | Required | Purpose                                                                                           |
+| ------------------------- | ------ | ------- | -------- | ------------------------------------------------------------------------------------------------- |
+| `ALLOY_TEST_DATABASE_URL` | URL    | none    | No       | Database for `testutil`; preferred over `DATABASE_URL`. Tests skip without either.                |
+| `SQLDUMP`                 | path   | none    | No       | Directory where the SQL dump test writes captured queries; the test skips when empty.             |
+| `VIEWER`                  | string | none    | No       | Viewer ID used by the SQL dump for the recommended feed.                                          |
+| `WEBAUTHN_WRITE_VECTORS`  | path   | none    | No       | File where the WebAuthn vector test writes the responses it generates; the test skips when empty. |
 
-## Compared with the legacy server
+## Upgrading from the Node server
 
-The legacy TypeScript server reads the same admin-setting variables from
-`packages/server/src/config/sections.ts`, and the same deploy-time variables
-from `packages/server/src/env-runtime-schema.ts` and
-`packages/server/src/env.ts`, with the exceptions below.
+Releases up to 0.1.8 ran a Node server. An environment written for it
+carries over, with these differences:
 
-Read by the legacy server, not by the Go server:
+- `ALLOY_MIGRATIONS_DIR` is ignored. The migrations are embedded in the
+  binary and applied at startup; remove the variable.
+- `ALLOY_ENV` selects the mode. `NODE_ENV` is still read, but only while
+  `ALLOY_ENV` is unset.
+- `ALLOY_DB_POOL_MAX`, `ALLOY_ML_URL`, `ALLOY_ML_TIMEOUT_MS` and
+  `ALLOY_ML_MODEL` are additions. All are optional, and the classifier stays
+  off without `ALLOY_ML_URL`.
 
-- `ALLOY_MIGRATIONS_DIR` — `packages/db/src/runtime/migrate.ts` used it to find
-  the Drizzle migrations. The Go server embeds `server/migrations` and never
-  reads it.
-- `LD_PRELOAD` — `packages/server/src/media/run-process.ts` inspected it to
-  strip the Nix jemalloc preload from ffmpeg children. It is not
-  configuration, and the Go binary sets no preload, so it is not read.
-
-New in the Go server:
-
-- `ALLOY_ENV` — picks the mode and falls back to `NODE_ENV`.
-- `ALLOY_DB_POOL_MAX` — caps the Postgres pool.
-- `ALLOY_ML_URL`, `ALLOY_ML_TIMEOUT_MS`, `ALLOY_ML_MODEL` — locate and tune the
-  `alloy-ml` game classifier.
-- Test-only: `ALLOY_TEST_DATABASE_URL`, `SQLDUMP`, `VIEWER`,
-  `WEBAUTHN_WRITE_VECTORS`.
-
-Unclear:
-
-- None. Every variable read by the legacy server is either still read or
-  listed above.
+Every other variable keeps its name and meaning. The first start
+applies the migrations the database has not seen, and they are not
+reversible: back up the database first if going back must stay possible.
+`nix/README.md` covers the NixOS module's side of the upgrade.

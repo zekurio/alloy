@@ -1,42 +1,48 @@
 # Alloy
 
-Alloy is a self-hosted Medal.tv alternative built as a React web app and a Hono
-API server. The desktop recording client lives in a separate repository
+Alloy is a self-hosted Medal.tv alternative built as a Go API server and a
+SolidJS web app. The desktop recording client lives in a separate repository
 (`alloy-desktop`, currently WIP).
 
-Use package READMEs for subsystem-specific setup and conventions.
+Use each directory's README for subsystem-specific setup and conventions.
 Refactor when it simplifies the requested change.
 Leave unrelated working-tree changes alone.
 
 ## Repository map
 
-- `packages/web`: React web app (Vite). `packages/ui`: shared components.
-- `packages/server`: Hono API server, media pipeline, storage, queues.
-- `packages/db`: Drizzle schema and migrations. `packages/api`: typed web API client.
-- `packages/contracts`: web/server contracts and scalars.
-- `packages/env`: env parsing and `.env` loading. `packages/logging`: logger.
-  `packages/i18n`: English-keyed message catalogs.
-- `scripts`: release and packaging tooling. `tools/oxlint`: custom lint rules.
-  `nix`: package and NixOS module.
+- `server`: Go API server, media pipeline, storage, queues, and the SQL
+  migrations it embeds (`server/migrations`).
+- `api`: `openapi.yaml`, the `/api/v1` contract, and its conventions.
+- `web`: SolidJS 2 web app (`@alloy/web`, Vite). `packages/i18n`:
+  English-keyed message catalogs.
+- `machine-learning`: optional game classifier (dataset, training, and the
+  `alloy-ml` service) behind game suggestions at upload.
+- `scripts`: release tooling. `tools/oxlint`: custom lint rules.
+  `nix`: packages, NixOS module, and dev shell.
 
 ## Development
 
-- Use Node 24 and `pnpm@11.24.0`, not npm, Yarn, or Bun. Prefer root scripts;
-  use `pnpm --filter @alloy/<package> <script>` for package-specific work.
-- Run `pnpm verify` before completing code changes. Unit tests have been
-  removed; E2E testing is planned but not configured yet. Validate affected
-  workflows manually until E2E coverage is available.
-- For schema changes, generate migrations with a descriptive snake_case name,
-  e.g. `pnpm db:generate --name session_tokens`, never Drizzle's random
-  default. Never edit a migration's SQL after it merges; add a new one instead.
-  The one exception is the 0.1.0 reset, which replaced the 0.0.x migrations
-  with `0000_initial_schema`; the rule holds for every migration after it.
+- Use Node 24 and `pnpm@11.24.0`, not npm, Yarn, or Bun, and Go from the dev
+  shell (`nix develop`). Prefer root scripts; use
+  `pnpm --filter @alloy/<package> <script>` for package-specific work.
+- Run `pnpm verify` before completing TypeScript changes. For server changes,
+  run `gofmt -l .` (it must list nothing), `go vet ./...`, and `go test ./...`
+  in `server/`, inside the dev shell: the tests use its Postgres and skip
+  without a database.
+- The web app has no automated tests; E2E testing is planned but not
+  configured yet. Validate affected workflows manually.
+- For schema changes, add `server/migrations/NNNN_descriptive_name.sql` with
+  the next number and its entry in `server/migrations/meta/_journal.json`, as
+  `server/README.md` describes. Never edit a migration after it merges; add a
+  new one instead.
 - For Nix changes, run `nix flake check`. Build `.#alloy` only when needed.
 
 ## Boundaries
 
-- Keep shared web/server contracts and scalars in `packages/contracts`.
-  Validate runtime inputs; use plain TypeScript types otherwise.
+- The web/server contract is `api/openapi.yaml`. Change the spec first, then
+  the server, then regenerate the web types with
+  `pnpm --filter @alloy/web gen:api`; never edit `web/src/api/schema.gen.ts`
+  by hand. Validate runtime inputs; use plain TypeScript types otherwise.
 
 ## Pull requests
 
