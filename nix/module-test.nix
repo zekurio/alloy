@@ -205,9 +205,11 @@ let
     mlEnableAddsLocalUnit =
       mlLocal.alloy-server.environment.ALLOY_ML_URL == "http://127.0.0.1:3003"
       && !(mlLocal.alloy-server.environment ? ALLOY_ML_MODEL)
-      && builtins.elem "alloy-server-ml.service" mlLocal.alloy-server.wants
-      && builtins.elem "alloy-server-ml.service" mlLocal.alloy-server.after
-      && !(builtins.elem "alloy-server-ml.service" mlLocal.alloy-server.requires)
+      && builtins.elem "alloy-server-ml.socket" mlLocal.alloy-server.wants
+      && builtins.elem "alloy-server-ml.socket" mlLocal.alloy-server.after
+      && !(builtins.elem "alloy-server-ml.socket" mlLocal.alloy-server.requires)
+      && mlLocalConfig.systemd.sockets.alloy-server-ml.listenStreams == [ "127.0.0.1:3003" ]
+      && mlLocalUnit.wantedBy == [ ]
       && mlLocalConfig.services.alloy-server.machineLearning.package.pname == "alloy-ml"
       && mlLocalUnit.environment.MACHINE_LEARNING_HOST == "127.0.0.1"
       && mlLocalUnit.environment.MACHINE_LEARNING_PORT == "3003"
@@ -323,6 +325,10 @@ in
           offline = true;
           url = null;
           model = "by-hand";
+          environment = {
+            MACHINE_LEARNING_MODEL_TTL = "2";
+            MACHINE_LEARNING_MODEL_TTL_POLL_S = "1";
+          };
         };
       };
 
@@ -432,7 +438,8 @@ in
           # other's Hub is down. Both say so at once (503); no request waits
           # for a download.
           for unit, port in classifiers:
-              machine.wait_for_unit(f"{unit}.service")
+              machine.wait_for_unit(f"{unit}.socket")
+              machine.fail(f"systemctl is-active {unit}.service")
               machine.wait_until_succeeds(
                   f"test \"$(curl --fail --silent http://127.0.0.1:{port}/ping)\" = pong", timeout=120
               )
@@ -446,6 +453,13 @@ in
           # Offline, a bundle root places is used without a restart.
           machine.succeed(
               "install -Dm644 -t /var/cache/alloy-server-ml/models/game-classification/by-hand ${mlBundle}/*"
+          )
+          assert classifies(3003), machine.succeed("cat /tmp/predict.json")
+
+          # The process exits, but the next prediction can use the same
+          # listener and bundle without a service restart or a warmup ping.
+          machine.wait_until_succeeds(
+              "systemctl show -p ActiveState --value alloy-server-ml.service | grep -x inactive", timeout=30
           )
           assert classifies(3003), machine.succeed("cat /tmp/predict.json")
 

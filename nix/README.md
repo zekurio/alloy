@@ -92,8 +92,18 @@ services.alloy-next = {
 ## Game classifier
 
 `machineLearning.enable` runs `alloy-ml` as `<name>-ml.service` and points the
-server at it, which turns on game suggestions at upload. The server wants the
-unit but does not require it.
+server at it for upload suggestions. With the default address or `::1`,
+systemd holds the port open as `<name>-ml.socket`. The first request starts
+the classifier, so it pays for Python startup. After five idle minutes the
+process exits and releases its memory. Downloads and their retry delays
+survive client disconnects. Health checks that keep calling `/ping` also
+keep the process running.
+
+`MACHINE_LEARNING_MODEL_TTL` controls both model eviction and the idle
+timeout. Set it to `0` to keep the process and models warm after first use.
+Setting `MACHINE_LEARNING_PRELOAD_MODEL`, overriding the bind address or
+port through `environment`, or using another host starts the service at
+boot and keeps it running. Alloy can start even if the classifier fails.
 
 | Option under `machineLearning` | Default                                         |                                                                                           |
 | ------------------------------ | ----------------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -122,12 +132,12 @@ The unit keeps models in its cache directory, `/var/cache/<name>-ml`, under
 `models`. systemd places the directory in `/var/cache/private`, which only
 root can enter. Nothing clears it at a restart or reboot, so the unit
 downloads each model once. A model an admin no longer uses stays until
-someone empties the directory:
+someone empties the directory. For the default socket setup, run
 
 ```sh
-systemctl stop alloy-server-ml
-systemctl clean --what=cache alloy-server-ml
-systemctl start alloy-server-ml
+systemctl stop alloy-server-ml.socket alloy-server-ml.service
+systemctl clean --what=cache alloy-server-ml.service
+systemctl start alloy-server-ml.socket
 ```
 
 The unit then downloads again what it is asked for. A host that does not keep
@@ -135,8 +145,7 @@ The unit then downloads again what it is asked for. A host that does not keep
 `/var/cache/private/<name>-ml` is persisted.
 
 The default model takes about 190 MiB on disk and, while loaded, about
-1.1 GiB of memory. A model is unloaded after five idle minutes
-(`MACHINE_LEARNING_MODEL_TTL`).
+1.1 GiB of memory.
 
 ### Offline
 

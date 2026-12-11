@@ -379,6 +379,7 @@ def test_failed_download_is_held_for_60_seconds_then_retried(
         # Inside the hold nothing is tried again, whoever asks.
         hub.error = None
         clock.now += 59.0
+        assert not app.state.cache.idle()
         result = predict(client, REPO_MODEL)
         assert result.status_code == 503
         assert result.json() == {"detail": message}
@@ -388,6 +389,7 @@ def test_failed_download_is_held_for_60_seconds_then_retried(
 
         # After it, the next call starts a new download.
         clock.now += 1.0
+        assert app.state.cache.idle()
         retried = predict(client, REPO_MODEL)
         assert retried.status_code == 503
         assert "is downloading" in retried.json()["detail"]
@@ -481,12 +483,14 @@ def test_cancelling_the_request_that_started_a_download_does_not_stop_it(
                 await starter
 
             # The download is still running and still completes.
+            assert not cache.idle()
             assert (await cache.prepare(REPO_MODEL)).state == "downloading"
             assert len(staging_dirs(cache_root)) == 1
             hub.gate.set()
             while (await cache.prepare(REPO_MODEL)).state == "downloading":
                 await asyncio.sleep(0.01)
             assert (await cache.prepare(REPO_MODEL)).state == "cached"
+            assert cache.idle()
         finally:
             await cache.stop()
 

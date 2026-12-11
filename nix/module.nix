@@ -92,6 +92,13 @@ let
     else
       ml.host;
   mlListensOnLoopback = lib.hasPrefix "127." ml.host || ml.host == "::1" || ml.host == "localhost";
+  # Keep explicit preload and custom bind settings on the standalone path.
+  mlOnDemand =
+    builtins.elem ml.host [ "127.0.0.1" "::1" ]
+    && !(ml.environment ? MACHINE_LEARNING_PRELOAD_MODEL)
+    && !(ml.environment ? MACHINE_LEARNING_HOST)
+    && !(ml.environment ? MACHINE_LEARNING_PORT);
+  mlDependency = if mlOnDemand then "${mlUnit}.socket" else "${mlUnit}.service";
   mlCacheDir = "/var/cache/${mlUnit}";
   hasAccelerationDevices = cfg.accelerationDevices != [ ];
   # Sandboxing the server runs under. Everything here also holds for the
@@ -576,11 +583,11 @@ in
       wants =
         [ "network-online.target" ]
         ++ lib.optional cfg.database.enable "postgresql.target"
-        ++ lib.optional ml.enable "${mlUnit}.service";
+        ++ lib.optional ml.enable mlDependency;
       after =
         [ "network-online.target" ]
         ++ lib.optional cfg.database.enable "postgresql.target"
-        ++ lib.optional ml.enable "${mlUnit}.service";
+        ++ lib.optional ml.enable mlDependency;
 
       environment =
         {
@@ -652,15 +659,17 @@ in
         };
     };
 
+    systemd.sockets.${mlUnit} = lib.mkIf (ml.enable && mlOnDemand) {
+      wantedBy = [ "sockets.target" ];
+      listenStreams = [ "${mlConnectHost}:${toString ml.port}" ];
+    };
+
     systemd.services.${mlUnit} = lib.mkIf ml.enable {
       description =
         if name == "alloy-server" then "Alloy game classifier" else "Alloy game classifier (${name})";
-      wantedBy = [ "multi-user.target" ];
+      wantedBy = lib.optional (!mlOnDemand) "multi-user.target";
+      requires = lib.optional mlOnDemand "${mlUnit}.socket";
 
-      # MACHINE_LEARNING_PRELOAD_MODEL stays unset: a model that cannot be
-      # had at startup (Hugging Face out of reach, or offline without the
-      # bundle) would fail the unit, while without it only /predict fails
-      # until the model is there.
       environment = {
         MACHINE_LEARNING_HOST = ml.host;
         MACHINE_LEARNING_PORT = toString ml.port;

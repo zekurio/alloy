@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import math
+import threading
 import time
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
+from alloy_ml.cache import ModelCache
 from alloy_ml.main import create_app
+from alloy_ml.models import GameClassifier
 from tests.helpers import make_image_bytes as _make_image_bytes
 from tests.helpers import make_settings
 from tests.helpers import write_test_model_bundle as _write_test_model_bundle
@@ -307,6 +312,47 @@ def test_ttl_auto_unload_and_reload(tmp_path: Path) -> None:
             == "counter-strike-2"
         )
         assert client.get("/info").json()["loadedModels"] == ["alloy-game-v1"]
+
+
+def test_cancelled_request_keeps_running_inference_alive(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _write_test_model_bundle(tmp_path)
+    settings = make_settings(
+        tmp_path, machine_learning_model_ttl=0.05, machine_learning_model_ttl_poll_s=0.01
+    )
+    started = threading.Event()
+    finish = threading.Event()
+
+    def predict(*args, **kwargs):
+        started.set()
+        finish.wait(5)
+        return {}
+
+    monkeypatch.setattr(GameClassifier, "predict", predict)
+
+    async def scenario() -> None:
+        cache = ModelCache(settings)
+        await cache.start()
+        try:
+            task = asyncio.create_task(
+                cache.predict("alloy-game-v1", [], top_k=1, min_score=0, return_embedding=False)
+            )
+            assert await asyncio.to_thread(started.wait, 5)
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+            await asyncio.sleep(0.15)
+            assert not cache.idle()
+            finish.set()
+            async with asyncio.timeout(3):
+                while not cache.idle():
+                    await asyncio.sleep(0.01)
+        finally:
+            finish.set()
+            await cache.stop()
+
+    asyncio.run(scenario())
 
 
 def test_preload_model_on_startup(tmp_path: Path) -> None:
