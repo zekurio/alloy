@@ -8,13 +8,16 @@ import { resolveGame } from "@/lib/game-queries"
 import { Chip } from "@/ui/components/chip"
 import { GameIcon } from "@/ui/components/game-icon"
 import { Spinner } from "@/ui/components/spinner"
+import { SparklesIcon } from "@/ui/icons"
 import { toast } from "@/ui/lib/toast"
+import { cn } from "@/ui/lib/utils"
 
 /**
  * The "Detecting game…" line and then the suggested games under the game
  * picker of a new upload. Both use one row of the pill's height, so the
  * form moves by at most that row; pills that don't fit scroll sideways
- * rather than wrap.
+ * rather than wrap. The sparkles icon leads the row in both states: it
+ * marks the pills as suggestions, and it is what moves while detecting.
  */
 export function GameIdentificationSuggestions(props: {
   state: GameIdentificationState
@@ -75,20 +78,25 @@ export function GameIdentificationSuggestions(props: {
         {/* The padding keeps focus rings clear of the scroll clip; the
             negative margins keep the row as tall as one pill. */}
         <div class="no-scrollbar -m-1 flex h-9 w-[calc(100%+0.5rem)] min-w-0 items-center gap-1.5 overflow-x-auto overflow-y-hidden p-1">
+          <SparklesIcon
+            class={cn(
+              "text-accent size-3.5 shrink-0",
+              props.state.identifying && "animate-sparkle",
+            )}
+          />
           <Show
             when={!props.state.identifying}
             fallback={
               <span
                 aria-hidden="true"
-                class="text-foreground-faint flex min-w-0 items-center gap-1.5 text-xs"
+                class="animate-text-shimmer min-w-0 truncate text-xs font-medium"
               >
-                <Spinner aria-hidden="true" class="size-3.5 shrink-0" />
-                <span class="truncate">{t("Detecting game…")}</span>
+                {t("Detecting game…")}
               </span>
             }
           >
             <For each={props.state.suggestions} keyed={(item) => item.slug}>
-              {(suggestion) => {
+              {(suggestion, index) => {
                 const name = () =>
                   suggestion().game?.name ??
                   suggestion().catalogMatch?.name ??
@@ -113,18 +121,24 @@ export function GameIdentificationSuggestions(props: {
                       percent: percent(),
                     })}
                     onClick={() => pick(suggestion())}
-                    class="h-7 max-w-44 shrink-0 gap-1.5 px-2.5 text-xs"
+                    class={cn(
+                      "h-7 max-w-44 shrink-0 gap-1.5 pr-2.5 pl-2 text-xs",
+                      "border-accent-border bg-accent-soft text-foreground",
+                      "hover:border-accent hover:bg-accent-soft",
+                      "animate-in fade-in-0 zoom-in-95 slide-in-from-left-2 fill-mode-backwards animation-duration-300",
+                    )}
+                    style={{ "animation-delay": `${index() * 70}ms` }}
                   >
                     <Show
                       when={resolving() !== suggestion().slug}
                       fallback={
-                        <Spinner aria-hidden="true" class="size-3.5 shrink-0" />
+                        <Spinner aria-hidden="true" class="size-4 shrink-0" />
                       }
                     >
-                      <GameIcon src={icon()} name={name()} class="size-3.5" />
+                      <GameIcon src={icon()} name={name()} class="size-4" />
                     </Show>
                     <span class="min-w-0 truncate">{name()}</span>
-                    <span class="text-foreground-faint shrink-0 tabular-nums">
+                    <span class="text-foreground-muted shrink-0 tabular-nums">
                       {t("{percent}%", { percent: percent() })}
                     </span>
                   </Chip>
