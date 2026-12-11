@@ -9,14 +9,17 @@ on:
     branches:
       - dev
     paths:
-      - "packages/**"
+      - "server/**"
+      - "api/**"
+      - "web/**"
+      - "public/**"
       - "nix/**"
       - "flake.nix"
       - "flake.lock"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
-      - "scripts/**"
+      - "tsconfig.base.json"
       - ".github/workflows/dev-image.yml"
       - "!**/*.md"
 

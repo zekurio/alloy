@@ -14,7 +14,9 @@ Dispatch the **publish** workflow from the Actions tab (it only runs on
 `dev`). Pick a `bump` of `patch`, `minor`, or `major`, or set an exact
 `version` override. The workflow then:
 
-1. Runs formatting, lint, and typecheck against the current `dev` head.
+1. Runs formatting, lint, and typecheck, then gofmt and `go vet` on the
+   server, against the current `dev` head. The server's tests run in the
+   **checks** workflow, not here.
 2. Stamps the new version into `package.json` with
    `scripts/update-release-package-versions.mjs`.
 3. Commits `chore: release vX.Y.Z` to `dev` and tags that commit `vX.Y.Z`
@@ -57,8 +59,9 @@ notes' "Full Changelog" comparison.
 
 The checked-in version in `package.json` is the source of truth and always
 matches the newest release tag. The publish workflow is the only thing that
-bumps it. The server reports it in `/api/server-info`, the web app shows it,
-and the Nix package and container image tag use it.
+bumps it. The server reports it in `GET /api/v1/instance`, the web app shows
+it in its settings, and the Nix packages of the server and the web app and
+the container image tag use it.
 
 ## Recovery
 

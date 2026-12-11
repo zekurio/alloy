@@ -14,7 +14,7 @@ the repository map in [AGENTS.md](../AGENTS.md).
 
 ## Development Setup
 
-Nix users get the complete toolchain (Node, pnpm, PostgreSQL, ffmpeg) plus a repo-local Postgres from the flake's dev shell:
+Nix users get the complete toolchain (Go, Node, pnpm, PostgreSQL, ffmpeg) plus a repo-local Postgres from the flake's dev shell:
 
 ```bash
 nix develop        # or `direnv allow` to enter it on `cd`
@@ -22,9 +22,9 @@ pnpm install
 pnpm dev
 ```
 
-For non-Nix setups, install Node 24 and pnpm 11 (the repo pins
-`pnpm@11.24.0` via `packageManager`, so `corepack enable` is enough), provide
-a local PostgreSQL database, and copy the env template:
+For non-Nix setups, install Go 1.26, Node 24, pnpm 11 (the repo pins
+`pnpm@11.24.0` via `packageManager`, so `corepack enable` is enough), and
+ffmpeg, provide a local PostgreSQL database, and copy the env template:
 
 ```bash
 pnpm install
@@ -32,8 +32,8 @@ cp .env.example .env
 pnpm dev
 ```
 
-`pnpm dev` pushes the Drizzle schema and starts the API server plus the Vite
-web app.
+`pnpm dev` starts the Go server, which applies its migrations on start, plus
+the Vite dev server for the web app at <http://localhost:5173>.
 
 Never use npm, yarn, or Bun in this repo.
 
@@ -57,24 +57,37 @@ Don't hand-format. Run the root commands:
 ```bash
 pnpm fmt        # format
 pnpm lint       # lint (type-aware; no-console is an error)
-pnpm typecheck  # tsc --noEmit across packages
+pnpm typecheck  # tsc --noEmit in the web app and the lint rules
 ```
 
-Unit tests have been removed in preparation for E2E testing. Until the E2E
-suite is available, manually validate affected workflows and describe that
-validation in the PR. The Nix security test remains.
+Go is formatted with gofmt. Run the server's checks from `server/`, inside the
+dev shell so the tests find its Postgres:
+
+```bash
+gofmt -l .      # must list nothing
+go vet ./...
+go test ./...
+```
+
+The web app has no automated tests; an E2E suite is planned. Until it is
+available, manually validate affected workflows and describe that validation
+in the PR. The server has Go tests;
+[`server/README.md`](../server/README.md) describes how they are set up.
 
 ## Submitting a PR
 
-1. Make sure `pnpm verify` passes (fmt check, lint, and typecheck).
+1. Make sure `pnpm verify` passes (fmt check, lint, and typecheck) and, for
+   server changes, the Go checks above.
 2. Open the PR against `dev` and fill in the pull request template, including
    how you verified the change.
 3. The PR gets one `changelog:*` label, which picks its section in the
    release notes, or `changelog:skip` when it needs no release note. A
    maintainer adds it if you can't.
-4. CI runs formatting, lint, typecheck, and a server/web build. Changes that
-   touch Nix files, the lockfile, or the root manifests also run a Nix flake
-   check, which also enters the development shell.
+4. CI audits dependencies, runs formatting, lint, typecheck, and a web build,
+   and for the server runs gofmt, `go vet`, a build, and `go test` against
+   Postgres. Changes that touch the server, the API spec, the web app, Nix
+   files, the lockfile, or the root manifests also run `nix flake check`,
+   enter the development shell, and boot the container image.
 
 Releases are tagged from `dev` by maintainers; see
 [RELEASING.md](RELEASING.md) for the release process.

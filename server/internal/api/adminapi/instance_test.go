@@ -1,0 +1,89 @@
+package adminapi_test
+
+import (
+	"net/http"
+	"testing"
+
+	"github.com/zekurio/alloy/server/internal/config"
+	"github.com/zekurio/alloy/server/internal/spectest"
+)
+
+func TestGetInstance(t *testing.T) {
+	f := newFixture(t)
+
+	res := spectest.Check(t, f.anon.Get("/api/v1/instance").Expect(t, http.StatusOK), "getInstance")
+	if got := res.Header.Get("Cache-Control"); got != "private, no-store" {
+		t.Errorf("Cache-Control %q", got)
+	}
+	if vary := res.Header.Values("Vary"); len(vary) != 0 {
+		t.Errorf("Vary %q, want none", vary)
+	}
+	var body struct {
+		Version      string              `json:"version"`
+		UploadLimits config.UploadLimits `json:"uploadLimits"`
+	}
+	res.JSON(t, &body)
+	if body.Version != testVersion || body.UploadLimits != f.config.UploadLimits() {
+		t.Errorf("body %+v", body)
+	}
+
+	// Admin changes apply immediately.
+	f.admin.Do(http.MethodPut, "/api/v1/admin/config/upload-limits",
+		spectest.Request(t, "replaceAdminUploadLimits", map[string]any{"avatarMaxBytes": 12345})).
+		Expect(t, http.StatusOK)
+	f.anon.Get("/api/v1/instance").Expect(t, http.StatusOK).JSON(t, &body)
+	if body.UploadLimits.AvatarMaxBytes != 12345 {
+		t.Errorf("avatarMaxBytes %d after save", body.UploadLimits.AvatarMaxBytes)
+	}
+}
+
+func TestGetPublicAuthConfig(t *testing.T) {
+	f := newFixture(t)
+	res := spectest.Check(t, f.anon.Get("/api/v1/instance/auth").Expect(t, http.StatusOK), "getPublicAuthConfig")
+	var body struct {
+		PasskeyEnabled bool `json:"passkeyEnabled"`
+	}
+	res.JSON(t, &body)
+	if !body.PasskeyEnabled {
+		t.Errorf("passkeyEnabled false: %s", res.Body)
+	}
+}
+
+func TestListLoginBackdrops(t *testing.T) {
+	f := newFixture(t)
+	author := f.adminID
+	thumb := "aa/bb/thumb.jpg"
+	shown := f.insertClip(author, nil, "ready", "public", &thumb)
+	f.insertClip(author, nil, "ready", "private", &thumb)
+	f.insertClip(author, nil, "processing", "public", &thumb)
+	f.insertClip(author, nil, "ready", "public", nil)
+	var disabled string
+	f.scalar(&disabled, `insert into "user" (username, status, disabled_at) values ('gone', 'disabled', now()) returning id::text`)
+	f.insertClip(disabled, nil, "ready", "public", &thumb)
+
+	type list struct {
+		Items []struct {
+			ID           string `json:"id"`
+			ThumbVersion string `json:"thumbVersion"`
+		} `json:"items"`
+	}
+
+	// The backdrop is off by default: no clips.
+	res := spectest.Check(t, f.anon.Get("/api/v1/instance/login-backdrops").Expect(t, http.StatusOK), "listLoginBackdrops")
+	if got := res.Header.Get("Cache-Control"); got != "no-store" {
+		t.Errorf("Cache-Control %q", got)
+	}
+	var body list
+	res.JSON(t, &body)
+	if len(body.Items) != 0 {
+		t.Fatalf("items while disabled: %s", res.Body)
+	}
+
+	f.admin.Do(http.MethodPatch, "/api/v1/admin/config/appearance",
+		map[string]any{"loginSplash": map[string]any{"enabled": true}}).Expect(t, http.StatusOK)
+	res = spectest.Check(t, f.anon.Get("/api/v1/instance/login-backdrops").Expect(t, http.StatusOK), "listLoginBackdrops")
+	res.JSON(t, &body)
+	if len(body.Items) != 1 || body.Items[0].ID != shown {
+		t.Fatalf("items %s, want only %s", res.Body, shown)
+	}
+}

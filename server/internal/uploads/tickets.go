@@ -1,0 +1,213 @@
+package uploads
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/zekurio/alloy/server/internal/db"
+	"github.com/zekurio/alloy/server/internal/storage"
+)
+
+// Ticket is a clip's upload ticket: where its source bytes go and what they
+// must be. Initiate creates exactly one per clip, in the transaction that
+// creates the clip row.
+type Ticket struct {
+	ID            string
+	OwnerID       string
+	TargetID      string
+	StorageKey    string
+	ContentType   string
+	ExpectedBytes int64
+	ExpiresAt     time.Time
+	UsedAt        *time.Time
+	CreatedAt     time.Time
+}
+
+func (t *Ticket) state() ticketState {
+	return ticketState{ExpiresAt: t.ExpiresAt, UsedAt: t.UsedAt}
+}
+
+const ticketColumns = `id, owner_id, target_id, storage_key, content_type, expected_bytes, expires_at, used_at, created_at`
+
+func (t *Ticket) scanTargets() []any {
+	return []any{&t.ID, &t.OwnerID, &t.TargetID, &t.StorageKey, &t.ContentType, &t.ExpectedBytes, &t.ExpiresAt, &t.UsedAt, &t.CreatedAt}
+}
+
+// SelectVideoTicket returns the clip's upload ticket, limited to ownerID's
+// when ownerID is not empty, or nil. Initiate inserts the only one, so the
+// ordering just keeps the pick deterministic.
+func SelectVideoTicket(ctx context.Context, q db.Querier, clipID, ownerID string) (*Ticket, error) {
+	var t Ticket
+	err := q.QueryRow(ctx,
+		`select `+ticketColumns+` from upload_ticket
+		 where target_id = $1 and ($2::uuid is null or owner_id = $2::uuid)
+		 order by created_at desc, id desc
+		 limit 1`,
+		clipID, nullableID(ownerID),
+	).Scan(t.scanTargets()...)
+	if db.IsNoRows(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("select upload ticket: %w", err)
+	}
+	return &t, nil
+}
+
+func nullableID(id string) *string {
+	if id == "" {
+		return nil
+	}
+	return &id
+}
+
+// createUploadTicket inserts the clip's ticket inside the initiate
+// transaction.
+func createUploadTicket(ctx context.Context, tx pgx.Tx, t Ticket) error {
+	_, err := tx.Exec(ctx,
+		`insert into upload_ticket (owner_id, target_id, storage_key, content_type, expected_bytes, expires_at)
+		 values ($1, $2, $3, $4, $5, $6)`,
+		t.OwnerID, t.TargetID, t.StorageKey, t.ContentType, t.ExpectedBytes, t.ExpiresAt,
+	)
+	if err != nil {
+		return fmt.Errorf("insert upload ticket: %w", err)
+	}
+	return nil
+}
+
+// usableVideoTicket re-reads the ticket that exactly matches the clip's
+// declared source and reports whether it may still finalize.
+func usableVideoTicket(ctx context.Context, q db.Querier, clipID, storageKey, contentType string, expectedBytes int64, uploadCleanupAt *time.Time, now time.Time) (bool, error) {
+	var state ticketState
+	err := q.QueryRow(ctx,
+		`select expires_at, used_at from upload_ticket
+		 where target_id = $1 and storage_key = $2 and content_type = $3 and expected_bytes = $4
+		 limit 1`,
+		clipID, storageKey, contentType, expectedBytes,
+	).Scan(&state.ExpiresAt, &state.UsedAt)
+	if db.IsNoRows(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("select upload ticket: %w", err)
+	}
+	return uploadTicketCanFinalize(state, uploadCleanupAt, now), nil
+}
+
+// markUploadTicketUsed marks one accepted ticket used inside its caller's
+// transaction and returns the clip it targets, or "" when the ticket is gone
+// or was already used.
+func markUploadTicketUsed(ctx context.Context, tx pgx.Tx, ticketID string, usedAt time.Time) (string, error) {
+	var targetID string
+	err := tx.QueryRow(ctx,
+		`update upload_ticket set used_at = $2 where id = $1 and used_at is null returning target_id`,
+		ticketID, usedAt,
+	).Scan(&targetID)
+	if db.IsNoRows(err) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("mark upload ticket used: %w", err)
+	}
+	return targetID, nil
+}
+
+// cleanupExpectation optionally pins the clip's upload deadline for
+// markUploadTicketUsedAndExtendDeadline: unchecked, null, or one instant.
+type cleanupExpectation struct {
+	check bool
+	at    *time.Time
+}
+
+func expectCleanupAt(at *time.Time) cleanupExpectation {
+	return cleanupExpectation{check: true, at: at}
+}
+
+var errUploadCompletionOwnershipChanged = errors.New("upload completion ownership changed")
+
+// markUploadTicketUsedAndExtendDeadline persists byte completion and the
+// pending clip's grace deadline atomically. The upload gate the caller holds
+// keeps cleanup and finalize out until both changes are committed. It
+// reports false when the ticket was already used or gone, or when the clip
+// is no longer pending (with the expected deadline).
+func (s *Service) markUploadTicketUsedAndExtendDeadline(ctx context.Context, ticketID string, uploadTTLSec int, expected cleanupExpectation) (bool, error) {
+	// Millisecond stamps, so a deadline read back compares equal to the one
+	// computed here.
+	usedAt := time.Now().Truncate(time.Millisecond)
+	cleanupAt := completedUploadDeadline(usedAt, uploadTTLSec)
+	err := db.Tx(ctx, s.pool, func(tx pgx.Tx) error {
+		targetID, err := markUploadTicketUsed(ctx, tx, ticketID, usedAt)
+		if err != nil {
+			return err
+		}
+		if targetID == "" {
+			return errUploadCompletionOwnershipChanged
+		}
+		var id string
+		err = tx.QueryRow(ctx,
+			`update clip set upload_cleanup_at = greatest(upload_cleanup_at, $2)
+			 where id = $1 and status = 'pending'
+			   and (not $3::bool or upload_cleanup_at is not distinct from $4::timestamptz)
+			 returning id`,
+			targetID, cleanupAt, expected.check, expected.at,
+		).Scan(&id)
+		if db.IsNoRows(err) {
+			return errUploadCompletionOwnershipChanged
+		}
+		if err != nil {
+			return fmt.Errorf("extend upload deadline: %w", err)
+		}
+		return nil
+	})
+	if errors.Is(err, errUploadCompletionOwnershipChanged) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+// DeleteUploadTicketsWithStorageIntents detaches every staged object a clip
+// owns, inside tx, and records the deletion of each. The caller wakes the
+// deletion worker after the commit. It returns how many it queued.
+func DeleteUploadTicketsWithStorageIntents(ctx context.Context, tx pgx.Tx, clipID, reason string) (int, error) {
+	return deleteTicketsWithIntents(ctx, tx, `delete from upload_ticket where target_id = $1 returning id, storage_key`, clipID, reason)
+}
+
+// deleteUploadTicketWithStorageIntent cancels one still-owned ticket by its
+// durable identity.
+func deleteUploadTicketWithStorageIntent(ctx context.Context, tx pgx.Tx, ticketID, reason string) (int, error) {
+	return deleteTicketsWithIntents(ctx, tx, `delete from upload_ticket where id = $1 returning id, storage_key`, ticketID, reason)
+}
+
+func deleteTicketsWithIntents(ctx context.Context, tx pgx.Tx, query, arg, reason string) (int, error) {
+	rows, err := tx.Query(ctx, query, arg)
+	if err != nil {
+		return 0, fmt.Errorf("delete upload tickets: %w", err)
+	}
+	intents, err := stagedUploadIntents(rows, reason, nil)
+	if err != nil {
+		return 0, err
+	}
+	if err := storage.EnqueueDeletions(ctx, tx, intents); err != nil {
+		return 0, err
+	}
+	return len(intents), nil
+}
+
+// stagedUploadIntents appends to intents the deletion of each staged object
+// in rows of deleted (id, storage_key) tickets, and closes rows.
+func stagedUploadIntents(rows pgx.Rows, reason string, intents []storage.DeletionInput) ([]storage.DeletionInput, error) {
+	var id, key string
+	_, err := pgx.ForEachRow(rows, []any{&id, &key}, func() error {
+		intents = append(intents, storage.StagedUploadDeletionIntent(key, reason,
+			storage.DeletionSource{Type: "upload-ticket", ID: id}))
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("delete upload tickets: %w", err)
+	}
+	return intents, nil
+}

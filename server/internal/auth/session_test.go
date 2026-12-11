@@ -1,0 +1,103 @@
+package auth_test
+
+import (
+	"context"
+	"net/http"
+	"testing"
+
+	"github.com/zekurio/alloy/server/internal/auth"
+	"github.com/zekurio/alloy/server/internal/httpx"
+	"github.com/zekurio/alloy/server/internal/testutil"
+)
+
+func TestSessionsAndMiddleware(t *testing.T) {
+	pool := testutil.DB(t)
+	sessions := testutil.Sessions(pool)
+	gate := false
+
+	r := httpx.NewRouter("/api/v1")
+	whoami := func(w http.ResponseWriter, r *http.Request) error {
+		return httpx.OK(w, map[string]string{"id": auth.ViewerID(r.Context())})
+	}
+	r.Handle("active", "GET", "/active", whoami, httpx.Use(sessions.Require()))
+	r.Handle("any", "GET", "/any", whoami, httpx.Use(sessions.RequireAny()))
+	r.Handle("admin", "GET", "/admin", whoami, httpx.Use(sessions.RequireAdmin()))
+	r.Handle("browse", "GET", "/browse", func(w http.ResponseWriter, r *http.Request) error {
+		id, err := sessions.ViewerID(r)
+		if err != nil {
+			return err
+		}
+		return httpx.OK(w, map[string]string{"id": id})
+	}, httpx.Use(sessions.BrowseGate(func() bool { return gate })))
+	r.Handle("signIn", "POST", "/sign-in/{userId}", func(w http.ResponseWriter, r *http.Request) error {
+		token, _, err := sessions.Create(r.Context(), r, r.PathValue("userId"))
+		if err == auth.ErrInactiveAccount {
+			return httpx.Forbidden()
+		}
+		if err != nil {
+			return err
+		}
+		sessions.Cookies().SetSession(w, token)
+		return httpx.NoContent(w)
+	})
+	anon := testutil.Serve(t, sessions.Attach(r))
+
+	user := testutil.CreateUser(t, pool, testutil.UserOptions{})
+	admin := testutil.CreateUser(t, pool, testutil.UserOptions{Role: "admin"})
+	disabled := testutil.CreateUser(t, pool, testutil.UserOptions{Status: "disabled"})
+
+	asUser := anon.As(testutil.SessionCookie(t, pool, user.ID))
+	asAdmin := anon.As(testutil.SessionCookie(t, pool, admin.ID))
+	asDisabled := anon.As(testutil.SessionCookie(t, pool, disabled.ID))
+
+	checks := []struct {
+		name   string
+		client *testutil.Client
+		path   string
+		status int
+	}{
+		{"anon active", anon, "/api/v1/active", 401},
+		{"user active", asUser, "/api/v1/active", 200},
+		{"disabled active", asDisabled, "/api/v1/active", 403},
+		{"disabled any", asDisabled, "/api/v1/any", 200},
+		{"user admin", asUser, "/api/v1/admin", 403},
+		{"admin admin", asAdmin, "/api/v1/admin", 200},
+		{"anon admin", anon, "/api/v1/admin", 401},
+		{"anon browse open", anon, "/api/v1/browse", 200},
+	}
+	for _, check := range checks {
+		res := check.client.Get(check.path)
+		if res.StatusCode != check.status {
+			t.Errorf("%s: status %d, want %d (%s)", check.name, res.StatusCode, check.status, res.Body)
+		}
+	}
+
+	gate = true
+	anon.Get("/api/v1/browse").Expect(t, 401)
+	asDisabled.Get("/api/v1/browse").Expect(t, 401)
+	asUser.Get("/api/v1/browse").Expect(t, 200)
+
+	// Sign in through the store, then use the cookie it set.
+	browser := testutil.Serve(t, sessions.Attach(r))
+	browser.Do("POST", "/api/v1/sign-in/"+user.ID, nil).Expect(t, 204)
+	var who struct{ ID string }
+	browser.Get("/api/v1/active").Expect(t, 200).JSON(t, &who)
+	if who.ID != user.ID {
+		t.Errorf("signed in as %q, want %q", who.ID, user.ID)
+	}
+	browser.Do("POST", "/api/v1/sign-in/"+disabled.ID, nil).Expect(t, 403)
+
+	ctx := context.Background()
+	list, err := sessions.ListForUser(ctx, user.ID, "00000000-0000-0000-0000-000000000000")
+	if err != nil || len(list) != 2 {
+		t.Fatalf("list sessions: %v, %d", err, len(list))
+	}
+	revoked, err := sessions.DeleteOthers(ctx, user.ID, list[0].ID)
+	if err != nil || revoked != 1 {
+		t.Fatalf("delete others: %v, %d", err, revoked)
+	}
+	active, err := sessions.IsActive(ctx, list[0].ID)
+	if err != nil || !active {
+		t.Fatalf("kept session inactive: %v", err)
+	}
+}

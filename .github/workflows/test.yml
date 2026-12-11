@@ -83,5 +83,71 @@ jobs:
       - name: run typecheck
         run: corepack pnpm typecheck
 
-      - name: build server and web
-        run: corepack pnpm build
+      # The go job builds the server; this one has no Go toolchain.
+      - name: build web app
+        run: corepack pnpm build:web
+
+  go:
+    name: go server
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    # The tests clone a migrated template database per test from
+    # DATABASE_URL; without one they skip, so the service must be up.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    env:
+      CGO_ENABLED: "0"
+      GOFLAGS: -buildvcs=false
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+
+    defaults:
+      run:
+        working-directory: server
+
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: set up go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      # The media tests run ffmpeg and ffprobe, and skip without them.
+      - name: install ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends ffmpeg
+
+      - name: check formatting
+        run: |
+          unformatted="$(go list -f '{{.Dir}}' ./... | xargs gofmt -l)"
+          if [ -n "$unformatted" ]; then
+            echo "gofmt -l lists files that need formatting:" >&2
+            echo "$unformatted" >&2
+            exit 1
+          fi
+
+      - name: run vet
+        run: go vet ./...
+
+      - name: build server
+        run: go build -ldflags "-X github.com/zekurio/alloy/server/internal/server.Version=$(jq -r .version ../package.json)" -o alloy ./cmd/alloy
+
+      - name: run tests
+        run: go test -count=1 ./...

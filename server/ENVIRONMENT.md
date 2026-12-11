@@ -1,0 +1,132 @@
+# Environment variables
+
+The server reads these once at startup. `internal/env` parses the
+deploy-time variables and fails boot on an invalid value. `internal/config`
+reads the admin-setting variables as defaults and layers saved values from
+Postgres on top. Every variable is optional unless the table says otherwise.
+
+## Deploy-time
+
+| Variable                                | Type                                 | Default                        | Required | Purpose                                                                                                 |
+| --------------------------------------- | ------------------------------------ | ------------------------------ | -------- | ------------------------------------------------------------------------------------------------------- |
+| `ALLOY_ENV`                             | `development` or `production`        | `NODE_ENV`, else `development` | No       | Selects production mode, which requires an HTTPS, non-loopback `PUBLIC_SERVER_URL`.                     |
+| `NODE_ENV`                              | `development` or `production`        | none                           | No       | Selects the mode only while `ALLOY_ENV` is unset; set `ALLOY_ENV` instead.                              |
+| `DATABASE_URL`                          | `postgres://` or `postgresql://` URL | none                           | Yes      | Postgres connection URL; migrations run against it at startup.                                          |
+| `PUBLIC_SERVER_URL`                     | URL                                  | `http://localhost:2552`        | No       | Externally reachable base URL, without query, fragment or trailing slash; its origin is always trusted. |
+| `PORT`                                  | integer, 1 to 65535                  | `2552`                         | No       | Port the server listens on.                                                                             |
+| `WEB_DIST_DIR`                          | path                                 | empty                          | No       | Built web app to serve; empty serves the API only.                                                      |
+| `TRUSTED_ORIGINS`                       | comma-separated origins              | empty                          | No       | Extra origins allowed to send state-changing requests.                                                  |
+| `ALLOY_TRUSTED_PROXIES`                 | comma-separated IPs or CIDRs         | empty                          | No       | Peers allowed to report the client address through `X-Forwarded-For`; unset trusts nobody.              |
+| `ALLOY_OAUTH_AVATAR_ALLOW_PRIVATE_URLS` | boolean                              | `false`                        | No       | Disables the SSRF guard that refuses provider avatar URLs on private or loopback addresses.             |
+| `ALLOY_STORAGE_FS_CLIPS_PATH`           | path                                 | `storage/clips`                | No       | Filesystem root for clip sources and renditions.                                                        |
+| `ALLOY_STORAGE_FS_THUMBNAILS_PATH`      | path                                 | `storage/thumbnails`           | No       | Filesystem root for thumbnails and posters.                                                             |
+| `ALLOY_STORAGE_FS_ASSETS_PATH`          | path                                 | `storage/assets`               | No       | Filesystem root for user and game artwork.                                                              |
+| `ALLOY_FFMPEG_PATH`                     | path                                 | empty                          | No       | Explicit ffmpeg binary; empty tries a jellyfin-ffmpeg install, then `ffmpeg` on `PATH`.                 |
+| `ALLOY_FFPROBE_PATH`                    | path                                 | empty                          | No       | Explicit ffprobe binary; empty uses the sibling of the resolved ffmpeg, then `ffprobe` on `PATH`.       |
+| `ALLOY_TRANSCODE_CONCURRENCY`           | integer, 1 to 16                     | `1`                            | No       | How many encodes the media queue may run at once.                                                       |
+| `ALLOY_TRANSCODE_THREADS`               | integer, 0 to 64                     | `0`                            | No       | Software encoder threads per ffmpeg run; `0` lets ffmpeg pick.                                          |
+| `ALLOY_STEAMGRIDDB_API_KEY`             | string                               | none                           | Yes      | SteamGridDB key for game search, artwork and canonical names.                                           |
+| `ALLOY_SETUP_TOKEN`                     | string, at least 32 chars            | empty                          | No       | Fixed first-run setup token; empty generates one.                                                       |
+| `LOG_FORMAT`                            | string                               | empty                          | No       | `json` selects one JSON object per log line; any other value logs human-readable lines.                 |
+| `ALLOY_DB_POOL_MAX`                     | integer, 1 to 1000                   | `10`                           | No       | Caps the number of open Postgres connections.                                                           |
+
+## Admin settings
+
+Each variable sets a default. A value saved in the admin settings wins until
+an admin resets it, which hands the setting back to the variable.
+
+### Sign-in
+
+| Variable                       | Type    | Default | Required | Purpose                                             |
+| ------------------------------ | ------- | ------- | -------- | --------------------------------------------------- |
+| `ALLOY_OPEN_REGISTRATIONS`     | boolean | `false` | No       | Lets anyone sign up with a passkey.                 |
+| `ALLOY_PASSKEY_ENABLED`        | boolean | `true`  | No       | Turns passkeys on for sign-up and sign-in.          |
+| `ALLOY_REQUIRE_AUTH_TO_BROWSE` | boolean | `true`  | No       | Requires sign-in to browse browse-gated operations. |
+
+### OpenID Connect
+
+| Variable                        | Type                                          | Default              | Required | Purpose                                                                               |
+| ------------------------------- | --------------------------------------------- | -------------------- | -------- | ------------------------------------------------------------------------------------- |
+| `ALLOY_OIDC_ENABLED`            | boolean                                       | `false`              | No       | Enables the provider.                                                                 |
+| `ALLOY_OIDC_DISPLAY_NAME`       | string                                        | `SSO`                | No       | Name shown on the sign-in button.                                                     |
+| `ALLOY_OIDC_CLIENT_ID`          | string                                        | empty                | No       | OAuth client ID.                                                                      |
+| `ALLOY_OIDC_ISSUER_URL`         | URL                                           | empty                | No       | Issuer, or the full URL of its discovery document.                                    |
+| `ALLOY_OIDC_AUTHORIZATION_URL`  | URL                                           | empty                | No       | Authorization endpoint when no issuer is set.                                         |
+| `ALLOY_OIDC_TOKEN_URL`          | URL                                           | empty                | No       | Token endpoint when no issuer is set.                                                 |
+| `ALLOY_OIDC_USERINFO_URL`       | URL                                           | empty                | No       | Userinfo endpoint when no issuer is set and userinfo is fetched.                      |
+| `ALLOY_OIDC_SCOPES`             | comma- or space-separated list                | `openid profile`     | No       | Scopes requested at the authorization endpoint.                                       |
+| `ALLOY_OIDC_ALLOW_SIGN_UP`      | boolean                                       | `false`              | No       | Creates an account on the first sign-in of an unlinked identity.                      |
+| `ALLOY_OIDC_MANAGE_USERNAMES`   | boolean                                       | `false`              | No       | Sets linked users' usernames from the username claim on every sign-in and locks them. |
+| `ALLOY_OIDC_PKCE`               | boolean                                       | `true`               | No       | Sends a PKCE challenge.                                                               |
+| `ALLOY_OIDC_TOKEN_AUTH_METHOD`  | `client_secret_post` or `client_secret_basic` | `client_secret_post` | No       | How the client authenticates at the token endpoint.                                   |
+| `ALLOY_OIDC_FETCH_USERINFO`     | boolean                                       | `true`               | No       | Fetches the userinfo endpoint after the code exchange.                                |
+| `ALLOY_OIDC_AUTH_PARAMS`        | JSON object                                   | `{}`                 | No       | Extra authorization request parameters; the variable is their only source.            |
+| `ALLOY_OIDC_UID_CLAIM`          | string                                        | `sub`                | No       | Claim that holds the identity's unique ID.                                            |
+| `ALLOY_OIDC_USERNAME_CLAIM`     | string                                        | `preferred_username` | No       | Claim that holds the username.                                                        |
+| `ALLOY_OIDC_AVATAR_CLAIM`       | string                                        | `picture`            | No       | Claim that holds the avatar URL.                                                      |
+| `ALLOY_OIDC_QUOTA_CLAIM`        | string                                        | `alloy_quota`        | No       | Claim that holds the account's storage quota.                                         |
+| `ALLOY_OIDC_ROLE_CLAIM`         | string                                        | `alloy_role`         | No       | Claim that sets the account's role.                                                   |
+| `ALLOY_OIDC_CLIENT_SECRET`      | string                                        | none                 | No       | OAuth client secret; mutually exclusive with the `_FILE` form.                        |
+| `ALLOY_OIDC_CLIENT_SECRET_FILE` | path                                          | none                 | No       | File whose trimmed content is the client secret.                                      |
+
+### Appearance
+
+| Variable                            | Type      | Default     | Required | Purpose                                             |
+| ----------------------------------- | --------- | ----------- | -------- | --------------------------------------------------- |
+| `ALLOY_ACCENT_COLOR_LIGHT`          | `#rrggbb` | Alloy's own | No       | Light-mode accent color; a leading `#` is optional. |
+| `ALLOY_ACCENT_COLOR_DARK`           | `#rrggbb` | Alloy's own | No       | Dark-mode accent color; a leading `#` is optional.  |
+| `ALLOY_LOGIN_SPLASH_ENABLED`        | boolean   | `false`     | No       | Shows rotating public clips on the login page.      |
+| `ALLOY_LOGIN_SPLASH_BLUR_PX`        | number    | `24`        | No       | Blur radius of the login splash backdrop.           |
+| `ALLOY_LOGIN_SPLASH_DARKEN_OPACITY` | number    | `0.8`       | No       | Darkening opacity of the login splash backdrop.     |
+
+### Transcoding
+
+| Variable                                | Type                                              | Default               | Required | Purpose                                                                                      |
+| --------------------------------------- | ------------------------------------------------- | --------------------- | -------- | -------------------------------------------------------------------------------------------- |
+| `ALLOY_TRANSCODE_VIDEO_CODEC`           | `h264`, `hevc` or `av1`                           | `h264`                | No       | Default video codec of every rendition tier.                                                 |
+| `ALLOY_TRANSCODE_HARDWARE_ACCELERATION` | `none`, `nvenc`, `qsv`, `vaapi` or `videotoolbox` | `none`                | No       | Hardware encoder used for renditions.                                                        |
+| `ALLOY_TRANSCODE_VAAPI_DEVICE`          | path                                              | `/dev/dri/renderD128` | No       | VAAPI render device.                                                                         |
+| `ALLOY_TRANSCODE_QUALITY`               | integer                                           | `22`                  | No       | CRF-scale quality, lower is better; the variable is its only source.                         |
+| `ALLOY_TRANSCODE_AUDIO_BITRATE_KBPS`    | integer                                           | `128`                 | No       | Audio bitrate of every rendition.                                                            |
+| `ALLOY_TRANSCODE_TIERS`                 | JSON array of tiers                               | 1080p, 720p, 480p     | No       | Encoding ladder; each tier has `height`, `maxFps`, `maxrateKbps`, optional `codec` and `og`. |
+
+### Upload limits
+
+| Variable                             | Type    | Default    | Required | Purpose                                 |
+| ------------------------------------ | ------- | ---------- | -------- | --------------------------------------- |
+| `ALLOY_UPLOAD_SCREENSHOT_MAX_BYTES`  | integer | `52428800` | No       | Byte limit for an uploaded screenshot.  |
+| `ALLOY_UPLOAD_SCREENSHOT_MAX_PIXELS` | integer | `64000000` | No       | Pixel limit for an uploaded screenshot. |
+| `ALLOY_UPLOAD_AVATAR_MAX_BYTES`      | integer | `5242880`  | No       | Byte limit for an avatar upload.        |
+| `ALLOY_UPLOAD_BANNER_MAX_BYTES`      | integer | `10485760` | No       | Byte limit for a banner upload.         |
+| `ALLOY_UPLOAD_GAME_ASSET_MAX_BYTES`  | integer | `10485760` | No       | Byte limit for admin game artwork.      |
+
+### Limits
+
+| Variable                            | Type                 | Default | Required | Purpose                                                   |
+| ----------------------------------- | -------------------- | ------- | -------- | --------------------------------------------------------- |
+| `ALLOY_DEFAULT_STORAGE_QUOTA_BYTES` | integer              | none    | No       | Storage quota of new accounts; unset means unlimited.     |
+| `ALLOY_UPLOAD_TTL_SEC`              | integer, 60 to 86400 | `900`   | No       | How long an upload ticket stays valid after it is issued. |
+
+## Test-only
+
+These are read by tests, not by the running server.
+
+| Variable                  | Type | Default | Required | Purpose                                                                            |
+| ------------------------- | ---- | ------- | -------- | ---------------------------------------------------------------------------------- |
+| `ALLOY_TEST_DATABASE_URL` | URL  | none    | No       | Database for `testutil`; preferred over `DATABASE_URL`. Tests skip without either. |
+
+## Upgrading from the Node server
+
+Releases up to 0.1.8 ran a Node server. An environment written for it
+carries over, with these differences:
+
+- `ALLOY_MIGRATIONS_DIR` is ignored. The migrations are embedded in the
+  binary and applied at startup; remove the variable.
+- `ALLOY_ENV` selects the mode. `NODE_ENV` is still read, but only while
+  `ALLOY_ENV` is unset.
+- `ALLOY_DB_POOL_MAX` is an addition, and optional.
+
+Every other variable keeps its name and meaning. The first start
+applies the migrations the database has not seen, and they are not
+reversible: back up the database first if going back must stay possible.
+`nix/README.md` covers the NixOS module's side of the upgrade.

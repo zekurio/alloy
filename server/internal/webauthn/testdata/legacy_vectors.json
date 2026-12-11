@@ -1,0 +1,2354 @@
+[
+  {
+    "name": "es256 none",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "kCCnzbYil8KQdAEIMqcTZw",
+      "rawId": "kCCnzbYil8KQdAEIMqcTZw",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YViUzzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqddAAAAAK3OAAI1vMYKZIsLJfHwVQMAEJAgp822IpfCkHQBCDKnE2elAQIDJiABIVggowy1VSrlc4VEfuWV9Iq07Jzxoax7_mk7syw22AzHeSIiWCD6BwVRynD7QfRswIkib1OLWfskDfwUs1CVhIWLLqOMyA",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0",
+        "transports": [
+          "internal",
+          "hybrid"
+        ]
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": true,
+      "credentialId": "kCCnzbYil8KQdAEIMqcTZw",
+      "publicKey": "pQECAyYgASFYIKMMtVUq5XOFRH7llfSKtOyc8aGse_5pO7MsNtgMx3kiIlgg-gcFUcpw-0H0bMCJIm9Ti1n7JA38FLNQlYSFiy6jjMg",
+      "counter": 0,
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "aaguid": "adce0002-35bc-c60a-648b-0b25f1f05503",
+      "fmt": "none",
+      "transports": "internal,hybrid"
+    }
+  },
+  {
+    "name": "es256 packed self",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "kCCnzbYil8KQdAEIMqcTZw",
+      "rawId": "kCCnzbYil8KQdAEIMqcTZw",
+      "response": {
+        "attestationObject": "o2NmbXRmcGFja2VkZ2F0dFN0bXSiY2FsZyZjc2lnWEcwRQIhAKi8WrPhQb2lqK0GUiGm9g0lYsjZ6alwQzUm5DnxKpihAiBc22KQo1ryV8v00bbBlduUs1VPqWRp6CmQb-ndeeLtFmhhdXRoRGF0YViUzzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqddAAAAAK3OAAI1vMYKZIsLJfHwVQMAEJAgp822IpfCkHQBCDKnE2elAQIDJiABIVggowy1VSrlc4VEfuWV9Iq07Jzxoax7_mk7syw22AzHeSIiWCD6BwVRynD7QfRswIkib1OLWfskDfwUs1CVhIWLLqOMyA",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": true,
+      "credentialId": "kCCnzbYil8KQdAEIMqcTZw",
+      "publicKey": "pQECAyYgASFYIKMMtVUq5XOFRH7llfSKtOyc8aGse_5pO7MsNtgMx3kiIlgg-gcFUcpw-0H0bMCJIm9Ti1n7JA38FLNQlYSFiy6jjMg",
+      "counter": 0,
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "aaguid": "adce0002-35bc-c60a-648b-0b25f1f05503",
+      "fmt": "packed"
+    }
+  },
+  {
+    "name": "es256 assertion",
+    "kind": "authentication",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "kCCnzbYil8KQdAEIMqcTZw",
+      "rawId": "kCCnzbYil8KQdAEIMqcTZw",
+      "response": {
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAAAw",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+        "signature": "MEYCIQDOGzwcIYM4Z1t5Gkat5b8EbBYdrY7hpzgTJej8tCdanwIhAOj5ElXN2gdlS9klijijQyU-RXnfJq6wZNhCzQK1e5E2",
+        "userHandle": "dXNlcg"
+      },
+      "type": "public-key"
+    },
+    "credential": {
+      "id": "kCCnzbYil8KQdAEIMqcTZw",
+      "publicKey": "pQECAyYgASFYIKMMtVUq5XOFRH7llfSKtOyc8aGse_5pO7MsNtgMx3kiIlgg-gcFUcpw-0H0bMCJIm9Ti1n7JA38FLNQlYSFiy6jjMg",
+      "counter": 2
+    },
+    "legacy": {
+      "ok": true,
+      "newCounter": 3
+    }
+  },
+  {
+    "name": "es256 assertion bad signature",
+    "kind": "authentication",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "kCCnzbYil8KQdAEIMqcTZw",
+      "rawId": "kCCnzbYil8KQdAEIMqcTZw",
+      "response": {
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAAAw",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+        "signature": "MEUCIAvQ-gbqIw69zN6zv4N7diVn1zrxFvvU4_tnH7Ih1XTvAiEAzHPvBIgVKUj_tUyUkPex94iRUWj3-ACQx2v3Nw3Kcic",
+        "userHandle": "dXNlcg"
+      },
+      "type": "public-key"
+    },
+    "credential": {
+      "id": "kCCnzbYil8KQdAEIMqcTZw",
+      "publicKey": "pQECAyYgASFYIKMMtVUq5XOFRH7llfSKtOyc8aGse_5pO7MsNtgMx3kiIlgg-gcFUcpw-0H0bMCJIm9Ti1n7JA38FLNQlYSFiy6jjMg",
+      "counter": 0
+    },
+    "legacy": {
+      "ok": false,
+      "error": "Passkey sign-in failed."
+    }
+  },
+  {
+    "name": "eddsa none",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "vzDkKJKwjY3LGFqqcu7RKg",
+      "rawId": "vzDkKJKwjY3LGFqqcu7RKg",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YVhxzzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqddAAAAAK3OAAI1vMYKZIsLJfHwVQMAEL8w5CiSsI2NyxhaqnLu0SqkAQEDJyAGIVggpkLfpKcTDs06BDmo8ClBRVDp30PMsvWS0vhXym9eGQA",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0",
+        "transports": [
+          "internal",
+          "hybrid"
+        ]
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": true,
+      "credentialId": "vzDkKJKwjY3LGFqqcu7RKg",
+      "publicKey": "pAEBAycgBiFYIKZC36SnEw7NOgQ5qPApQUVQ6d9DzLL1ktL4V8pvXhkA",
+      "counter": 0,
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "aaguid": "adce0002-35bc-c60a-648b-0b25f1f05503",
+      "fmt": "none",
+      "transports": "internal,hybrid"
+    }
+  },
+  {
+    "name": "eddsa packed self",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "vzDkKJKwjY3LGFqqcu7RKg",
+      "rawId": "vzDkKJKwjY3LGFqqcu7RKg",
+      "response": {
+        "attestationObject": "o2NmbXRmcGFja2VkZ2F0dFN0bXSiY2FsZydjc2lnWEAg4QDalTJsw84ZcyfsK509CwzADxR2op1J55jcwvqDBuzpXQrzL57C5FP6ZLb2WVJr86ClC5pT1QL5NnlHwg0EaGF1dGhEYXRhWHHPMwTIWMk0oHc5VedX_2uSqlLbebba221AHRbrZBgep10AAAAArc4AAjW8xgpkiwsl8fBVAwAQvzDkKJKwjY3LGFqqcu7RKqQBAQMnIAYhWCCmQt-kpxMOzToEOajwKUFFUOnfQ8yy9ZLS-FfKb14ZAA",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": true,
+      "credentialId": "vzDkKJKwjY3LGFqqcu7RKg",
+      "publicKey": "pAEBAycgBiFYIKZC36SnEw7NOgQ5qPApQUVQ6d9DzLL1ktL4V8pvXhkA",
+      "counter": 0,
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "aaguid": "adce0002-35bc-c60a-648b-0b25f1f05503",
+      "fmt": "packed"
+    }
+  },
+  {
+    "name": "eddsa assertion",
+    "kind": "authentication",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "vzDkKJKwjY3LGFqqcu7RKg",
+      "rawId": "vzDkKJKwjY3LGFqqcu7RKg",
+      "response": {
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAAAw",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+        "signature": "uUZiuCNMSJb_BL3qJb52M_bi38dZfO9QgKnd_GAYd__mgEQDC5C1nv8d9wgHG_sqvdd-4rH7KaUh1HfrigpWBA",
+        "userHandle": "dXNlcg"
+      },
+      "type": "public-key"
+    },
+    "credential": {
+      "id": "vzDkKJKwjY3LGFqqcu7RKg",
+      "publicKey": "pAEBAycgBiFYIKZC36SnEw7NOgQ5qPApQUVQ6d9DzLL1ktL4V8pvXhkA",
+      "counter": 2
+    },
+    "legacy": {
+      "ok": true,
+      "newCounter": 3
+    }
+  },
+  {
+    "name": "eddsa assertion bad signature",
+    "kind": "authentication",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "vzDkKJKwjY3LGFqqcu7RKg",
+      "rawId": "vzDkKJKwjY3LGFqqcu7RKg",
+      "response": {
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAAAw",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+        "signature": "uUZiuCNMSJb_BL3qJb52M_bi38dZfO9QgKnd_GAYd__mgEQDC5C1nv8d9wgHG_sqvdd-4rH7KaUh1HfrigpWBQ",
+        "userHandle": "dXNlcg"
+      },
+      "type": "public-key"
+    },
+    "credential": {
+      "id": "vzDkKJKwjY3LGFqqcu7RKg",
+      "publicKey": "pAEBAycgBiFYIKZC36SnEw7NOgQ5qPApQUVQ6d9DzLL1ktL4V8pvXhkA",
+      "counter": 0
+    },
+    "legacy": {
+      "ok": false,
+      "error": "Passkey sign-in failed."
+    }
+  },
+  {
+    "name": "rs256 none",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "jS3rxyEjfwixHiLACPpwZg",
+      "rawId": "jS3rxyEjfwixHiLACPpwZg",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YVkBV88zBMhYyTSgdzlV51f_a5KqUtt5ttrbbUAdFutkGB6nXQAAAACtzgACNbzGCmSLCyXx8FUDABCNLevHISN_CLEeIsAI-nBmpAEDAzkBACBZAQCgu4arhP_jpH38pqJz-_55iiJ0vq2ETkLfA0zbkyPfX_G9nu4A-FrvfHpy8_SMMh68Rina41KJvqbgH7WP6Q6OnS3mKtyrNOtHFf2S5LjBPhFhAAQSY9-qU6DIAN5ZNkdCCEfW6EGq6YlGacxnplC294RfTAb93vKI5c0CNQsRZFJabB1whtzeji4lFanu_HS0XtsujXCwo4taT0_ncss0Yj-R-Ub7ug3kIN62osIIMjuM5yQnSKS0KjKb9_gCqm5xDM2dJJ3LKRacqKrW4hQBJzJ_3xhyYa6C9tsGRU7KFTcJEFpV102JS52dkdrzJ6N2MZPCEykBpTXfHt1LjaldIUMBAAE",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0",
+        "transports": [
+          "internal",
+          "hybrid"
+        ]
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": true,
+      "credentialId": "jS3rxyEjfwixHiLACPpwZg",
+      "publicKey": "pAEDAzkBACBZAQCgu4arhP_jpH38pqJz-_55iiJ0vq2ETkLfA0zbkyPfX_G9nu4A-FrvfHpy8_SMMh68Rina41KJvqbgH7WP6Q6OnS3mKtyrNOtHFf2S5LjBPhFhAAQSY9-qU6DIAN5ZNkdCCEfW6EGq6YlGacxnplC294RfTAb93vKI5c0CNQsRZFJabB1whtzeji4lFanu_HS0XtsujXCwo4taT0_ncss0Yj-R-Ub7ug3kIN62osIIMjuM5yQnSKS0KjKb9_gCqm5xDM2dJJ3LKRacqKrW4hQBJzJ_3xhyYa6C9tsGRU7KFTcJEFpV102JS52dkdrzJ6N2MZPCEykBpTXfHt1LjaldIUMBAAE",
+      "counter": 0,
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "aaguid": "adce0002-35bc-c60a-648b-0b25f1f05503",
+      "fmt": "none",
+      "transports": "internal,hybrid"
+    }
+  },
+  {
+    "name": "rs256 packed self",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "jS3rxyEjfwixHiLACPpwZg",
+      "rawId": "jS3rxyEjfwixHiLACPpwZg",
+      "response": {
+        "attestationObject": "o2NmbXRmcGFja2VkZ2F0dFN0bXSiY2FsZzkBAGNzaWdZAQAb-lgKw-SStToZMlIJ1vrGdSNi6D1unYGe0Tp9zsC7U-x3YUXZcTAQAYasYp5UBBd24wf5-Q1m0yFd2RyaiKNrIVO9doHHk4fb_6PoEchEucLx_PwAAndzZkvFGzAetO96nRVejc6UipNLJL9fdLqeI9QQk-kbE7ClGplRX47mRlGoBfoe575uW2GZ3eeqHh3RBTQfZBE0QXfTI4_Q5yXZqgseJ7tlCwnzksz8f_KInqtSykL7gWR_yU09ReKunBJmoCLZHLKUdsEFKA8tDpW1_57Ed_GlzhCHpt4eNPK7_qYvZGWomBrwKQ83qXoo2xo0N3I99JtMWRH6wslVrYjSaGF1dGhEYXRhWQFXzzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqddAAAAAK3OAAI1vMYKZIsLJfHwVQMAEI0t68chI38IsR4iwAj6cGakAQMDOQEAIFkBAKC7hquE_-OkffymonP7_nmKInS-rYROQt8DTNuTI99f8b2e7gD4Wu98enLz9IwyHrxGKdrjUom-puAftY_pDo6dLeYq3Ks060cV_ZLkuME-EWEABBJj36pToMgA3lk2R0IIR9boQarpiUZpzGemULb3hF9MBv3e8ojlzQI1CxFkUlpsHXCG3N6OLiUVqe78dLRe2y6NcLCji1pPT-dyyzRiP5H5Rvu6DeQg3raiwggyO4znJCdIpLQqMpv3-AKqbnEMzZ0kncspFpyoqtbiFAEnMn_fGHJhroL22wZFTsoVNwkQWlXXTYlLnZ2R2vMno3Yxk8ITKQGlNd8e3UuNqV0hQwEAAQ",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": true,
+      "credentialId": "jS3rxyEjfwixHiLACPpwZg",
+      "publicKey": "pAEDAzkBACBZAQCgu4arhP_jpH38pqJz-_55iiJ0vq2ETkLfA0zbkyPfX_G9nu4A-FrvfHpy8_SMMh68Rina41KJvqbgH7WP6Q6OnS3mKtyrNOtHFf2S5LjBPhFhAAQSY9-qU6DIAN5ZNkdCCEfW6EGq6YlGacxnplC294RfTAb93vKI5c0CNQsRZFJabB1whtzeji4lFanu_HS0XtsujXCwo4taT0_ncss0Yj-R-Ub7ug3kIN62osIIMjuM5yQnSKS0KjKb9_gCqm5xDM2dJJ3LKRacqKrW4hQBJzJ_3xhyYa6C9tsGRU7KFTcJEFpV102JS52dkdrzJ6N2MZPCEykBpTXfHt1LjaldIUMBAAE",
+      "counter": 0,
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "aaguid": "adce0002-35bc-c60a-648b-0b25f1f05503",
+      "fmt": "packed"
+    }
+  },
+  {
+    "name": "rs256 assertion",
+    "kind": "authentication",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "jS3rxyEjfwixHiLACPpwZg",
+      "rawId": "jS3rxyEjfwixHiLACPpwZg",
+      "response": {
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAAAw",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+        "signature": "c86apnw4otjXqFuZrTaEO7FI8IP4Hb9274OsKGtx49-RjAdX2LgKMAY-4X1nNanEteZI-gfSfPJQeh5bn1afFiVBGNdg73Y5jixynm164nbcxQ7XEWv2N97nNWp44vmIKC7XCt3AcG_XPAlykh7mo56V2CNHj7bIe0m6LxWXUKI9N6RtWaUMFnpV3tJ5-qPwG6u56nhWiweSxT-gT1HqnbrAWxVcc_RJsE3pQKFfu5ELObhysIrvuq3M0L3VW7maNfrcxUM2Sv0i1JOX26Im9uwum9a-6NMFjMnPtWRTtV-dXvEBVmP4FPDD4TG098ubJocEqWgnl_nMwf3DrmmJ6A",
+        "userHandle": "dXNlcg"
+      },
+      "type": "public-key"
+    },
+    "credential": {
+      "id": "jS3rxyEjfwixHiLACPpwZg",
+      "publicKey": "pAEDAzkBACBZAQCgu4arhP_jpH38pqJz-_55iiJ0vq2ETkLfA0zbkyPfX_G9nu4A-FrvfHpy8_SMMh68Rina41KJvqbgH7WP6Q6OnS3mKtyrNOtHFf2S5LjBPhFhAAQSY9-qU6DIAN5ZNkdCCEfW6EGq6YlGacxnplC294RfTAb93vKI5c0CNQsRZFJabB1whtzeji4lFanu_HS0XtsujXCwo4taT0_ncss0Yj-R-Ub7ug3kIN62osIIMjuM5yQnSKS0KjKb9_gCqm5xDM2dJJ3LKRacqKrW4hQBJzJ_3xhyYa6C9tsGRU7KFTcJEFpV102JS52dkdrzJ6N2MZPCEykBpTXfHt1LjaldIUMBAAE",
+      "counter": 2
+    },
+    "legacy": {
+      "ok": true,
+      "newCounter": 3
+    }
+  },
+  {
+    "name": "rs256 assertion bad signature",
+    "kind": "authentication",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "jS3rxyEjfwixHiLACPpwZg",
+      "rawId": "jS3rxyEjfwixHiLACPpwZg",
+      "response": {
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAAAw",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+        "signature": "c86apnw4otjXqFuZrTaEO7FI8IP4Hb9274OsKGtx49-RjAdX2LgKMAY-4X1nNanEteZI-gfSfPJQeh5bn1afFiVBGNdg73Y5jixynm164nbcxQ7XEWv2N97nNWp44vmIKC7XCt3AcG_XPAlykh7mo56V2CNHj7bIe0m6LxWXUKI9N6RtWaUMFnpV3tJ5-qPwG6u56nhWiweSxT-gT1HqnbrAWxVcc_RJsE3pQKFfu5ELObhysIrvuq3M0L3VW7maNfrcxUM2Sv0i1JOX26Im9uwum9a-6NMFjMnPtWRTtV-dXvEBVmP4FPDD4TG098ubJocEqWgnl_nMwf3DrmmJ6Q",
+        "userHandle": "dXNlcg"
+      },
+      "type": "public-key"
+    },
+    "credential": {
+      "id": "jS3rxyEjfwixHiLACPpwZg",
+      "publicKey": "pAEDAzkBACBZAQCgu4arhP_jpH38pqJz-_55iiJ0vq2ETkLfA0zbkyPfX_G9nu4A-FrvfHpy8_SMMh68Rina41KJvqbgH7WP6Q6OnS3mKtyrNOtHFf2S5LjBPhFhAAQSY9-qU6DIAN5ZNkdCCEfW6EGq6YlGacxnplC294RfTAb93vKI5c0CNQsRZFJabB1whtzeji4lFanu_HS0XtsujXCwo4taT0_ncss0Yj-R-Ub7ug3kIN62osIIMjuM5yQnSKS0KjKb9_gCqm5xDM2dJJ3LKRacqKrW4hQBJzJ_3xhyYa6C9tsGRU7KFTcJEFpV102JS52dkdrzJ6N2MZPCEykBpTXfHt1LjaldIUMBAAE",
+      "counter": 0
+    },
+    "legacy": {
+      "ok": false,
+      "error": "Passkey sign-in failed."
+    }
+  },
+  {
+    "name": "stored alg -35",
+    "kind": "authentication",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "n_8t_vyLl4erj0Tk4xOjbQ",
+      "rawId": "n_8t_vyLl4erj0Tk4xOjbQ",
+      "response": {
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAAAQ",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+        "signature": "MGQCMHu0ArMizYdvjflAOy7ZX1krPJbbxoFEsBFPKg0BMQ7vM0YEInCxoAAo7M3wxEMOnwIwaT_wIqh53Kq3zqyGvEqlhktre3HhJMi8DGyvBcXoFImpESbmg2m_hOFenYXM1MIu",
+        "userHandle": "dXNlcg"
+      },
+      "type": "public-key"
+    },
+    "credential": {
+      "id": "n_8t_vyLl4erj0Tk4xOjbQ",
+      "publicKey": "pQECAzgiIAIhWDBd5ckQ6cxyWyzrxdxkDG0IN_VHgMnu6SNOdimmjm3zI77TgfrSKG52DZfz9I8rl70iWDC40mk5taVLghgf4I5DTdwrjzwJqsogysuQEtY8rk_1ve8U1mi9ZIDbH6mlzbPqCYA",
+      "counter": 0
+    },
+    "legacy": {
+      "ok": true,
+      "newCounter": 1
+    }
+  },
+  {
+    "name": "registration alg -35",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "n_8t_vyLl4erj0Tk4xOjbQ",
+      "rawId": "n_8t_vyLl4erj0Tk4xOjbQ",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YVi1zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqddAAAAAa3OAAI1vMYKZIsLJfHwVQMAEJ__Lf78i5eHq49E5OMTo22lAQIDOCIgAiFYMF3lyRDpzHJbLOvF3GQMbQg39UeAye7pI052KaaObfMjvtOB-tIobnYNl_P0jyuXvSJYMLjSaTm1pUuCGB_gjkNN3CuPPAmqyiDKy5AS1jyuT_W97xTWaL1kgNsfqaXNs-oJgA",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": false,
+      "error": "Unexpected public key alg \"-35\", expected one of \"-48, -8, -7, -257\""
+    }
+  },
+  {
+    "name": "stored alg -36",
+    "kind": "authentication",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "yIKa-F52xsFtCn9s74379Q",
+      "rawId": "yIKa-F52xsFtCn9s74379Q",
+      "response": {
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAAAQ",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+        "signature": "MIGGAkEy12QI7NgNTdYUUgNeYf6DhHtXwyj-IGWXPXLOIXKRs_Y-WS-yrpFuiSGDCDgBEyHtfosc0ayvUt74ZOX8JafTPgJBM4b17TSFZrxrKCNYVGBfz_3NJu6G2_ll2_cgIVXKI1Urjc9eh30yEOWbzGxZTjS5hqVi-LSJd5mmAwHGg6PlsXQ",
+        "userHandle": "dXNlcg"
+      },
+      "type": "public-key"
+    },
+    "credential": {
+      "id": "yIKa-F52xsFtCn9s74379Q",
+      "publicKey": "pQECAzgjIAMhWEIArS9Fbs5ztC-o7Tl6K0QISck15wPD6GZtTpYhTvQ-102JY1TqnACDrfyl8OxlclJMBSbQu8Z_GzY8CrbMWsi3OVoiWEIAku3ee_UV3r-K8P6arG50oEkthZwuzt1TJF9vOp6cxKwRR_XtebBIUybRCDVbvxYbn7_U_1hGCKg2pqrk7q7JYr4",
+      "counter": 0
+    },
+    "legacy": {
+      "ok": true,
+      "newCounter": 1
+    }
+  },
+  {
+    "name": "registration alg -36",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "yIKa-F52xsFtCn9s74379Q",
+      "rawId": "yIKa-F52xsFtCn9s74379Q",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YVjZzzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqddAAAAAa3OAAI1vMYKZIsLJfHwVQMAEMiCmvhedsbBbQp_bO-N-_WlAQIDOCMgAyFYQgCtL0VuznO0L6jtOXorRAhJyTXnA8PoZm1OliFO9D7XTYljVOqcAIOt_KXw7GVyUkwFJtC7xn8bNjwKtsxayLc5WiJYQgCS7d579RXev4rw_pqsbnSgSS2FnC7O3VMkX286npzErBFH9e15sEhTJtEINVu_Fhufv9T_WEYIqDamquTurslivg",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": false,
+      "error": "Unexpected public key alg \"-36\", expected one of \"-48, -8, -7, -257\""
+    }
+  },
+  {
+    "name": "stored alg -37",
+    "kind": "authentication",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "Yh51p53h-YC6oazodmSSlQ",
+      "rawId": "Yh51p53h-YC6oazodmSSlQ",
+      "response": {
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAAAQ",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+        "signature": "FmxBWot6uu2sujjzH4a4pJkwTuJL1QZMJIIA0Js62-B8f0jUztIlgG7FPrlsatBykY8HoFl3GoqifyESVSDDBnFLX-PvHd1XHUeBNkkmRV1oLsq_RW9nPg0KuJLS6WkmDNC9IzaG22UOIEzA5DZi0GN5-sBzzYrYrK-7ecN2xDQFWyaB__GFjezN0aRvNR91dHYPbGwCf_gE8LeO8PsUmiUqqh0YhUeeAmm-ZtAR-iIb_9zyVQeDpSTkQe5AAx4zV9mWCnezIWcwqrb5qDzCMboje2T9xwoj0bC2i89mnK0pZrwa5l_mYbm-QrPaPkWG8T3bDdHDzCebv9zjaeRrVA",
+        "userHandle": "dXNlcg"
+      },
+      "type": "public-key"
+    },
+    "credential": {
+      "id": "Yh51p53h-YC6oazodmSSlQ",
+      "publicKey": "pAEDAzgkIFkBAJ6lwAjxvTs6RYMarjKrf1JDbbED2KABD_WuTlway0Hnngeh1m_mww1I4-NvX4QucZCffMm7J9HTUId9HDXpnlVWRskkrC_hkxUl38dtumHNSABLjYf0MPdHmA37g_KqOIwb2CgQsSdITWTYvkqTGwJZfrTXsBxQvn2ISWZJTT-t6xbBUwblgtK6M8QSbLD5---t4FtwIOWuQ-IK80rvJyFKk-z3rafA4c_h0JlIAX_4ATQEP9r9HXf7-hDctaza6FjEGadbVkveKZ2k5IwHddykePDrAyeyBTsw6OiMtXvmNSZ5f0z0JoyOPjhXCwgBTOqaKUJDsh6x9TsBacIH6FshQwEAAQ",
+      "counter": 0
+    },
+    "legacy": {
+      "ok": true,
+      "newCounter": 1
+    }
+  },
+  {
+    "name": "registration alg -37",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "Yh51p53h-YC6oazodmSSlQ",
+      "rawId": "Yh51p53h-YC6oazodmSSlQ",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YVkBVs8zBMhYyTSgdzlV51f_a5KqUtt5ttrbbUAdFutkGB6nXQAAAAGtzgACNbzGCmSLCyXx8FUDABBiHnWnneH5gLqhrOh2ZJKVpAEDAzgkIFkBAJ6lwAjxvTs6RYMarjKrf1JDbbED2KABD_WuTlway0Hnngeh1m_mww1I4-NvX4QucZCffMm7J9HTUId9HDXpnlVWRskkrC_hkxUl38dtumHNSABLjYf0MPdHmA37g_KqOIwb2CgQsSdITWTYvkqTGwJZfrTXsBxQvn2ISWZJTT-t6xbBUwblgtK6M8QSbLD5---t4FtwIOWuQ-IK80rvJyFKk-z3rafA4c_h0JlIAX_4ATQEP9r9HXf7-hDctaza6FjEGadbVkveKZ2k5IwHddykePDrAyeyBTsw6OiMtXvmNSZ5f0z0JoyOPjhXCwgBTOqaKUJDsh6x9TsBacIH6FshQwEAAQ",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": false,
+      "error": "Unexpected public key alg \"-37\", expected one of \"-48, -8, -7, -257\""
+    }
+  },
+  {
+    "name": "stored alg -65535",
+    "kind": "authentication",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "X4ycOTtcu4aBIa3SZAVOgw",
+      "rawId": "X4ycOTtcu4aBIa3SZAVOgw",
+      "response": {
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAAAQ",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+        "signature": "jgHpNDtnbRKl0w7tirMcMHi5_8lRRD0sh7APiqQPndPuNE_C1V_YCPqXwLShpdYKAS7jDlOW2rk85Ng5Pbx5UKe70gi7n7h-aDTYQ57B5rlL_vrbErFoc8tHHNqOGO-iQ7DUCw91kdouqvceOih4f37dZPN926HE0n1WKk0a94uw9xfildL_ZtnviytSEDskABk7vmLg4g6czwoTF5QvSJtSOnQxh2EHyevYxURhQwbvfdIMxCKaAyG13lTx1RrBezWs7KFfZojvNIeAaP-8DhnPcBR7IInxYKypYkaGDmR5BqI3QLAY9WlWB6QIgDCR9bFYEVCOnKH1JnG5NfFHsA",
+        "userHandle": "dXNlcg"
+      },
+      "type": "public-key"
+    },
+    "credential": {
+      "id": "X4ycOTtcu4aBIa3SZAVOgw",
+      "publicKey": "pAEDAzn__iBZAQDjEwot65cFdWHg-1DsEYRQeXKU2z5WaCYlsDZt2K0WciXVs04KqGPgekOmlhVl_u4zmfEDdtt9wbmM0COvveLCTrmQYgoXxktpS9wiYNJ6lZ76Lo7a8X5aNa5wSgVmqnkN9em_7lFH81wVdnewUZjdGq61zNYCJloFfUZYKNtXeCZcHQigtuPkMCMI4OG115YT3BJRWKvEmT2UinT5-b2eyHLNLvkPhNmD-NrIXSmHp5NXBXZ7CiMZzcC34AcZf_Mle6-nQ3ZWKqvbWeGQewtLRiZR1hsfNr528jZnhFWC-eC99isZq6nAJ-lEhMNPadjhPq5IZPLXlHXPbmLbdW7pIUMBAAE",
+      "counter": 0
+    },
+    "legacy": {
+      "ok": true,
+      "newCounter": 1
+    }
+  },
+  {
+    "name": "registration alg -65535",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "X4ycOTtcu4aBIa3SZAVOgw",
+      "rawId": "X4ycOTtcu4aBIa3SZAVOgw",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YVkBV88zBMhYyTSgdzlV51f_a5KqUtt5ttrbbUAdFutkGB6nXQAAAAGtzgACNbzGCmSLCyXx8FUDABBfjJw5O1y7hoEhrdJkBU6DpAEDAzn__iBZAQDjEwot65cFdWHg-1DsEYRQeXKU2z5WaCYlsDZt2K0WciXVs04KqGPgekOmlhVl_u4zmfEDdtt9wbmM0COvveLCTrmQYgoXxktpS9wiYNJ6lZ76Lo7a8X5aNa5wSgVmqnkN9em_7lFH81wVdnewUZjdGq61zNYCJloFfUZYKNtXeCZcHQigtuPkMCMI4OG115YT3BJRWKvEmT2UinT5-b2eyHLNLvkPhNmD-NrIXSmHp5NXBXZ7CiMZzcC34AcZf_Mle6-nQ3ZWKqvbWeGQewtLRiZR1hsfNr528jZnhFWC-eC99isZq6nAJ-lEhMNPadjhPq5IZPLXlHXPbmLbdW7pIUMBAAE",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": false,
+      "error": "Unexpected public key alg \"-65535\", expected one of \"-48, -8, -7, -257\""
+    }
+  },
+  {
+    "name": "stored alg -259",
+    "kind": "authentication",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "fXS4spSYaGZaA1OBPn0ctQ",
+      "rawId": "fXS4spSYaGZaA1OBPn0ctQ",
+      "response": {
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAAAQ",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+        "signature": "Rf7AeCP1DrhkzaDbyvYFVpZp_z0qO9VNAaVo1gWxO6oX7zl1poUGeXSLnYdIqxjXWJ6ckXtaSz0a1Vw2M9Qo-o1I_aO5wSsTQaeIiLTeD2Fevi3PVsw1R3Pjn9YgYk1TvB5rT5f3g4DZ9ZLp7SmIsA9M_usQ_L3zwK9IdgtcRaP4zqaGpLTwObHgicqb3JIjg-rXd0sx2h4jFxX4J4iYg91l1ZPwqdleKLoTfy9QdlWb4Z3r3lTpBe-FGF8Kn2R5bSOJh2NHTQrhaHKLOiaXuuYhPgXZ1SRrGR4w1_D6WTLIg56nlUivXtlHSobebGraS-KvXICcU7T_VKslxm31sg",
+        "userHandle": "dXNlcg"
+      },
+      "type": "public-key"
+    },
+    "credential": {
+      "id": "fXS4spSYaGZaA1OBPn0ctQ",
+      "publicKey": "pAEDAzkBAiBZAQC5aB-a0ervIpU2HsVyekNS4rKGnuRhRTbh8adrdExLLsU09vq3tFY44S3yk1Zxe9H99O9em_A3BYJLBXzP46thQ_KxMVxIpmw_jun1iFNsXqx_AGXNqqAiK4q5oHULZXVnXHxS3KvnquQSQbH2YzGMpJbSuqAxzREDx72k6TBqpvLWNllH00GD0Gkv47_475ZMdbQpcK5KxCWAkK_9NsYqIKHAgcEPWA9WkkHGIEp5aNf78AcK7jPrtt8gut3f4g2IZnT2slJNZEmHiiVoJL2B6GSop8_Im6gYXe3YO8uy2-GISTB6RMlgWKX58ocIOzT4jAAPudmnxfPownrf_1obIUMBAAE",
+      "counter": 0
+    },
+    "legacy": {
+      "ok": true,
+      "newCounter": 1
+    }
+  },
+  {
+    "name": "registration alg -259",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "fXS4spSYaGZaA1OBPn0ctQ",
+      "rawId": "fXS4spSYaGZaA1OBPn0ctQ",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YVkBV88zBMhYyTSgdzlV51f_a5KqUtt5ttrbbUAdFutkGB6nXQAAAAGtzgACNbzGCmSLCyXx8FUDABB9dLiylJhoZloDU4E-fRy1pAEDAzkBAiBZAQC5aB-a0ervIpU2HsVyekNS4rKGnuRhRTbh8adrdExLLsU09vq3tFY44S3yk1Zxe9H99O9em_A3BYJLBXzP46thQ_KxMVxIpmw_jun1iFNsXqx_AGXNqqAiK4q5oHULZXVnXHxS3KvnquQSQbH2YzGMpJbSuqAxzREDx72k6TBqpvLWNllH00GD0Gkv47_475ZMdbQpcK5KxCWAkK_9NsYqIKHAgcEPWA9WkkHGIEp5aNf78AcK7jPrtt8gut3f4g2IZnT2slJNZEmHiiVoJL2B6GSop8_Im6gYXe3YO8uy2-GISTB6RMlgWKX58ocIOzT4jAAPudmnxfPownrf_1obIUMBAAE",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": false,
+      "error": "Unexpected public key alg \"-259\", expected one of \"-48, -8, -7, -257\""
+    }
+  },
+  {
+    "name": "single device",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "rawId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YViUzzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqdFAAAAAK3OAAI1vMYKZIsLJfHwVQMAEOXMIz6Pns5RdW_W4R1nCzmlAQIDJiABIVggqFEu--7uKWLjnQeT-74EUfQk4_VSeLW6xzMzmITF9f0iWCCx5LUSjF2fBWbJ5Qokvsqp8sSVb2t7U8oNqoK329gB-g",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": true,
+      "credentialId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "publicKey": "pQECAyYgASFYIKhRLvvu7ili450Hk_u-BFH0JOP1Uni1usczM5iExfX9IlggseS1EoxdnwVmyeUKJL7KqfLElW9re1PKDaqCt9vYAfo",
+      "counter": 0,
+      "deviceType": "singleDevice",
+      "backedUp": false,
+      "aaguid": "adce0002-35bc-c60a-648b-0b25f1f05503",
+      "fmt": "none"
+    }
+  },
+  {
+    "name": "backed up single device",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "rawId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YViUzzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqdVAAAAAK3OAAI1vMYKZIsLJfHwVQMAEOXMIz6Pns5RdW_W4R1nCzmlAQIDJiABIVggqFEu--7uKWLjnQeT-74EUfQk4_VSeLW6xzMzmITF9f0iWCCx5LUSjF2fBWbJ5Qokvsqp8sSVb2t7U8oNqoK329gB-g",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": false,
+      "error": "Single-device credential indicated that it was backed up, which should be impossible."
+    }
+  },
+  {
+    "name": "no user verification",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "rawId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YViUzzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqdBAAAAAK3OAAI1vMYKZIsLJfHwVQMAEOXMIz6Pns5RdW_W4R1nCzmlAQIDJiABIVggqFEu--7uKWLjnQeT-74EUfQk4_VSeLW6xzMzmITF9f0iWCCx5LUSjF2fBWbJ5Qokvsqp8sSVb2t7U8oNqoK329gB-g",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": false,
+      "error": "User verification was required, but user could not be verified"
+    }
+  },
+  {
+    "name": "token binding not-supported",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "rawId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YViUzzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqddAAAAAK3OAAI1vMYKZIsLJfHwVQMAEOXMIz6Pns5RdW_W4R1nCzmlAQIDJiABIVggqFEu--7uKWLjnQeT-74EUfQk4_VSeLW6xzMzmITF9f0iWCCx5LUSjF2fBWbJ5Qokvsqp8sSVb2t7U8oNqoK329gB-g",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0b2tlbkJpbmRpbmciOnsic3RhdHVzIjoibm90LXN1cHBvcnRlZCJ9LCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": true,
+      "credentialId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "publicKey": "pQECAyYgASFYIKhRLvvu7ili450Hk_u-BFH0JOP1Uni1usczM5iExfX9IlggseS1EoxdnwVmyeUKJL7KqfLElW9re1PKDaqCt9vYAfo",
+      "counter": 0,
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "aaguid": "adce0002-35bc-c60a-648b-0b25f1f05503",
+      "fmt": "none"
+    }
+  },
+  {
+    "name": "token binding notSupported",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "rawId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YViUzzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqddAAAAAK3OAAI1vMYKZIsLJfHwVQMAEOXMIz6Pns5RdW_W4R1nCzmlAQIDJiABIVggqFEu--7uKWLjnQeT-74EUfQk4_VSeLW6xzMzmITF9f0iWCCx5LUSjF2fBWbJ5Qokvsqp8sSVb2t7U8oNqoK329gB-g",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0b2tlbkJpbmRpbmciOnsic3RhdHVzIjoibm90U3VwcG9ydGVkIn0sInR5cGUiOiJ3ZWJhdXRobi5jcmVhdGUifQ"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": false,
+      "error": "Unexpected tokenBinding.status value of \"notSupported\""
+    }
+  },
+  {
+    "name": "token binding string",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "rawId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YViUzzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqddAAAAAK3OAAI1vMYKZIsLJfHwVQMAEOXMIz6Pns5RdW_W4R1nCzmlAQIDJiABIVggqFEu--7uKWLjnQeT-74EUfQk4_VSeLW6xzMzmITF9f0iWCCx5LUSjF2fBWbJ5Qokvsqp8sSVb2t7U8oNqoK329gB-g",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0b2tlbkJpbmRpbmciOiJ4IiwidHlwZSI6IndlYmF1dGhuLmNyZWF0ZSJ9"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": false,
+      "error": "Unexpected value for TokenBinding \"x\""
+    }
+  },
+  {
+    "name": "token binding array",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "rawId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YViUzzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqddAAAAAK3OAAI1vMYKZIsLJfHwVQMAEOXMIz6Pns5RdW_W4R1nCzmlAQIDJiABIVggqFEu--7uKWLjnQeT-74EUfQk4_VSeLW6xzMzmITF9f0iWCCx5LUSjF2fBWbJ5Qokvsqp8sSVb2t7U8oNqoK329gB-g",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0b2tlbkJpbmRpbmciOltdLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": false,
+      "error": "Unexpected tokenBinding.status value of \"undefined\""
+    }
+  },
+  {
+    "name": "none with array statement",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "rawId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10gQFoYXV0aERhdGFYlM8zBMhYyTSgdzlV51f_a5KqUtt5ttrbbUAdFutkGB6nXQAAAACtzgACNbzGCmSLCyXx8FUDABDlzCM-j57OUXVv1uEdZws5pQECAyYgASFYIKhRLvvu7ili450Hk_u-BFH0JOP1Uni1usczM5iExfX9IlggseS1EoxdnwVmyeUKJL7KqfLElW9re1PKDaqCt9vYAfo",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": true,
+      "credentialId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "publicKey": "pQECAyYgASFYIKhRLvvu7ili450Hk_u-BFH0JOP1Uni1usczM5iExfX9IlggseS1EoxdnwVmyeUKJL7KqfLElW9re1PKDaqCt9vYAfo",
+      "counter": 0,
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "aaguid": "adce0002-35bc-c60a-648b-0b25f1f05503",
+      "fmt": "none"
+    }
+  },
+  {
+    "name": "none with statement",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "rawId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oWF4AWhhdXRoRGF0YViUzzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqddAAAAAK3OAAI1vMYKZIsLJfHwVQMAEOXMIz6Pns5RdW_W4R1nCzmlAQIDJiABIVggqFEu--7uKWLjnQeT-74EUfQk4_VSeLW6xzMzmITF9f0iWCCx5LUSjF2fBWbJ5Qokvsqp8sSVb2t7U8oNqoK329gB-g",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": false,
+      "error": "None attestation had unexpected attestation statement"
+    }
+  },
+  {
+    "name": "leftover bytes",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "rawId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YViVzzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqddAAAAAK3OAAI1vMYKZIsLJfHwVQMAEOXMIz6Pns5RdW_W4R1nCzmlAQIDJiABIVggqFEu--7uKWLjnQeT-74EUfQk4_VSeLW6xzMzmITF9f0iWCCx5LUSjF2fBWbJ5Qokvsqp8sSVb2t7U8oNqoK329gB-gA",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": false,
+      "error": "Leftover bytes detected while parsing authenticator data"
+    }
+  },
+  {
+    "name": "extensions map",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "rawId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YViizzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqfdAAAAAK3OAAI1vMYKZIsLJfHwVQMAEOXMIz6Pns5RdW_W4R1nCzmlAQIDJiABIVggqFEu--7uKWLjnQeT-74EUfQk4_VSeLW6xzMzmITF9f0iWCCx5LUSjF2fBWbJ5Qokvsqp8sSVb2t7U8oNqoK329gB-qFrY3JlZFByb3RlY3QC",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": true,
+      "credentialId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "publicKey": "pQECAyYgASFYIKhRLvvu7ili450Hk_u-BFH0JOP1Uni1usczM5iExfX9IlggseS1EoxdnwVmyeUKJL7KqfLElW9re1PKDaqCt9vYAfo",
+      "counter": 0,
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "aaguid": "adce0002-35bc-c60a-648b-0b25f1f05503",
+      "fmt": "none"
+    }
+  },
+  {
+    "name": "extensions number",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "rawId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YViVzzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqfdAAAAAK3OAAI1vMYKZIsLJfHwVQMAEOXMIz6Pns5RdW_W4R1nCzmlAQIDJiABIVggqFEu--7uKWLjnQeT-74EUfQk4_VSeLW6xzMzmITF9f0iWCCx5LUSjF2fBWbJ5Qokvsqp8sSVb2t7U8oNqoK329gB-gc",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": false,
+      "error": "input is not iterable"
+    }
+  },
+  {
+    "name": "extensions array of arrays",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "rawId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YVibzzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqfdAAAAAK3OAAI1vMYKZIsLJfHwVQMAEOXMIz6Pns5RdW_W4R1nCzmlAQIDJiABIVggqFEu--7uKWLjnQeT-74EUfQk4_VSeLW6xzMzmITF9f0iWCCx5LUSjF2fBWbJ5Qokvsqp8sSVb2t7U8oNqoK329gB-oKCAQJiYWI",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": true,
+      "credentialId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "publicKey": "pQECAyYgASFYIKhRLvvu7ili450Hk_u-BFH0JOP1Uni1usczM5iExfX9IlggseS1EoxdnwVmyeUKJL7KqfLElW9re1PKDaqCt9vYAfo",
+      "counter": 0,
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "aaguid": "adce0002-35bc-c60a-648b-0b25f1f05503",
+      "fmt": "none"
+    }
+  },
+  {
+    "name": "extensions array of numbers",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "rawId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YViWzzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqfdAAAAAK3OAAI1vMYKZIsLJfHwVQMAEOXMIz6Pns5RdW_W4R1nCzmlAQIDJiABIVggqFEu--7uKWLjnQeT-74EUfQk4_VSeLW6xzMzmITF9f0iWCCx5LUSjF2fBWbJ5Qokvsqp8sSVb2t7U8oNqoK329gB-oEB",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": false,
+      "error": ".for is not iterable"
+    }
+  },
+  {
+    "name": "extensions text",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "rawId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YViXzzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqfdAAAAAK3OAAI1vMYKZIsLJfHwVQMAEOXMIz6Pns5RdW_W4R1nCzmlAQIDJiABIVggqFEu--7uKWLjnQeT-74EUfQk4_VSeLW6xzMzmITF9f0iWCCx5LUSjF2fBWbJ5Qokvsqp8sSVb2t7U8oNqoK329gB-mJoaQ",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": true,
+      "credentialId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "publicKey": "pQECAyYgASFYIKhRLvvu7ili450Hk_u-BFH0JOP1Uni1usczM5iExfX9IlggseS1EoxdnwVmyeUKJL7KqfLElW9re1PKDaqCt9vYAfo",
+      "counter": 0,
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "aaguid": "adce0002-35bc-c60a-648b-0b25f1f05503",
+      "fmt": "none"
+    }
+  },
+  {
+    "name": "extensions float16 infinity",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "rawId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YViazzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqfdAAAAAK3OAAI1vMYKZIsLJfHwVQMAEOXMIz6Pns5RdW_W4R1nCzmlAQIDJiABIVggqFEu--7uKWLjnQeT-74EUfQk4_VSeLW6xzMzmITF9f0iWCCx5LUSjF2fBWbJ5Qokvsqp8sSVb2t7U8oNqoK329gB-qFhePl8AA",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": true,
+      "credentialId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "publicKey": "pQECAyYgASFYIKhRLvvu7ili450Hk_u-BFH0JOP1Uni1usczM5iExfX9IlggseS1EoxdnwVmyeUKJL7KqfLElW9re1PKDaqCt9vYAfo",
+      "counter": 0,
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "aaguid": "adce0002-35bc-c60a-648b-0b25f1f05503",
+      "fmt": "none"
+    }
+  },
+  {
+    "name": "key ending in a half float",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "uEtlP-v0hzPfrozkPfJE7g",
+      "rawId": "uEtlP-v0hzPfrozkPfJE7g",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YViYzzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqddAAAAAK3OAAI1vMYKZIsLJfHwVQMAELhLZT_r9Icz366M5D3yRO6mAQIDJiABIVggzA3Wha6UM4H5cqe_ZVvoNEwULYBVl71axUNsIGw1zhYiWCD46BFQhgdPhvITSR9BaReLXy9D3zWAFD7pjMS8M0G4fCP5fAA",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": true,
+      "credentialId": "uEtlP-v0hzPfrozkPfJE7g",
+      "publicKey": "pgECAyYgASFYIMwN1oWulDOB-XKnv2Vb6DRMFC2AVZe9WsVDbCBsNc4WIlgg-OgRUIYHT4byE0kfQWkXi18vQ981gBQ-6YzEvDNBuHwj-n-AAAA",
+      "counter": 0,
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "aaguid": "adce0002-35bc-c60a-648b-0b25f1f05503",
+      "fmt": "none"
+    }
+  },
+  {
+    "name": "key with a non-minimal integer",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "uEtlP-v0hzPfrozkPfJE7g",
+      "rawId": "uEtlP-v0hzPfrozkPfJE7g",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YViYzzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqddAAAAAK3OAAI1vMYKZIsLJfHwVQMAELhLZT_r9Icz366M5D3yRO6mAQIDJiABIVggzA3Wha6UM4H5cqe_ZVvoNEwULYBVl71axUNsIGw1zhYiWCD46BFQhgdPhvITSR9BaReLXy9D3zWAFD7pjMS8M0G4fCMZABg",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": false,
+      "error": "Leftover bytes detected while parsing authenticator data"
+    }
+  },
+  {
+    "name": "key with non-ASCII text",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "uEtlP-v0hzPfrozkPfJE7g",
+      "rawId": "uEtlP-v0hzPfrozkPfJE7g",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YViYzzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqddAAAAAK3OAAI1vMYKZIsLJfHwVQMAELhLZT_r9Icz366M5D3yRO6mAQIDJiABIVggzA3Wha6UM4H5cqe_ZVvoNEwULYBVl71axUNsIGw1zhYiWCD46BFQhgdPhvITSR9BaReLXy9D3zWAFD7pjMS8M0G4fCNiw6k",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": true,
+      "credentialId": "uEtlP-v0hzPfrozkPfJE7g",
+      "publicKey": "pgECAyYgASFYIMwN1oWulDOB-XKnv2Vb6DRMFC2AVZe9WsVDbCBsNc4WIlgg-OgRUIYHT4byE0kfQWkXi18vQ981gBQ-6YzEvDNBuHwjYcOp",
+      "counter": 0,
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "aaguid": "adce0002-35bc-c60a-648b-0b25f1f05503",
+      "fmt": "none"
+    }
+  },
+  {
+    "name": "key with invalid UTF-8 text",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "uEtlP-v0hzPfrozkPfJE7g",
+      "rawId": "uEtlP-v0hzPfrozkPfJE7g",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YViczzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqddAAAAAK3OAAI1vMYKZIsLJfHwVQMAELhLZT_r9Icz366M5D3yRO6mAQIDJiABIVggzA3Wha6UM4H5cqe_ZVvoNEwULYBVl71axUNsIGw1zhYiWCD46BFQhgdPhvITSR9BaReLXy9D3zWAFD7pjMS8M0G4fCNm4oJB__CQ",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": true,
+      "credentialId": "uEtlP-v0hzPfrozkPfJE7g",
+      "publicKey": "pgECAyYgASFYIMwN1oWulDOB-XKnv2Vb6DRMFC2AVZe9WsVDbCBsNc4WIlgg-OgRUIYHT4byE0kfQWkXi18vQ981gBQ-6YzEvDNBuHwjZO-_vUHvv73vv70",
+      "counter": 0,
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "aaguid": "adce0002-35bc-c60a-648b-0b25f1f05503",
+      "fmt": "none"
+    }
+  },
+  {
+    "name": "key with text with a BOM",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "uEtlP-v0hzPfrozkPfJE7g",
+      "rawId": "uEtlP-v0hzPfrozkPfJE7g",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YVibzzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqddAAAAAK3OAAI1vMYKZIsLJfHwVQMAELhLZT_r9Icz366M5D3yRO6mAQIDJiABIVggzA3Wha6UM4H5cqe_ZVvoNEwULYBVl71axUNsIGw1zhYiWCD46BFQhgdPhvITSR9BaReLXy9D3zWAFD7pjMS8M0G4fCNl77u_aGk",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": false,
+      "error": "Leftover bytes detected while parsing authenticator data"
+    }
+  },
+  {
+    "name": "key with astral text",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "uEtlP-v0hzPfrozkPfJE7g",
+      "rawId": "uEtlP-v0hzPfrozkPfJE7g",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YVibzzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqddAAAAAK3OAAI1vMYKZIsLJfHwVQMAELhLZT_r9Icz366M5D3yRO6mAQIDJiABIVggzA3Wha6UM4H5cqe_ZVvoNEwULYBVl71axUNsIGw1zhYiWCD46BFQhgdPhvITSR9BaReLXy9D3zWAFD7pjMS8M0G4fCNl8J-YgHg",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": true,
+      "credentialId": "uEtlP-v0hzPfrozkPfJE7g",
+      "publicKey": "pgECAyYgASFYIMwN1oWulDOB-XKnv2Vb6DRMFC2AVZe9WsVDbCBsNc4WIlgg-OgRUIYHT4byE0kfQWkXi18vQ981gBQ-6YzEvDNBuHwjY_CfmIB4",
+      "counter": 0,
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "aaguid": "adce0002-35bc-c60a-648b-0b25f1f05503",
+      "fmt": "none"
+    }
+  },
+  {
+    "name": "key with a tag",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "uEtlP-v0hzPfrozkPfJE7g",
+      "rawId": "uEtlP-v0hzPfrozkPfJE7g",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YViXzzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqddAAAAAK3OAAI1vMYKZIsLJfHwVQMAELhLZT_r9Icz366M5D3yRO6mAQIDJiABIVggzA3Wha6UM4H5cqe_ZVvoNEwULYBVl71axUNsIGw1zhYiWCD46BFQhgdPhvITSR9BaReLXy9D3zWAFD7pjMS8M0G4fCPBAQ",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": true,
+      "credentialId": "uEtlP-v0hzPfrozkPfJE7g",
+      "publicKey": "pgECAyYgASFYIMwN1oWulDOB-XKnv2Vb6DRMFC2AVZe9WsVDbCBsNc4WIlgg-OgRUIYHT4byE0kfQWkXi18vQ981gBQ-6YzEvDNBuHwjwQE",
+      "counter": 0,
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "aaguid": "adce0002-35bc-c60a-648b-0b25f1f05503",
+      "fmt": "none"
+    }
+  },
+  {
+    "name": "firefox 117 eddsa key",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "_E4drh9b2rmQqddfR5W1rQ",
+      "rawId": "_E4drh9b2rmQqddfR5W1rQ",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YVh7zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqddAAAAAK3OAAI1vMYKZIsLJfHwVQMAEPxOHa4fW9q5kKnXX0eVta2jAWNPS1ADJyBnRWQyNTUxOSFYIPqnvTBxdFKKuTVwJwNcsogIje01cWuVhVuBNlQaQkIZ",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": true,
+      "credentialId": "_E4drh9b2rmQqddfR5W1rQ",
+      "publicKey": "pAFjT0tQAycgZ0VkMjU1MTkhWCD6p70wcXRSirk1cCcDXLKICI3tNXFrlYVbgTZUGkJCGQ",
+      "counter": 0,
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "aaguid": "adce0002-35bc-c60a-648b-0b25f1f05503",
+      "fmt": "none"
+    }
+  },
+  {
+    "name": "packed alg as text",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "b8Be8R7hI4eNklKq5yRkgg",
+      "rawId": "b8Be8R7hI4eNklKq5yRkgg",
+      "response": {
+        "attestationObject": "o2NmbXRmcGFja2VkZ2F0dFN0bXSiY2FsZ2VFZERTQWNzaWdYQO54CrrkoLck8zJvj_RlBcTPEr02SeJAOqydsvi89h6_NarT4gUctbO3YUS407QMF0hKQqBcMsdoYy8Ev0L7mQ9oYXV0aERhdGFYcc8zBMhYyTSgdzlV51f_a5KqUtt5ttrbbUAdFutkGB6nXQAAAACtzgACNbzGCmSLCyXx8FUDABBvwF7xHuEjh42SUqrnJGSCpAEBAycgBiFYIKi3G1RuzueSwXkrU5bLoXO5W2kWuPG5SM8Ai3OwjOyS",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": true,
+      "credentialId": "b8Be8R7hI4eNklKq5yRkgg",
+      "publicKey": "pAEBAycgBiFYIKi3G1RuzueSwXkrU5bLoXO5W2kWuPG5SM8Ai3OwjOyS",
+      "counter": 0,
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "aaguid": "adce0002-35bc-c60a-648b-0b25f1f05503",
+      "fmt": "packed"
+    }
+  },
+  {
+    "name": "packed alg as text with ES256",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "rawId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "response": {
+        "attestationObject": "o2NmbXRmcGFja2VkZ2F0dFN0bXSiY2FsZ2VFUzI1NmNzaWdYQO54CrrkoLck8zJvj_RlBcTPEr02SeJAOqydsvi89h6_NarT4gUctbO3YUS407QMF0hKQqBcMsdoYy8Ev0L7mQ9oYXV0aERhdGFYlM8zBMhYyTSgdzlV51f_a5KqUtt5ttrbbUAdFutkGB6nXQAAAACtzgACNbzGCmSLCyXx8FUDABDlzCM-j57OUXVv1uEdZws5pQECAyYgASFYIKhRLvvu7ili450Hk_u-BFH0JOP1Uni1usczM5iExfX9IlggseS1EoxdnwVmyeUKJL7KqfLElW9re1PKDaqCt9vYAfo",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": false,
+      "error": "End of input reached before message was fully decoded (inconsistent offset and length values)"
+    }
+  },
+  {
+    "name": "truncated authData byte string",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "rawId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YVn__88zBMhYyTSgdzlV51f_a5KqUtt5ttrbbUAdFutkGB6nXQAAAACtzgACNbzGCmSLCyXx8FUDABDlzCM-j57OUXVv1uEdZws5pQECAyYgASFYIKhRLvvu7ili450Hk_u-BFH0JOP1Uni1usczM5iExfX9IlggseS1EoxdnwVmyeUKJL7KqfLElW9re1PKDaqCt9vYAfo",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "deviation": "truncated CBOR byte strings are refused",
+    "legacy": {
+      "ok": true,
+      "credentialId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "publicKey": "pQECAyYgASFYIKhRLvvu7ili450Hk_u-BFH0JOP1Uni1usczM5iExfX9IlggseS1EoxdnwVmyeUKJL7KqfLElW9re1PKDaqCt9vYAfo",
+      "counter": 0,
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "aaguid": "adce0002-35bc-c60a-648b-0b25f1f05503",
+      "fmt": "none"
+    }
+  },
+  {
+    "name": "attestationObject with a character outside the alphabet",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "rawId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "response": {
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YViUzzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqdd.AAAAK3OAAI1vMYKZIsLJfHwVQMAEOXMIz6Pns5RdW_W4R1nCzmlAQIDJiABIVggqFEu--7uKWLjnQeT-74EUfQk4_VSeLW6xzMzmITF9f0iWCCx5LUSjF2fBWbJ5Qokvsqp8sSVb2t7U8oNqoK329gB-g",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "deviation": "base64url outside the alphabet is refused",
+    "legacy": {
+      "ok": true,
+      "credentialId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "publicKey": "pQECAyYgASFYIKhRLvvu7ili450Hk_u-BFH0JOP1Uni1usczM5iExfX9IlggseS1EoxdnwVmyeUKJL7KqfLElW9re1PKDaqCt9vYAfo",
+      "counter": 0,
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "aaguid": "adce0002-35bc-c60a-648b-0b25f1f05503",
+      "fmt": "none"
+    }
+  },
+  {
+    "name": "tpm attestation",
+    "kind": "registration",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "rawId": "5cwjPo-ezlF1b9bhHWcLOQ",
+      "response": {
+        "attestationObject": "o2NmbXRjdHBtZ2F0dFN0bXSgaGF1dGhEYXRhWJTPMwTIWMk0oHc5VedX_2uSqlLbebba221AHRbrZBgep10AAAAArc4AAjW8xgpkiwsl8fBVAwAQ5cwjPo-ezlF1b9bhHWcLOaUBAgMmIAEhWCCoUS777u4pYuOdB5P7vgRR9CTj9VJ4tbrHMzOYhMX1_SJYILHktRKMXZ8FZsnlCiS-yqnyxJVva3tTyg2qgrfb2AH6",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIn0"
+      },
+      "type": "public-key"
+    },
+    "legacy": {
+      "ok": false,
+      "error": "Unexpected ver \"undefined\", expected \"2.0\" (TPM)"
+    }
+  },
+  {
+    "name": "counter both zero",
+    "kind": "authentication",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "rawId": "miNmHV0WSzXQg2vfbCykrA",
+      "response": {
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAAAA",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+        "signature": "MEYCIQD5UJ_zAo_IB0EgDMwwfKH7L9wszKb7XTtMPYHBNyi7RAIhAP3llcd5uQquntWlnm15jDDx18YBftcpMSumI0GZyi8r",
+        "userHandle": "dXNlcg"
+      },
+      "type": "public-key"
+    },
+    "credential": {
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "publicKey": "pQECAyYgASFYIEgwhHf0TiCQ-TkxRwQqE_BO7AyFbpjHcPCKgbvAXvmMIlgglPNEnN6JGTUc9syiwVkjdakxBXG6WAuDcPX82aIO_XY",
+      "counter": 0
+    },
+    "legacy": {
+      "ok": true,
+      "newCounter": 0
+    }
+  },
+  {
+    "name": "counter replayed",
+    "kind": "authentication",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "rawId": "miNmHV0WSzXQg2vfbCykrA",
+      "response": {
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAABQ",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+        "signature": "MEUCIQD208xbj0OabfkOL2hVyFnsn5OQFy-1EOY-uQImiejkswIgM_h8jH-TQmLK3YAPgURiVTw4WoYQxym18gsjD6TdHeI",
+        "userHandle": "dXNlcg"
+      },
+      "type": "public-key"
+    },
+    "credential": {
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "publicKey": "pQECAyYgASFYIEgwhHf0TiCQ-TkxRwQqE_BO7AyFbpjHcPCKgbvAXvmMIlgglPNEnN6JGTUc9syiwVkjdakxBXG6WAuDcPX82aIO_XY",
+      "counter": 5
+    },
+    "legacy": {
+      "ok": false,
+      "error": "Response counter value 5 was lower than expected 5"
+    }
+  },
+  {
+    "name": "counter forward",
+    "kind": "authentication",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "rawId": "miNmHV0WSzXQg2vfbCykrA",
+      "response": {
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAABQ",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+        "signature": "MEUCIQCf9uAvBDtodCBFKIJpQ3pR8JnIPB9ePZr3e5lF7s08WQIgPsZzpsO1a0fXk_D6lruZ5VvqQHYaWQhifGXeWY1oOwY",
+        "userHandle": "dXNlcg"
+      },
+      "type": "public-key"
+    },
+    "credential": {
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "publicKey": "pQECAyYgASFYIEgwhHf0TiCQ-TkxRwQqE_BO7AyFbpjHcPCKgbvAXvmMIlgglPNEnN6JGTUc9syiwVkjdakxBXG6WAuDcPX82aIO_XY",
+      "counter": 4
+    },
+    "legacy": {
+      "ok": true,
+      "newCounter": 5
+    }
+  },
+  {
+    "name": "counter reset",
+    "kind": "authentication",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "rawId": "miNmHV0WSzXQg2vfbCykrA",
+      "response": {
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAAAA",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+        "signature": "MEUCIQCVBpSCl031Ip1427NfXQYRQrgql3qK4vwK2RlWYNNlqwIgJkUezmza82my_VuR_AQ1AOh61bIEnxcz_Xqc8F1s0MU",
+        "userHandle": "dXNlcg"
+      },
+      "type": "public-key"
+    },
+    "credential": {
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "publicKey": "pQECAyYgASFYIEgwhHf0TiCQ-TkxRwQqE_BO7AyFbpjHcPCKgbvAXvmMIlgglPNEnN6JGTUc9syiwVkjdakxBXG6WAuDcPX82aIO_XY",
+      "counter": 4
+    },
+    "legacy": {
+      "ok": false,
+      "error": "Response counter value 0 was lower than expected 4"
+    }
+  },
+  {
+    "name": "cross origin without top origin",
+    "kind": "authentication",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "rawId": "miNmHV0WSzXQg2vfbCykrA",
+      "response": {
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAACQ",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOnRydWUsIm9yaWdpbiI6Imh0dHBzOi8vYWxsb3kuZXhhbXBsZSIsInR5cGUiOiJ3ZWJhdXRobi5nZXQifQ",
+        "signature": "MEQCIEyLaAKs3ve58t9VOLHY1TWfx7_wkZKjuQ3Ody07WgzUAiA1jJHhD3kjVb77K9FY-_uRtVHPRPCCzEG2CvBk4n0hhA",
+        "userHandle": "dXNlcg"
+      },
+      "type": "public-key"
+    },
+    "credential": {
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "publicKey": "pQECAyYgASFYIEgwhHf0TiCQ-TkxRwQqE_BO7AyFbpjHcPCKgbvAXvmMIlgglPNEnN6JGTUc9syiwVkjdakxBXG6WAuDcPX82aIO_XY",
+      "counter": 0
+    },
+    "legacy": {
+      "ok": true,
+      "newCounter": 9
+    }
+  },
+  {
+    "name": "cross origin with top origin",
+    "kind": "authentication",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "rawId": "miNmHV0WSzXQg2vfbCykrA",
+      "response": {
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAACQ",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOnRydWUsIm9yaWdpbiI6Imh0dHBzOi8vYWxsb3kuZXhhbXBsZSIsInRvcE9yaWdpbiI6Imh0dHBzOi8vdC5leGFtcGxlIiwidHlwZSI6IndlYmF1dGhuLmdldCJ9",
+        "signature": "MEQCID1onkmtCTjZB3c_Gww4oBIVJF02VyIg34m5FRcnrEFbAiAEYS_s-dIx10beKXCpc-w7VPGt7Tr4n6iB6K1ArzuIiQ",
+        "userHandle": "dXNlcg"
+      },
+      "type": "public-key"
+    },
+    "credential": {
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "publicKey": "pQECAyYgASFYIEgwhHf0TiCQ-TkxRwQqE_BO7AyFbpjHcPCKgbvAXvmMIlgglPNEnN6JGTUc9syiwVkjdakxBXG6WAuDcPX82aIO_XY",
+      "counter": 0
+    },
+    "legacy": {
+      "ok": false,
+      "error": "Detected cross-origin authentication response from top origin of \"https://t.example\", but a value for `expectedTopOrigin` was not specified when calling `verifyAuthenticationResponse()`"
+    }
+  },
+  {
+    "name": "top origin only",
+    "kind": "authentication",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "rawId": "miNmHV0WSzXQg2vfbCykrA",
+      "response": {
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAACQ",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0b3BPcmlnaW4iOiJodHRwczovL3QuZXhhbXBsZSIsInR5cGUiOiJ3ZWJhdXRobi5nZXQifQ",
+        "signature": "MEUCIQDkuva_Ywd3bfdybmcOEbpAuTwGvt3QlgtavzlTe9DvAQIgATlMBM3XxxhMlwr8N0JMRvtk-_OEsVnfP_34Oyh3Uo8",
+        "userHandle": "dXNlcg"
+      },
+      "type": "public-key"
+    },
+    "credential": {
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "publicKey": "pQECAyYgASFYIEgwhHf0TiCQ-TkxRwQqE_BO7AyFbpjHcPCKgbvAXvmMIlgglPNEnN6JGTUc9syiwVkjdakxBXG6WAuDcPX82aIO_XY",
+      "counter": 0
+    },
+    "legacy": {
+      "ok": false,
+      "error": "Unexpected top origin of \"https://t.example\" within a non-cross-origin authentication response. This error should be reported to the browser vendor as a WebAuthn specification violation with a link to https://w3c.github.io/webauthn/#dom-collectedclientdata-toporigin"
+    }
+  },
+  {
+    "name": "crossOrigin zero with top origin",
+    "kind": "authentication",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "rawId": "miNmHV0WSzXQg2vfbCykrA",
+      "response": {
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAACQ",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOjAsIm9yaWdpbiI6Imh0dHBzOi8vYWxsb3kuZXhhbXBsZSIsInRvcE9yaWdpbiI6Imh0dHBzOi8vdC5leGFtcGxlIiwidHlwZSI6IndlYmF1dGhuLmdldCJ9",
+        "signature": "MEUCIDKOh_BIHQJiAZ53tMxaNj2U1rlxB7acsJamUmm5QDAYAiEA25djLvGfyILCCj4x9YdYg9fXpC8z-jEm1A4OgfeGM2I",
+        "userHandle": "dXNlcg"
+      },
+      "type": "public-key"
+    },
+    "credential": {
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "publicKey": "pQECAyYgASFYIEgwhHf0TiCQ-TkxRwQqE_BO7AyFbpjHcPCKgbvAXvmMIlgglPNEnN6JGTUc9syiwVkjdakxBXG6WAuDcPX82aIO_XY",
+      "counter": 0
+    },
+    "legacy": {
+      "ok": false,
+      "error": "Unexpected top origin of \"https://t.example\" within a non-cross-origin authentication response. This error should be reported to the browser vendor as a WebAuthn specification violation with a link to https://w3c.github.io/webauthn/#dom-collectedclientdata-toporigin"
+    }
+  },
+  {
+    "name": "token binding notSupported",
+    "kind": "authentication",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "rawId": "miNmHV0WSzXQg2vfbCykrA",
+      "response": {
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAACQ",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0b2tlbkJpbmRpbmciOnsic3RhdHVzIjoibm90U3VwcG9ydGVkIn0sInR5cGUiOiJ3ZWJhdXRobi5nZXQifQ",
+        "signature": "MEUCICoYZlGxqpBLktTCnefRBZqyvmGid8JjaAy8y_8sBSRaAiEA-OPPawyg1lQxwInPKMfuCL_REXCEii9ssqSORMiwnrE",
+        "userHandle": "dXNlcg"
+      },
+      "type": "public-key"
+    },
+    "credential": {
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "publicKey": "pQECAyYgASFYIEgwhHf0TiCQ-TkxRwQqE_BO7AyFbpjHcPCKgbvAXvmMIlgglPNEnN6JGTUc9syiwVkjdakxBXG6WAuDcPX82aIO_XY",
+      "counter": 0
+    },
+    "legacy": {
+      "ok": true,
+      "newCounter": 9
+    }
+  },
+  {
+    "name": "token binding not-supported",
+    "kind": "authentication",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "rawId": "miNmHV0WSzXQg2vfbCykrA",
+      "response": {
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAACQ",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0b2tlbkJpbmRpbmciOnsic3RhdHVzIjoibm90LXN1cHBvcnRlZCJ9LCJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+        "signature": "MEQCIAMCQk6CUVioJvyBtLI-LEG0tjaLeoqBxvDUk_sgA-YBAiA7xgFrVlG6Wh6bsKFKnXSmCOLhrnNZmr63mZaaY9O8Qg",
+        "userHandle": "dXNlcg"
+      },
+      "type": "public-key"
+    },
+    "credential": {
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "publicKey": "pQECAyYgASFYIEgwhHf0TiCQ-TkxRwQqE_BO7AyFbpjHcPCKgbvAXvmMIlgglPNEnN6JGTUc9syiwVkjdakxBXG6WAuDcPX82aIO_XY",
+      "counter": 0
+    },
+    "legacy": {
+      "ok": false,
+      "error": "Unexpected tokenBinding status not-supported"
+    }
+  },
+  {
+    "name": "trailing bytes after signature",
+    "kind": "authentication",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "rawId": "miNmHV0WSzXQg2vfbCykrA",
+      "response": {
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAACQ",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+        "signature": "MEQCIG321yVRHk-xnBYKctcFE613km9eud4qgg0BiJIGwfpJAiBa_bgM34p2dEVO31ajvu4pnjk3HG4DrXkvxe7VAN58UQA",
+        "userHandle": "dXNlcg"
+      },
+      "type": "public-key"
+    },
+    "credential": {
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "publicKey": "pQECAyYgASFYIEgwhHf0TiCQ-TkxRwQqE_BO7AyFbpjHcPCKgbvAXvmMIlgglPNEnN6JGTUc9syiwVkjdakxBXG6WAuDcPX82aIO_XY",
+      "counter": 0
+    },
+    "legacy": {
+      "ok": true,
+      "newCounter": 9
+    }
+  },
+  {
+    "name": "assertion with extensions",
+    "kind": "authentication",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "rawId": "miNmHV0WSzXQg2vfbCykrA",
+      "response": {
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqedAAAACaFlYXBwaWT1",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+        "signature": "MEUCIDjOd86wBqBbRcpG3IO07adOPEYP9OYf7WKMJrsGlUiTAiEA_4E2r107psc6zS73LPlt-dc-8aFp_jkS6CDxuG2YfA0",
+        "userHandle": "dXNlcg"
+      },
+      "type": "public-key"
+    },
+    "credential": {
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "publicKey": "pQECAyYgASFYIEgwhHf0TiCQ-TkxRwQqE_BO7AyFbpjHcPCKgbvAXvmMIlgglPNEnN6JGTUc9syiwVkjdakxBXG6WAuDcPX82aIO_XY",
+      "counter": 0
+    },
+    "legacy": {
+      "ok": true,
+      "newCounter": 9
+    }
+  },
+  {
+    "name": "assertion user not verified",
+    "kind": "authentication",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "rawId": "miNmHV0WSzXQg2vfbCykrA",
+      "response": {
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcBAAAACQ",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+        "signature": "MEUCIHjscPB04p4Ryt_4vX0u7WFt-GHdMoJUFr0MLPcAILJoAiEAtDoPbw3iyqlGtj5YduJoIyt2855Z1gFliUXeZ-v1Jbc",
+        "userHandle": "dXNlcg"
+      },
+      "type": "public-key"
+    },
+    "credential": {
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "publicKey": "pQECAyYgASFYIEgwhHf0TiCQ-TkxRwQqE_BO7AyFbpjHcPCKgbvAXvmMIlgglPNEnN6JGTUc9syiwVkjdakxBXG6WAuDcPX82aIO_XY",
+      "counter": 0
+    },
+    "legacy": {
+      "ok": false,
+      "error": "User verification required, but user could not be verified"
+    }
+  },
+  {
+    "name": "assertion user not present",
+    "kind": "authentication",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "rawId": "miNmHV0WSzXQg2vfbCykrA",
+      "response": {
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcEAAAACQ",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+        "signature": "MEYCIQDBdc4sXDFy3QJLTB0krDGNa-oSv3wioX29pMeH84OihAIhAPEDHgilQgPWOGq3l-nfVWaFn3neBnqC8iPk4oDmc-Vs",
+        "userHandle": "dXNlcg"
+      },
+      "type": "public-key"
+    },
+    "credential": {
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "publicKey": "pQECAyYgASFYIEgwhHf0TiCQ-TkxRwQqE_BO7AyFbpjHcPCKgbvAXvmMIlgglPNEnN6JGTUc9syiwVkjdakxBXG6WAuDcPX82aIO_XY",
+      "counter": 0
+    },
+    "legacy": {
+      "ok": false,
+      "error": "User not present during authentication"
+    }
+  },
+  {
+    "name": "clientDataJSON with a byte order mark",
+    "kind": "authentication",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "rawId": "miNmHV0WSzXQg2vfbCykrA",
+      "response": {
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAACQ",
+        "clientDataJSON": "77u_eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+        "signature": "MEYCIQDAtu2yukaL3EhxVBztLTv348nKGqZZi7TpJWKh3oUuNgIhAIUwhAKblKDN1rp-z5BlixGFRZCGLH6V6x77WWSjrizc",
+        "userHandle": "dXNlcg"
+      },
+      "type": "public-key"
+    },
+    "credential": {
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "publicKey": "pQECAyYgASFYIEgwhHf0TiCQ-TkxRwQqE_BO7AyFbpjHcPCKgbvAXvmMIlgglPNEnN6JGTUc9syiwVkjdakxBXG6WAuDcPX82aIO_XY",
+      "counter": 0
+    },
+    "legacy": {
+      "ok": true,
+      "newCounter": 9
+    }
+  },
+  {
+    "name": "padded signature",
+    "kind": "authentication",
+    "source": "go",
+    "challenge": "dGVzdC1jaGFsbGVuZ2UtdGVzdC1jaGFsbGVuZ2UtMDE",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "clientExtensionResults": {},
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "rawId": "miNmHV0WSzXQg2vfbCykrA",
+      "response": {
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAACQ",
+        "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJkR1Z6ZEMxamFHRnNiR1Z1WjJVdGRHVnpkQzFqYUdGc2JHVnVaMlV0TURFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2FsbG95LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+        "signature": "MEUCIQDj7UhXt9rkoHPG8L1y6IN6nHoeQ0qkQxNOQyUTpIsSJgIgIWOYtS_TT-DKwcUdHz00LY8HoQX_ORnPKVmwKIxJ0BA=",
+        "userHandle": "dXNlcg"
+      },
+      "type": "public-key"
+    },
+    "credential": {
+      "id": "miNmHV0WSzXQg2vfbCykrA",
+      "publicKey": "pQECAyYgASFYIEgwhHf0TiCQ-TkxRwQqE_BO7AyFbpjHcPCKgbvAXvmMIlgglPNEnN6JGTUc9syiwVkjdakxBXG6WAuDcPX82aIO_XY",
+      "counter": 0
+    },
+    "legacy": {
+      "ok": true,
+      "newCounter": 9
+    }
+  },
+  {
+    "name": "es256 none",
+    "kind": "registration",
+    "source": "node",
+    "challenge": "Ex0o-dlDrbEXESO3u3oHfOiDbQVuEup4Nk0tsKwmje4",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "id": "lopjYkYjSAi6O-UTvEEaADEeOZMybwLrEmQcTbRPW8Y",
+      "rawId": "lopjYkYjSAi6O-UTvEEaADEeOZMybwLrEmQcTbRPW8Y",
+      "type": "public-key",
+      "clientExtensionResults": {},
+      "response": {
+        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIiwiY2hhbGxlbmdlIjoiRXgwby1kbERyYkVYRVNPM3Uzb0hmT2lEYlFWdUV1cDROazB0c0t3bWplNCIsIm9yaWdpbiI6Imh0dHBzOi8vYWxsb3kuZXhhbXBsZSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YVikzzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqddAAAAAPv8MAcVTk7MjAtuAgVX170AIJaKY2JGI0gIujvlE7xBGgAxHjmTMm8C6xJkHE20T1vGpQECAyYgASFYIJBIfTu3CxLPTMeGBGmGdaJdo0VV5mdI6bgenjlmqLNnIlggjIWH7JG_KiBxwxPazSY-j-_w1TPfwAi3HWvAtzY2Oo0",
+        "transports": [
+          "internal"
+        ]
+      }
+    },
+    "legacy": {
+      "ok": true,
+      "credentialId": "lopjYkYjSAi6O-UTvEEaADEeOZMybwLrEmQcTbRPW8Y",
+      "publicKey": "pQECAyYgASFYIJBIfTu3CxLPTMeGBGmGdaJdo0VV5mdI6bgenjlmqLNnIlggjIWH7JG_KiBxwxPazSY-j-_w1TPfwAi3HWvAtzY2Oo0",
+      "counter": 0,
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "aaguid": "fbfc3007-154e-4ecc-8c0b-6e020557d7bd",
+      "fmt": "none",
+      "transports": "internal"
+    }
+  },
+  {
+    "name": "es256 packed self",
+    "kind": "registration",
+    "source": "node",
+    "challenge": "Ex0o-dlDrbEXESO3u3oHfOiDbQVuEup4Nk0tsKwmje4",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "id": "lopjYkYjSAi6O-UTvEEaADEeOZMybwLrEmQcTbRPW8Y",
+      "rawId": "lopjYkYjSAi6O-UTvEEaADEeOZMybwLrEmQcTbRPW8Y",
+      "type": "public-key",
+      "clientExtensionResults": {},
+      "response": {
+        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIiwiY2hhbGxlbmdlIjoiRXgwby1kbERyYkVYRVNPM3Uzb0hmT2lEYlFWdUV1cDROazB0c0t3bWplNCIsIm9yaWdpbiI6Imh0dHBzOi8vYWxsb3kuZXhhbXBsZSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+        "attestationObject": "o2NmbXRmcGFja2VkZ2F0dFN0bXSiY2FsZyZjc2lnWEYwRAIgarMGWD0SCMhelmtCt7zQ3DtSP0CZzRR6b8qecxLVDjgCIEtdcIjzSOvp0bGBbRGGFN-P3zU88I_DltFW4NZUfI0waGF1dGhEYXRhWKTPMwTIWMk0oHc5VedX_2uSqlLbebba221AHRbrZBgep10AAAAA-_wwBxVOTsyMC24CBVfXvQAglopjYkYjSAi6O-UTvEEaADEeOZMybwLrEmQcTbRPW8alAQIDJiABIVggkEh9O7cLEs9Mx4YEaYZ1ol2jRVXmZ0jpuB6eOWaos2ciWCCMhYfskb8qIHHDE9rNJj6P7_DVM9_ACLcda8C3NjY6jQ",
+        "transports": [
+          "internal"
+        ]
+      }
+    },
+    "legacy": {
+      "ok": true,
+      "credentialId": "lopjYkYjSAi6O-UTvEEaADEeOZMybwLrEmQcTbRPW8Y",
+      "publicKey": "pQECAyYgASFYIJBIfTu3CxLPTMeGBGmGdaJdo0VV5mdI6bgenjlmqLNnIlggjIWH7JG_KiBxwxPazSY-j-_w1TPfwAi3HWvAtzY2Oo0",
+      "counter": 0,
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "aaguid": "fbfc3007-154e-4ecc-8c0b-6e020557d7bd",
+      "fmt": "packed",
+      "transports": "internal"
+    }
+  },
+  {
+    "name": "es256 assertion",
+    "kind": "authentication",
+    "source": "node",
+    "challenge": "Ex0o-dlDrbEXESO3u3oHfOiDbQVuEup4Nk0tsKwmje4",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "id": "lopjYkYjSAi6O-UTvEEaADEeOZMybwLrEmQcTbRPW8Y",
+      "rawId": "lopjYkYjSAi6O-UTvEEaADEeOZMybwLrEmQcTbRPW8Y",
+      "type": "public-key",
+      "clientExtensionResults": {},
+      "response": {
+        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiRXgwby1kbERyYkVYRVNPM3Uzb0hmT2lEYlFWdUV1cDROazB0c0t3bWplNCIsIm9yaWdpbiI6Imh0dHBzOi8vYWxsb3kuZXhhbXBsZSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAABA",
+        "signature": "MEUCIQCJNmaasi28Ue2ALMqs25Stlbcm_WmuLjI1LwSpBjQV8AIgHQ5l7m7WJuW5nf7BydB_N3QHa9XvjABA6hn99gm9d5o",
+        "userHandle": "dQ"
+      }
+    },
+    "credential": {
+      "id": "lopjYkYjSAi6O-UTvEEaADEeOZMybwLrEmQcTbRPW8Y",
+      "publicKey": "pQECAyYgASFYIJBIfTu3CxLPTMeGBGmGdaJdo0VV5mdI6bgenjlmqLNnIlggjIWH7JG_KiBxwxPazSY-j-_w1TPfwAi3HWvAtzY2Oo0",
+      "counter": 3
+    },
+    "legacy": {
+      "ok": true,
+      "newCounter": 4
+    }
+  },
+  {
+    "name": "es256 assertion counter replay",
+    "kind": "authentication",
+    "source": "node",
+    "challenge": "Ex0o-dlDrbEXESO3u3oHfOiDbQVuEup4Nk0tsKwmje4",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "id": "lopjYkYjSAi6O-UTvEEaADEeOZMybwLrEmQcTbRPW8Y",
+      "rawId": "lopjYkYjSAi6O-UTvEEaADEeOZMybwLrEmQcTbRPW8Y",
+      "type": "public-key",
+      "clientExtensionResults": {},
+      "response": {
+        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiRXgwby1kbERyYkVYRVNPM3Uzb0hmT2lEYlFWdUV1cDROazB0c0t3bWplNCIsIm9yaWdpbiI6Imh0dHBzOi8vYWxsb3kuZXhhbXBsZSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAAAw",
+        "signature": "MEYCIQCo0iFHBCE44YHZv8pFoe1leDCaWhN50MNXkD2fwBJauwIhAJcx4kJJvjP8Ywx9gHPMrrcf1R_8s-tf-PaELkUeyYTd",
+        "userHandle": "dQ"
+      }
+    },
+    "credential": {
+      "id": "lopjYkYjSAi6O-UTvEEaADEeOZMybwLrEmQcTbRPW8Y",
+      "publicKey": "pQECAyYgASFYIJBIfTu3CxLPTMeGBGmGdaJdo0VV5mdI6bgenjlmqLNnIlggjIWH7JG_KiBxwxPazSY-j-_w1TPfwAi3HWvAtzY2Oo0",
+      "counter": 3
+    },
+    "legacy": {
+      "ok": false,
+      "error": "Response counter value 3 was lower than expected 3"
+    }
+  },
+  {
+    "name": "es256 assertion no uv",
+    "kind": "authentication",
+    "source": "node",
+    "challenge": "Ex0o-dlDrbEXESO3u3oHfOiDbQVuEup4Nk0tsKwmje4",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "id": "lopjYkYjSAi6O-UTvEEaADEeOZMybwLrEmQcTbRPW8Y",
+      "rawId": "lopjYkYjSAi6O-UTvEEaADEeOZMybwLrEmQcTbRPW8Y",
+      "type": "public-key",
+      "clientExtensionResults": {},
+      "response": {
+        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiRXgwby1kbERyYkVYRVNPM3Uzb0hmT2lEYlFWdUV1cDROazB0c0t3bWplNCIsIm9yaWdpbiI6Imh0dHBzOi8vYWxsb3kuZXhhbXBsZSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcZAAAACQ",
+        "signature": "MEUCIQDBLtFI53oXD2eHiBbZTOo3zFeYcMQ50bEZWL6Gh4JojwIgUSJOtwovxDeByOtjOJkiun3BbRkF5VOYQDS23dwgwmk",
+        "userHandle": "dQ"
+      }
+    },
+    "credential": {
+      "id": "lopjYkYjSAi6O-UTvEEaADEeOZMybwLrEmQcTbRPW8Y",
+      "publicKey": "pQECAyYgASFYIJBIfTu3CxLPTMeGBGmGdaJdo0VV5mdI6bgenjlmqLNnIlggjIWH7JG_KiBxwxPazSY-j-_w1TPfwAi3HWvAtzY2Oo0",
+      "counter": 0
+    },
+    "legacy": {
+      "ok": false,
+      "error": "User verification required, but user could not be verified"
+    }
+  },
+  {
+    "name": "es256 assertion single device",
+    "kind": "authentication",
+    "source": "node",
+    "challenge": "Ex0o-dlDrbEXESO3u3oHfOiDbQVuEup4Nk0tsKwmje4",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "id": "lopjYkYjSAi6O-UTvEEaADEeOZMybwLrEmQcTbRPW8Y",
+      "rawId": "lopjYkYjSAi6O-UTvEEaADEeOZMybwLrEmQcTbRPW8Y",
+      "type": "public-key",
+      "clientExtensionResults": {},
+      "response": {
+        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiRXgwby1kbERyYkVYRVNPM3Uzb0hmT2lEYlFWdUV1cDROazB0c0t3bWplNCIsIm9yaWdpbiI6Imh0dHBzOi8vYWxsb3kuZXhhbXBsZSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcFAAAAAA",
+        "signature": "MEUCIQC_rzoTFw5QiPIpnhtzcKBQzAFY59bV9W3lxKrGO_aPRQIgDtjfF-qPtg6jGPef7yQOZY4F7DWXKxughaMjapi3TPc",
+        "userHandle": "dQ"
+      }
+    },
+    "credential": {
+      "id": "lopjYkYjSAi6O-UTvEEaADEeOZMybwLrEmQcTbRPW8Y",
+      "publicKey": "pQECAyYgASFYIJBIfTu3CxLPTMeGBGmGdaJdo0VV5mdI6bgenjlmqLNnIlggjIWH7JG_KiBxwxPazSY-j-_w1TPfwAi3HWvAtzY2Oo0",
+      "counter": 0
+    },
+    "legacy": {
+      "ok": true,
+      "newCounter": 0
+    }
+  },
+  {
+    "name": "eddsa none",
+    "kind": "registration",
+    "source": "node",
+    "challenge": "Ex0o-dlDrbEXESO3u3oHfOiDbQVuEup4Nk0tsKwmje4",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "id": "XS_1BnpW9HVcJ7OF4ELlGZEilmpMfKSMLw5AGROZ5K8",
+      "rawId": "XS_1BnpW9HVcJ7OF4ELlGZEilmpMfKSMLw5AGROZ5K8",
+      "type": "public-key",
+      "clientExtensionResults": {},
+      "response": {
+        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIiwiY2hhbGxlbmdlIjoiRXgwby1kbERyYkVYRVNPM3Uzb0hmT2lEYlFWdUV1cDROazB0c0t3bWplNCIsIm9yaWdpbiI6Imh0dHBzOi8vYWxsb3kuZXhhbXBsZSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YViBzzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqddAAAAAPv8MAcVTk7MjAtuAgVX170AIF0v9QZ6VvR1XCezheBC5RmRIpZqTHykjC8OQBkTmeSvpAEBAycgBiFYIHx3u2v7N71-iPROqCRoB3SToNezuTPYp8piNthxZnqn",
+        "transports": [
+          "internal"
+        ]
+      }
+    },
+    "legacy": {
+      "ok": true,
+      "credentialId": "XS_1BnpW9HVcJ7OF4ELlGZEilmpMfKSMLw5AGROZ5K8",
+      "publicKey": "pAEBAycgBiFYIHx3u2v7N71-iPROqCRoB3SToNezuTPYp8piNthxZnqn",
+      "counter": 0,
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "aaguid": "fbfc3007-154e-4ecc-8c0b-6e020557d7bd",
+      "fmt": "none",
+      "transports": "internal"
+    }
+  },
+  {
+    "name": "eddsa packed self",
+    "kind": "registration",
+    "source": "node",
+    "challenge": "Ex0o-dlDrbEXESO3u3oHfOiDbQVuEup4Nk0tsKwmje4",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "id": "XS_1BnpW9HVcJ7OF4ELlGZEilmpMfKSMLw5AGROZ5K8",
+      "rawId": "XS_1BnpW9HVcJ7OF4ELlGZEilmpMfKSMLw5AGROZ5K8",
+      "type": "public-key",
+      "clientExtensionResults": {},
+      "response": {
+        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIiwiY2hhbGxlbmdlIjoiRXgwby1kbERyYkVYRVNPM3Uzb0hmT2lEYlFWdUV1cDROazB0c0t3bWplNCIsIm9yaWdpbiI6Imh0dHBzOi8vYWxsb3kuZXhhbXBsZSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+        "attestationObject": "o2NmbXRmcGFja2VkZ2F0dFN0bXSiY2FsZydjc2lnWEDqdog01XC0yY-O81s-SSZYC5rFuwrlePpaykLM95_-4nFHBFABU4Y4zxkNnDgOGF1xBua65LtBxPtJYZmzKKMEaGF1dGhEYXRhWIHPMwTIWMk0oHc5VedX_2uSqlLbebba221AHRbrZBgep10AAAAA-_wwBxVOTsyMC24CBVfXvQAgXS_1BnpW9HVcJ7OF4ELlGZEilmpMfKSMLw5AGROZ5K-kAQEDJyAGIVggfHe7a_s3vX6I9E6oJGgHdJOg17O5M9inymI22HFmeqc",
+        "transports": [
+          "internal"
+        ]
+      }
+    },
+    "legacy": {
+      "ok": true,
+      "credentialId": "XS_1BnpW9HVcJ7OF4ELlGZEilmpMfKSMLw5AGROZ5K8",
+      "publicKey": "pAEBAycgBiFYIHx3u2v7N71-iPROqCRoB3SToNezuTPYp8piNthxZnqn",
+      "counter": 0,
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "aaguid": "fbfc3007-154e-4ecc-8c0b-6e020557d7bd",
+      "fmt": "packed",
+      "transports": "internal"
+    }
+  },
+  {
+    "name": "eddsa assertion",
+    "kind": "authentication",
+    "source": "node",
+    "challenge": "Ex0o-dlDrbEXESO3u3oHfOiDbQVuEup4Nk0tsKwmje4",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "id": "XS_1BnpW9HVcJ7OF4ELlGZEilmpMfKSMLw5AGROZ5K8",
+      "rawId": "XS_1BnpW9HVcJ7OF4ELlGZEilmpMfKSMLw5AGROZ5K8",
+      "type": "public-key",
+      "clientExtensionResults": {},
+      "response": {
+        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiRXgwby1kbERyYkVYRVNPM3Uzb0hmT2lEYlFWdUV1cDROazB0c0t3bWplNCIsIm9yaWdpbiI6Imh0dHBzOi8vYWxsb3kuZXhhbXBsZSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAABA",
+        "signature": "WnRFq-Du2RJ5jngi-O5_OLPRwI6xsKj24xdE7DpkOjy7T0nLBH-Tpbovx_ALWKU5IDnFztE-WU1DXM2cwOVOBA",
+        "userHandle": "dQ"
+      }
+    },
+    "credential": {
+      "id": "XS_1BnpW9HVcJ7OF4ELlGZEilmpMfKSMLw5AGROZ5K8",
+      "publicKey": "pAEBAycgBiFYIHx3u2v7N71-iPROqCRoB3SToNezuTPYp8piNthxZnqn",
+      "counter": 3
+    },
+    "legacy": {
+      "ok": true,
+      "newCounter": 4
+    }
+  },
+  {
+    "name": "eddsa assertion counter replay",
+    "kind": "authentication",
+    "source": "node",
+    "challenge": "Ex0o-dlDrbEXESO3u3oHfOiDbQVuEup4Nk0tsKwmje4",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "id": "XS_1BnpW9HVcJ7OF4ELlGZEilmpMfKSMLw5AGROZ5K8",
+      "rawId": "XS_1BnpW9HVcJ7OF4ELlGZEilmpMfKSMLw5AGROZ5K8",
+      "type": "public-key",
+      "clientExtensionResults": {},
+      "response": {
+        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiRXgwby1kbERyYkVYRVNPM3Uzb0hmT2lEYlFWdUV1cDROazB0c0t3bWplNCIsIm9yaWdpbiI6Imh0dHBzOi8vYWxsb3kuZXhhbXBsZSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAAAw",
+        "signature": "lRX-vCd0cf0ZqDOgnbNU8ygqU0RKcv3WKQrxsKUQg0jSb4GjknUwvyIgW_FjPYl2b4G0Y7N_YTgZxdQk0U7rDQ",
+        "userHandle": "dQ"
+      }
+    },
+    "credential": {
+      "id": "XS_1BnpW9HVcJ7OF4ELlGZEilmpMfKSMLw5AGROZ5K8",
+      "publicKey": "pAEBAycgBiFYIHx3u2v7N71-iPROqCRoB3SToNezuTPYp8piNthxZnqn",
+      "counter": 3
+    },
+    "legacy": {
+      "ok": false,
+      "error": "Response counter value 3 was lower than expected 3"
+    }
+  },
+  {
+    "name": "eddsa assertion no uv",
+    "kind": "authentication",
+    "source": "node",
+    "challenge": "Ex0o-dlDrbEXESO3u3oHfOiDbQVuEup4Nk0tsKwmje4",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "id": "XS_1BnpW9HVcJ7OF4ELlGZEilmpMfKSMLw5AGROZ5K8",
+      "rawId": "XS_1BnpW9HVcJ7OF4ELlGZEilmpMfKSMLw5AGROZ5K8",
+      "type": "public-key",
+      "clientExtensionResults": {},
+      "response": {
+        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiRXgwby1kbERyYkVYRVNPM3Uzb0hmT2lEYlFWdUV1cDROazB0c0t3bWplNCIsIm9yaWdpbiI6Imh0dHBzOi8vYWxsb3kuZXhhbXBsZSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcZAAAACQ",
+        "signature": "Ok9x2vrcloQmf5z58vqDrNnZje_NYJnIrOMUPVE_6p_tlcwz4ohP2jt8DoPV3rHXWJvqYX12vmRmQBDstzTPDg",
+        "userHandle": "dQ"
+      }
+    },
+    "credential": {
+      "id": "XS_1BnpW9HVcJ7OF4ELlGZEilmpMfKSMLw5AGROZ5K8",
+      "publicKey": "pAEBAycgBiFYIHx3u2v7N71-iPROqCRoB3SToNezuTPYp8piNthxZnqn",
+      "counter": 0
+    },
+    "legacy": {
+      "ok": false,
+      "error": "User verification required, but user could not be verified"
+    }
+  },
+  {
+    "name": "eddsa assertion single device",
+    "kind": "authentication",
+    "source": "node",
+    "challenge": "Ex0o-dlDrbEXESO3u3oHfOiDbQVuEup4Nk0tsKwmje4",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "id": "XS_1BnpW9HVcJ7OF4ELlGZEilmpMfKSMLw5AGROZ5K8",
+      "rawId": "XS_1BnpW9HVcJ7OF4ELlGZEilmpMfKSMLw5AGROZ5K8",
+      "type": "public-key",
+      "clientExtensionResults": {},
+      "response": {
+        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiRXgwby1kbERyYkVYRVNPM3Uzb0hmT2lEYlFWdUV1cDROazB0c0t3bWplNCIsIm9yaWdpbiI6Imh0dHBzOi8vYWxsb3kuZXhhbXBsZSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcFAAAAAA",
+        "signature": "yaJlzCYa2LknuVjK3mQxQ5JkUChNJ2Izvprbc2BQgm9HD6iRPHsGJKSSDmfFTYEfr-AMdkKS_o3-fRwfYkK6AA",
+        "userHandle": "dQ"
+      }
+    },
+    "credential": {
+      "id": "XS_1BnpW9HVcJ7OF4ELlGZEilmpMfKSMLw5AGROZ5K8",
+      "publicKey": "pAEBAycgBiFYIHx3u2v7N71-iPROqCRoB3SToNezuTPYp8piNthxZnqn",
+      "counter": 0
+    },
+    "legacy": {
+      "ok": true,
+      "newCounter": 0
+    }
+  },
+  {
+    "name": "rs256 none",
+    "kind": "registration",
+    "source": "node",
+    "challenge": "Ex0o-dlDrbEXESO3u3oHfOiDbQVuEup4Nk0tsKwmje4",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "id": "uyd-w1D01Z_Ozpn7_nvtDbBrFjLDaBFBH3vaoq87Nzg",
+      "rawId": "uyd-w1D01Z_Ozpn7_nvtDbBrFjLDaBFBH3vaoq87Nzg",
+      "type": "public-key",
+      "clientExtensionResults": {},
+      "response": {
+        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIiwiY2hhbGxlbmdlIjoiRXgwby1kbERyYkVYRVNPM3Uzb0hmT2lEYlFWdUV1cDROazB0c0t3bWplNCIsIm9yaWdpbiI6Imh0dHBzOi8vYWxsb3kuZXhhbXBsZSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+        "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YVkBZ88zBMhYyTSgdzlV51f_a5KqUtt5ttrbbUAdFutkGB6nXQAAAAD7_DAHFU5OzIwLbgIFV9e9ACC7J37DUPTVn87Omfv-e-0NsGsWMsNoEUEfe9qirzs3OKQBAwM5AQAgWQEA4N3YSC4PMA2WzdWfiWwTUaFBdLalO53PwHF3iR_-MsnNm2XNES77Y0og5MseI_6kyyn7ZsiCK66QyBgMXBytgmVvTgRDGVgKTMJz6UQv5nXVh6gRHPdhIqwjXwghIOp0GCyRtXD575nzS_wtd6xQ6_qJRkYEITqd1J44oVVZSQiNQVWtW7xN6zrQRfKcNcfB-mqS466CYcFNT_I8uM1O7uIv27JLkHLuECD5YegHMmC12SDa2ZY3D6yoYoWpbJUtBpcvZxgvxQnT35roAx4FCEAX62yhn6QmstqXHSt_nFBiT99iSLVavRVr0nSDNq01fN0dZpMz8syhg4AR7txuDSFDAQAB",
+        "transports": [
+          "internal"
+        ]
+      }
+    },
+    "legacy": {
+      "ok": true,
+      "credentialId": "uyd-w1D01Z_Ozpn7_nvtDbBrFjLDaBFBH3vaoq87Nzg",
+      "publicKey": "pAEDAzkBACBZAQDg3dhILg8wDZbN1Z-JbBNRoUF0tqU7nc_AcXeJH_4yyc2bZc0RLvtjSiDkyx4j_qTLKftmyIIrrpDIGAxcHK2CZW9OBEMZWApMwnPpRC_mddWHqBEc92EirCNfCCEg6nQYLJG1cPnvmfNL_C13rFDr-olGRgQhOp3UnjihVVlJCI1BVa1bvE3rOtBF8pw1x8H6apLjroJhwU1P8jy4zU7u4i_bskuQcu4QIPlh6AcyYLXZINrZljcPrKhihalslS0Gly9nGC_FCdPfmugDHgUIQBfrbKGfpCay2pcdK3-cUGJP32JItVq9FWvSdIM2rTV83R1mkzPyzKGDgBHu3G4NIUMBAAE",
+      "counter": 0,
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "aaguid": "fbfc3007-154e-4ecc-8c0b-6e020557d7bd",
+      "fmt": "none",
+      "transports": "internal"
+    }
+  },
+  {
+    "name": "rs256 packed self",
+    "kind": "registration",
+    "source": "node",
+    "challenge": "Ex0o-dlDrbEXESO3u3oHfOiDbQVuEup4Nk0tsKwmje4",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "id": "uyd-w1D01Z_Ozpn7_nvtDbBrFjLDaBFBH3vaoq87Nzg",
+      "rawId": "uyd-w1D01Z_Ozpn7_nvtDbBrFjLDaBFBH3vaoq87Nzg",
+      "type": "public-key",
+      "clientExtensionResults": {},
+      "response": {
+        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIiwiY2hhbGxlbmdlIjoiRXgwby1kbERyYkVYRVNPM3Uzb0hmT2lEYlFWdUV1cDROazB0c0t3bWplNCIsIm9yaWdpbiI6Imh0dHBzOi8vYWxsb3kuZXhhbXBsZSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+        "attestationObject": "o2NmbXRmcGFja2VkZ2F0dFN0bXSiY2FsZzkBAGNzaWdZAQAYxiCocqGU9Y2uq5FdP0uMWlmjcuxJ-YycuGuoLFjWRVQju_bYIMVd-vD-xw6wH4ZSL99URjyMg_Sj347pLF6qET-zj3PEBFd4AdVlqca5O97bR3JrRB5QLkoCoHPNLtZiy-TZSCL-Fvgrdv3cepTCRv8tDpeIKu78YpfWO4Rc4dHMgXVIHHQjaPcXzl6mHp674u8VxnhHdTYesqWzS8crvJI5cUtcMJyDwPhP6mZiv87Teoi6lFDrz1EZsE92865_GMYmzoFed1qpJxKneMWFDyApK7MrhWzVsVvA8qY6o0zufQECW3uqEEBnel6K9DPIwnx6keXY25E1rJu2vc0baGF1dGhEYXRhWQFnzzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqddAAAAAPv8MAcVTk7MjAtuAgVX170AILsnfsNQ9NWfzs6Z-_577Q2waxYyw2gRQR972qKvOzc4pAEDAzkBACBZAQDg3dhILg8wDZbN1Z-JbBNRoUF0tqU7nc_AcXeJH_4yyc2bZc0RLvtjSiDkyx4j_qTLKftmyIIrrpDIGAxcHK2CZW9OBEMZWApMwnPpRC_mddWHqBEc92EirCNfCCEg6nQYLJG1cPnvmfNL_C13rFDr-olGRgQhOp3UnjihVVlJCI1BVa1bvE3rOtBF8pw1x8H6apLjroJhwU1P8jy4zU7u4i_bskuQcu4QIPlh6AcyYLXZINrZljcPrKhihalslS0Gly9nGC_FCdPfmugDHgUIQBfrbKGfpCay2pcdK3-cUGJP32JItVq9FWvSdIM2rTV83R1mkzPyzKGDgBHu3G4NIUMBAAE",
+        "transports": [
+          "internal"
+        ]
+      }
+    },
+    "legacy": {
+      "ok": true,
+      "credentialId": "uyd-w1D01Z_Ozpn7_nvtDbBrFjLDaBFBH3vaoq87Nzg",
+      "publicKey": "pAEDAzkBACBZAQDg3dhILg8wDZbN1Z-JbBNRoUF0tqU7nc_AcXeJH_4yyc2bZc0RLvtjSiDkyx4j_qTLKftmyIIrrpDIGAxcHK2CZW9OBEMZWApMwnPpRC_mddWHqBEc92EirCNfCCEg6nQYLJG1cPnvmfNL_C13rFDr-olGRgQhOp3UnjihVVlJCI1BVa1bvE3rOtBF8pw1x8H6apLjroJhwU1P8jy4zU7u4i_bskuQcu4QIPlh6AcyYLXZINrZljcPrKhihalslS0Gly9nGC_FCdPfmugDHgUIQBfrbKGfpCay2pcdK3-cUGJP32JItVq9FWvSdIM2rTV83R1mkzPyzKGDgBHu3G4NIUMBAAE",
+      "counter": 0,
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "aaguid": "fbfc3007-154e-4ecc-8c0b-6e020557d7bd",
+      "fmt": "packed",
+      "transports": "internal"
+    }
+  },
+  {
+    "name": "rs256 assertion",
+    "kind": "authentication",
+    "source": "node",
+    "challenge": "Ex0o-dlDrbEXESO3u3oHfOiDbQVuEup4Nk0tsKwmje4",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "id": "uyd-w1D01Z_Ozpn7_nvtDbBrFjLDaBFBH3vaoq87Nzg",
+      "rawId": "uyd-w1D01Z_Ozpn7_nvtDbBrFjLDaBFBH3vaoq87Nzg",
+      "type": "public-key",
+      "clientExtensionResults": {},
+      "response": {
+        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiRXgwby1kbERyYkVYRVNPM3Uzb0hmT2lEYlFWdUV1cDROazB0c0t3bWplNCIsIm9yaWdpbiI6Imh0dHBzOi8vYWxsb3kuZXhhbXBsZSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAABA",
+        "signature": "slQxLdcfKatUMFqx4gF8xrXB05seqZ4_GyIqwSPYRoFPzY9yMmBrGkymuf_AMQ0JoEruHIeZiqa1gFYMW9qv0kp1pGc4j9g5eAkdxChGVE6NDkS3jO9KOLWTsfe8DpK6KD8SODbVX1_ggQEz4E4E1o4JJKZTa4pzHtAeHTto-ngoGgfvCo9nypjTv_UQI2ts6fiQyvnrD_FBYhBRqscii9lS0QAbQqy5rlLaL_r04wf7lDinStBweZn1TFZhfDih9DTDjvcsyc-y2cWntzYxbO0O8_3KNZyDY7E5qHegA3bhxBKPVWeFiWQN2QOI-eXijnZ3WmRG3mpgJZouwQLs8Q",
+        "userHandle": "dQ"
+      }
+    },
+    "credential": {
+      "id": "uyd-w1D01Z_Ozpn7_nvtDbBrFjLDaBFBH3vaoq87Nzg",
+      "publicKey": "pAEDAzkBACBZAQDg3dhILg8wDZbN1Z-JbBNRoUF0tqU7nc_AcXeJH_4yyc2bZc0RLvtjSiDkyx4j_qTLKftmyIIrrpDIGAxcHK2CZW9OBEMZWApMwnPpRC_mddWHqBEc92EirCNfCCEg6nQYLJG1cPnvmfNL_C13rFDr-olGRgQhOp3UnjihVVlJCI1BVa1bvE3rOtBF8pw1x8H6apLjroJhwU1P8jy4zU7u4i_bskuQcu4QIPlh6AcyYLXZINrZljcPrKhihalslS0Gly9nGC_FCdPfmugDHgUIQBfrbKGfpCay2pcdK3-cUGJP32JItVq9FWvSdIM2rTV83R1mkzPyzKGDgBHu3G4NIUMBAAE",
+      "counter": 3
+    },
+    "legacy": {
+      "ok": true,
+      "newCounter": 4
+    }
+  },
+  {
+    "name": "rs256 assertion counter replay",
+    "kind": "authentication",
+    "source": "node",
+    "challenge": "Ex0o-dlDrbEXESO3u3oHfOiDbQVuEup4Nk0tsKwmje4",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "id": "uyd-w1D01Z_Ozpn7_nvtDbBrFjLDaBFBH3vaoq87Nzg",
+      "rawId": "uyd-w1D01Z_Ozpn7_nvtDbBrFjLDaBFBH3vaoq87Nzg",
+      "type": "public-key",
+      "clientExtensionResults": {},
+      "response": {
+        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiRXgwby1kbERyYkVYRVNPM3Uzb0hmT2lEYlFWdUV1cDROazB0c0t3bWplNCIsIm9yaWdpbiI6Imh0dHBzOi8vYWxsb3kuZXhhbXBsZSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcdAAAAAw",
+        "signature": "uMrrcgVijG3I-tiCmpSsoMKkDDEbEhpBicpgGSUlKJw43k2uFz0LLjgqW_OlLamkhUtpXdHtmdk8MXDWRry62n5Xt-CQNEPSpDKaGVhNr3dbTYlh6-BH14By9AfekzY1_-InoiNeDf5t9xe7Zt6wMd1DHt6pNOJESDEugvKNJYa_qMFQuuZrpn9EvOiWZgTblixU67aKaosbOHnR1l0izE_bYPEo7zFEjflw0l-npl8B1ekpIHH50AutVwNPZLcKZVZAMEIwDFfsNc73IrLLhYEKTgF46ivEvnU6upSA3mQJQ54xe2WZO2uCoEfCT-O8TSnUr7SzBMjTl8ZoNfR0Lw",
+        "userHandle": "dQ"
+      }
+    },
+    "credential": {
+      "id": "uyd-w1D01Z_Ozpn7_nvtDbBrFjLDaBFBH3vaoq87Nzg",
+      "publicKey": "pAEDAzkBACBZAQDg3dhILg8wDZbN1Z-JbBNRoUF0tqU7nc_AcXeJH_4yyc2bZc0RLvtjSiDkyx4j_qTLKftmyIIrrpDIGAxcHK2CZW9OBEMZWApMwnPpRC_mddWHqBEc92EirCNfCCEg6nQYLJG1cPnvmfNL_C13rFDr-olGRgQhOp3UnjihVVlJCI1BVa1bvE3rOtBF8pw1x8H6apLjroJhwU1P8jy4zU7u4i_bskuQcu4QIPlh6AcyYLXZINrZljcPrKhihalslS0Gly9nGC_FCdPfmugDHgUIQBfrbKGfpCay2pcdK3-cUGJP32JItVq9FWvSdIM2rTV83R1mkzPyzKGDgBHu3G4NIUMBAAE",
+      "counter": 3
+    },
+    "legacy": {
+      "ok": false,
+      "error": "Response counter value 3 was lower than expected 3"
+    }
+  },
+  {
+    "name": "rs256 assertion no uv",
+    "kind": "authentication",
+    "source": "node",
+    "challenge": "Ex0o-dlDrbEXESO3u3oHfOiDbQVuEup4Nk0tsKwmje4",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "id": "uyd-w1D01Z_Ozpn7_nvtDbBrFjLDaBFBH3vaoq87Nzg",
+      "rawId": "uyd-w1D01Z_Ozpn7_nvtDbBrFjLDaBFBH3vaoq87Nzg",
+      "type": "public-key",
+      "clientExtensionResults": {},
+      "response": {
+        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiRXgwby1kbERyYkVYRVNPM3Uzb0hmT2lEYlFWdUV1cDROazB0c0t3bWplNCIsIm9yaWdpbiI6Imh0dHBzOi8vYWxsb3kuZXhhbXBsZSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcZAAAACQ",
+        "signature": "z1GsOe3x5yFKdY3N6G6A02DEZXPZMXLl8io7Dk68DIZ1wiv0AZkgJB6sKGR8cut2bOJz7Dy9TBzim8WGo8c4jP6rytv6TXU01nUqvDYTGZc0igOuywEoPokcKv50UAP80pULP2yHeYQO31AC37KG91ed38GvXnUJf0T8i_tUOtMXMFROsvABbk2OF51GjWRclSZHV3ZF7Buxum5f-sRr0sTfPdTiNpyM29a9xLiNa4_pDaK22Iz_Xnb5tbOgJWQ0GjcFNI_NLjj4DN2VebgVsCiSH8EI-M7CvWHLHxGMqTqtLCOtitHWajaFSAqu8fjQ_r5RGRWQ_Ojjzr43XoYoTA",
+        "userHandle": "dQ"
+      }
+    },
+    "credential": {
+      "id": "uyd-w1D01Z_Ozpn7_nvtDbBrFjLDaBFBH3vaoq87Nzg",
+      "publicKey": "pAEDAzkBACBZAQDg3dhILg8wDZbN1Z-JbBNRoUF0tqU7nc_AcXeJH_4yyc2bZc0RLvtjSiDkyx4j_qTLKftmyIIrrpDIGAxcHK2CZW9OBEMZWApMwnPpRC_mddWHqBEc92EirCNfCCEg6nQYLJG1cPnvmfNL_C13rFDr-olGRgQhOp3UnjihVVlJCI1BVa1bvE3rOtBF8pw1x8H6apLjroJhwU1P8jy4zU7u4i_bskuQcu4QIPlh6AcyYLXZINrZljcPrKhihalslS0Gly9nGC_FCdPfmugDHgUIQBfrbKGfpCay2pcdK3-cUGJP32JItVq9FWvSdIM2rTV83R1mkzPyzKGDgBHu3G4NIUMBAAE",
+      "counter": 0
+    },
+    "legacy": {
+      "ok": false,
+      "error": "User verification required, but user could not be verified"
+    }
+  },
+  {
+    "name": "rs256 assertion single device",
+    "kind": "authentication",
+    "source": "node",
+    "challenge": "Ex0o-dlDrbEXESO3u3oHfOiDbQVuEup4Nk0tsKwmje4",
+    "origin": "https://alloy.example",
+    "rpId": "alloy.example",
+    "response": {
+      "id": "uyd-w1D01Z_Ozpn7_nvtDbBrFjLDaBFBH3vaoq87Nzg",
+      "rawId": "uyd-w1D01Z_Ozpn7_nvtDbBrFjLDaBFBH3vaoq87Nzg",
+      "type": "public-key",
+      "clientExtensionResults": {},
+      "response": {
+        "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiRXgwby1kbERyYkVYRVNPM3Uzb0hmT2lEYlFWdUV1cDROazB0c0t3bWplNCIsIm9yaWdpbiI6Imh0dHBzOi8vYWxsb3kuZXhhbXBsZSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+        "authenticatorData": "zzMEyFjJNKB3OVXnV_9rkqpS23m22tttQB0W62QYHqcFAAAAAA",
+        "signature": "BQ21Hny5F0hQEg7LDgC8RbhMUNkiWmZebMNwWITqOlflHbescvGPgMD-Kym5mIg0yw87mhvGBeqzqQ8ap60ielrzWXI5SkH1ax1Pdl4lkpXmZeJnTL20dGr_9sMOJMne4ubBfDLBKd0HvDnglEKSiDufXh0o_Lm6kDps8alzGmuiEfiyAQ17zKzawPEken9pyPGD05teX-xbHZmCccS2lT4C2SDvY2o0mN3squTfU1XRJh6K41zNiIeQI1QRgsI809E_IHAxGQvr6mpHhzYqu5jzhn3ejZgnWTasAMO7hBx38U03nNCsfnmPnnKOUIiGRUFrSToWOooZMqva0E0gJQ",
+        "userHandle": "dQ"
+      }
+    },
+    "credential": {
+      "id": "uyd-w1D01Z_Ozpn7_nvtDbBrFjLDaBFBH3vaoq87Nzg",
+      "publicKey": "pAEDAzkBACBZAQDg3dhILg8wDZbN1Z-JbBNRoUF0tqU7nc_AcXeJH_4yyc2bZc0RLvtjSiDkyx4j_qTLKftmyIIrrpDIGAxcHK2CZW9OBEMZWApMwnPpRC_mddWHqBEc92EirCNfCCEg6nQYLJG1cPnvmfNL_C13rFDr-olGRgQhOp3UnjihVVlJCI1BVa1bvE3rOtBF8pw1x8H6apLjroJhwU1P8jy4zU7u4i_bskuQcu4QIPlh6AcyYLXZINrZljcPrKhihalslS0Gly9nGC_FCdPfmugDHgUIQBfrbKGfpCay2pcdK3-cUGJP32JItVq9FWvSdIM2rTV83R1mkzPyzKGDgBHu3G4NIUMBAAE",
+      "counter": 0
+    },
+    "legacy": {
+      "ok": true,
+      "newCounter": 0
+    }
+  }
+]

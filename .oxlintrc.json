@@ -23,16 +23,11 @@
     "es2024": true,
     "node": true
   },
-  "settings": {
-    "react": {
-      "version": "19.2"
-    }
-  },
   "options": {
     "maxWarnings": 0,
     "typeAware": true
   },
-  "ignorePatterns": ["packages/web/src/routeTree.gen.ts"],
+  "ignorePatterns": ["web/src/api/schema.gen.ts"],
   "rules": {
     "import/no-cycle": "error",
     "import/no-duplicates": "error",
@@ -138,6 +133,12 @@
       "files": ["scripts/**"],
       "rules": {
         "no-console": "off"
+      }
+    },
+    {
+      "files": ["web/**"],
+      "rules": {
+        "no-unassigned-vars": "off"
       }
     }
   ]

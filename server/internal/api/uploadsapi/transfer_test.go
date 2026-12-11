@@ -1,0 +1,172 @@
+package uploadsapi
+
+import (
+	"bytes"
+	"context"
+	"net/http"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/zekurio/alloy/server/internal/spectest"
+	"github.com/zekurio/alloy/server/internal/testutil"
+)
+
+func TestUploadClipPart(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	_, c := f.user(testutil.UserOptions{})
+	_, bob := f.user(testutil.UserOptions{})
+	data := []byte("0123456789")
+	id := createOK(t, c, videoBody(int64(len(data))))
+
+	check := func(res *testutil.Response, status int, code string) {
+		t.Helper()
+		spectest.Check(t, res.Expect(t, status), "uploadClipPart")
+		if code != "" && res.ErrorCode() != code {
+			t.Fatalf("code = %s, want %s: %s", res.ErrorCode(), code, res.Body)
+		}
+	}
+
+	check(putPart(f.client, id, 1, data), http.StatusUnauthorized, "unauthorized")
+	// Someone else's clip answers as if it did not exist.
+	check(putPart(bob, id, 1, data), http.StatusNotFound, "not_found")
+	check(putPart(c, "00000000-0000-4000-8000-000000000000", 1, data), http.StatusNotFound, "not_found")
+	check(putPart(c, id, 2, data), http.StatusBadRequest, "bad_request")
+	check(c.Do("PUT", "/api/v1/clips/"+id+"/upload/parts/x", data), http.StatusBadRequest, "validation_failed")
+	check(putPart(c, id, 0, data), http.StatusBadRequest, "validation_failed")
+	check(putPart(c, "not-a-uuid", 1, data), http.StatusBadRequest, "validation_failed")
+	check(putPart(c, id, 1, data[:4]), http.StatusBadRequest, "bad_request")
+	check(putPart(c, id, 1, []byte{}), http.StatusBadRequest, "bad_request")
+	// Too long: refused by the declared length, and by the bounded copy
+	// when the length is not declared.
+	check(putPart(c, id, 1, append(data, 'x')), http.StatusRequestEntityTooLarge, "payload_too_large")
+	check(putPart(c, id, 1, chunked(append(data, 'x'))), http.StatusRequestEntityTooLarge, "payload_too_large")
+	check(putPart(c, id, 1, chunked(data[:3])), http.StatusBadRequest, "bad_request")
+
+	// A failed part is retried on the same ticket; the last whole copy wins.
+	check(putPart(c, id, 1, []byte("XXXXXXXXXX")), http.StatusNoContent, "")
+	check(putPart(c, id, 1, chunked(data)), http.StatusNoContent, "")
+	spectest.Check(t, c.Do("POST", "/api/v1/clips/"+id+"/upload/complete", nil).Expect(t, http.StatusNoContent), "completeClipUpload")
+	key := f.ticket(id).StorageKey
+	path, err := f.storage.Clips.Path(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile(path); !bytes.Equal(got, data) {
+		t.Fatalf("joined = %q", got)
+	}
+
+	// A used ticket takes no more bytes.
+	check(putPart(c, id, 1, data), http.StatusGone, "gone")
+
+	// Nor does an expired one.
+	expired := createOK(t, c, videoBody(4))
+	f.exec(`update upload_ticket set expires_at = now() - interval '1 second' where target_id = $1`, expired)
+	check(putPart(c, expired, 1, []byte("abcd")), http.StatusGone, "gone")
+}
+
+func TestCompleteClipUpload(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	ctx := context.Background()
+	_, c := f.user(testutil.UserOptions{})
+	_, bob := f.user(testutil.UserOptions{})
+
+	check := func(res *testutil.Response, status int, message string) {
+		t.Helper()
+		spectest.Check(t, res.Expect(t, status), "completeClipUpload")
+		if message != "" && !strings.Contains(string(res.Body), message) {
+			t.Fatalf("body = %s, want %q", res.Body, message)
+		}
+	}
+	complete := func(client *testutil.Client, id string) *testutil.Response {
+		return client.Do("POST", "/api/v1/clips/"+id+"/upload/complete", nil)
+	}
+
+	id := createOK(t, c, videoBody(5))
+	check(complete(f.client, id), http.StatusUnauthorized, "")
+	check(complete(bob, id), http.StatusNotFound, "")
+	// No parts yet: the parts stay retryable.
+	check(complete(c, id), http.StatusBadRequest, "Upload could not be completed")
+	putPart(c, id, 1, []byte("hello")).Expect(t, http.StatusNoContent)
+
+	var before time.Time
+	f.pool.QueryRow(ctx, `select upload_cleanup_at from clip where id = $1`, id).Scan(&before)
+	check(complete(c, id), http.StatusNoContent, "")
+	ticket := f.ticket(id)
+	if ticket.UsedAt == nil {
+		t.Fatal("ticket not used")
+	}
+	var after time.Time
+	f.pool.QueryRow(ctx, `select upload_cleanup_at from clip where id = $1`, id).Scan(&after)
+	ttl := time.Duration(f.cfg.Limits().UploadTTLSec) * time.Second
+	if after.Before(ticket.UsedAt.Add(ttl)) || after.Before(before) {
+		t.Fatalf("deadline %v, used %v", after, ticket.UsedAt)
+	}
+
+	// Completing twice is idempotent, even after the ticket expired.
+	f.exec(`update upload_ticket set expires_at = now() - interval '1 hour' where target_id = $1`, id)
+	check(complete(c, id), http.StatusNoContent, "")
+
+	// Exact bytes in place with the ticket still unused (a crash between
+	// storage and the database): completion finishes the handoff.
+	crashed := createOK(t, c, videoBody(3))
+	if _, err := f.storage.Clips.Put(f.ticket(crashed).StorageKey, strings.NewReader("abc")); err != nil {
+		t.Fatal(err)
+	}
+	check(complete(c, crashed), http.StatusNoContent, "")
+	if f.ticket(crashed).UsedAt == nil {
+		t.Fatal("recovered ticket not used")
+	}
+
+	// Bytes of the wrong size at the destination.
+	wrong := createOK(t, c, videoBody(3))
+	if _, err := f.storage.Clips.Put(f.ticket(wrong).StorageKey, strings.NewReader("abcd")); err != nil {
+		t.Fatal(err)
+	}
+	check(complete(c, wrong), http.StatusBadRequest, "unexpected bytes")
+
+	// An expired ticket with nothing joined.
+	late := createOK(t, c, videoBody(3))
+	putPart(c, late, 1, []byte("abc")).Expect(t, http.StatusNoContent)
+	f.exec(`update upload_ticket set expires_at = now() - interval '1 second' where target_id = $1`, late)
+	check(complete(c, late), http.StatusGone, "")
+}
+
+func TestCancelClipUpload(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	_, c := f.user(testutil.UserOptions{})
+	_, bob := f.user(testutil.UserOptions{})
+	cancel := func(client *testutil.Client, id string) *testutil.Response {
+		return client.Do("DELETE", "/api/v1/clips/"+id+"/upload", nil)
+	}
+
+	data := bytes.Repeat([]byte{7}, 1000)
+	id := createOK(t, c, videoBody(int64(len(data))))
+	putPart(c, id, 1, data).Expect(t, http.StatusNoContent)
+	if files := filesUnder(t, f.storage.Clips.Root(), "uploads/"+id); len(files) != 1 {
+		t.Fatalf("staged files = %v", files)
+	}
+	spectest.Check(t, cancel(f.client, id).Expect(t, http.StatusUnauthorized), "cancelClipUpload")
+	spectest.Check(t, cancel(bob, id).Expect(t, http.StatusNotFound), "cancelClipUpload")
+	spectest.Check(t, cancel(c, id).Expect(t, http.StatusNoContent), "cancelClipUpload")
+	if f.ticket(id) != nil {
+		t.Fatal("ticket survives")
+	}
+	if f.clipStatus(id) != "pending" {
+		t.Fatalf("clip status = %s", f.clipStatus(id))
+	}
+	// The aborted upload leaves no file once its deletion runs.
+	f.waitDeletions()
+	if files := filesUnder(t, f.storage.Clips.Root(), "uploads"); len(files) != 0 {
+		t.Fatalf("files left: %v", files)
+	}
+	spectest.Check(t, cancel(c, id).Expect(t, http.StatusNotFound), "cancelClipUpload")
+
+	// A used ticket is no longer open.
+	done := uploadSmall(t, c, []byte("abc"))
+	spectest.Check(t, cancel(c, done).Expect(t, http.StatusGone), "cancelClipUpload")
+}

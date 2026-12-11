@@ -1,4 +1,9 @@
-{ self }:
+# `name` sets the option path (services.<name>) and the unit
+# (<name>.service), so one host can run several instances; see README.md.
+{
+  self,
+  name ? "alloy-server",
+}:
 
 {
   config,
@@ -8,12 +13,11 @@
 }:
 
 let
-  cfg = config.services.alloy-server;
+  cfg = config.services.${name};
 
-  packageForSystem =
-    self.packages.${pkgs.stdenv.hostPlatform.system}.default
+  packagesForSystem =
+    self.packages.${pkgs.stdenv.hostPlatform.system}
       or (throw "alloy only packages x86_64-linux for now");
-
   systemdDirectoryName =
     root: path:
     let
@@ -67,22 +71,76 @@ let
     if effectivePublicServerUrl == null then "" else effectivePublicServerUrl;
   # Set at exec, after systemd applies environment and environmentFile, so
   # neither can lower production mode or replace the asserted HTTPS origin.
-  serverStart = pkgs.writeShellScript "alloy-server-start" ''
+  # ALLOY_ENV decides the mode; the server reads NODE_ENV only without it.
+  serverStart = pkgs.writeShellScript "${name}-start" ''
     exec ${pkgs.coreutils}/bin/env \
-      NODE_ENV=production \
+      ALLOY_ENV=production \
       PUBLIC_SERVER_URL=${lib.escapeShellArg publicServerUrlForService} \
       ${lib.getExe cfg.package}
   '';
   hasAccelerationDevices = cfg.accelerationDevices != [ ];
+  # Sandboxing the server runs under. Everything here also holds for the
+  # ffmpeg children, which inherit it; nix/module-test.nix transcodes an
+  # upload under it.
+  sandbox = {
+    # Port 2552 needs no capability and the service never changes users.
+    CapabilityBoundingSet = "";
+    AmbientCapabilities = "";
+    # TCP to clients, Postgres and outbound HTTPS; the Postgres socket.
+    RestrictAddressFamilies = [
+      "AF_INET"
+      "AF_INET6"
+      "AF_UNIX"
+    ];
+    RestrictNamespaces = true;
+    ProtectKernelTunables = true;
+    ProtectKernelModules = true;
+    ProtectKernelLogs = true;
+    # Read-only: the Go runtime reads its cgroup's CPU limit for GOMAXPROCS.
+    ProtectControlGroups = true;
+    ProtectClock = true;
+    ProtectHostname = true;
+    ProtectProc = "invisible";
+    LockPersonality = true;
+    RestrictRealtime = true;
+    RestrictSUIDSGID = true;
+    SystemCallArchitectures = "native";
+    # @system-service includes @resources, which the media pipeline needs to
+    # lower ffmpeg's priority (setpriority). Neither the server nor ffmpeg
+    # changes owners, users or roots, so @privileged goes.
+    SystemCallFilter = [
+      "@system-service"
+      "~@privileged"
+    ];
+    RemoveIPC = true;
+  }
+  # GPU drivers are the exception: the NVIDIA stack reads /proc/driver and
+  # JIT-compiles kernels into writable executable memory, and the module
+  # test cannot exercise any of them. With acceleration devices both stay
+  # off. The server needs neither; the packaged software ffmpeg transcodes
+  # under both in the module test.
+  // lib.optionalAttrs (!hasAccelerationDevices) {
+    ProcSubset = "pid";
+    MemoryDenyWriteExecute = true;
+  };
 in
 {
-  options.services.alloy-server = {
+  imports = [
+    (lib.mkRemovedOptionModule [ "services" name "implementation" ] ''
+      The Go server with the SolidJS web app is the only implementation, so
+      there is nothing left to choose. The "node" implementation (the
+      TypeScript server and the React web app) was removed; the Go server
+      continues from its database and storage.
+    '')
+  ];
+
+  options.services.${name} = {
     enable = lib.mkEnableOption "Alloy";
 
     package = lib.mkOption {
       type = lib.types.package;
-      default = packageForSystem.override { ffmpegPackage = cfg.ffmpegPackage; };
-      defaultText = lib.literalExpression ''inputs.alloy.packages.''${pkgs.stdenv.hostPlatform.system}.default.override { ffmpegPackage = config.services.alloy-server.ffmpegPackage; }'';
+      default = packagesForSystem.alloy.override { ffmpegPackage = cfg.ffmpegPackage; };
+      defaultText = lib.literalExpression ''inputs.alloy.packages.''${pkgs.stdenv.hostPlatform.system}.alloy.override { ffmpegPackage = config.services.${name}.ffmpegPackage; }'';
       description = "Alloy package to run.";
     };
 
@@ -95,7 +153,7 @@ in
         ffmpeg package placed on Alloy's PATH. Use pkgs.jellyfin-ffmpeg for
         hardware acceleration support (NVENC, Intel Quick Sync, VA-API); the
         default ffmpeg-headless only carries software encoders. Hardware
-        encoding additionally requires services.alloy-server.accelerationDevices
+        encoding additionally requires services.${name}.accelerationDevices
         and the matching host drivers (see that option's description).
       '';
     };
@@ -121,7 +179,7 @@ in
             ];
           };
 
-        Combine with services.alloy-server.ffmpegPackage =
+        Combine with services.${name}.ffmpegPackage =
         pkgs.jellyfin-ffmpeg, which is built with QSV (libvpl) and VA-API
         support.
       '';
@@ -182,6 +240,46 @@ in
       '';
     };
 
+    tasksMax = lib.mkOption {
+      type = lib.types.nullOr (lib.types.either lib.types.ints.positive lib.types.str);
+      default = null;
+      example = 512;
+      description = ''
+        systemd TasksMax for the service: the most threads and processes it
+        may have at once, ffmpeg children included. Unset keeps systemd's
+        default (DefaultTasksMax, 15% of the kernel's limit). Each transcode
+        is one ffmpeg process with up to ALLOY_TRANSCODE_THREADS threads
+        (0 means one per CPU), times ALLOY_TRANSCODE_CONCURRENCY, so leave
+        room for those on top of the server's own threads.
+      '';
+    };
+
+    memoryHigh = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "2G";
+      description = ''
+        systemd MemoryHigh for the service: above it the kernel throttles
+        the service and reclaims its memory aggressively, so a burst of
+        transcodes slows Alloy down instead of pushing the rest of the host
+        into swap. Unset means no limit. The right value depends on the
+        transcoding load: each concurrent ffmpeg transcode can take several
+        hundred MB at high resolutions, on top of the server itself.
+      '';
+    };
+
+    memoryMax = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "3G";
+      description = ''
+        systemd MemoryMax for the service: a hard limit at which the kernel
+        OOM-kills inside the service (usually the largest ffmpeg) instead of
+        elsewhere on the host. Unset means no limit. Set it above memoryHigh
+        so throttling starts before anything is killed.
+      '';
+    };
+
     openFirewall = lib.mkOption {
       type = lib.types.bool;
       default = false;
@@ -229,21 +327,21 @@ in
         clipsPath = lib.mkOption {
           type = lib.types.path;
           default = "${cfg.stateDir}/storage/clips";
-          defaultText = lib.literalExpression ''"\${config.services.alloy-server.stateDir}/storage/clips"'';
+          defaultText = lib.literalExpression ''"''${config.services.${name}.stateDir}/storage/clips"'';
           description = "Filesystem root for clip sources and derived clip media.";
         };
 
         thumbnailsPath = lib.mkOption {
           type = lib.types.path;
           default = "${cfg.stateDir}/storage/thumbnails";
-          defaultText = lib.literalExpression ''"\${config.services.alloy-server.stateDir}/storage/thumbnails"'';
+          defaultText = lib.literalExpression ''"''${config.services.${name}.stateDir}/storage/thumbnails"'';
           description = "Filesystem root for clip thumbnails.";
         };
 
         assetsPath = lib.mkOption {
           type = lib.types.path;
           default = "${cfg.stateDir}/storage/assets";
-          defaultText = lib.literalExpression ''"\${config.services.alloy-server.stateDir}/storage/assets"'';
+          defaultText = lib.literalExpression ''"''${config.services.${name}.stateDir}/storage/assets"'';
           description = "Filesystem root for misc assets: user avatars/banners and admin-authored game assets.";
         };
       };
@@ -294,34 +392,43 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    warnings = lib.optional (hasEnv "ALLOY_MIGRATIONS_DIR") ''
+      services.${name}.environment.ALLOY_MIGRATIONS_DIR is no longer read:
+      the migrations are embedded in the server. Remove it.
+    '';
+
     assertions = [
       {
         assertion = pkgs.stdenv.hostPlatform.system == "x86_64-linux";
-        message = "services.alloy-server currently supports x86_64-linux only.";
+        message = "services.${name} currently supports x86_64-linux only.";
       }
       {
         assertion = effectivePublicServerUrl != null;
-        message = "Set services.alloy-server.publicServerUrl or services.alloy-server.environment.PUBLIC_SERVER_URL for production deployments.";
+        message = "Set services.${name}.publicServerUrl or services.${name}.environment.PUBLIC_SERVER_URL for production deployments.";
       }
       {
         assertion = hasHttpsPublicServerUrl;
-        message = "The effective services.alloy-server PUBLIC_SERVER_URL must use https:// in production.";
+        message = "The effective services.${name} PUBLIC_SERVER_URL must use https:// in production.";
       }
       {
         assertion = !hasEnv "NODE_ENV" || cfg.environment.NODE_ENV == "production";
-        message = "services.alloy-server.environment.NODE_ENV must be production.";
+        message = "services.${name}.environment.NODE_ENV must be production.";
+      }
+      {
+        assertion = !hasEnv "ALLOY_ENV" || cfg.environment.ALLOY_ENV == "production";
+        message = "services.${name}.environment.ALLOY_ENV must be production.";
       }
       {
         assertion =
           cfg.environmentFile != null
           || hasEnv "ALLOY_STEAMGRIDDB_API_KEY";
-        message = "Set ALLOY_STEAMGRIDDB_API_KEY through services.alloy-server.environmentFile or services.alloy-server.environment.";
+        message = "Set ALLOY_STEAMGRIDDB_API_KEY through services.${name}.environmentFile or services.${name}.environment.";
       }
       {
         assertion =
           !(cfg.database.enable && cfg.database.createDB && isDatabaseUnixSocket)
           || cfg.user == cfg.database.user;
-        message = "services.alloy-server.user must match services.alloy-server.database.user when creating a peer-authenticated local PostgreSQL database.";
+        message = "services.${name}.user must match services.${name}.database.user when creating a peer-authenticated local PostgreSQL database.";
       }
     ];
 
@@ -354,8 +461,8 @@ in
       lib.filter (path: !(pathIsUnder cfg.stateDir path)) fsStoragePaths
     );
 
-    systemd.services.alloy-server = {
-      description = "Alloy server";
+    systemd.services.${name} = {
+      description = if name == "alloy-server" then "Alloy server" else "Alloy server (${name})";
       wantedBy = [ "multi-user.target" ];
       requires = lib.optional cfg.database.enable "postgresql.target";
       wants = [ "network-online.target" ] ++ lib.optional cfg.database.enable "postgresql.target";
@@ -398,6 +505,16 @@ in
           ProtectHome = true;
           StateDirectory = lib.mkIf (managedStateDirectory != null) managedStateDirectory;
           ReadWritePaths = serverExternalWritePaths;
+        }
+        // sandbox
+        // lib.optionalAttrs (cfg.tasksMax != null) {
+          TasksMax = cfg.tasksMax;
+        }
+        // lib.optionalAttrs (cfg.memoryHigh != null) {
+          MemoryHigh = cfg.memoryHigh;
+        }
+        // lib.optionalAttrs (cfg.memoryMax != null) {
+          MemoryMax = cfg.memoryMax;
         }
         // lib.optionalAttrs hasAccelerationDevices {
           DevicePolicy = "closed";

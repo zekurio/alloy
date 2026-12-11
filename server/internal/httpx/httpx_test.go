@@ -1,0 +1,307 @@
+package httpx
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/netip"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/zekurio/alloy/server/internal/logx"
+)
+
+func decodeError(t *testing.T, rec *httptest.ResponseRecorder) errorPayload {
+	t.Helper()
+	var body errorBody
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("decode error body %q: %v", rec.Body.String(), err)
+	}
+	return body.Error
+}
+
+func TestRouterDispatchAndErrors(t *testing.T) {
+	r := NewRouter("/api/v1")
+	r.Handle("getThing", "GET", "/things/{id}", func(w http.ResponseWriter, req *http.Request) error {
+		if req.PathValue("id") == "missing" {
+			return NotFound("Thing not found")
+		}
+		if req.PathValue("id") == "boom" {
+			return errors.New("database exploded")
+		}
+		return OK(w, map[string]string{"id": req.PathValue("id")})
+	})
+	r.Handle("createThing", "POST", "/things", func(w http.ResponseWriter, req *http.Request) error {
+		var body struct {
+			Name string `json:"name"`
+		}
+		if err := DecodeJSON(req, &body); err != nil {
+			return err
+		}
+		return Created(w, body)
+	}, MaxBody(16))
+
+	cases := []struct {
+		method, path, body string
+		status             int
+		code               string
+	}{
+		{"GET", "/api/v1/things/a", "", 200, ""},
+		{"HEAD", "/api/v1/things/a", "", 200, ""},
+		{"GET", "/api/v1/things/missing", "", 404, "not_found"},
+		{"GET", "/api/v1/things/boom", "", 500, "internal"},
+		{"GET", "/api/v1/nope", "", 404, "not_found"},
+		{"DELETE", "/api/v1/things/a", "", 405, "method_not_allowed"},
+		{"POST", "/api/v1/nope", "", 404, "not_found"},
+		{"POST", "/api/v1/things", `{"name":"x"}`, 201, ""},
+		{"POST", "/api/v1/things", `{"name":"a very long name"}`, 413, "payload_too_large"},
+		{"POST", "/api/v1/things", `{"name":1}`, 400, "validation_failed"},
+		{"POST", "/api/v1/things", `nope`, 400, "validation_failed"},
+	}
+	for _, tc := range cases {
+		req := httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		if rec.Code != tc.status {
+			t.Errorf("%s %s: status %d, want %d (%s)", tc.method, tc.path, rec.Code, tc.status, rec.Body)
+			continue
+		}
+		if tc.code != "" && tc.method != "HEAD" {
+			if got := decodeError(t, rec).Code; got != tc.code {
+				t.Errorf("%s %s: code %q, want %q", tc.method, tc.path, got, tc.code)
+			}
+		}
+	}
+
+	if routes := r.Routes(); len(routes) != 2 || routes[0].OperationID != "createThing" {
+		t.Errorf("unexpected routes: %+v", routes)
+	}
+}
+
+func TestNewUUID(t *testing.T) {
+	u := NewUUID()
+	if !IsUUID(u) || u[14] != '4' || !strings.ContainsRune("89ab", rune(u[19])) || u != strings.ToLower(u) || u == NewUUID() {
+		t.Errorf("NewUUID = %s", u)
+	}
+}
+
+func TestRouterMiddlewareOrder(t *testing.T) {
+	var order []string
+	mw := func(name string) Middleware {
+		return func(next HandlerFunc) HandlerFunc {
+			return func(w http.ResponseWriter, r *http.Request) error {
+				order = append(order, name)
+				return next(w, r)
+			}
+		}
+	}
+	r := NewRouter("")
+	r.Handle("op", "GET", "/x", func(w http.ResponseWriter, _ *http.Request) error {
+		order = append(order, "handler")
+		return NoContent(w)
+	}, Use(mw("outer"), mw("inner")))
+	r.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/x", nil))
+	if got := strings.Join(order, ","); got != "outer,inner,handler" {
+		t.Errorf("order %q", got)
+	}
+}
+
+func TestCSRF(t *testing.T) {
+	handler := CSRF([]string{"https://alloy.example"}, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(204)
+	}))
+	cases := []struct {
+		method, fetchSite, origin string
+		status                    int
+	}{
+		{"GET", "cross-site", "https://evil.example", 204},
+		{"POST", "same-origin", "null", 204},
+		{"POST", "cross-site", "https://alloy.example", 403},
+		{"POST", "none", "", 403},
+		{"POST", "", "https://alloy.example", 204},
+		{"POST", "", "https://evil.example", 403},
+		{"POST", "same-site", "https://evil.example", 403},
+		{"POST", "", "", 204},
+	}
+	for _, tc := range cases {
+		req := httptest.NewRequest(tc.method, "/", nil)
+		if tc.fetchSite != "" {
+			req.Header.Set("Sec-Fetch-Site", tc.fetchSite)
+		}
+		if tc.origin != "" {
+			req.Header.Set("Origin", tc.origin)
+		}
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		if rec.Code != tc.status {
+			t.Errorf("%+v: status %d", tc, rec.Code)
+		}
+	}
+}
+
+func TestPrivateByDefault(t *testing.T) {
+	handler := PrivateByDefault(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/public" {
+			w.Header().Set("Cache-Control", "public, max-age=60")
+		}
+		w.Write([]byte("ok")) //nolint:errcheck
+	}))
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, httptest.NewRequest("GET", "/api/private", nil))
+	if rec.Header().Get("Cache-Control") != "private, no-store" || rec.Header().Get("Vary") != "Cookie" {
+		t.Errorf("private headers: %v", rec.Header())
+	}
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, httptest.NewRequest("GET", "/api/public", nil))
+	if rec.Header().Get("Cache-Control") != "public, max-age=60" || rec.Header().Get("Vary") != "" {
+		t.Errorf("public headers: %v", rec.Header())
+	}
+}
+
+func TestRateLimiter(t *testing.T) {
+	now := time.Unix(1000, 0)
+	l := NewRateLimiter(time.Minute, 2)
+	l.now = func() time.Time { return now }
+	for i := range 2 {
+		if ok, _ := l.Allow("a"); !ok {
+			t.Fatalf("request %d rejected", i)
+		}
+	}
+	ok, retry := l.Allow("a")
+	if ok || retry != 60 {
+		t.Fatalf("third request: ok=%v retry=%d", ok, retry)
+	}
+	if ok, _ := l.Allow("b"); !ok {
+		t.Fatal("other key rejected")
+	}
+	now = now.Add(61 * time.Second)
+	if ok, _ := l.Allow("a"); !ok {
+		t.Fatal("request after window rejected")
+	}
+}
+
+func TestClientIP(t *testing.T) {
+	resolver := NewClientIPResolver([]netip.Prefix{
+		netip.MustParsePrefix("10.0.0.0/8"),
+		netip.MustParsePrefix("127.0.0.1/32"),
+	}, logx.Discard())
+	cases := []struct {
+		remote, forwarded, realIP, want string
+	}{
+		{"203.0.113.9:1234", "", "", "203.0.113.9"},
+		{"203.0.113.9:1234", "1.2.3.4", "", "203.0.113.9"},
+		{"127.0.0.1:1234", "1.2.3.4", "", "1.2.3.4"},
+		{"127.0.0.1:1234", "6.6.6.6, 1.2.3.4, 10.0.0.5", "", "1.2.3.4"},
+		{"127.0.0.1:1234", "garbage, 10.0.0.5", "", "10.0.0.5"},
+		{"127.0.0.1:1234", "", "5.6.7.8", "5.6.7.8"},
+		{"127.0.0.1:1234", "", "", "127.0.0.1"},
+		{"[::ffff:127.0.0.1]:1234", "1.2.3.4", "", "1.2.3.4"},
+	}
+	for _, tc := range cases {
+		req := httptest.NewRequest("GET", "/", nil)
+		req.RemoteAddr = tc.remote
+		if tc.forwarded != "" {
+			req.Header.Set("X-Forwarded-For", tc.forwarded)
+		}
+		if tc.realIP != "" {
+			req.Header.Set("X-Real-Ip", tc.realIP)
+		}
+		if got := resolver.ClientIP(req); got != tc.want {
+			t.Errorf("%+v: got %q", tc, got)
+		}
+	}
+}
+
+// A proxy such as HAProxy adds its own X-Forwarded-For line after the one the
+// client sent, so the client's line must not be read on its own.
+func TestClientIPRepeatedHeaderLines(t *testing.T) {
+	resolver := NewClientIPResolver([]netip.Prefix{netip.MustParsePrefix("127.0.0.1/32")}, logx.Discard())
+	req := httptest.NewRequest("GET", "/", nil)
+	req.RemoteAddr = "127.0.0.1:1234"
+	req.Header.Add("X-Forwarded-For", "6.6.6.6")
+	req.Header.Add("X-Forwarded-For", "203.0.113.9")
+	if got := resolver.ClientIP(req); got != "203.0.113.9" {
+		t.Errorf("two X-Forwarded-For lines: got %q", got)
+	}
+
+	req = httptest.NewRequest("GET", "/", nil)
+	req.RemoteAddr = "127.0.0.1:1234"
+	req.Header.Add("X-Real-Ip", "6.6.6.6")
+	req.Header.Add("X-Real-Ip", "203.0.113.9")
+	if got := resolver.ClientIP(req); got != "127.0.0.1" {
+		t.Errorf("two X-Real-Ip lines: got %q", got)
+	}
+}
+
+func TestTimeJSON(t *testing.T) {
+	encoded, _ := json.Marshal(Time(time.Date(2026, 1, 31, 12, 0, 0, 123456789, time.FixedZone("x", 3600))))
+	if string(encoded) != `"2026-01-31T11:00:00.123Z"` {
+		t.Errorf("got %s", encoded)
+	}
+}
+
+func TestOptional(t *testing.T) {
+	var body struct {
+		A Optional[string] `json:"a"`
+		B Optional[string] `json:"b"`
+		C Optional[string] `json:"c"`
+	}
+	if err := json.Unmarshal([]byte(`{"a":"x","b":null}`), &body); err != nil {
+		t.Fatal(err)
+	}
+	if !body.A.Set || body.A.Null || body.A.Value != "x" || !body.B.Set || !body.B.Null || body.C.Set {
+		t.Errorf("got %+v", body)
+	}
+}
+
+func TestRouterOutsideAPI(t *testing.T) {
+	r := NewRouter("/api/v1")
+	r.Mount("GET /health", func(w http.ResponseWriter, req *http.Request) error {
+		return OK(w, map[string]string{"status": "ok"})
+	})
+
+	get := func(method, path string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, httptest.NewRequest(method, path, nil))
+		return rec
+	}
+	for _, tc := range [][2]string{{"GET", "/nope"}, {"POST", "/health"}, {"POST", "/"}} {
+		rec := get(tc[0], tc[1])
+		if rec.Code != 404 || rec.Body.String() != "404 Not Found" ||
+			rec.Header().Get("Content-Type") != "text/plain; charset=UTF-8" {
+			t.Errorf("%s %s: %d %q %v", tc[0], tc[1], rec.Code, rec.Body, rec.Header())
+		}
+	}
+
+	r.Fallback(func(w http.ResponseWriter, req *http.Request) error {
+		w.Write([]byte("app " + req.Method)) //nolint:errcheck
+		return nil
+	})
+	if rec := get("GET", "/clips/1"); rec.Body.String() != "app GET" {
+		t.Errorf("fallback GET: %q", rec.Body)
+	}
+	if rec := get("POST", "/health"); rec.Body.String() != "app POST" {
+		t.Errorf("fallback POST: %q", rec.Body)
+	}
+	if rec := get("GET", "/health"); rec.Code != 200 || !strings.Contains(rec.Body.String(), "ok") {
+		t.Errorf("health: %d %q", rec.Code, rec.Body)
+	}
+	if rec := get("GET", "/api/v1/nope"); rec.Code != 404 || !strings.Contains(rec.Body.String(), "not_found") {
+		t.Errorf("api 404 with fallback: %d %q", rec.Code, rec.Body)
+	}
+}
+
+func TestWriteErrorClientGone(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	req := httptest.NewRequest("GET", "/api/v1/x", nil).WithContext(ctx)
+	rec := httptest.NewRecorder()
+	WriteError(rec, req, fmt.Errorf("query: %w", context.Canceled))
+	if rec.Code != StatusClientClosedRequest || rec.Body.Len() != 0 {
+		t.Errorf("got %d %q", rec.Code, rec.Body)
+	}
+}

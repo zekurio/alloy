@@ -21,13 +21,24 @@
     let
       system = "x86_64-linux";
       pkgs = import nixpkgs { inherit system; };
-      alloy = pkgs.callPackage ./nix/package.nix { };
+      # The SolidJS web app (web/), which speaks the server's /api/v1.
+      alloy-web = pkgs.callPackage ./nix/web-package.nix { };
+      # The Go server (server/) serving the web app.
+      # `.override { webDist = null; }` serves the API only.
+      alloy-server = pkgs.callPackage ./nix/server-package.nix { webDist = alloy-web; };
       dockerImage = pkgs.dockerTools.buildLayeredImage {
         name = "alloy";
-        tag = alloy.version;
-        contents = [ alloy ];
+        tag = alloy-server.version;
+        # Go reads the system CA store for outbound HTTPS (SteamGridDB, OIDC,
+        # webhooks).
+        contents = [
+          alloy-server
+          pkgs.cacert
+        ];
+        # os.TempDir() is /tmp, which the image would otherwise lack.
+        extraCommands = "mkdir -m 1777 tmp";
         config = {
-          Cmd = [ "${pkgs.lib.getExe alloy}" ];
+          Cmd = [ "${pkgs.lib.getExe alloy-server}" ];
           ExposedPorts."2552/tcp" = { };
           # Uploads live under /data, a volume, so that they outlive the
           # container. Without these the server writes below its working
@@ -40,30 +51,41 @@
           Volumes."/data" = { };
         };
       };
+      moduleTests = import ./nix/module-test.nix {
+        inherit
+          nixpkgs
+          pkgs
+          self
+          system
+          ;
+      };
     in
     {
+      # `alloy` and `alloy-server` are one package: existing configurations
+      # use either name.
       packages.${system} = {
-        default = alloy;
+        default = alloy-server;
+        alloy = alloy-server;
         inherit
-          alloy
+          alloy-server
+          alloy-web
           dockerImage
           ;
       };
 
       checks.${system} = {
-        default = alloy;
-        nixos-module-security = import ./nix/module-security-test.nix {
-          inherit
-            nixpkgs
-            pkgs
-            self
-            system
-            ;
-        };
+        inherit alloy-server alloy-web;
+        alloy-server-tests = pkgs.callPackage ./nix/server-tests.nix { inherit alloy-server; };
+        nixos-module-eval = moduleTests.eval;
+        nixos-module-vm = moduleTests.vm;
       };
 
       devShells.${system}.default = pkgs.callPackage ./nix/dev-shell.nix { };
 
       nixosModules.default = import ./nix/module.nix { inherit self; };
+
+      # The module under another name, for a second instance on one host:
+      # options at services.<name>, the unit <name>.service.
+      lib.nixosModule = { name }: import ./nix/module.nix { inherit self name; };
     };
 }
