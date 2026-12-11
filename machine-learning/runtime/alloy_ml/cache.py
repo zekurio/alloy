@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any, Literal
+from weakref import WeakValueDictionary
 
 from alloy_ml.config import Settings
 from alloy_ml.errors import (
@@ -49,12 +50,11 @@ class ModelCache:
         self._settings = settings
         self._store = ModelStore(settings, clock=clock)
         self._entries: dict[str, _CachedEntry] = {}
-        self._locks: dict[str, asyncio.Lock] = {}
+        self._locks: WeakValueDictionary[str, asyncio.Lock] = WeakValueDictionary()
         self._executor = ThreadPoolExecutor(
             max_workers=settings.machine_learning_request_threads,
             thread_name_prefix="alloy-ml-worker",
         )
-        self._stop_event: asyncio.Event | None = None
         self._sweeper_task: asyncio.Task[None] | None = None
         self._preload_tasks: set[asyncio.Task[None]] = set()
 
@@ -68,7 +68,6 @@ class ModelCache:
             return
         if self._sweeper_task is not None and not self._sweeper_task.done():
             return
-        self._stop_event = asyncio.Event()
         self._sweeper_task = asyncio.create_task(
             self._ttl_sweeper_loop(),
             name="alloy-ml-ttl-sweeper",
@@ -81,19 +80,17 @@ class ModelCache:
         await asyncio.gather(*self._preload_tasks, return_exceptions=True)
         await self._store.stop()
 
-        if self._stop_event is not None:
-            self._stop_event.set()
         if self._sweeper_task is not None:
-            try:
-                await self._sweeper_task
-            except asyncio.CancelledError:
-                pass
+            self._sweeper_task.cancel()
+            await asyncio.gather(self._sweeper_task, return_exceptions=True)
             self._sweeper_task = None
 
-        for model_name in list(self._entries.keys()):
-            await self.unload(model_name)
-
         self._executor.shutdown(wait=True, cancel_futures=False)
+        for name in list(self._entries):
+            self._unload(name)
+
+    def idle(self) -> bool:
+        return not self._entries and not self._preload_tasks and not self._store.busy()
 
     async def preload(self, model_name: str) -> None:
         """Load a model into memory now, or once its download is done.
@@ -133,17 +130,9 @@ class ModelCache:
             return ModelStatus(ref.name, "failed", error=str(exc))
         return ModelStatus(ref.name, "cached", config=config)
 
-    async def unload(self, model_name: str) -> bool:
-        """Unload one model if it is present and idle."""
-        lock = self._lock_for(model_name)
-        async with lock:
-            entry = self._entries.get(model_name)
-            if entry is None or entry.in_use > 0:
-                return False
-            self._entries.pop(model_name, None)
-            entry.model.close()
-            logger.info("Unloaded idle model '%s'", model_name)
-            return True
+    def _unload(self, name: str) -> None:
+        self._entries.pop(name).model.close()
+        logger.info("Unloaded model '%s'", name)
 
     async def predict(
         self,
@@ -161,24 +150,24 @@ class ModelCache:
         """
         ref = parse_model_name(model_name)
         entry = await self._acquire_entry(ref)
-        try:
-            loop = asyncio.get_running_loop()
-            return await loop.run_in_executor(
-                self._executor,
-                lambda: entry.model.predict(
-                    frames,
-                    model_name=ref.name,
-                    top_k=top_k,
-                    min_score=min_score,
-                    return_embedding=return_embedding,
-                ),
-            )
-        finally:
-            await self._release_entry(ref.name)
+        prediction = asyncio.get_running_loop().run_in_executor(
+            self._executor,
+            lambda: entry.model.predict(
+                frames,
+                model_name=ref.name,
+                top_k=top_k,
+                min_score=min_score,
+                return_embedding=return_embedding,
+            ),
+        )
+        # Cancelling the HTTP handler cannot stop an inference thread.
+        # Keep its model in use until the worker actually finishes.
+        prediction.add_done_callback(lambda _: self._release_entry(entry))
+        return await asyncio.shield(prediction)
 
     async def _load(self, ref: ModelRef) -> None:
-        await self._acquire_entry(ref)
-        await self._release_entry(ref.name)
+        entry = await self._acquire_entry(ref)
+        self._release_entry(entry)
 
     async def _load_after_download(self, ref: ModelRef) -> None:
         await self._store.wait_for_download(ref)
@@ -189,17 +178,11 @@ class ModelCache:
         except Exception:
             logger.exception("Cannot preload model '%s'", ref.name)
 
-    def _lock_for(self, model_name: str) -> asyncio.Lock:
-        lock = self._locks.get(model_name)
-        if lock is None:
-            lock = asyncio.Lock()
-            self._locks[model_name] = lock
-        return lock
-
     async def _acquire_entry(self, ref: ModelRef) -> _CachedEntry:
         model_name = ref.name
-        lock = self._lock_for(model_name)
-        async with lock:
+        # Only loading awaits work. Concurrent callers share the lock for
+        # that load, then the weak reference lets it go.
+        async with self._locks.setdefault(model_name, asyncio.Lock()):
             entry = self._entries.get(model_name)
             if entry is not None:
                 entry.in_use += 1
@@ -230,40 +213,16 @@ class ModelCache:
             )
             return entry
 
-    async def _release_entry(self, model_name: str) -> None:
-        lock = self._lock_for(model_name)
-        async with lock:
-            entry = self._entries.get(model_name)
-            if entry is not None:
-                entry.in_use = max(0, entry.in_use - 1)
-                entry.last_used = time.monotonic()
+    def _release_entry(self, entry: _CachedEntry) -> None:
+        entry.in_use -= 1
+        entry.last_used = time.monotonic()
 
     async def _ttl_sweeper_loop(self) -> None:
-        assert self._stop_event is not None
-        poll_s = self._settings.machine_learning_model_ttl_poll_s
-        ttl_s = self._settings.machine_learning_model_ttl
-        while not self._stop_event.is_set():
-            try:
-                await asyncio.wait_for(self._stop_event.wait(), timeout=poll_s)
-                break
-            except TimeoutError:
-                pass
-
-            now = time.monotonic()
-            candidates = [
-                name
-                for name, entry in list(self._entries.items())
-                if entry.in_use == 0 and (now - entry.last_used) >= ttl_s
-            ]
-            for name in candidates:
-                lock = self._lock_for(name)
-                async with lock:
-                    entry = self._entries.get(name)
-                    if (
-                        entry is not None
-                        and entry.in_use == 0
-                        and (time.monotonic() - entry.last_used) >= ttl_s
-                    ):
-                        self._entries.pop(name, None)
-                        entry.model.close()
-                        logger.info("Unloaded idle model '%s' after TTL", name)
+        while True:
+            await asyncio.sleep(self._settings.machine_learning_model_ttl_poll_s)
+            cutoff = time.monotonic() - self._settings.machine_learning_model_ttl
+            # All entry mutations run on this event loop. No await between
+            # checking the last user and removing the model.
+            for name, entry in list(self._entries.items()):
+                if entry.in_use == 0 and entry.last_used <= cutoff:
+                    self._unload(name)

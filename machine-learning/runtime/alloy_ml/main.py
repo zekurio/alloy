@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import logging
+import os
+import socket
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -229,13 +231,39 @@ def _configure_logging() -> None:
     package_logger.propagate = False
 
 
+class _ActivatedServer(uvicorn.Server):
+    """Leave the listener with systemd once all requests and models are idle."""
+
+    def __init__(self, api: FastAPI) -> None:
+        super().__init__(uvicorn.Config(api))
+        self.cache: ModelCache = api.state.cache
+        self.ttl = api.state.settings.machine_learning_model_ttl
+        self.last_active = time.monotonic()
+        self.requests = 0
+
+    async def on_tick(self, counter: int) -> bool:
+        if await super().on_tick(counter):
+            return True
+        if not self.ttl or counter % 10:
+            return False
+
+        state = self.server_state
+        now = time.monotonic()
+        # A short request may start and finish between ticks.
+        if state.connections or state.tasks or state.total_requests != self.requests:
+            self.requests = state.total_requests
+            self.last_active = now
+            return False
+        return now - self.last_active >= self.ttl and self.cache.idle()
+
+
 def run() -> None:
-    """Start uvicorn using the configured host and port."""
     _configure_logging()
-    settings = Settings()
-    uvicorn.run(
-        "alloy_ml.main:app",
-        host=settings.machine_learning_host,
-        port=settings.machine_learning_port,
-        log_level="info",
-    )
+    if os.getenv("LISTEN_PID") == str(os.getpid()) and os.getenv("LISTEN_FDS") == "1":
+        # systemd passes the first listening socket as descriptor 3.
+        with socket.socket(fileno=3) as listener:
+            _ActivatedServer(app).run(sockets=[listener])
+        return
+
+    settings = app.state.settings
+    uvicorn.run(app, host=settings.machine_learning_host, port=settings.machine_learning_port)

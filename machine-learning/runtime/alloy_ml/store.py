@@ -81,6 +81,13 @@ class ModelStore:
         self._downloads: dict[str, _Download] = {}
         self._failures: dict[str, _Failure] = {}
 
+    def busy(self) -> bool:
+        """Keep downloads and their retry holds alive across requests."""
+        return bool(self._downloads) or any(
+            self._clock() - failure.at < RETRY_HOLD_S
+            for failure in self._failures.values()
+        )
+
     def model_dir(self, ref: ModelRef) -> Path:
         return self._root / ref.directory
 
