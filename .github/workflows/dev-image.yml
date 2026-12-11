@@ -49,15 +49,18 @@ jobs:
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
+            extra-substituters = https://cache.zekurio.me/zekurio
+            extra-trusted-public-keys = zekurio:G+JTWo2guoIkJkulhc/yIuW5iP2HSihgqxYWofoTISg=
 
-      # The layered image tarball is rebuilt every merge and has no reuse
-      # value; push only the package closure beneath it.
-      - name: set up cachix
-        uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
+      - name: Publish trusted builds to Attic
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/dev'
+        uses: ryanccn/attic-action@0095d3354efbcc697a0dcd181308c977e4ef3b3a
         with:
-          name: zekurio
-          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
-          pushFilter: "docker-image"
+          endpoint: https://cache.zekurio.me/
+          cache: zekurio
+          token: ${{ secrets.ATTIC_TOKEN }}
+          skip-use: "true"
+          exclude-paths: docker-image
 
       - name: build image
         run: nix build .#dockerImage --print-build-logs --out-link result

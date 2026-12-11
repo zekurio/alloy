@@ -2,9 +2,9 @@
   description = "Open-source and self-hostable alternative to Medal.tv";
 
   nixConfig = {
-    extra-substituters = [ "https://zekurio.cachix.org" ];
+    extra-substituters = [ "https://cache.zekurio.me/zekurio" ];
     extra-trusted-public-keys = [
-      "zekurio.cachix.org-1:mv0mACvSLZtBkXXh5YDPPXmFBJ/eO+VkSzep6LJZrAg="
+      "zekurio:G+JTWo2guoIkJkulhc/yIuW5iP2HSihgqxYWofoTISg="
     ];
   };
 
