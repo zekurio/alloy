@@ -21,10 +21,13 @@
     let
       system = "x86_64-linux";
       pkgs = import nixpkgs { inherit system; };
-      alloy = pkgs.callPackage ./nix/package.nix { };
+      pnpmDeps = pkgs.callPackage ./nix/pnpm-deps.nix { };
+      alloy = pkgs.callPackage ./nix/package.nix { inherit pnpmDeps; };
+      # The SolidJS web app (web/), which speaks the Go server's /api/v1.
+      alloy-web = pkgs.callPackage ./nix/web-package.nix { inherit pnpmDeps; };
       # The Go server (server/), built next to the Node one until it
-      # replaces it.
-      alloy-server = pkgs.callPackage ./nix/server-package.nix { };
+      # replaces it. `.override { webDist = null; }` serves the API only.
+      alloy-server = pkgs.callPackage ./nix/server-package.nix { webDist = alloy-web; };
       dockerImage = pkgs.dockerTools.buildLayeredImage {
         name = "alloy";
         tag = alloy.version;
@@ -43,8 +46,8 @@
           Volumes."/data" = { };
         };
       };
-      # The Go server's image, separate from the published one above until
-      # it replaces it. It serves the API only (see nix/server-package.nix).
+      # The Go server's image with the web app, separate from the published
+      # one above until it replaces it.
       serverDockerImage = pkgs.dockerTools.buildLayeredImage {
         name = "alloy-server";
         tag = alloy-server.version;
@@ -74,6 +77,7 @@
         inherit
           alloy
           alloy-server
+          alloy-web
           dockerImage
           serverDockerImage
           ;
@@ -81,7 +85,7 @@
 
       checks.${system} = {
         default = alloy;
-        inherit alloy-server;
+        inherit alloy-server alloy-web;
         alloy-server-tests = pkgs.callPackage ./nix/server-tests.nix { inherit alloy-server; };
         nixos-module-security = import ./nix/module-security-test.nix {
           inherit

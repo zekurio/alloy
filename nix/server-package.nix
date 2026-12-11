@@ -1,14 +1,13 @@
-# The Go API server (server/). It replaces the Node server in package.nix
-# once the v1 web app lands; until then both are built side by side.
+# The Go server (server/). It replaces the Node server in package.nix; until
+# then both are built side by side.
 {
   lib,
   buildGoModule,
   makeBinaryWrapper,
   ffmpeg-headless,
   ffmpegPackage ? ffmpeg-headless,
-  # A built web app to serve by default (WEB_DIST_DIR). The web app in this
-  # tree still speaks the legacy API, so the package serves the API only
-  # until the v1 web app exists.
+  # A built web app to serve by default (WEB_DIST_DIR), such as
+  # web-package.nix; the flake passes it. Null serves the API only.
   webDist ? null,
   version ? (builtins.fromJSON (builtins.readFile ../package.json)).version,
   vendorHash ? "sha256-WuzyOd6EzzOuPM57RxolEXryI91jAJ6g46qafQmIp5w=",

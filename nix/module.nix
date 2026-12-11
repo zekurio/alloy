@@ -140,10 +140,11 @@ in
       default = "node";
       description = ''
         Which server the default package runs. "node" is the TypeScript
-        server with the bundled web app. "go" is its Go rewrite
-        (packages.alloy-server), which serves the versioned /api/v1 API
-        only: the bundled web app speaks the legacy API and is not shipped
-        with it. Both read the same environment. The Go server runs under a
+        server with the legacy React web app. "go" is its Go rewrite
+        (packages.alloy-server), which serves the versioned /api/v1 API and
+        the SolidJS web app (packages.alloy-web). Both read the same
+        environment, but the two web apps use different APIs, so switching
+        changes the web app too. The Go server runs under a
         stricter systemd sandbox (no capabilities, a system call filter,
         restricted address families, protected kernel interfaces, and, when
         accelerationDevices is empty, no writable executable memory). Set

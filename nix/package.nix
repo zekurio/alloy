@@ -1,7 +1,7 @@
 {
   lib,
   stdenvNoCC,
-  fetchPnpmDeps,
+  callPackage,
   ffmpeg-headless,
   ffmpegPackage ? ffmpeg-headless,
   jemalloc,
@@ -15,23 +15,18 @@
     inherit lib;
     root = ../.;
   },
-  pnpmDepsHash ? "sha256-pxJq5bX53yUX61E4x2xmv70eRqSuSF6drC1V2pdq+KY=",
+  pnpmDeps ? callPackage ./pnpm-deps.nix { inherit version source; },
 }:
 
 let
   pnpmPackage = import ./pnpm.nix { inherit pnpm_11; };
 in
-stdenvNoCC.mkDerivation (finalAttrs: {
+stdenvNoCC.mkDerivation {
   pname = "alloy";
   inherit version;
   src = source;
 
-  pnpmDeps = fetchPnpmDeps {
-    inherit (finalAttrs) pname version src;
-    pnpm = pnpmPackage;
-    fetcherVersion = 4;
-    hash = pnpmDepsHash;
-  };
+  inherit pnpmDeps;
 
   nativeBuildInputs = [
     nodejs_24
@@ -117,4 +112,4 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     mainProgram = "alloy";
     platforms = [ "x86_64-linux" ];
   };
-})
+}

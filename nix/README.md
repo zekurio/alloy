@@ -1,20 +1,28 @@
 # Nix packaging
 
 `flake.nix` exposes the Linux server packages, container images, NixOS module,
-and development shell. The Go server (`server/`) is packaged next to the Node
-server until it replaces it: `.#alloy-server` and `.#serverDockerImage`
-alongside `.#alloy` and `.#dockerImage`.
+and development shell. The Go server (`server/`) and the SolidJS web app
+(`web/`) are packaged next to the Node server until they replace it:
+`.#alloy-server`, `.#alloy-web` and `.#serverDockerImage` alongside `.#alloy`
+and `.#dockerImage`.
 
 ## Files
 
-- `package.nix` fetches the workspace dependencies, builds the server and web
-  app, and packages the server's runtime dependency closure. It uses Node 24
-  for builds and the slim Node 24 package at runtime.
+- `pnpm-deps.nix` fetches the workspace's pnpm store from the lockfile. The
+  flake passes the one fetch to both `package.nix` and `web-package.nix`.
+- `package.nix` builds the Node server and the legacy React web app, and
+  packages the server's runtime dependency closure. It uses Node 24 for
+  builds and the slim Node 24 package at runtime.
+- `web-package.nix` builds the SolidJS web app; the output is `web/dist`.
+  The API client (`web/src/api/schema.gen.ts`) is committed, so `api/` is
+  not a build input; regenerate it with `pnpm --filter @alloy/web-solid
+  gen:api` after a spec change.
 - `server-package.nix` builds the Go server with `buildGoModule`: a static
   binary (`CGO_ENABLED=0`) with the migrations embedded, the version from
   `package.json` stamped into `internal/server.Version`, and ffmpeg on its
-  PATH (the same `ffmpegPackage` override as `package.nix`). It serves the
-  API only; the web app in this tree speaks the legacy API.
+  PATH (the same `ffmpegPackage` override as `package.nix`). The flake's
+  `alloy-server` serves `alloy-web` through `WEB_DIST_DIR`;
+  `.override { webDist = null; }` builds an API-only server.
 - `server-tests.nix` is the `alloy-server-tests` check: `gofmt -l`,
   `go vet ./...` and `go test ./...` against a throwaway Postgres in the
   build sandbox, with ffmpeg on PATH so the media tests run.
@@ -25,7 +33,8 @@ alongside `.#alloy` and `.#dockerImage`.
   source, including nested workspace outputs.
 - `module.nix` defines `services.alloy-server`, including PostgreSQL,
   storage, credentials, and systemd hardening. `implementation = "go"`
-  runs the Go server under the same unit and hardening.
+  runs the Go server and the SolidJS web app under the same unit and
+  hardening.
 - `module-security-test.nix` checks production-mode and HTTPS enforcement,
   including environment overrides, that `implementation` picks the
   package, and which sandbox options each implementation gets.
@@ -52,12 +61,15 @@ tarball hash in `pnpm.nix` too. A major-version change also requires reviewing
 the Nix builder interface.
 
 Install with the pinned pnpm and commit any intended lockfile changes. If the
-dependency store changes, regenerate `pnpmDepsHash` in `package.nix`:
+dependency store changes, regenerate `hash` in `pnpm-deps.nix`:
 
-1. Temporarily set `pnpmDepsHash` to `""`.
+1. Temporarily set `hash` to `""`.
 2. Run `nix build .#alloy --print-build-logs` on an x86_64-linux builder.
-3. Copy the reported `got: sha256-...` hash into `pnpmDepsHash`.
+3. Copy the reported `got: sha256-...` hash into `hash`.
 4. Rebuild with the real hash and run `nix flake check`.
+
+A stale hash goes unnoticed while the old output is still in the store;
+`nix build .#alloy.pnpmDeps --rebuild` refetches it and reports a mismatch.
 
 Pinning pnpm does not pin nixpkgs' fetcher implementation, so a nixpkgs update
 still needs a package build.
@@ -65,7 +77,7 @@ still needs a package build.
 ## Updating Go dependencies
 
 After a change to `server/go.mod` or `server/go.sum`, regenerate `vendorHash`
-in `server-package.nix` the same way as `pnpmDepsHash`: set it to `""`, run
+in `server-package.nix` the same way as the pnpm `hash`: set it to `""`, run
 `nix build .#alloy-server`, and copy the reported hash. The test check reuses
 the package's vendored modules.
 
@@ -76,6 +88,7 @@ pnpm verify
 nix flake check
 nix build .#alloy
 nix build .#alloy-server
+nix build .#alloy-web
 nix develop --command pg_isready
 ```
 
