@@ -3,6 +3,10 @@
 # exercised by the server, Postgres over its socket, and the ffmpeg children
 # that inherit it. Also reports the unit's systemd-analyze exposure score,
 # next to the sandbox the Node server runs under.
+#
+# A second instance from the flake's named module (lib.nixosModule) runs on
+# the same host with its own user, group, port, state, storage and database,
+# to check that two instances merge and stay apart.
 {
   nixpkgs,
   pkgs,
@@ -12,7 +16,9 @@
 
 let
   alloyModule = import ./module.nix { inherit self; };
+  alloyNextModule = self.lib.nixosModule { name = "alloy-next"; };
   publicServerUrl = "https://alloy.test";
+  nextStateDir = "/var/lib/alloy-next";
 
   # The unit as the Node server gets it, which is what the Go server ran
   # under before it had its own sandbox. A stub package keeps the Node build
@@ -46,10 +52,13 @@ pkgs.testers.runNixOSTest {
   name = "alloy-go-server";
 
   nodes.machine = {
-    imports = [ alloyModule ];
+    imports = [
+      alloyModule
+      alloyNextModule
+    ];
 
     virtualisation = {
-      memorySize = 2048;
+      memorySize = 3072;
       cores = 2;
     };
 
@@ -61,6 +70,26 @@ pkgs.testers.runNixOSTest {
       tasksMax = 512;
       memoryHigh = "1G";
       memoryMax = "1536M";
+    };
+
+    services.alloy-next = {
+      enable = true;
+      implementation = "go";
+      user = "alloy-next";
+      group = "alloy-next";
+      port = 2553;
+      stateDir = nextStateDir;
+      storage.fs = {
+        clipsPath = "${nextStateDir}/media/clips";
+        thumbnailsPath = "${nextStateDir}/media/thumbnails";
+        assetsPath = "${nextStateDir}/media/assets";
+      };
+      database = {
+        name = "alloy-next";
+        user = "alloy-next";
+      };
+      publicServerUrl = "https://next.alloy.test";
+      environment.ALLOY_STEAMGRIDDB_API_KEY = "vm-test";
     };
 
     environment.etc."alloy-node.service".source = nodeUnit;
@@ -79,7 +108,23 @@ pkgs.testers.runNixOSTest {
     import shlex
 
     machine.wait_for_unit("alloy-server.service")
+    machine.wait_for_unit("alloy-next.service")
     machine.wait_until_succeeds("curl --fail --silent http://127.0.0.1:2552/health", timeout=120)
+    machine.wait_until_succeeds("curl --fail --silent http://127.0.0.1:2553/health", timeout=120)
+
+    with subtest("two instances"):
+        for unit, port, user in [("alloy-server", 2552, "alloy"), ("alloy-next", 2553, "alloy-next")]:
+            pid = machine.succeed(f"systemctl show --value -p MainPID {unit}.service").strip()
+            owner = machine.succeed(f"ps -o user= -p {pid}").strip()
+            assert owner == user, f"{unit} runs as {owner}, not {user}"
+            machine.succeed(f"curl --fail --silent http://127.0.0.1:{port}/api/v1/setup")
+            # The packaged web app, not an API-only 404.
+            shell = machine.succeed(f"curl --fail --silent --location http://127.0.0.1:{port}/")
+            assert 'id="boot-splash"' in shell and "/assets/" in shell, shell
+        # Each instance migrated its own database and writes its own state.
+        machine.succeed("runuser -u postgres -- psql -v ON_ERROR_STOP=1 -d alloy-next -c 'select 1 from \"user\" limit 1'")
+        machine.succeed("test \"$(stat -c %U ${nextStateDir})\" = alloy-next")
+        machine.succeed("test \"$(stat -c %U /var/lib/alloy)\" = alloy")
 
     with subtest("exposure score"):
         go_online = machine.succeed("systemd-analyze security --no-pager alloy-server.service")

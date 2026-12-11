@@ -1,4 +1,9 @@
-{ self }:
+# `name` sets the option path (services.<name>) and the unit
+# (<name>.service), so one host can run several instances; see README.md.
+{
+  self,
+  name ? "alloy-server",
+}:
 
 {
   config,
@@ -8,7 +13,7 @@
 }:
 
 let
-  cfg = config.services.alloy-server;
+  cfg = config.services.${name};
 
   packagesForSystem =
     self.packages.${pkgs.stdenv.hostPlatform.system}
@@ -74,7 +79,7 @@ let
   # Set at exec, after systemd applies environment and environmentFile, so
   # neither can lower production mode or replace the asserted HTTPS origin.
   # The Node server reads NODE_ENV; the Go server reads ALLOY_ENV first.
-  serverStart = pkgs.writeShellScript "alloy-server-start" ''
+  serverStart = pkgs.writeShellScript "${name}-start" ''
     exec ${pkgs.coreutils}/bin/env \
       NODE_ENV=production \
       ALLOY_ENV=production \
@@ -129,7 +134,7 @@ let
   };
 in
 {
-  options.services.alloy-server = {
+  options.services.${name} = {
     enable = lib.mkEnableOption "Alloy";
 
     implementation = lib.mkOption {
@@ -155,7 +160,7 @@ in
     package = lib.mkOption {
       type = lib.types.package;
       default = defaultPackage.override { ffmpegPackage = cfg.ffmpegPackage; };
-      defaultText = lib.literalExpression ''inputs.alloy.packages.''${pkgs.stdenv.hostPlatform.system}.''${if config.services.alloy-server.implementation == "go" then "alloy-server" else "default"}.override { ffmpegPackage = config.services.alloy-server.ffmpegPackage; }'';
+      defaultText = lib.literalExpression ''inputs.alloy.packages.''${pkgs.stdenv.hostPlatform.system}.''${if config.services.${name}.implementation == "go" then "alloy-server" else "default"}.override { ffmpegPackage = config.services.${name}.ffmpegPackage; }'';
       description = "Alloy package to run. Overrides implementation.";
     };
 
@@ -168,7 +173,7 @@ in
         ffmpeg package placed on Alloy's PATH. Use pkgs.jellyfin-ffmpeg for
         hardware acceleration support (NVENC, Intel Quick Sync, VA-API); the
         default ffmpeg-headless only carries software encoders. Hardware
-        encoding additionally requires services.alloy-server.accelerationDevices
+        encoding additionally requires services.${name}.accelerationDevices
         and the matching host drivers (see that option's description).
       '';
     };
@@ -194,7 +199,7 @@ in
             ];
           };
 
-        Combine with services.alloy-server.ffmpegPackage =
+        Combine with services.${name}.ffmpegPackage =
         pkgs.jellyfin-ffmpeg, which is built with QSV (libvpl) and VA-API
         support.
       '';
@@ -342,21 +347,21 @@ in
         clipsPath = lib.mkOption {
           type = lib.types.path;
           default = "${cfg.stateDir}/storage/clips";
-          defaultText = lib.literalExpression ''"\${config.services.alloy-server.stateDir}/storage/clips"'';
+          defaultText = lib.literalExpression ''"''${config.services.${name}.stateDir}/storage/clips"'';
           description = "Filesystem root for clip sources and derived clip media.";
         };
 
         thumbnailsPath = lib.mkOption {
           type = lib.types.path;
           default = "${cfg.stateDir}/storage/thumbnails";
-          defaultText = lib.literalExpression ''"\${config.services.alloy-server.stateDir}/storage/thumbnails"'';
+          defaultText = lib.literalExpression ''"''${config.services.${name}.stateDir}/storage/thumbnails"'';
           description = "Filesystem root for clip thumbnails.";
         };
 
         assetsPath = lib.mkOption {
           type = lib.types.path;
           default = "${cfg.stateDir}/storage/assets";
-          defaultText = lib.literalExpression ''"\${config.services.alloy-server.stateDir}/storage/assets"'';
+          defaultText = lib.literalExpression ''"''${config.services.${name}.stateDir}/storage/assets"'';
           description = "Filesystem root for misc assets: user avatars/banners and admin-authored game assets.";
         };
       };
@@ -410,35 +415,35 @@ in
     assertions = [
       {
         assertion = pkgs.stdenv.hostPlatform.system == "x86_64-linux";
-        message = "services.alloy-server currently supports x86_64-linux only.";
+        message = "services.${name} currently supports x86_64-linux only.";
       }
       {
         assertion = effectivePublicServerUrl != null;
-        message = "Set services.alloy-server.publicServerUrl or services.alloy-server.environment.PUBLIC_SERVER_URL for production deployments.";
+        message = "Set services.${name}.publicServerUrl or services.${name}.environment.PUBLIC_SERVER_URL for production deployments.";
       }
       {
         assertion = hasHttpsPublicServerUrl;
-        message = "The effective services.alloy-server PUBLIC_SERVER_URL must use https:// in production.";
+        message = "The effective services.${name} PUBLIC_SERVER_URL must use https:// in production.";
       }
       {
         assertion = !hasEnv "NODE_ENV" || cfg.environment.NODE_ENV == "production";
-        message = "services.alloy-server.environment.NODE_ENV must be production.";
+        message = "services.${name}.environment.NODE_ENV must be production.";
       }
       {
         assertion = !hasEnv "ALLOY_ENV" || cfg.environment.ALLOY_ENV == "production";
-        message = "services.alloy-server.environment.ALLOY_ENV must be production.";
+        message = "services.${name}.environment.ALLOY_ENV must be production.";
       }
       {
         assertion =
           cfg.environmentFile != null
           || hasEnv "ALLOY_STEAMGRIDDB_API_KEY";
-        message = "Set ALLOY_STEAMGRIDDB_API_KEY through services.alloy-server.environmentFile or services.alloy-server.environment.";
+        message = "Set ALLOY_STEAMGRIDDB_API_KEY through services.${name}.environmentFile or services.${name}.environment.";
       }
       {
         assertion =
           !(cfg.database.enable && cfg.database.createDB && isDatabaseUnixSocket)
           || cfg.user == cfg.database.user;
-        message = "services.alloy-server.user must match services.alloy-server.database.user when creating a peer-authenticated local PostgreSQL database.";
+        message = "services.${name}.user must match services.${name}.database.user when creating a peer-authenticated local PostgreSQL database.";
       }
     ];
 
@@ -471,8 +476,8 @@ in
       lib.filter (path: !(pathIsUnder cfg.stateDir path)) fsStoragePaths
     );
 
-    systemd.services.alloy-server = {
-      description = "Alloy server";
+    systemd.services.${name} = {
+      description = if name == "alloy-server" then "Alloy server" else "Alloy server (${name})";
       wantedBy = [ "multi-user.target" ];
       requires = lib.optional cfg.database.enable "postgresql.target";
       wants = [ "network-online.target" ] ++ lib.optional cfg.database.enable "postgresql.target";

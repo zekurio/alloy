@@ -108,5 +108,9 @@
       devShells.${system}.default = pkgs.callPackage ./nix/dev-shell.nix { };
 
       nixosModules.default = import ./nix/module.nix { inherit self; };
+
+      # The module under another name, for a second instance on one host:
+      # options at services.<name>, the unit <name>.service.
+      lib.nixosModule = { name }: import ./nix/module.nix { inherit self name; };
     };
 }

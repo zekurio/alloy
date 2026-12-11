@@ -34,14 +34,15 @@ and `.#dockerImage`.
 - `module.nix` defines `services.alloy-server`, including PostgreSQL,
   storage, credentials, and systemd hardening. `implementation = "go"`
   runs the Go server and the SolidJS web app under the same unit and
-  hardening.
+  hardening. See [Second instance](#second-instance) to run it twice.
 - `module-security-test.nix` checks production-mode and HTTPS enforcement,
   including environment overrides, that `implementation` picks the
   package, and which sandbox options each implementation gets.
 - `module-go-vm-test.nix` boots the module with `implementation = "go"` in
   a VM, uploads a clip through the API and waits for its renditions, so the
   Go sandbox is exercised by the server, Postgres and ffmpeg. It also gates
-  the unit's `systemd-analyze security` exposure score.
+  the unit's `systemd-analyze security` exposure score, and runs a second,
+  named instance next to the first (see below).
 - `dev-shell.nix` is the development shell (`nix develop`, or direnv through
   `.envrc`). It builds from the same nixpkgs as the packages.
 - `dev-dotenv.sh` and `dev-postgres.sh` back its entry hook. The first creates
@@ -52,6 +53,33 @@ and `.#dockerImage`.
 The top-level `pnpmConfigHook` uses the pnpm executable in `nativeBuildInputs`.
 `fetchPnpmDeps` receives that same pinned package explicitly. Neither should
 select nixpkgs' default pnpm independently.
+
+## Second instance
+
+`lib.nixosModule { name = "alloy-next"; }` returns the same module with its
+options at `services.alloy-next` and its unit `alloy-next.service`;
+`nixosModules.default` is `lib.nixosModule { name = "alloy-server"; }`.
+The defaults do not follow the name, so a second instance must set its own
+`user` and `group`, `port`, `stateDir` (the storage paths follow it unless
+set), and `database.name` and `database.user`. With the local PostgreSQL,
+`database.user` must equal `user` and, for `ensureDBOwnership`,
+`database.name`; both instances must keep the same `database.host`.
+
+```nix
+imports = [ (alloy.lib.nixosModule { name = "alloy-next"; }) ];
+services.alloy-next = {
+  enable = true;
+  implementation = "go";
+  user = "alloy-next";
+  group = "alloy-next";
+  port = 2553;
+  stateDir = "/var/lib/alloy-next";
+  database.name = "alloy-next";
+  database.user = "alloy-next";
+  publicServerUrl = "https://next.alloy.example.com";
+  environmentFile = "/run/secrets/alloy-next.env";
+};
+```
 
 ## Updating pnpm or dependencies
 
