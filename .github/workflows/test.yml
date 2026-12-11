@@ -83,8 +83,9 @@ jobs:
       - name: run typecheck
         run: corepack pnpm typecheck
 
-      - name: build server and web
-        run: corepack pnpm build
+      # The go job builds the server; this one has no Go toolchain.
+      - name: build web app
+        run: corepack pnpm build:web
 
   go:
     name: go server

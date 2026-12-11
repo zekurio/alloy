@@ -66,6 +66,28 @@ jobs:
       - name: run typecheck
         run: corepack pnpm typecheck
 
+      - name: set up go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      # The static half of the checks workflow's go job; its tests need
+      # Postgres and ffmpeg and stay there.
+      - name: check go formatting and vet
+        working-directory: server
+        env:
+          CGO_ENABLED: "0"
+          GOFLAGS: -buildvcs=false
+        run: |
+          unformatted="$(go list -f '{{.Dir}}' ./... | xargs gofmt -l)"
+          if [ -n "$unformatted" ]; then
+            echo "gofmt -l lists files that need formatting:" >&2
+            echo "$unformatted" >&2
+            exit 1
+          fi
+          go vet ./...
+
       - id: release
         name: resolve version, commit, and tag
         shell: bash

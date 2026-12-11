@@ -1,24 +1,27 @@
 name: nix
 
-# Runs only when packaging-relevant inputs change. `nix/package.nix` builds the
-# server and web from `packages/**` and the root `public/` directory, and
-# `nix/server-package.nix` the Go server from `server/**` and `api/**`. The
-# build in the checks workflow does not run the Nix derivations, so those
+# Runs only when packaging-relevant inputs change. `nix/server-package.nix`
+# builds the server from `server/**` and `api/**`, `nix/web-package.nix` the
+# web app from `web/**`, `packages/**` and the root `public/` directory, and
+# `nix/ml-package.nix` the classifier from `machine-learning/runtime/**`. The
+# builds in the checks workflow do not run the Nix derivations, so those
 # inputs are listed here.
 on:
   pull_request:
     paths:
       - "nix/**"
-      - "packages/**"
-      - "public/**"
       - "server/**"
       - "api/**"
+      - "web/**"
+      - "packages/**"
+      - "public/**"
+      - "machine-learning/runtime/**"
       - "flake.nix"
       - "flake.lock"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
-      - "scripts/**"
+      - "tsconfig.base.json"
       - ".envrc"
       - ".env.example"
       - ".github/workflows/nix.yml"
@@ -63,11 +66,12 @@ jobs:
       # Entering the shell runs its hook, which creates `.env` and starts the
       # repo-local Postgres.
       - name: check dev shell
-        run: nix develop --command bash -c 'test -s .env && pg_isready && alloy-postgres stop'
+        run: nix develop --command bash -c 'go version && pnpm --version && test -s .env && pg_isready && alloy-postgres stop'
 
       # Nothing else starts the image the release and dev workflows publish.
       # The temporary server Postgres runs while it sets up has no TCP port,
-      # so one that answers on it is the real one.
+      # so one that answers on it is the real one. The server migrates the
+      # empty database, then must answer for the API and serve the web app.
       - name: boot container image
         run: |
           nix build .#dockerImage --print-build-logs --out-link docker-image
@@ -82,19 +86,9 @@ jobs:
             --env ALLOY_STEAMGRIDDB_API_KEY=boot-check \
             "alloy:$(nix eval --raw .#dockerImage.imageTag)"
           curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-all-errors \
-            http://127.0.0.1:2552/api/server-info || { docker logs alloy; exit 1; }
-
-      # The Go server's image is built but not published yet. It gets its own
-      # database so its migrations start from an empty schema.
-      - name: boot go server image
-        run: |
-          nix build .#serverDockerImage --print-build-logs --out-link server-image
-          docker load --input server-image
-          docker exec postgres createdb --username postgres alloy_go
-          docker run --detach --network alloy --name alloy-server --publish 127.0.0.1:2553:2552 \
-            --env DATABASE_URL=postgres://postgres:postgres@postgres/alloy_go \
-            --env PUBLIC_SERVER_URL=https://alloy.test \
-            --env ALLOY_STEAMGRIDDB_API_KEY=boot-check \
-            "alloy-server:$(nix eval --raw .#serverDockerImage.imageTag)"
-          curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-all-errors \
-            http://127.0.0.1:2553/api/v1/setup || { docker logs alloy-server; exit 1; }
+            http://127.0.0.1:2552/api/v1/setup || { docker logs alloy; exit 1; }
+          if ! curl --fail --silent --show-error --location --output shell.html http://127.0.0.1:2552/ ||
+            ! grep --quiet 'id="boot-splash"' shell.html; then
+            docker logs alloy
+            exit 1
+          fi
