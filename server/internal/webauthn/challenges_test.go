@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/zekurio/alloy/server/internal/db"
 	"github.com/zekurio/alloy/server/internal/testutil"
 )
 
@@ -176,4 +177,18 @@ func TestChallengeExpiryWorker(t *testing.T) {
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
+}
+
+// Find returns the matching unexpired challenge without consuming it, or
+// ErrChallengeExpired.
+func (c *Challenges) Find(ctx context.Context, q db.Querier, m ChallengeMatch) (*Challenge, error) {
+	where, args, ok := m.where()
+	if !ok {
+		return nil, ErrChallengeExpired
+	}
+	rows, err := q.Query(ctx, `select `+challengeColumns+` from auth_challenge where `+where+` limit 1`, args...)
+	if err != nil {
+		return nil, err
+	}
+	return firstChallenge(rows)
 }

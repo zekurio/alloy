@@ -20,8 +20,8 @@ const pendingLinkTTL = 10 * time.Minute
 
 // OAuthProfile is the identity the oidc package read from a verified token
 // response, in the form this package stores. The JSON form is what a
-// pending link stores, the same as the legacy server's, so a pending link
-// survives an upgrade.
+// pending link stores; it must not change, so a pending link survives an
+// upgrade.
 type OAuthProfile struct {
 	// ProviderAccountID is the subject (the configured UID claim). Required.
 	ProviderAccountID string `json:"providerAccountId"`
@@ -333,7 +333,7 @@ type OAuthSignInResult struct {
 	UserID string
 	// SignIn is set unless Kind is OAuthLinkRequired. For OAuthFirstAdmin
 	// the handler applies its cookies and redirects to the callback URL
-	// whatever its kind, as the legacy server did.
+	// whatever its kind.
 	SignIn *SignIn
 	// PendingToken is set for OAuthLinkRequired: the value of the
 	// alloy_oauth_pending_link cookie. The handler sets it and sends the
@@ -502,8 +502,8 @@ func validateProfile(profile OAuthProfile) error {
 	return nil
 }
 
-// pendingLinkPayload is the stored pending link, field for field the legacy
-// server's payload.
+// pendingLinkPayload is the stored pending link. Its fields must not change:
+// a link pending across an upgrade still has to parse.
 type pendingLinkPayload struct {
 	// CallbackURL is where the sign-in started, already checked against the
 	// trusted origins.

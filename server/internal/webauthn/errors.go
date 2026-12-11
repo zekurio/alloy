@@ -15,14 +15,12 @@ var (
 	// passkey flows).
 	ErrChallengeExpired = errors.New("challenge expired or already used")
 	// ErrInvalidChallengePayload means a stored passkey challenge lacks the
-	// fields this package wrote into it. Legacy: "Passkey challenge payload
-	// is invalid." / "Passkey registration payload is invalid.".
+	// fields this package wrote into it.
 	ErrInvalidChallengePayload = errors.New("passkey challenge payload is invalid")
 )
 
 // VerificationError is a failed registration or authentication. Reason is
-// the message SimpleWebAuthn (or the legacy wrapper) gave for the same
-// failure; the legacy server sent it to the client as the error message.
+// the message SimpleWebAuthn gives for the same failure.
 type VerificationError struct {
 	Reason string
 }

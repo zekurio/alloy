@@ -50,12 +50,6 @@ func HasTag(w *Where, tag string) {
 	w.And("exists (select 1 from clip_tag t where t.clip_id = c.id and t.tag = " + w.Arg(normalized) + ")")
 }
 
-// MentionsUser restricts a listing to clips that mention the user.
-func MentionsUser(w *Where, userID string) {
-	w.And("exists (select 1 from clip_mention m where m.clip_id = c.id and m.mentioned_user_id = " +
-		w.Arg(userID) + "::uuid)")
-}
-
 // TagMaxLength is the longest a hashtag may be, in UTF-16 code units, after
 // sanitizing.
 const TagMaxLength = 50

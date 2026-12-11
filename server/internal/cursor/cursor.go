@@ -37,7 +37,7 @@ func Decode(raw string) (Fields, error) {
 		return nil, httpx.InvalidCursor()
 	}
 	// RawURLEncoding rejects padding, characters outside the alphabet and a
-	// dangling final character, which the legacy decoder rejected up front.
+	// dangling final character.
 	data, err := base64.RawURLEncoding.DecodeString(raw)
 	if err != nil {
 		return nil, httpx.InvalidCursor()
@@ -59,12 +59,6 @@ func (f Fields) raw(name string) (json.RawMessage, bool) {
 		return nil, false
 	}
 	return value, true
-}
-
-// Has reports whether the field is present and not null.
-func (f Fields) Has(name string) bool {
-	_, ok := f.raw(name)
-	return ok
 }
 
 // String reads a required string that is not blank.
@@ -120,8 +114,8 @@ func (f Fields) Float(name string) (float64, error) {
 	return n, nil
 }
 
-// maxSafeInteger is JavaScript's Number.MAX_SAFE_INTEGER: cursors minted by
-// the legacy server, and integers a client may see, stay within it.
+// maxSafeInteger is JavaScript's Number.MAX_SAFE_INTEGER: integers a client
+// may see stay within it.
 const maxSafeInteger = 1<<53 - 1
 
 // NonNegativeInt reads an integer in [0, 2^53-1].

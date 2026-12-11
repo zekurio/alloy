@@ -27,9 +27,8 @@ func (a *API) listPasskeys(w http.ResponseWriter, r *http.Request) error {
 	return httpx.OK(w, httpx.NewItems(passkeys))
 }
 
-// startPasskeyRegistration does not check whether passkeys are enabled, as
-// the legacy route did not: a user may keep their passkeys current while
-// passkey sign-in is off.
+// startPasskeyRegistration does not check whether passkeys are enabled: a
+// user may keep their passkeys current while passkey sign-in is off.
 func (a *API) startPasskeyRegistration(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	viewer := &auth.Viewer(ctx).User
@@ -73,8 +72,8 @@ func (a *API) startPasskeyRegistration(w http.ResponseWriter, r *http.Request) e
 	return httpx.OK(w, registrationOptions{ChallengeID: id, Options: options})
 }
 
-// startFailed is the legacy 400 for options that could not be built: a
-// public server URL that is not a URL, or a stored credential id that is not
+// startFailed is the 400 for options that could not be built: a public
+// server URL that is not a URL, or a stored credential id that is not
 // base64url.
 func startFailed(err error) error {
 	return httpx.BadRequest("Could not start passkey registration.").WithCause(err)
@@ -141,8 +140,8 @@ func (a *API) createPasskey(w http.ResponseWriter, r *http.Request) error {
 	}
 
 	created, err := a.identity.AddPasskey(ctx, userID, identity.PasskeyCredential{
-		// The id from the authenticator data, as the legacy server stored
-		// it, not the `id` the client posted.
+		// The id from the authenticator data, not the `id` the client
+		// posted.
 		CredentialID: registration.CredentialID,
 		PublicKey:    registration.PublicKey,
 		Counter:      int64(registration.Counter),

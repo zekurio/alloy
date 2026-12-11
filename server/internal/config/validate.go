@@ -26,9 +26,8 @@ func (is *issues) check(ok bool, path, message string) {
 	}
 }
 
-// sectionValue is implemented by the section structs. normalize applies the
-// transforms the legacy schemas applied (trimming, fallbacks) and validate
-// reports what is still wrong.
+// sectionValue is implemented by the section structs. normalize trims and
+// applies fallbacks, and validate reports what is still wrong.
 type sectionValue[T any] interface {
 	*T
 	normalize()
@@ -36,7 +35,7 @@ type sectionValue[T any] interface {
 }
 
 // resolve lays saved overrides over a section's defaults and validates the
-// result, as the legacy store did on load and after each save.
+// result.
 func resolve[T any, P sectionValue[T]](defaults T, overrides tree) (T, issues) {
 	var zero T
 	merged := mergeTree(toTree(defaults), overrides)

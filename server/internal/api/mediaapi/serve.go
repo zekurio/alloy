@@ -119,8 +119,8 @@ func sendBody(w http.ResponseWriter, r *http.Request, obj *storage.Object) {
 }
 
 // missing turns a failed Stat/Open into the response. Bytes that the row
-// promises but storage lacks are a 404 logged as an error, like the legacy
-// server; any other failure is a 500.
+// promises but storage lacks are a 404 logged as an error; any other
+// failure is a 500.
 func missing(r *http.Request, key, message string, err error) error {
 	if errors.Is(err, storage.ErrNotFound) || errors.Is(err, storage.ErrKeyEscapesRoot) {
 		httpx.Logger(r.Context()).Error("bytes missing under "+key, "scope", "media")
@@ -186,9 +186,8 @@ const (
 
 // parseRange reads `bytes=A-B`, `bytes=A-` or `bytes=-N` (trimmed, matched
 // exactly) into inclusive offsets. Any other form is ignored. Numbers too
-// large for int64 saturate, which gives the same answers as the legacy
-// floating-point parse: a huge start is unsatisfiable, a huge end clamps, a
-// huge suffix is the whole file.
+// large for int64 saturate: a huge start is unsatisfiable, a huge end
+// clamps, a huge suffix is the whole file.
 func parseRange(header string, size int64) (start, end int64, kind rangeKind) {
 	spec, ok := strings.CutPrefix(strings.TrimSpace(header), "bytes=")
 	if !ok {

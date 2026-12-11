@@ -103,7 +103,7 @@ func (a *API) Register(r *httpx.Router) {
 }
 
 // clientIP keys the per-IP limiters. Peers without a usable address share
-// one bucket rather than going unlimited, as in the legacy server.
+// one bucket rather than going unlimited.
 func (a *API) clientIP(r *http.Request) string {
 	if ip := a.sessions.ClientIP(r); ip != "" {
 		return ip

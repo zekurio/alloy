@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"sync"
+
+	"github.com/zekurio/alloy/server/internal/httpx"
 )
 
 const (
@@ -274,7 +276,7 @@ func (s *Service) lookupIndexed(ctx context.Context, queries []string, viewerID 
 		matches[exactKeys[i]] = nil
 	}
 	var viewer *string
-	if viewerID != "" && isUUID(viewerID) {
+	if viewerID != "" && httpx.IsUUID(viewerID) {
 		viewer = &viewerID
 	}
 

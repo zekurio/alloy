@@ -22,7 +22,7 @@ func TestErrorAfterResponseStarted(t *testing.T) {
 		w.Write([]byte("partial")) //nolint:errcheck
 		return errors.New("failed halfway")
 	})
-	h := Observe(logx.NewWriter(&logs, true), PrivateByDefault(r))
+	h := ObserveWithTimeouts(logx.NewWriter(&logs, true), DefaultTimeouts, PrivateByDefault(r))
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest("GET", "/api/v1/partial", nil))
 	if rec.Code != http.StatusOK || rec.Body.String() != "partial" {

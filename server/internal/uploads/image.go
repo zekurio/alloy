@@ -94,7 +94,7 @@ func (s *Service) ReplaceImage(ctx context.Context, clipID string, viewer *auth.
 		return nil, httpx.BadRequest("Invalid screenshot").WithCause(err)
 	}
 
-	attemptID := newUUID()
+	attemptID := httpx.NewUUID()
 	sourceKey := runScopedSourceKey(clipID, attemptID)
 	thumbKey := runScopedThumbKey(clipID, attemptID)
 	writes := []storage.ObjectRef{

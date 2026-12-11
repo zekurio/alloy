@@ -15,7 +15,7 @@ import (
 const blurHashSampleSize = 128
 
 // blurHashMaxPixels is the decode cap for images hashed without a stricter
-// caller limit: sharp's default limitInputPixels (0x3FFF²).
+// caller limit.
 const blurHashMaxPixels = 0x3FFF * 0x3FFF
 
 // sampleOutputLimit bounds a raw sample read from ffmpeg's stdout.

@@ -12,7 +12,7 @@ import (
 	"github.com/zekurio/alloy/server/internal/webauthn"
 )
 
-// Messages of the passkey flows, as the legacy server sent them.
+// Messages of the passkey flows.
 const (
 	msgRegistrationExpired   = "Passkey registration expired. Try again."
 	msgSignInExpired         = "Passkey sign-in expired. Try again."
@@ -94,8 +94,8 @@ func verificationFailed(err error) error {
 
 // beginRegistration creates registration options for user, excluding the
 // account's existing passkeys, and stores the challenge with payload.
-// identifier and userID are as the legacy server stored them: the username
-// for a sign-up (no account yet, userID ""), the account id otherwise.
+// identifier and userID are stored with the challenge: the username for a
+// sign-up (no account yet, userID ""), the account id otherwise.
 func (a *API) beginRegistration(ctx context.Context, wctx webauthn.Context, user webauthn.User,
 	existing []identity.StoredPasskey, identifier, userID string, payload webauthn.RegistrationPayload,
 ) (registrationOptions, error) {
@@ -162,7 +162,7 @@ func (a *API) finishRegistration(ctx context.Context, challengeID string, resp *
 
 // credentialOf converts a verified registration into the stored form. The
 // credential id is the one inside the authenticator data, base64url without
-// padding, as the legacy server stored it; the `id` the client posted is not
+// padding, the form existing rows hold; the `id` the client posted is not
 // trusted for this.
 func credentialOf(reg *webauthn.Registration) identity.PasskeyCredential {
 	return identity.PasskeyCredential{
@@ -227,7 +227,7 @@ func (a *API) startPasskeySignUp(w http.ResponseWriter, r *http.Request) error {
 	}
 	// The account does not exist yet; its WebAuthn user handle is a fresh
 	// random id.
-	user := webauthn.User{ID: randomUUID(), Username: plan.Username}
+	user := webauthn.User{ID: httpx.NewUUID(), Username: plan.Username}
 	out, err := a.beginRegistration(ctx, wctx, user, nil, plan.Username, "", payload)
 	if err != nil {
 		return err

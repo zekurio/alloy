@@ -3,7 +3,6 @@ package clips
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"net/url"
 	"strings"
 )
 
@@ -30,24 +29,6 @@ func assetVersionPtr(key *string) *string {
 	}
 	v := AssetVersion(*key)
 	return &v
-}
-
-const mediaBase = "/api/v1/clips/"
-
-// ThumbnailPath is the versioned path of a clip's full poster JPEG.
-func ThumbnailPath(clipID, version string) string {
-	return mediaBase + url.PathEscape(clipID) + "/media/thumbnail?v=" + url.QueryEscape(version)
-}
-
-// SourcePath is the versioned path of a clip's default playback bytes.
-func SourcePath(clipID, version string) string {
-	return mediaBase + url.PathEscape(clipID) + "/media/source?v=" + url.QueryEscape(version)
-}
-
-// RenditionPath is the versioned path of one rendition tier's MP4.
-func RenditionPath(clipID, name, version string) string {
-	return mediaBase + url.PathEscape(clipID) + "/media/renditions/" + url.PathEscape(name) +
-		"?v=" + url.QueryEscape(version)
 }
 
 // MediaCacheControl is the Cache-Control of clip media bytes. Access can

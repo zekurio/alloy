@@ -18,23 +18,21 @@ import (
 	"github.com/zekurio/alloy/server/internal/identity"
 )
 
-// Accounts is the account-deletion side of the server (legacy
-// users/account-deletion.ts and account-deletion-state.ts), which the
-// accounts package implements.
+// Accounts is the account-deletion side of the server, which the accounts
+// package implements.
 type Accounts interface {
-	// DeleteUserAccount is deleteUserAccount(userId, source): it disables
-	// the account (identity.Service.DisableUser, so the last-admin rule
-	// applies and its LastAdminSignIn error comes back as is), deletes the
-	// user's clips and then the user row, and returns once that is done.
-	// Concurrent calls for one user share one deletion and its result.
-	// found is false when the account does not exist (or no longer does).
-	// The handler passes a context that is not cancelled when the client
-	// goes away, so a started deletion runs to the end as it did before.
+	// DeleteUserAccount disables the account (identity.Service.DisableUser,
+	// so the last-admin rule applies and its LastAdminSignIn error comes
+	// back as is), deletes the user's clips and then the user row, and
+	// returns once that is done. Concurrent calls for one user share one
+	// deletion and its result. found is false when the account does not
+	// exist (or no longer does). The handler passes a context that is not
+	// cancelled when the client goes away, so a started deletion runs to the
+	// end.
 	DeleteUserAccount(ctx context.Context, userID string, source identity.DisableSource) (found bool, err error)
-	// WithInactive is accountDeletionState.withInactive(userId, operation):
-	// it runs operation unless the user's account is being deleted, in
-	// which case it returns false without running it; a deletion that
-	// starts meanwhile waits for operation to finish.
+	// WithInactive runs operation unless the user's account is being
+	// deleted, in which case it returns false without running it; a deletion
+	// that starts meanwhile waits for operation to finish.
 	WithInactive(userID string, operation func() error) (bool, error)
 }
 
@@ -98,8 +96,8 @@ func (a *API) listUsers(w http.ResponseWriter, r *http.Request) error {
 }
 
 // updateUserRequest is the UpdateAdminUserRequest body. The quota decodes
-// as a float64 like the JavaScript number it was, so 1e3 is 1000 and the
-// bounds are checked on the same value the legacy server saw.
+// as a float64, the number a JavaScript client sends, so 1e3 is 1000 and the
+// bounds are checked on that value.
 type updateUserRequest struct {
 	Role              httpx.Optional[string]  `json:"role"`
 	Status            httpx.Optional[string]  `json:"status"`
@@ -207,9 +205,9 @@ func (a *API) deleteUser(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	// Deleting an account with many clips takes a while. Like the legacy
-	// server, a deletion that has started finishes even if the admin's
-	// request goes away; it is shared with any concurrent request anyway.
+	// Deleting an account with many clips takes a while. A deletion that
+	// has started finishes even if the admin's request goes away; it is
+	// shared with any concurrent request anyway.
 	found, err := a.accounts.DeleteUserAccount(context.WithoutCancel(r.Context()), id, identity.DisabledByAdministrator)
 	if err != nil {
 		return err
@@ -229,8 +227,8 @@ func (a *API) createInvite(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (a *API) createPasskeyLink(w http.ResponseWriter, r *http.Request) error {
-	// A malformed id is refused first, as the legacy route's parameter
-	// validator did; passkeys_disabled comes before the user lookup.
+	// A malformed id is refused first; passkeys_disabled comes before the
+	// user lookup.
 	id, err := httpx.PathUUID(r, "userId")
 	if err != nil {
 		return err

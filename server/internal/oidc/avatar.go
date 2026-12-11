@@ -26,11 +26,10 @@ var ErrNonPublicAddress = errors.New("oauth avatar: URL resolves to a non-public
 
 // nonPublic is the address space an attacker-influenced URL must never reach
 // from the server: unspecified, "this network", loopback, RFC 1918 and 6598
-// private, link-local, IPv6 unique-local (the legacy list), plus multicast,
-// the reserved 240/4 and broadcast, the IETF protocol block and the
-// benchmarking range, none of which is a public web server either.
-// IPv4-mapped IPv6 is unwrapped before the check, so ::ffff:127.0.0.1 is
-// loopback.
+// private, link-local, IPv6 unique-local, plus multicast, the reserved 240/4
+// and broadcast, the IETF protocol block and the benchmarking range, none of
+// which is a public web server either. IPv4-mapped IPv6 is unwrapped before
+// the check, so ::ffff:127.0.0.1 is loopback.
 var nonPublic = []netip.Prefix{
 	netip.MustParsePrefix("0.0.0.0/8"),
 	netip.MustParsePrefix("10.0.0.0/8"),
@@ -80,9 +79,8 @@ type Avatar struct {
 // The check runs on the socket address actually dialled (net.Dialer's
 // Control hook), after DNS resolution, so neither a DNS answer that changes
 // between a check and the connection (rebinding) nor a literal or mapped IP
-// gets past it, and no proxy is used. The legacy server enforced the same
-// rule in its socket lookup hook; this hook additionally covers every
-// address the dialler falls back to.
+// gets past it, and no proxy is used. The hook covers every address the
+// dialler falls back to.
 type AvatarFetcher struct {
 	client *http.Client
 }

@@ -56,8 +56,7 @@ func (a *API) linkMyAccount(w http.ResponseWriter, r *http.Request) error {
 // startOAuth builds the authorization URL and stores the state challenge.
 // The state cookie carries a browser nonce stored with the state, so the
 // callback only accepts a state from the browser that started it. The OIDC
-// nonce binds the ID token to this authorization request; the legacy flow
-// sent none.
+// nonce binds the ID token to this authorization request.
 func (a *API) startOAuth(w http.ResponseWriter, r *http.Request, mode oidc.Mode, userID, fallback string) error {
 	var body startOAuthRequest
 	if err := httpx.DecodeJSON(r, &body); err != nil {
@@ -234,7 +233,7 @@ func (a *API) finishOAuthCallback(w http.ResponseWriter, r *http.Request, state,
 		return oidc.LoginURLWithLink(callbackURL), nil
 	case identity.OAuthFirstAdmin:
 		// The first admin cannot be disabled; whatever the result, it goes
-		// back to where setup started, as the legacy server did.
+		// back to where setup started.
 		_ = result.SignIn.Apply(w, a.cookies)
 		return callbackURL, nil
 	}

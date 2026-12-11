@@ -6,7 +6,7 @@
 // The directory is indexed once at startup. Requests are answered from that
 // index, so request paths never reach the filesystem. A file added to the
 // build after startup is not served until restart; this matches index.html,
-// which the legacy server also read once, and a deploy restarts the server.
+// which is also read once, and a deploy restarts the server.
 package web
 
 import (
@@ -97,7 +97,7 @@ func New(opts Options) (*Web, error) {
 			return nil, fmt.Errorf("read web build: %w", err)
 		}
 		if opts.Production {
-			return nil, fmt.Errorf("Web build not found at %s; run the web build or set WEB_DIST_DIR.", opts.Dir) //nolint:staticcheck // legacy message
+			return nil, fmt.Errorf("Web build not found at %s; run the web build or set WEB_DIST_DIR.", opts.Dir) //nolint:staticcheck // a sentence for the operator
 		}
 		return nil, nil
 	}
@@ -130,13 +130,6 @@ func (h *Web) Register(r *httpx.Router) {
 		return
 	}
 	r.Fallback(h.Serve)
-}
-
-// ServeHTTP serves h outside an httpx.Router.
-func (h *Web) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if err := h.Serve(w, r); err != nil {
-		httpx.WriteError(w, r, err)
-	}
 }
 
 // Serve answers one request: hashed assets, the fixed files, or the app
@@ -187,7 +180,7 @@ func publicPage(path string) bool {
 func (h *Web) serveShell(w http.ResponseWriter, r *http.Request) error {
 	path := r.URL.Path
 	// The clip head is computed only when something reads it: the gate, or a
-	// GET body. Legacy computed it for HEAD too and discarded it.
+	// GET body.
 	var head []byte
 	headDone := false
 	clipHead := func() []byte {
@@ -273,7 +266,7 @@ var cspPrefix, cspSuffix = func() (string, string) {
 	return csp[:i], csp[i+1:]
 }()
 
-// writeNotFound is the legacy plain-text 404 for paths outside /api.
+// writeNotFound is the plain-text 404 for paths outside /api.
 func writeNotFound(w http.ResponseWriter) {
 	header := w.Header()
 	header["Content-Type"] = notFoundType

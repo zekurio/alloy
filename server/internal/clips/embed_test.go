@@ -9,12 +9,6 @@ import (
 	"github.com/zekurio/alloy/server/internal/web/linkpreview"
 )
 
-func TestGameNameUncategorised(t *testing.T) {
-	if got := (&Clip{}).GameName(); got != UncategorisedGameName {
-		t.Fatalf("GameName = %q", got)
-	}
-}
-
 // The link preview of a loaded clip must carry the same versions the Clip
 // JSON advertises, or crawlers and the web app would request different URLs.
 func TestPreviewClip(t *testing.T) {
@@ -54,19 +48,20 @@ func TestPreviewClip(t *testing.T) {
 	}
 	for i, r := range got.Renditions {
 		want := loaded.Renditions[i]
-		if r.Name != want.Name || r.OG != want.OG() || r.Width != int(want.Width) || r.Height != int(want.Height) ||
+		if r.Name != want.Name || r.OG != want.og || r.Width != int(want.Width) || r.Height != int(want.Height) ||
 			linkpreview.AssetVersion(r.Key) != want.Version {
 			t.Errorf("rendition %d = %+v, want %+v", i, r, want)
 		}
 	}
 
 	const origin = "https://x.example"
-	head := linkpreview.Head(got, origin)
-	og := loaded.OGRendition()
+	head := string(linkpreview.AppendHead(nil, got, origin))
+	og := ogRendition(loaded)
+	media := origin + "/api/v1/clips/"
 	for _, want := range []string{
 		`<meta property="og:url" content="https://x.example/games/valorant/clips/` + id + `" />`,
-		`<meta property="og:image" content="` + origin + ThumbnailPath(id, *loaded.ThumbVersion) + `" />`,
-		`<meta property="og:video" content="` + origin + RenditionPath(id, og.Name, og.Version) + `" />`,
+		`<meta property="og:image" content="` + media + id + "/media/thumbnail?v=" + *loaded.ThumbVersion + `" />`,
+		`<meta property="og:video" content="` + media + id + "/media/renditions/" + og.Name + "?v=" + og.Version + `" />`,
 		`<meta property="og:site_name" content="ann on alloy" />`,
 	} {
 		if !strings.Contains(head, want) {
@@ -82,7 +77,7 @@ func TestPreviewClip(t *testing.T) {
 	plainLoaded, _ := store.Embeddable(ctx, plain)
 	plainPreview, _ := store.PreviewClip(ctx, plain)
 	video := linkpreview.VideoOf(plainPreview, origin)
-	if video == nil || video.URL != origin+SourcePath(plain, *plainLoaded.SourceVersion) {
+	if video == nil || video.URL != media+plain+"/media/source?v="+*plainLoaded.SourceVersion {
 		t.Errorf("VideoOf(cut) = %+v", video)
 	}
 

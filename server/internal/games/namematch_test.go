@@ -36,8 +36,7 @@ func TestNormalizedNameKey(t *testing.T) {
 		name, want string
 	}{
 		// ® and © vanish without leaving a gap. ™ does not: NFKC runs first
-		// and turns it into "TM", exactly as the legacy server's
-		// normalize("NFKC") then replace(/[™®©]/) did.
+		// and turns it into "TM".
 		{"DOOM™ Eternal", "doomtm eternal"},
 		{"Tom Clancy's Rainbow Six® Siege", "tom clancy s rainbow six siege"},
 		{"Minecraft©", "minecraft"},
@@ -156,9 +155,9 @@ func TestRankSearchResults(t *testing.T) {
 		ids = append(ids, r.ID)
 	}
 	// 2: 800+120+80+20; 4: 800 (® dropped); 1: 500-160; 7, 5 and 6: 0 keep
-	// upstream order (7 folds to "hadestm ii": NFKD turns ™ into "TM"
-	// before the sign is stripped, as in the legacy server); 3: "the hades
-	// mod" does not contain "hades ii", so 0-160.
+	// upstream order (7 folds to "hadestm ii": NFKD turns ™ into "TM" before
+	// the sign is stripped); 3: "the hades mod" does not contain "hades ii",
+	// so 0-160.
 	want := []int32{2, 4, 1, 7, 5, 6, 3}
 	if !slices.Equal(ids, want) {
 		t.Fatalf("ranked ids = %v, want %v", ids, want)

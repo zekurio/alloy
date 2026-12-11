@@ -23,7 +23,7 @@ func TestPasskeyStore(t *testing.T) {
 	_, err = f.svc.AddPasskey(f.ctx, user.ID, credential(), ptr(strings.Repeat("n", 65)))
 	expectCode(t, "long name", err, "validation_failed")
 
-	// Stored as the legacy server stored it: base64url key, comma-joined
+	// Stored in the form existing rows hold: base64url key, comma-joined
 	// transports.
 	var publicKey, transports string
 	f.pool.QueryRow(f.ctx, `select public_key, transports from user_passkey where id = $1`, created.ID).
@@ -48,7 +48,7 @@ func TestPasskeyStore(t *testing.T) {
 		t.Fatalf("counter %d after use", stored.Counter)
 	}
 
-	// A row as the legacy server wrote it reads back.
+	// A row written by an earlier release reads back.
 	if _, err := f.pool.Exec(f.ctx,
 		`insert into user_passkey (user_id, credential_id, public_key, counter, device_type, backed_up, transports, aaguid)
 		 values ($1, 'legacy-cred', '_-8', 3, 'singleDevice', false, null, null)`, user.ID); err != nil {

@@ -112,8 +112,7 @@ func (b *updateGameRequest) validate() (games.UpdateInput, error) {
 }
 
 // requiredTrimmed reads a non-nullable string field that must be non-empty
-// after trimming and at most max UTF-16 units long, as the TypeScript
-// validators counted.
+// after trimming and at most max UTF-16 units long.
 func requiredTrimmed(v *httpx.Validator, path string, field httpx.Optional[string], max int) (string, bool) {
 	if field.Null {
 		v.Add(path, "Expected string")

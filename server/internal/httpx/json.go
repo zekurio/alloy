@@ -2,9 +2,7 @@ package httpx
 
 import (
 	"encoding/json"
-	"math"
 	"reflect"
-	"strconv"
 	"sync"
 	"time"
 	"unicode/utf8"
@@ -18,16 +16,15 @@ import (
 // AppendJSON appends the value's encoding to dst and returns the extended
 // slice. The output must be byte for byte what encoding/json produces for
 // the value with HTML escaping off, which is how JSON encodes: same key
-// order, null versus absent, numbers and string escapes. AppendJSONString,
-// AppendJSONFloat and AppendJSONTime produce those pieces; integers and
-// booleans are strconv.AppendInt and strconv.AppendBool. A pointer receiver
-// must write null for a nil receiver, as encoding/json does for a nil
-// pointer.
+// order, null versus absent, numbers and string escapes. AppendJSONString
+// and AppendJSONTime produce those pieces; integers and booleans are
+// strconv.AppendInt and strconv.AppendBool. A pointer receiver must write
+// null for a nil receiver, as encoding/json does for a nil pointer.
 //
 // A struct that embeds a JSONAppender (say, a Page with an extra total
 // field) inherits its AppendJSON through promotion, which would encode only
 // the embedded value. Such types are encoded by encoding/json instead,
-// which flattens the embedded fields as before; see ownAppender.
+// which flattens the embedded fields; see ownAppender.
 //
 // It is not a json.Marshaler on purpose: encoding/json re-validates and
 // compacts every MarshalJSON result, which costs more than its reflection.
@@ -254,30 +251,4 @@ func AppendJSONString(dst []byte, s string) []byte {
 	}
 	dst = append(dst, s[start:]...)
 	return append(dst, '"')
-}
-
-// AppendJSONFloat appends f as encoding/json writes a float of the given
-// bit size (32 or 64): the shortest representation that round-trips, in
-// exponent form only below 1e-6 or from 1e21 in magnitude. NaN and the
-// infinities have no JSON form and are an error, as in encoding/json.
-func AppendJSONFloat(dst []byte, f float64, bits int) ([]byte, error) {
-	if math.IsInf(f, 0) || math.IsNaN(f) {
-		return dst, &json.UnsupportedValueError{Str: strconv.FormatFloat(f, 'g', -1, bits)}
-	}
-	abs := math.Abs(f)
-	format := byte('f')
-	if abs != 0 {
-		if bits == 64 && (abs < 1e-6 || abs >= 1e21) || bits == 32 && (float32(abs) < 1e-6 || float32(abs) >= 1e21) {
-			format = 'e'
-		}
-	}
-	dst = strconv.AppendFloat(dst, f, format, -1, bits)
-	if format == 'e' {
-		// 1e-07 becomes 1e-7, as encoding/json shortens it.
-		if n := len(dst); n >= 4 && dst[n-4] == 'e' && dst[n-3] == '-' && dst[n-2] == '0' {
-			dst[n-2] = dst[n-1]
-			dst = dst[:n-1]
-		}
-	}
-	return dst, nil
 }

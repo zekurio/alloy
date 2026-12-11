@@ -185,16 +185,12 @@ func BroadlyDecodable(codecs string) bool {
 	return true
 }
 
-// Head returns the tags that replace the default <head> metadata region of a
-// clip permalink page. OpenGraph supplies the title and media; oEmbed supplies
-// the uploader's profile link. No description tags are emitted.
-func Head(c *Clip, origin string) string {
-	return string(AppendHead(nil, c, origin))
-}
-
 const tagSeparator = "\n    "
 
-// AppendHead appends Head to dst.
+// AppendHead appends the tags that replace the default <head> metadata
+// region of a clip permalink page. OpenGraph supplies the title and media;
+// oEmbed supplies the uploader's profile link. No description tags are
+// emitted.
 func AppendHead(dst []byte, c *Clip, origin string) []byte {
 	permalink := Permalink(c, origin)
 	providerName, _ := Provider(c.AuthorUsername, origin)
@@ -312,8 +308,7 @@ func ClipIDFromPermalink(value, origin string) string {
 }
 
 // originOf is a URL's origin as a browser serializes it: lowercase scheme and
-// host, default port omitted, so https://x:443 and https://X are one origin
-// (the legacy check compared URL.origin).
+// host, default port omitted, so https://x:443 and https://X are one origin.
 func originOf(u *url.URL) string {
 	scheme := strings.ToLower(u.Scheme)
 	host := strings.ToLower(u.Hostname())

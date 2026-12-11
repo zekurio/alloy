@@ -108,22 +108,6 @@ type Rendition struct {
 	key string // storage key, for link previews (see Clip.LinkPreview)
 }
 
-// OG reports whether this tier is the one link previews embed.
-func (r *Rendition) OG() bool { return r.og }
-
-// OGRendition returns the tier flagged for link previews, or nil.
-func (c *Clip) OGRendition() *Rendition {
-	for i := range c.Renditions {
-		if c.Renditions[i].og {
-			return &c.Renditions[i]
-		}
-	}
-	return nil
-}
-
-// AuthorDisabled reports whether the clip's author account is disabled.
-func (c *Clip) AuthorDisabled() bool { return c.authorDisabled }
-
 // QueueClip is the QueueClip schema: a clip as the upload queue shows it.
 type QueueClip struct {
 	ID              string     `json:"id"`

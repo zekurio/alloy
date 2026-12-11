@@ -7,17 +7,17 @@ import (
 	"unicode/utf8"
 )
 
-// The legacy server decoded CBOR with tiny-cbor (through SimpleWebAuthn) and,
-// for the credential public key and the extension data inside authenticator
-// data, re-encoded the decoded value and advanced past the re-encoded length.
-// The re-encoded bytes are what it stored as a passkey's public key. This file
-// reproduces both halves exactly, so the bytes Go stores and the inputs Go
-// accepts match the rows and behaviour of the legacy server. Values follow
-// JavaScript semantics: every number is a float64, and integers beyond 2^53
-// are refused.
+// Existing user_passkey rows were written by SimpleWebAuthn, which decodes
+// CBOR with tiny-cbor and, for the credential public key and the extension
+// data inside authenticator data, re-encodes the decoded value and advances
+// past the re-encoded length. The re-encoded bytes are what is stored as a
+// passkey's public key. This file reproduces both halves exactly, so new
+// rows match the existing ones and the same inputs are accepted. Values
+// follow JavaScript semantics: every number is a float64, and integers
+// beyond 2^53 are refused.
 
 // maxCBORDepth bounds nesting. Authenticator data and COSE keys nest at most
-// three levels; the legacy decoder recursed until the JavaScript stack ran out.
+// three levels.
 const maxCBORDepth = 32
 
 // maxSafeInteger is Number.MAX_SAFE_INTEGER.
@@ -325,10 +325,10 @@ func appendCBOR(out []byte, v cborValue) []byte {
 	case cborBytes:
 		return append(appendCBORHead(out, 2, uint64(len(v.raw))), v.raw...)
 	case cborText:
-		// tiny-cbor wrote the JavaScript string length (UTF-16 code units)
+		// tiny-cbor writes the JavaScript string length (UTF-16 code units)
 		// as the header, followed by the UTF-8 bytes. The two differ for
-		// non-ASCII text, which made the legacy parser misread whatever
-		// followed; keep that, so the same inputs are refused.
+		// non-ASCII text, so whatever follows is misread; keep that, so the
+		// same inputs are refused.
 		return append(appendCBORHead(out, 3, uint64(utf16Len(v.raw))), v.raw...)
 	case cborArray:
 		out = appendCBORHead(out, 4, uint64(len(v.items)))

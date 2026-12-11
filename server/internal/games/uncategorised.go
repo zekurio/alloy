@@ -26,18 +26,6 @@ func IsUncategorised(slugOrID string) bool {
 	return slugOrID == UncategorisedSlug || slugOrID == UncategorisedID
 }
 
-// RefFromSnapshot is the stand-in for a clip whose game_id points at no
-// loaded row: the id and the game name stored on the clip.
-func RefFromSnapshot(id string, name *string) Ref {
-	resolved := snapshotName(name)
-	return Ref{
-		ID:     id,
-		Source: SourceSteamGridDB,
-		Name:   resolved,
-		Slug:   Slug(resolved),
-	}
-}
-
 // ClipGameName is the human label for a clip's game (webhook messages),
 // covering clips without a game.
 func ClipGameName(gameID, game *string) string {

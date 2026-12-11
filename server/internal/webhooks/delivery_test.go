@@ -14,9 +14,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/zekurio/alloy/server/internal/httpx"
 	"github.com/zekurio/alloy/server/internal/testutil"
 	"github.com/zekurio/alloy/server/internal/web/linkpreview"
 )
+
+// reannounceKey is a fresh ledger key, as an admin re-announce passes.
+func reannounceKey(clipID string) string { return "clip.reannounce:" + clipID + ":" + httpx.NewUUID() }
 
 func claim(t *testing.T, s *Service, clipID, key string) int {
 	t.Helper()
@@ -53,7 +57,7 @@ func TestClaimIsIdempotentAndChecksEligibility(t *testing.T) {
 		}
 	}
 	// An admin re-announce uses a fresh key and queues again.
-	if n := claim(t, s, c.ID, ReannounceDedupKey(c.ID)); n != 2 {
+	if n := claim(t, s, c.ID, reannounceKey(c.ID)); n != 2 {
 		t.Fatalf("reannounce claim: %d, want 2", n)
 	}
 
@@ -217,7 +221,7 @@ func TestMessageProviderPostsEditsAndReplaces(t *testing.T) {
 
 	// A re-announce edits the recorded message, keeping only thread_id.
 	rc.setRespond(respondStatus(200, `not json`))
-	claim(t, s, clip.ID, ReannounceDedupKey(clip.ID))
+	claim(t, s, clip.ID, reannounceKey(clip.ID))
 	runOnce(t, s)
 	req = rc.last(t)
 	if req.Method != http.MethodPatch || req.Path != "/api/webhooks/42/tok-en/messages/1001" ||
@@ -239,7 +243,7 @@ func TestMessageProviderPostsEditsAndReplaces(t *testing.T) {
 		}
 		io.WriteString(w, `{"id":"2002"}`) //nolint:errcheck
 	})
-	claim(t, s, clip.ID, ReannounceDedupKey(clip.ID))
+	claim(t, s, clip.ID, reannounceKey(clip.ID))
 	runOnce(t, s)
 	all := rc.got()
 	if n := len(all); all[n-2].Method != http.MethodPatch || all[n-1].Method != http.MethodPost ||
@@ -251,7 +255,7 @@ func TestMessageProviderPostsEditsAndReplaces(t *testing.T) {
 	}
 
 	rc.setRespond(respondStatus(404, `{"code":10015,"message":"Unknown Webhook"}`))
-	claim(t, s, clip.ID, ReannounceDedupKey(clip.ID))
+	claim(t, s, clip.ID, reannounceKey(clip.ID))
 	before := len(rc.got())
 	runOnce(t, s)
 	if got := len(rc.got()) - before; got != 1 {

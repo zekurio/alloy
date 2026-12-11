@@ -4,8 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"math"
-	"math/rand/v2"
 	"net/http/httptest"
 	"strconv"
 	"testing"
@@ -43,53 +41,6 @@ func FuzzAppendJSONString(f *testing.F) {
 			t.Fatalf("AppendJSONString(%q) = %s, want %s", s, got, want)
 		}
 	})
-}
-
-func FuzzAppendJSONFloat(f *testing.F) {
-	for _, v := range []float64{
-		0, math.Copysign(0, -1), 1, -1, 0.1, 1e-6, 9.99999e-7, 1e-7, 1e20, 1e21, 123456789e15,
-		math.MaxFloat64, math.SmallestNonzeroFloat64, math.MaxFloat32, math.SmallestNonzeroFloat32,
-		0.000001234, 1.5e-10, 3.4028235e38,
-	} {
-		f.Add(v)
-	}
-	f.Fuzz(func(t *testing.T, v float64) {
-		got, err := AppendJSONFloat(nil, v, 64)
-		var buf bytes.Buffer
-		wantErr := json.NewEncoder(&buf).Encode(v)
-		if (err != nil) != (wantErr != nil) {
-			t.Fatalf("AppendJSONFloat(%v) error %v, encoding/json %v", v, err, wantErr)
-		}
-		if err == nil && !bytes.Equal(append(got, '\n'), buf.Bytes()) {
-			t.Fatalf("AppendJSONFloat(%v, 64) = %s, want %s", v, got, buf.Bytes())
-		}
-		f32 := float32(v)
-		got, err = AppendJSONFloat(nil, float64(f32), 32)
-		buf.Reset()
-		wantErr = json.NewEncoder(&buf).Encode(f32)
-		if (err != nil) != (wantErr != nil) {
-			t.Fatalf("AppendJSONFloat(%v, 32) error %v, encoding/json %v", f32, err, wantErr)
-		}
-		if err == nil && !bytes.Equal(append(got, '\n'), buf.Bytes()) {
-			t.Fatalf("AppendJSONFloat(%v, 32) = %s, want %s", f32, got, buf.Bytes())
-		}
-	})
-}
-
-func TestAppendJSONFloatRandom(t *testing.T) {
-	r := rand.New(rand.NewPCG(1, 2))
-	for range 100000 {
-		v := math.Float64frombits(r.Uint64())
-		if r.IntN(2) == 0 {
-			v = r.NormFloat64() * math.Pow(10, float64(r.IntN(60)-30))
-		}
-		got, err := AppendJSONFloat(nil, v, 64)
-		var buf bytes.Buffer
-		wantErr := json.NewEncoder(&buf).Encode(v)
-		if (err != nil) != (wantErr != nil) || (err == nil && !bytes.Equal(append(got, '\n'), buf.Bytes())) {
-			t.Fatalf("AppendJSONFloat(%v) = %s, %v; want %s, %v", v, got, err, buf.Bytes(), wantErr)
-		}
-	}
 }
 
 func TestAppendJSONTime(t *testing.T) {

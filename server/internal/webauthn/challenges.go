@@ -18,7 +18,7 @@ import (
 // links. The expiry worker sweeps them; reads also ignore expired rows, so a
 // late sweep never lets one through.
 
-// Expiry worker settings for auth_challenge, as in the legacy server.
+// Expiry worker settings for auth_challenge.
 const (
 	ChallengeExpiryBatchSize         = 500
 	ChallengeExpiryReconcileInterval = 10 * time.Minute
@@ -102,24 +102,10 @@ func (c *Challenges) Insert(ctx context.Context, q db.Querier, in NewChallengeRo
 	return id, nil
 }
 
-// Find returns the matching unexpired challenge without consuming it, or
-// ErrChallengeExpired.
-func (c *Challenges) Find(ctx context.Context, q db.Querier, m ChallengeMatch) (*Challenge, error) {
-	where, args, ok := m.where()
-	if !ok {
-		return nil, ErrChallengeExpired
-	}
-	rows, err := q.Query(ctx, `select `+challengeColumns+` from auth_challenge where `+where+` limit 1`, args...)
-	if err != nil {
-		return nil, fmt.Errorf("find auth challenge: %w", err)
-	}
-	return firstChallenge(rows)
-}
-
 // Consume deletes the matching unexpired challenge and returns it, or
 // returns ErrChallengeExpired. Of concurrent consumers exactly one gets the
 // row. A match by identifier and challenge deletes every matching row and
-// returns one of them, as the legacy store did.
+// returns one of them.
 func (c *Challenges) Consume(ctx context.Context, q db.Querier, m ChallengeMatch) (*Challenge, error) {
 	where, args, ok := m.where()
 	if !ok {

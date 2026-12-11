@@ -12,13 +12,11 @@ import (
 //
 // Registration asks for attestation "none", and browsers then send fmt
 // "none", or "packed" self-attestation, which carries no identifying
-// certificate. The legacy verifier (SimpleWebAuthn) also verified the
-// "android-key", "android-safetynet", "apple" and "tpm" formats, which reach
-// the server only from a client that ignores the conveyance preference; they
-// are not ported and are refused. "packed" with a certificate and "fido-u2f"
-// are ported with the legacy server's configuration: no trust anchors and no
-// metadata service, so their certificate chains are not validated, exactly
-// as before.
+// certificate. The "android-key", "android-safetynet", "apple" and "tpm"
+// formats reach the server only from a client that ignores the conveyance
+// preference; they are refused. "packed" with a certificate and "fido-u2f"
+// are verified without trust anchors or a metadata service, so their
+// certificate chains are not validated.
 
 var oidFIDOGenCEAAGUID = asn1.ObjectIdentifier{1, 3, 6, 1, 4, 1, 45724, 1, 1, 4}
 
@@ -53,7 +51,7 @@ func verifyAttestation(format string, in attestationInput) (bool, error) {
 }
 
 // attStmt reads a member of the statement map; a statement that is not a
-// map threw on the legacy `.get` call.
+// map is refused.
 func attStmt(stmt cborValue, key string) (cborValue, error) {
 	if stmt.kind != cborMap {
 		return cborValue{}, verificationErrorf("Attestation statement was not a map")
@@ -137,8 +135,8 @@ func verifyPacked(in attestationInput) (bool, error) {
 		}
 		break
 	}
-	// No metadata statements and no trust anchors for "packed": the legacy
-	// verifier skipped path validation in that case.
+	// No metadata statements and no trust anchors for "packed", so there is
+	// no path to validate.
 	return verifyCertSignature(leaf, sig.raw, signed, alg)
 }
 
@@ -199,8 +197,8 @@ func leafCertificate(x5c cborValue) (*x509.Certificate, error) {
 	return cert, nil
 }
 
-// subjectAttributes reads C, O, OU and CN the way the legacy
-// getCertificateInfo did: the first attribute of each RDN, later RDNs
+// subjectAttributes reads C, O, OU and CN the way SimpleWebAuthn's
+// getCertificateInfo does: the first attribute of each RDN, later RDNs
 // overwriting earlier ones.
 func subjectAttributes(raw []byte) (map[string]string, error) {
 	var rdns pkix.RDNSequence

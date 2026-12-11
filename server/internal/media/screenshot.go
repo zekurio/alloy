@@ -56,8 +56,8 @@ func (t *Tools) PrepareScreenshot(ctx context.Context, inPath, contentType, outD
 		return nil, err
 	}
 	if header.Animated && header.ContentType == ContentTypeWebP {
-		// sharp read an APNG as its default image, so only animated WebP is
-		// refused; the png demuxer likewise decodes only the default image.
+		// Only animated WebP is refused: the png demuxer decodes an APNG as
+		// its default image.
 		return nil, ErrAnimatedImage
 	}
 	input, err := imageInputArgs(inPath, header)

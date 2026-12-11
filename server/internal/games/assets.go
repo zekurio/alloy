@@ -171,7 +171,7 @@ func (s *Service) LockAsset(ctx context.Context, gameID string) (unlock func(), 
 // LockRef locks the game row for update in tx and returns it, or nil. The
 // row lock also blocks the foreign-key check of a clip being attached.
 func LockRef(ctx context.Context, tx pgx.Tx, gameID string) (*Ref, error) {
-	if !isUUID(gameID) {
+	if !httpx.IsUUID(gameID) {
 		return nil, nil
 	}
 	var row RefRow

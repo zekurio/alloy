@@ -45,14 +45,14 @@ type Timeouts struct {
 // DefaultTimeouts are the production deadlines.
 //
 // Uploads must sustain 256 KiB a minute (about 35 kbit/s) and may stall for
-// a minute: a 32 MiB part at 256 kbit/s takes 17 minutes and passes, where
-// the legacy server's 300 s request timeout demanded 0.9 Mbit/s. Downloads
-// get the same rule: a paused video player that stops reading is cut off
-// after a minute and resumes with a Range request, as browsers do.
-// Response is the backstop for responses that do not roll their own
-// deadline: far above any handler's running time (a reverse proxy's default
-// read timeout is 60 s), and enough for a 3 MiB static asset at 40 kbit/s
-// (internal/web still copies files without a rolling deadline).
+// a minute: a 32 MiB part at 256 kbit/s takes 17 minutes and passes, where a
+// fixed 300 s request timeout would demand 0.9 Mbit/s. Downloads get the
+// same rule: a paused video player that stops reading is cut off after a
+// minute and resumes with a Range request, as browsers do. Response is the
+// backstop for responses that do not roll their own deadline: far above any
+// handler's running time (a reverse proxy's default read timeout is 60 s),
+// and enough for a 3 MiB static asset at 40 kbit/s (internal/web still
+// copies files without a rolling deadline).
 var DefaultTimeouts = Timeouts{
 	Body:       60 * time.Second,
 	BodyStall:  60 * time.Second,

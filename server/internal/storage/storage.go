@@ -129,14 +129,6 @@ func (s *Storage) beginWrite(namespace Namespace, key string) (end func()) {
 	}
 }
 
-// WithWriteActivity runs fn with the object fenced: the deletion worker
-// defers any deletion of it until fn returns.
-func (s *Storage) WithWriteActivity(namespace Namespace, key string, fn func() error) error {
-	end := s.beginWrite(namespace, key)
-	defer end()
-	return fn()
-}
-
 // WriteActive reports whether a write to the object is in progress in this
 // process. Keys compare without case.
 func (s *Storage) WriteActive(namespace Namespace, key string) bool {

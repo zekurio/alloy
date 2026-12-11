@@ -114,12 +114,9 @@ an admin resets it, which hands the setting back to the variable.
 
 These are read by tests, not by the running server.
 
-| Variable                  | Type   | Default | Required | Purpose                                                                                           |
-| ------------------------- | ------ | ------- | -------- | ------------------------------------------------------------------------------------------------- |
-| `ALLOY_TEST_DATABASE_URL` | URL    | none    | No       | Database for `testutil`; preferred over `DATABASE_URL`. Tests skip without either.                |
-| `SQLDUMP`                 | path   | none    | No       | Directory where the SQL dump test writes captured queries; the test skips when empty.             |
-| `VIEWER`                  | string | none    | No       | Viewer ID used by the SQL dump for the recommended feed.                                          |
-| `WEBAUTHN_WRITE_VECTORS`  | path   | none    | No       | File where the WebAuthn vector test writes the responses it generates; the test skips when empty. |
+| Variable                  | Type | Default | Required | Purpose                                                                            |
+| ------------------------- | ---- | ------- | -------- | ---------------------------------------------------------------------------------- |
+| `ALLOY_TEST_DATABASE_URL` | URL  | none    | No       | Database for `testutil`; preferred over `DATABASE_URL`. Tests skip without either. |
 
 ## Upgrading from the Node server
 

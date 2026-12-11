@@ -2,24 +2,15 @@ package linkpreview
 
 import (
 	"math"
-	"strings"
 	"unicode"
 	"unicode/utf16"
 
 	"github.com/zekurio/alloy/server/internal/httpx"
 )
 
-// HTMLEscape escapes text for an HTML attribute value or element content:
-// & < > and ". The single quote is left alone; every attribute this package
-// writes is double-quoted.
-func HTMLEscape(s string) string {
-	if strings.IndexAny(s, `&<>"`) < 0 {
-		return s
-	}
-	return string(AppendHTMLEscaped(make([]byte, 0, len(s)+16), s))
-}
-
-// AppendHTMLEscaped appends HTMLEscape(s) to dst.
+// AppendHTMLEscaped appends s escaped for an HTML attribute value or element
+// content: & < > and ". The single quote is left alone; every attribute this
+// package writes is double-quoted.
 func AppendHTMLEscaped(dst []byte, s string) []byte {
 	last := 0
 	for i := 0; i < len(s); i++ {

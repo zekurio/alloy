@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/zekurio/alloy/server/internal/db"
+	"github.com/zekurio/alloy/server/internal/httpx"
 )
 
 const (
@@ -143,7 +144,7 @@ func (s *Service) selectCached(ctx context.Context, where string, arg any) (*cac
 // attaching a game (SteamGridDB or custom) to a clip; a due refresh of a
 // SteamGridDB row starts in the background.
 func (s *Service) GetByID(ctx context.Context, id string) (*Ref, error) {
-	if !isUUID(id) {
+	if !httpx.IsUUID(id) {
 		return nil, nil
 	}
 	c, err := s.selectCached(ctx, `g.id = $1`, id)
@@ -158,7 +159,7 @@ func (s *Service) GetByID(ctx context.Context, id string) (*Ref, error) {
 func (s *Service) GetByIDs(ctx context.Context, ids []string) (map[string]Ref, error) {
 	valid := make([]string, 0, len(ids))
 	for _, id := range ids {
-		if isUUID(id) {
+		if httpx.IsUUID(id) {
 			valid = append(valid, id)
 		}
 	}
@@ -533,33 +534,9 @@ func (s *Service) recordRefreshFailure(ctx context.Context, gameID string, previ
 	return nil
 }
 
-// waitRefreshes blocks until every background refresh has finished (tests).
-func (s *Service) waitRefreshes() { s.refreshWG.Wait() }
-
 func equalPtr(a, b *string) bool {
 	if a == nil || b == nil {
 		return a == nil && b == nil
 	}
 	return *a == *b
-}
-
-// isUUID accepts the canonical 8-4-4-4-12 hex form in either case.
-func isUUID(s string) bool {
-	if len(s) != 36 {
-		return false
-	}
-	for i := 0; i < len(s); i++ {
-		ch := s[i]
-		switch i {
-		case 8, 13, 18, 23:
-			if ch != '-' {
-				return false
-			}
-		default:
-			if !(ch >= '0' && ch <= '9' || ch >= 'a' && ch <= 'f' || ch >= 'A' && ch <= 'F') {
-				return false
-			}
-		}
-	}
-	return true
 }

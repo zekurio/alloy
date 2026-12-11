@@ -177,7 +177,7 @@ func TestOAuthFirstAdmin(t *testing.T) {
 }
 
 func TestPendingLinkPayloadCompatibility(t *testing.T) {
-	// A pending link the legacy server stored.
+	// A pending link stored before an upgrade.
 	raw := json.RawMessage(`{"callbackURL":"https://a.example/x","profile":{"avatarUrl":null,` +
 		`"providerAccountId":"sub","role":"admin","storageQuotaBytes":1073741824,"usernameHint":"bob"}}`)
 	callback, p := pendingLinkFromPayload(raw)

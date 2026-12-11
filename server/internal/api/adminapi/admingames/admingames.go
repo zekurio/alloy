@@ -14,7 +14,6 @@ package admingames
 
 import (
 	"context"
-	"crypto/rand"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -83,9 +82,6 @@ var imageContentTypes = map[string]bool{
 	media.ContentTypePNG:  true,
 	media.ContentTypeWebP: true,
 }
-
-// IsImageContentType reports whether an upload may declare contentType.
-func IsImageContentType(contentType string) bool { return imageContentTypes[contentType] }
 
 // Standardised output per role. Hero and grid are cropped to a fixed frame;
 // logo and icon keep their aspect ratio and transparency.
@@ -219,12 +215,12 @@ type CustomGame struct {
 // insert adopts them, so an insert that fails, or a process that dies in
 // between, leaves only objects the ledger deletes.
 func (s *Store) Create(ctx context.Context, in CustomGame) (*games.ListItem, error) {
-	gameID := NewUUID()
-	attemptID := NewUUID()
+	gameID := httpx.NewUUID()
+	attemptID := httpx.NewUUID()
 	writes := make([]storage.ObjectRef, len(in.Assets))
 	uploaded := make([]games.UploadedAsset, len(in.Assets))
 	for i, asset := range in.Assets {
-		key, err := storage.VersionedAssetKey(gameID, storage.AssetRole(asset.Role), NewUUID())
+		key, err := storage.VersionedAssetKey(gameID, storage.AssetRole(asset.Role), httpx.NewUUID())
 		if err != nil {
 			return nil, err
 		}
@@ -269,7 +265,7 @@ func (s *Store) Create(ctx context.Context, in CustomGame) (*games.ListItem, err
 // the game's artwork lock itself. An unknown game is a 404, and the object
 // just written is then queued for deletion right away.
 func (s *Store) Upload(ctx context.Context, gameID string, asset *Prepared) (*games.ListItem, error) {
-	attemptID := NewUUID()
+	attemptID := httpx.NewUUID()
 	key, err := storage.VersionedAssetKey(gameID, storage.AssetRole(asset.Role), attemptID)
 	if err != nil {
 		return nil, err
@@ -337,13 +333,4 @@ func (s *Store) adminGame(ctx context.Context, gameID string) (*games.ListItem, 
 		return nil, fmt.Errorf("game %s did not persist", gameID)
 	}
 	return item, nil
-}
-
-// NewUUID returns a random (version 4) UUID.
-func NewUUID() string {
-	var b [16]byte
-	rand.Read(b[:]) //nolint:errcheck // never fails on supported platforms
-	b[6] = b[6]&0x0f | 0x40
-	b[8] = b[8]&0x3f | 0x80
-	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
 }

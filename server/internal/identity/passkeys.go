@@ -122,8 +122,8 @@ func scanStoredPasskey(row pgx.Row) (StoredPasskey, error) {
 	return p, nil
 }
 
-// decodeBase64URL reads the unpadded base64url the legacy server wrote
-// (Node's "base64url"), tolerating padding.
+// decodeBase64URL reads the unpadded base64url user_passkey rows hold,
+// tolerating padding.
 func decodeBase64URL(s string) ([]byte, error) {
 	return base64.RawURLEncoding.DecodeString(strings.TrimRight(s, "="))
 }
@@ -200,7 +200,7 @@ func (s *Service) RenamePasskey(ctx context.Context, userID, passkeyID string, n
 	if err != nil {
 		return Passkey{}, err
 	}
-	if !isUUID(passkeyID) {
+	if !httpx.IsUUID(passkeyID) {
 		return Passkey{}, httpx.NotFound("Passkey not found.")
 	}
 	p, err := scanPasskey(s.pool.QueryRow(ctx,

@@ -15,9 +15,9 @@ import (
 	"github.com/zekurio/alloy/server/internal/httpx"
 )
 
-// Username and display name limits. Lengths count UTF-16 code units, as the
-// legacy server's JavaScript String.length did, so a name that was valid
-// there stays valid here.
+// Username and display name limits. Lengths count UTF-16 code units, as
+// JavaScript's String.length does, so the names existing accounts hold stay
+// valid.
 const (
 	UsernameMinLength    = 1
 	UsernameMaxLength    = 24
@@ -33,8 +33,8 @@ var reservedUsernames = map[string]bool{"me": true, "search": true}
 
 // isJSWhitespace is the set String.prototype.trim removes: WhiteSpace and
 // LineTerminator in ECMAScript. It differs from unicode.IsSpace (U+0085 is
-// not trimmed, U+FEFF is), and names are trimmed exactly as before. Trimming
-// itself is httpx.JSTrim.
+// not trimmed, U+FEFF is); the names accounts already hold were trimmed this
+// way. Trimming itself is httpx.JSTrim.
 func isJSWhitespace(r rune) bool {
 	switch r {
 	case '\t', '\n', '\v', '\f', '\r', ' ', 0x00a0, 0x1680, 0x2028, 0x2029,
@@ -45,8 +45,8 @@ func isJSWhitespace(r rune) bool {
 }
 
 // hasControl reports control characters (Cc) and anything that is not valid
-// UTF-8, which stands in for the lone surrogates (Cs) the legacy server
-// refused: a decoded JSON string carries them as U+FFFD or invalid bytes.
+// UTF-8, which stands in for lone surrogates (Cs): a decoded JSON string
+// carries them as U+FFFD or invalid bytes.
 func hasControl(s string) bool {
 	if !utf8.ValidString(s) {
 		return true
@@ -139,7 +139,7 @@ func slugifyUsername(input string) string {
 	return slug
 }
 
-// stripCombining drops U+0300–U+036F, the block the legacy slug removed.
+// stripCombining drops the combining diacritical marks, U+0300–U+036F.
 func stripCombining(s string) string {
 	return strings.Map(func(r rune) rune {
 		if r >= 0x0300 && r <= 0x036f {
@@ -240,9 +240,8 @@ func firstFreeUsername(ctx context.Context, q db.Querier, candidates []string) (
 }
 
 // GenerateUniqueUsername picks a free username for a new account named after
-// an OIDC username claim. Like the legacy server it does not reserve the
-// name: a concurrent sign-up can still take it, and the insert then fails on
-// the unique index.
+// an OIDC username claim. It does not reserve the name: a concurrent sign-up
+// can still take it, and the insert then fails on the unique index.
 func GenerateUniqueUsername(ctx context.Context, q db.Querier, hint *string) (string, error) {
 	candidates := usernameCandidates(hint)
 	name, err := firstFreeUsername(ctx, q, candidates)

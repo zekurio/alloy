@@ -243,9 +243,9 @@ var errClipIDConflict = errors.New("clip id conflict")
 func (s *Service) Initiate(ctx context.Context, viewerID string, in *Initiate) (*InitiateResult, error) {
 	clipID := in.ClientClipID
 	if clipID == "" {
-		clipID = newUUID()
+		clipID = httpx.NewUUID()
 	}
-	uploadKey := StagedSourceKey(clipID, in.ContentType, newUUID())
+	uploadKey := StagedSourceKey(clipID, in.ContentType, httpx.NewUUID())
 
 	var result *InitiateResult
 	active, err := s.withAccountActive(viewerID, func() error {

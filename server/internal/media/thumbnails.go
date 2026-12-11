@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -16,37 +15,9 @@ var ThumbnailWidths = []int{320, 640, 1280}
 
 const thumbnailVariantQuality = 75
 
-var thumbnailVariantSuffix = regexp.MustCompile(`\.w(\d+)\.webp$`)
-
 // ThumbnailVariantKey is the storage key of one variant of a thumbnail.
 func ThumbnailVariantKey(thumbKey string, width int) string {
 	return thumbKey + ".w" + strconv.Itoa(width) + ".webp"
-}
-
-// ThumbnailVariantBase is the thumbnail a variant key was made from, and
-// false for any other key.
-func ThumbnailVariantBase(key string) (string, bool) {
-	match := thumbnailVariantSuffix.FindStringSubmatchIndex(key)
-	if match == nil {
-		return "", false
-	}
-	if _, ok := ParseThumbnailWidth(key[match[2]:match[3]]); !ok {
-		return "", false
-	}
-	return key[:match[0]], true
-}
-
-// ThumbnailVariantKeys lists the variant keys of a thumbnail; none for a
-// key that is itself a variant.
-func ThumbnailVariantKeys(thumbKey string) []string {
-	if _, ok := ThumbnailVariantBase(thumbKey); ok {
-		return nil
-	}
-	keys := make([]string, len(ThumbnailWidths))
-	for i, width := range ThumbnailWidths {
-		keys[i] = ThumbnailVariantKey(thumbKey, width)
-	}
-	return keys
 }
 
 // ParseThumbnailWidth accepts exactly the decimal spelling of a variant

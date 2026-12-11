@@ -29,8 +29,8 @@ const (
 )
 
 // RegistrationOptions is PublicKeyCredentialCreationOptionsJSON, shaped as
-// SimpleWebAuthn's generateRegistrationOptions returned it for the legacy
-// server's inputs. It is the `options` member of WebAuthnRegistrationOptions.
+// SimpleWebAuthn's generateRegistrationOptions returns it. It is the
+// `options` member of WebAuthnRegistrationOptions.
 type RegistrationOptions struct {
 	Challenge              string                 `json:"challenge"`
 	RP                     RelyingParty           `json:"rp"`

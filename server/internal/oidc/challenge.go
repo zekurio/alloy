@@ -33,13 +33,12 @@ type ChallengePayload struct {
 	CodeVerifier string `json:"codeVerifier,omitempty"`
 	Mode         Mode   `json:"mode"`
 	UserID       string `json:"userId,omitempty"`
-	// Nonce is the OIDC nonce, when the caller sends one. The legacy flow
-	// did not, so rows it wrote have none.
+	// Nonce is the OIDC nonce, when the caller sends one. Rows written
+	// before the flow sent one have none.
 	Nonce string `json:"nonce,omitempty"`
 }
 
-// Flow failures with messages from the legacy flow, for the oauth_error
-// parameter.
+// Flow failures, with their messages for the oauth_error parameter.
 var (
 	ErrStateMissing            = &Error{Stage: StageCallback, Message: "Missing OAuth state."}
 	ErrStateExpired            = &Error{Stage: StageCallback, Message: "OAuth sign-in expired. Try again."}

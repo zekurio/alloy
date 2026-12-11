@@ -804,7 +804,7 @@ func TestEndToEnd(t *testing.T) {
 		}
 		// A join out of order would put padding where the MP4 header
 		// belongs and fail processing. (Processing then remuxes the source
-		// to faststart, as the legacy server does, which drops the padding.)
+		// to faststart, which drops the padding.)
 		two := waitSettled(t, alice.c, created.ClipID)
 		if two.DurationMs == nil || *two.DurationMs < 2800 || len(two.Renditions) != 2 {
 			t.Fatalf("two-part clip after processing: %s duration %v", two.state(), deref(two.DurationMs))
@@ -834,7 +834,7 @@ func TestEndToEnd(t *testing.T) {
 		eventually(t, transcodeTimeout, "the broken clip to fail", func() (bool, string) {
 			failed = getClip(t, alice.c, failed.ID)
 			// A failed attempt is retried after 30 s × attempt, up to three
-			// attempts, as in the legacy server. Pull each retry forward.
+			// attempts. Pull each retry forward.
 			if failed.Status == "processing" && failed.FailureReason != nil {
 				if _, err := x.app.DB.Exec(context.Background(),
 					`update clip set encode_run_after = now() where id = $1 and encode_run_after > now()`, failed.ID); err != nil {

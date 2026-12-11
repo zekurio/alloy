@@ -57,8 +57,8 @@ func (s *Service) WithUploadActivity(_ context.Context, clipID string, fn func()
 // WithUploadActivityStopped runs fn holding the clip's upload gate
 // exclusively: it waits for part writes in flight and keeps new ones out.
 // Code that also stops media work takes that gate first, outside this one.
-// Waiting is not cancellable, like the legacy gate; ctx is accepted so the
-// method satisfies the media queue's and clip operations' interfaces.
+// Waiting is not cancellable; ctx is accepted so the method satisfies the
+// media queue's and clip operations' interfaces.
 func (s *Service) WithUploadActivityStopped(_ context.Context, clipID string, fn func() error) error {
 	l := s.activity.acquire(clipID)
 	defer s.activity.release(clipID, l)

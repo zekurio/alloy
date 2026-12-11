@@ -78,8 +78,7 @@ const (
 	msgNoKeys              = "error when selecting a JWT verification key, no applicable keys found"
 	msgManyKeys            = `error when selecting a JWT verification key, multiple applicable keys found, a "kid" JWT Header Parameter is required`
 	msgNoAlgConfig         = `missing client or server configuration to verify used JWT "alg" header parameter`
-	// Not in the legacy server, which read responses without a bound.
-	msgTooLarge = "OAuth provider response is too large."
+	msgTooLarge            = "OAuth provider response is too large."
 )
 
 // Error is a failed OIDC step. Message is safe to put in the oauth_error
@@ -114,7 +113,7 @@ func (e *Error) Timeout() bool { return errors.Is(e.Err, context.DeadlineExceede
 // PublicMessage is the message for the oauth_error redirect parameter: the
 // Error's Message, or GenericMessage for anything else. Callers check their
 // own error types (session, account linking, setup) before falling back to
-// this, as the legacy oauthErrorMessage did.
+// this.
 func PublicMessage(err error) string {
 	var e *Error
 	if errors.As(err, &e) && e.Message != "" {
@@ -131,8 +130,7 @@ func failf(stage Stage, msg string, format string, args ...any) *Error {
 	return &Error{Stage: stage, Message: msg, Err: fmt.Errorf(format, args...)}
 }
 
-// providerMessage formats an OAuth error the provider returned the way the
-// legacy server did.
+// providerMessage formats an OAuth error the provider returned.
 func providerMessage(prefix, code, description string, status int) string {
 	detail := code
 	if description != "" {
@@ -145,8 +143,7 @@ func providerMessage(prefix, code, description string, status int) string {
 }
 
 // requestFailure classifies a transport error. Timeouts and cancellations
-// get openid-client's messages; other network errors were TypeErrors there,
-// which the browser never saw, so they get the generic message.
+// get openid-client's messages; other network errors get the generic one.
 func requestFailure(stage Stage, parent context.Context, err error) *Error {
 	switch {
 	case parent.Err() != nil:

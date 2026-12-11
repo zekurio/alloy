@@ -49,7 +49,7 @@ func ResolveViewer(session *auth.SessionData, cookie string) Viewer {
 	if isLowerUUID(cookie) {
 		return Viewer{Key: "anon:" + cookie}
 	}
-	fresh := newUUID()
+	fresh := httpx.NewUUID()
 	return Viewer{Key: "anon:" + fresh, CookieToSet: fresh}
 }
 

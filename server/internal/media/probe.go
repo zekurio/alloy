@@ -78,9 +78,8 @@ func (t *Tools) probeInput(ctx context.Context, input []string) (*ProbeOutput, e
 	return parsed, nil
 }
 
-// parseProbeJSON reads ffprobe's JSON leniently, as the TypeScript schema
-// did: a field of the wrong type counts as absent rather than failing the
-// whole probe.
+// parseProbeJSON reads ffprobe's JSON leniently: a field of the wrong type
+// counts as absent rather than failing the whole probe.
 func parseProbeJSON(data []byte) (*ProbeOutput, bool) {
 	var top map[string]json.RawMessage
 	if err := json.Unmarshal(data, &top); err != nil || top == nil {
@@ -182,8 +181,7 @@ func (t *Tools) ProbeMedia(ctx context.Context, path string) (*MediaProbe, error
 	return mediaProbeFrom(probed)
 }
 
-// The error texts match the TypeScript server's: they end up in a clip's
-// user-visible failure reason.
+// The error texts end up in a clip's user-visible failure reason.
 func mediaProbeFrom(probed *ProbeOutput) (*MediaProbe, error) {
 	var video, audio *ProbeStream
 	for i := range probed.Streams {
@@ -319,8 +317,8 @@ func audioCodecString(s *ProbeStream) string {
 	return s.CodecName
 }
 
-// hexByte formats like the TypeScript toString(16).toUpperCase() padded to
-// two digits; values above 0xff keep all their digits.
+// hexByte formats v as upper-case hex padded to two digits; values above
+// 0xff keep all their digits.
 func hexByte(v int) string {
 	return fmt.Sprintf("%02X", v)
 }

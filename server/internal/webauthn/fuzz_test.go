@@ -21,7 +21,7 @@ func cborSeeds(f *testing.F) {
 }
 
 // FuzzCBOR checks the decoder and re-encoder never panic, and that
-// re-encoding is stable: what the legacy parser produced decodes to the same
+// re-encoding is stable: what the re-encoder produces decodes to the same
 // bytes again (except text, whose header tiny-cbor got wrong for non-ASCII).
 func FuzzCBOR(f *testing.F) {
 	cborSeeds(f)

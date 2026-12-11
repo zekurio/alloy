@@ -2,12 +2,8 @@ package identity
 
 import (
 	"context"
-	"crypto/rand"
 	"encoding/json"
-	"fmt"
-	"net/http"
 	"regexp"
-	"time"
 
 	"github.com/zekurio/alloy/server/internal/auth"
 	"github.com/zekurio/alloy/server/internal/config"
@@ -232,66 +228,4 @@ func (s *Service) PublicAuthConfig() PublicAuthConfig {
 		out.OIDC = &PublicOIDCConfig{DisplayName: oidc.DisplayName, AllowSignUp: oidc.AllowSignUp}
 	}
 	return out
-}
-
-// Anonymous viewer cookie.
-const (
-	ViewerCookie       = "alloy_viewer"
-	viewerCookieMaxAge = 365 * 24 * time.Hour
-)
-
-var viewerIDPattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
-
-// Viewer identifies whoever reads a public-ish resource, for view counting.
-type Viewer struct {
-	// Key is opaque and namespaced, fit for hashing into a cache key; a
-	// signed-in and an anonymous viewer never collide.
-	Key string
-	// UserID is "" for an anonymous viewer.
-	UserID string
-	// CookieToSet is a fresh anonymous id the handler stores with
-	// ViewerCookieFor, or "".
-	CookieToSet string
-}
-
-// ResolveViewer looks for a session first (of any account status), then the
-// anonymous cookie, and mints a fresh anonymous id when neither works. The
-// anonymous id is a bare random UUID, not signed: a client that drops the
-// cookie gets a fresh id anyway, so one that writes its own gains nothing.
-// Anything that is not a lower-case UUID gets a fresh id.
-func ResolveViewer(r *http.Request, sessions *auth.Sessions) (Viewer, error) {
-	data, err := sessions.Get(r)
-	if err != nil {
-		return Viewer{}, err
-	}
-	if data != nil {
-		return Viewer{Key: "user:" + data.User.ID, UserID: data.User.ID}, nil
-	}
-	if cookie, err := r.Cookie(ViewerCookie); err == nil && viewerIDPattern.MatchString(cookie.Value) {
-		return Viewer{Key: "anon:" + cookie.Value}, nil
-	}
-	fresh := randomUUID()
-	return Viewer{Key: "anon:" + fresh, CookieToSet: fresh}, nil
-}
-
-// ViewerCookieFor is the cookie that keeps an anonymous viewer id for a
-// year.
-func ViewerCookieFor(value string, secure bool) *http.Cookie {
-	return &http.Cookie{
-		Name:     ViewerCookie,
-		Value:    value,
-		Path:     "/",
-		MaxAge:   int(viewerCookieMaxAge / time.Second),
-		HttpOnly: true,
-		Secure:   secure,
-		SameSite: http.SameSiteLaxMode,
-	}
-}
-
-func randomUUID() string {
-	var b [16]byte
-	rand.Read(b[:]) //nolint:errcheck // never fails on supported platforms
-	b[6] = b[6]&0x0f | 0x40
-	b[8] = b[8]&0x3f | 0x80
-	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
 }

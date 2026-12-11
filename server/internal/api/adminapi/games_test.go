@@ -72,7 +72,7 @@ func TestUpdateAdminGame(t *testing.T) {
 		// The body is checked before the lookup.
 		{"invalid body, unknown game", "/api/v1/admin/games/" + unknownGame, map[string]any{"iconUrl": "nope"}, "iconUrl"},
 		{"malformed id", "/api/v1/admin/games/not-a-uuid", map[string]any{"name": "x"}, "gameId"},
-		// The path is checked before the body, as the legacy route did.
+		// The path is checked before the body.
 		{"invalid body, malformed id", "/api/v1/admin/games/not-a-uuid", map[string]any{"iconUrl": "nope"}, "gameId"},
 	}
 	for _, tc := range cases {
@@ -87,8 +87,8 @@ func TestUpdateAdminGame(t *testing.T) {
 	expectError(t, f.admin.Do(http.MethodPatch, "/api/v1/admin/games/"+unknownGame, map[string]any{"name": "x"}),
 		op, http.StatusNotFound, "not_found")
 
-	// Seconds are optional, as the TypeScript validator allowed, although
-	// the spec's date-time requires them; so this body skips the spec check.
+	// Seconds are optional, although the spec's date-time requires them; so
+	// this body skips the spec check.
 	item := adminGame(t, f.admin.Do(http.MethodPatch, path, map[string]any{
 		"name":        "  Beta  ",
 		"slug":        "Taken",

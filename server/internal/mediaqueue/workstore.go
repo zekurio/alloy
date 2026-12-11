@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/zekurio/alloy/server/internal/db"
+	"github.com/zekurio/alloy/server/internal/httpx"
 	"github.com/zekurio/alloy/server/internal/media"
 )
 
@@ -19,7 +20,7 @@ import (
 // ahead of background reconciliation (priority 90).
 const requestPriority = 10
 
-// RequestOptions are requestClipMedia's options.
+// RequestOptions are RequestClipMedia's options.
 type RequestOptions struct {
 	// Force runs the full pipeline even when the committed media is
 	// current.
@@ -40,7 +41,7 @@ type RequestOptions struct {
 // could race the worker's commit.
 func RequestClipMedia(ctx context.Context, q db.Querier, clipID string, opts RequestOptions) (bool, error) {
 	var u update
-	u.set("encode_request_id", newUUID())
+	u.set("encode_request_id", httpx.NewUUID())
 	force := u.arg(opts.Force)
 	priority := u.arg(requestPriority)
 	u.raw(`encode_request_force = case when encode_request_id is null then ` + force + `::bool else encode_request_force or ` + force + `::bool end,
@@ -67,38 +68,6 @@ func RequestClipMedia(ctx context.Context, q db.Querier, clipID string, opts Req
 		return false, fmt.Errorf("request clip media: %w", err)
 	}
 	return tag.RowsAffected() > 0, nil
-}
-
-// RequeueResult is requeueClipMedia's outcome.
-type RequeueResult int
-
-const (
-	// Requeued: the request was queued.
-	Requeued RequeueResult = iota
-	// RequeueActiveWork: the clip already has a request or a running lease.
-	RequeueActiveWork
-	// RequeueMissing: no such clip.
-	RequeueMissing
-)
-
-// RequeueClipMedia queues media work only for an idle clip, and tells a busy
-// clip from a missing one.
-func RequeueClipMedia(ctx context.Context, q db.Querier, clipID string, force bool) (RequeueResult, error) {
-	ok, err := RequestClipMedia(ctx, q, clipID, RequestOptions{Force: force, RequireIdle: true})
-	if err != nil {
-		return 0, err
-	}
-	if ok {
-		return Requeued, nil
-	}
-	var exists bool
-	if err := q.QueryRow(ctx, `select exists (select 1 from clip where id = $1)`, clipID).Scan(&exists); err != nil {
-		return 0, fmt.Errorf("requeue clip media: %w", err)
-	}
-	if exists {
-		return RequeueActiveWork, nil
-	}
-	return RequeueMissing, nil
 }
 
 // heartbeatClipMedia renews the lease; false when the run lost it.

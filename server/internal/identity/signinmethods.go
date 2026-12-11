@@ -159,7 +159,7 @@ func (s *Service) DeletePasskey(ctx context.Context, userID, passkeyID string) e
 	return s.removeSignInMethod(ctx, userID, passkeyID, "",
 		"Add another sign-in method before removing this passkey.", "Passkey not found.",
 		func(tx pgx.Tx) (bool, error) {
-			if !isUUID(passkeyID) {
+			if !httpx.IsUUID(passkeyID) {
 				return false, nil
 			}
 			tag, err := tx.Exec(ctx, `delete from user_passkey where id = $1 and user_id = $2`, passkeyID, userID)

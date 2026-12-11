@@ -10,8 +10,6 @@ package accounts
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"log/slog"
 	"os"
 
@@ -27,10 +25,9 @@ import (
 // ClipDeleter deletes one clip the way a single clip delete does: media work
 // and uploads on it are stopped first, the row goes, every stored object is
 // queued for deletion and a remove event reaches the author's queue stream.
-// It mirrors the legacy deleteClipRowAndAssets(row) with no options; only the
-// row's id was ever read. It reports false when the clip was already gone,
-// which counts as deleted. It must not be called with a user row locked:
-// stopping media work may wait.
+// It reports false when the clip was already gone, which counts as deleted.
+// It must not be called with a user row locked: stopping media work may
+// wait.
 //
 // The upload service holds the one clip deletion
 // (uploads.Service.DeleteClipRowAndAssets with zero DeleteOptions); the
@@ -116,22 +113,3 @@ func New(opts Options) *Service {
 
 // Deletions is the process-wide account-deletion state.
 func (s *Service) Deletions() *DeletionState { return s.deletions }
-
-// randomUUID returns a version 4 UUID.
-func randomUUID() string {
-	var b [16]byte
-	rand.Read(b[:]) //nolint:errcheck // crypto/rand never fails on supported platforms
-	b[6] = b[6]&0x0f | 0x40
-	b[8] = b[8]&0x3f | 0x80
-	var out [36]byte
-	hex.Encode(out[0:8], b[0:4])
-	out[8] = '-'
-	hex.Encode(out[9:13], b[4:6])
-	out[13] = '-'
-	hex.Encode(out[14:18], b[6:8])
-	out[18] = '-'
-	hex.Encode(out[19:23], b[8:10])
-	out[23] = '-'
-	hex.Encode(out[24:], b[10:])
-	return string(out[:])
-}

@@ -439,3 +439,12 @@ func TestWriteClipsArchiveStops(t *testing.T) {
 		t.Fatal("cancelled archive did not stop")
 	}
 }
+
+func (s *DeletionState) joined(userID string) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if run := s.active[userID]; run != nil {
+		return run.joined
+	}
+	return 0
+}

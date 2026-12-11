@@ -451,9 +451,9 @@ var visibleVideoClips = func() string {
 
 // searchLocalGames matches games by name, slug or any visible clip's
 // game-name snapshot. Counting happens after the match, so a game found
-// only through snapshots counts the clips whose snapshot matched, as the
-// legacy query did: a game whose name or slug matches counts all its
-// visible clips, any other game the visible clips whose snapshot matches.
+// only through snapshots counts the clips whose snapshot matched: a game
+// whose name or slug matches counts all its visible clips, any other game
+// the visible clips whose snapshot matches.
 //
 // The statement computes those two cases apart, because the OR across game
 // and clip columns would read every clip. Matching games are counted one
@@ -568,9 +568,8 @@ func (s *Service) searchSteamGridDBGames(ctx context.Context, q string, limit in
 		return nil, nil
 	}
 	// The refs come through the catalogue rather than the count query so a
-	// hit whose 7-day refresh is due starts one in the background, as the
-	// legacy search did. It costs a statement only when SteamGridDB found
-	// games with visible clips.
+	// hit whose 7-day refresh is due starts one in the background. It costs
+	// a statement only when SteamGridDB found games with visible clips.
 	refs, err := s.games.GetByIDs(ctx, gameIDs)
 	if err != nil {
 		return nil, err

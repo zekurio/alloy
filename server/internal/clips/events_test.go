@@ -201,3 +201,7 @@ func TestHubPublishUpsert(t *testing.T) {
 	default:
 	}
 }
+
+// Lagged reports whether the hub dropped this subscription for falling
+// behind.
+func (s *Subscription) Lagged() bool { return s.lagged.Load() }

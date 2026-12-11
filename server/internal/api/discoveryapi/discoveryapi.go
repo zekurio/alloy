@@ -87,9 +87,8 @@ func New(d Deps) *API {
 
 // Register adds every discovery operation to r.
 func (a *API) Register(r *httpx.Router) {
-	// The instance-wide browse gate runs before any session requirement, as
-	// the legacy middleware did, so a disabled session on a gated instance
-	// gets 401 from the gate.
+	// The instance-wide browse gate runs before any session requirement, so
+	// a disabled session on a gated instance gets 401 from the gate.
 	gate := a.sessions.BrowseGate(a.config.RequireAuthToBrowse)
 	public := httpx.Use(gate)
 	signedIn := httpx.Use(gate, a.sessions.Require())
@@ -241,7 +240,7 @@ func (a *API) listTagClips(w http.ResponseWriter, r *http.Request) error {
 	limit := q.Limit(50, 100)
 	rawCursor := q.String("cursor", "")
 	// Path validation, then query validation, then the 404 for a tag with
-	// nothing usable left, in the legacy order.
+	// nothing usable left.
 	raw := r.PathValue("tag")
 	if err := tagLength(raw); err != nil {
 		return err

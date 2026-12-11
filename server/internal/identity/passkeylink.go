@@ -110,7 +110,7 @@ func (s *Service) CreateAccountPasskeyLink(ctx context.Context, userID string) (
 		return AdminPasskeyLink{}, PasskeysDisabled(PasskeySignInDisabled)
 	}
 	exists := false
-	if isUUID(userID) {
+	if httpx.IsUUID(userID) {
 		if err := s.pool.QueryRow(ctx,
 			`select exists (select 1 from "user" where id = $1)`, userID).Scan(&exists); err != nil {
 			return AdminPasskeyLink{}, err

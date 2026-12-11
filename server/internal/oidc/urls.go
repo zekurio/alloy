@@ -7,10 +7,9 @@ import (
 )
 
 // parseURL parses an absolute URL and normalises it the way the WHATWG URL
-// parser (which the legacy server compared and serialised URLs with) does
-// for http and https: lowercase scheme and host, no default port, "/" for an
-// empty path. It is an approximation: IDN hosts are not punycoded and Go's
-// path escaping is kept.
+// parser does for http and https: lowercase scheme and host, no default
+// port, "/" for an empty path. It is an approximation: IDN hosts are not
+// punycoded and Go's path escaping is kept.
 func parseURL(raw string) (*url.URL, error) {
 	raw = strings.TrimFunc(raw, func(r rune) bool { return r <= 0x20 })
 	raw = strings.NewReplacer("\t", "", "\n", "", "\r", "").Replace(raw)

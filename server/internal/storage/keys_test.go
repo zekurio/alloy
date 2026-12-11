@@ -27,9 +27,7 @@ func TestKeyShapes(t *testing.T) {
 	if got := UserAssetURL("k.webp", at); got != "/api/v1/assets/users/k.webp?v=loyw3v28" {
 		t.Errorf("UserAssetURL = %q", got)
 	}
-	if got := GameAssetURL("k.webp", at); !strings.HasPrefix(got, GameAssetPathPrefix+"k.webp?v=") {
-		t.Errorf("GameAssetURL = %q", got)
-	}
+
 }
 
 func TestThumbnailVariants(t *testing.T) {

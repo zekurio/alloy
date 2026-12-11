@@ -204,9 +204,9 @@ func applyMigrations(ctx context.Context, conn *pgx.Conn) error {
 
 	applied := 0
 	for _, entry := range journal.Entries {
-		// The seed is a database as the last TypeScript server left it, at
-		// migration 0003 with its asset URLs. Each run's server migrates
-		// its clone from there, as an upgraded instance does.
+		// The seed is a database as release 0.1.8 left it, at migration 0003
+		// with its asset URLs. Each run's server migrates its clone from
+		// there, as an upgraded instance does.
 		if entry.Idx > 3 {
 			continue
 		}

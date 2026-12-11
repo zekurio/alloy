@@ -272,9 +272,6 @@ func (s *Store) PasskeyEnabled() bool { return s.current().values.Auth.PasskeyEn
 // RequireAuthToBrowse reports whether browsing needs an active session.
 func (s *Store) RequireAuthToBrowse() bool { return s.current().values.Auth.RequireAuthToBrowse }
 
-// Auth returns the sign-in settings.
-func (s *Store) Auth() Auth { return s.current().values.Auth }
-
 // OIDC returns a copy of the provider settings.
 func (s *Store) OIDC() OIDC { return s.current().values.OIDC.Clone() }
 
@@ -295,17 +292,6 @@ func (s *Store) OIDCUsable() bool {
 	return snap.values.OIDC.Enabled && (snap.savedSecret != "" || s.envSecret != "")
 }
 
-// OIDCClientSecretSource says where the secret in use comes from.
-func (s *Store) OIDCClientSecretSource() SecretSource {
-	if s.current().savedSecret != "" {
-		return SecretFromSettings
-	}
-	if s.envSecret != "" {
-		return SecretFromEnvironment
-	}
-	return SecretNone
-}
-
 // Appearance returns a copy of the appearance settings.
 func (s *Store) Appearance() Appearance { return s.current().values.Appearance.Clone() }
 
@@ -317,16 +303,6 @@ func (s *Store) UploadLimits() UploadLimits { return s.current().values.UploadLi
 
 // Limits returns a copy of the account and upload-ticket limits.
 func (s *Store) Limits() Limits { return s.current().values.Limits.Clone() }
-
-// Values returns a copy of every section.
-func (s *Store) Values() Values { return s.current().values.Clone() }
-
-// Defaults returns a copy of what every section resolves to without saved
-// values.
-func (s *Store) Defaults() Values { return s.defaults.Clone() }
-
-// Storage returns the deploy-time storage roots.
-func (s *Store) Storage() Storage { return s.storage }
 
 // SetupComplete reports whether the first admin exists.
 func (s *Store) SetupComplete() bool { return s.setup.Load() }

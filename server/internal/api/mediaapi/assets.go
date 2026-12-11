@@ -25,7 +25,7 @@ func (a *API) getGameAsset(w http.ResponseWriter, r *http.Request) error {
 // serveImmutableAsset serves an uploaded avatar, banner or game artwork.
 // Every upload writes a new key, so the bytes behind a key never change: no
 // database lookup, only the key's shape and the file. The ETag covers size
-// and mtime as well as the key, matching the legacy validator.
+// and mtime as well as the key.
 func (a *API) serveImmutableAsset(w http.ResponseWriter, r *http.Request, roles []string) error {
 	key := r.PathValue("key")
 	if !validAssetKey(key, roles) {
@@ -75,7 +75,7 @@ func assetMissing(err error) error {
 }
 
 // assetETag is `"<base64url of '<key>:<size>:<mtime ms>'>"`, without
-// padding, as Node's Buffer#toString("base64url") wrote it.
+// padding.
 func assetETag(key string, info storage.Info) string {
 	raw := key + ":" + strconv.FormatInt(info.Size, 10) + ":" + strconv.FormatInt(info.ModTime.UnixMilli(), 10)
 	return `"` + base64.RawURLEncoding.EncodeToString([]byte(raw)) + `"`

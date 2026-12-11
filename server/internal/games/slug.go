@@ -38,8 +38,7 @@ func Slug(name string) string {
 			dash = true
 		}
 	}
-	// Cut before trimming, as the legacy server did, so a cut that ends in a
-	// dash loses it.
+	// Cut before trimming, so a cut that ends in a dash loses it.
 	slug := b.String()
 	if len(slug) > slugMaxLen {
 		slug = slug[:slugMaxLen]

@@ -239,25 +239,3 @@ func (s *Store) AccessRendition(ctx context.Context, clipID, name string, viewer
 		Name: *r.Name, OG: *r.OG, Height: *r.Height, Width: *r.Width, FPS: *r.FPS, Key: *r.Key, Codecs: *r.Codecs,
 	}, nil
 }
-
-// Renditions returns a clip's committed renditions, highest tier first
-// (height, then fps, then name for a stable order).
-func Renditions(ctx context.Context, q db.Querier, clipID string) ([]MediaRendition, error) {
-	rows, err := q.Query(ctx,
-		`select name, is_og, height, width, fps, storage_key, codecs
-		 from clip_rendition where clip_id = $1
-		 order by height desc, fps desc, name`, clipID)
-	if err != nil {
-		return nil, fmt.Errorf("list renditions of %s: %w", clipID, err)
-	}
-	defer rows.Close()
-	var out []MediaRendition
-	for rows.Next() {
-		var r MediaRendition
-		if err := rows.Scan(&r.Name, &r.OG, &r.Height, &r.Width, &r.FPS, &r.Key, &r.Codecs); err != nil {
-			return nil, err
-		}
-		out = append(out, r)
-	}
-	return out, rows.Err()
-}

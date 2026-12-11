@@ -12,6 +12,7 @@ import (
 	"github.com/zekurio/alloy/server/internal/db"
 	"github.com/zekurio/alloy/server/internal/httpx"
 	"github.com/zekurio/alloy/server/internal/media"
+	"github.com/zekurio/alloy/server/internal/storage"
 )
 
 func TestVideoToReady(t *testing.T) {
@@ -253,7 +254,7 @@ func TestAbortDuringEncodeLeavesNoOrphans(t *testing.T) {
 	for _, key := range s.RenditionKeys {
 		want[key] = true
 	}
-	for _, key := range media.ThumbnailVariantKeys(*s.ThumbKey) {
+	for _, key := range storage.ThumbnailVariantKeys(*s.ThumbKey) {
 		want[key] = true
 	}
 	got := f.storedFiles(id)

@@ -185,7 +185,7 @@ func (s *Service) ListCreators(ctx context.Context, gameID, media string, limit 
 	if gameID == UncategorisedID {
 		gameCondition = `c.game_id is null`
 		args = args[:1]
-	} else if !isUUID(gameID) {
+	} else if !httpx.IsUUID(gameID) {
 		return []Creator{}, nil
 	}
 	rows, err := s.pool.Query(ctx,
@@ -256,7 +256,7 @@ var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 // includePrivate (the owner or an admin) counts private and unlisted ones
 // too. more reports whether anything follows the page.
 func (s *Service) UserGames(ctx context.Context, userID string, includePrivate bool, offset, limit int) (items []ProfileGame, more bool, err error) {
-	if !isUUID(userID) {
+	if !httpx.IsUUID(userID) {
 		return []ProfileGame{}, false, nil
 	}
 	privacy := ` and c.privacy = 'public'`
@@ -324,7 +324,7 @@ func (s *Service) ListAdmin(ctx context.Context) ([]ListItem, error) {
 
 // AdminGame is one game as the admin list shows it, or nil.
 func (s *Service) AdminGame(ctx context.Context, q db.Querier, gameID string) (*ListItem, error) {
-	if !isUUID(gameID) {
+	if !httpx.IsUUID(gameID) {
 		return nil, nil
 	}
 	rows, err := q.Query(ctx,

@@ -227,8 +227,7 @@ func (q *Queue) Stop() {
 // that requested media work commits.
 func (q *Queue) Wake() { q.scheduler.Wake() }
 
-// WakeClipMediaWorker is Wake under its legacy name, for callers that
-// declare it so.
+// WakeClipMediaWorker is Wake under the name internal/clipops declares.
 func (q *Queue) WakeClipMediaWorker() { q.Wake() }
 
 // RequestClipMedia is the package function RequestClipMedia as a method, in

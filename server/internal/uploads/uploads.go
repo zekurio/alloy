@@ -11,8 +11,6 @@ package uploads
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"log/slog"
 
 	"github.com/jackc/pgx/v5"
@@ -26,8 +24,7 @@ import (
 )
 
 // MediaQueue is the part of the media queue (internal/mediaqueue) the upload
-// lifecycle calls into. The method names and parameters mirror the legacy
-// functions requestClipMedia, wakeClipMediaWorker and withClipMediaStopped.
+// lifecycle calls into.
 type MediaQueue interface {
 	// RequestClipMedia records a durable media request for the clip inside
 	// tx, the transaction that moves it to processing. It reports whether
@@ -42,9 +39,9 @@ type MediaQueue interface {
 }
 
 // AccountDeletionState coordinates short account mutations with account
-// deletion (legacy accountDeletionState). WithInactive runs operation unless
-// the user's account is being deleted, in which case it returns false
-// without running it; a deletion that starts meanwhile waits for operation.
+// deletion. WithInactive runs operation unless the user's account is being
+// deleted, in which case it returns false without running it; a deletion
+// that starts meanwhile waits for operation.
 type AccountDeletionState interface {
 	WithInactive(userID string, operation func() error) (bool, error)
 }
@@ -130,25 +127,6 @@ func (s *Service) withClipLocks(ctx context.Context, clipID string, fn func() er
 	return s.media.WithClipMediaStopped(ctx, clipID, func() error {
 		return s.WithUploadActivityStopped(ctx, clipID, fn)
 	})
-}
-
-// newUUID returns a random (version 4) uuid in its lowercase canonical form.
-func newUUID() string {
-	var b [16]byte
-	rand.Read(b[:]) //nolint:errcheck
-	b[6] = b[6]&0x0f | 0x40
-	b[8] = b[8]&0x3f | 0x80
-	var out [36]byte
-	hex.Encode(out[0:8], b[0:4])
-	out[8] = '-'
-	hex.Encode(out[9:13], b[4:6])
-	out[13] = '-'
-	hex.Encode(out[14:18], b[6:8])
-	out[18] = '-'
-	hex.Encode(out[19:23], b[8:10])
-	out[23] = '-'
-	hex.Encode(out[24:], b[10:])
-	return string(out[:])
 }
 
 // UploadLimits are the admin's current upload limits, which the createClip

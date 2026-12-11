@@ -20,6 +20,7 @@ import (
 	"github.com/santhosh-tekuri/jsonschema/v6"
 	"go.yaml.in/yaml/v3"
 
+	"github.com/zekurio/alloy/server/internal/httpx"
 	"github.com/zekurio/alloy/server/internal/logx"
 	"github.com/zekurio/alloy/server/internal/testutil"
 	"github.com/zekurio/alloy/server/internal/work"
@@ -116,7 +117,7 @@ func seedClip(t *testing.T, pool *pgxpool.Pool, seed clipSeed) clipFixture {
 	f := clipFixture{AuthorID: author.ID, AuthorUsername: author.Username}
 	var gameID, gameName *string
 	if !seed.noGame {
-		f.GameSlug = "deep-rock-" + strings.ToLower(newUUID()[:8])
+		f.GameSlug = "deep-rock-" + strings.ToLower(httpx.NewUUID()[:8])
 		var id string
 		if err := pool.QueryRow(ctx, `
 			insert into game (source, name, slug) values ('custom', 'Deep Rock', $1)
@@ -128,7 +129,7 @@ func seedClip(t *testing.T, pool *pgxpool.Pool, seed clipSeed) clipFixture {
 	}
 	var thumb *string
 	if !seed.noThumb {
-		key := "thumbs/" + newUUID() + ".jpg"
+		key := "thumbs/" + httpx.NewUUID() + ".jpg"
 		thumb = &key
 	}
 	published := time.Date(2026, 2, 28, 10, 0, 0, 0, time.UTC)

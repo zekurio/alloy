@@ -372,16 +372,12 @@ func TestPrewriteReservation(t *testing.T) {
 
 	// While the write is fenced the reservation is deferred, whatever the
 	// database says.
-	err := s.WithWriteActivity(NamespaceAssets, strings.ToUpper(key), func() error {
-		if !s.WriteActive(NamespaceAssets, key) {
-			t.Error("fence not visible")
-		}
-		runOnce(t, s)
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
+	end := s.beginWrite(NamespaceAssets, strings.ToUpper(key))
+	if !s.WriteActive(NamespaceAssets, key) {
+		t.Error("fence not visible")
 	}
+	runOnce(t, s)
+	end()
 	if s.WriteActive(NamespaceAssets, key) {
 		t.Fatal("fence outlives the write")
 	}

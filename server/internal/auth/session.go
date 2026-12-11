@@ -358,10 +358,3 @@ func (s *Sessions) DeleteForUser(ctx context.Context, userID, sessionID string) 
 		`delete from auth_session where id = $1 and user_id = $2`, sessionID, userID)
 	return tag.RowsAffected() > 0, err
 }
-
-// PruneExpired deletes sessions past their idle deadline. Lookups already
-// ignore them; this only reclaims the rows.
-func (s *Sessions) PruneExpired(ctx context.Context) (int64, error) {
-	tag, err := s.pool.Exec(ctx, `delete from auth_session where expires_at <= $1`, s.now())
-	return tag.RowsAffected(), err
-}

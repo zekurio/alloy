@@ -9,9 +9,8 @@ import (
 
 // decodeBase64URL decodes base64url with or without padding.
 //
-// The legacy decoder (@hexagon/base64) never failed: characters outside the
-// alphabet decoded as zero bits and a stray length was truncated. Browsers
-// send canonical unpadded base64url, so anything else is refused here.
+// Browsers send canonical unpadded base64url, so characters outside the
+// alphabet and stray lengths are refused.
 func decodeBase64URL(s string) ([]byte, bool) {
 	trimmed := strings.TrimRight(s, "=")
 	if len(s)-len(trimmed) > 2 {
@@ -39,8 +38,8 @@ func isBase64URL(s string) bool {
 func encodeBase64URL(b []byte) string { return base64.RawURLEncoding.EncodeToString(b) }
 
 // clientData holds the clientDataJSON members the verifier reads. Each is
-// kept raw so the checks can follow JavaScript's typeof and truthiness, as
-// the legacy code read them off JSON.parse output.
+// kept raw so the checks can follow JavaScript's typeof and truthiness on
+// JSON.parse output, which is how SimpleWebAuthn reads them.
 type clientData struct {
 	typ          json.RawMessage
 	challenge    json.RawMessage

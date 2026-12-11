@@ -34,7 +34,7 @@ func (s *Service) DismissFromQueue(ctx context.Context, authorID, clipID string)
 // for a clip that does not exist, is a 409.
 func (s *Service) Reannounce(ctx context.Context, clipID string) error {
 	claimed, err := s.webhooks.ClaimClipPublishedDeliveries(ctx, s.pool, clipID,
-		"clip.reannounce:"+clipID+":"+newUUID())
+		"clip.reannounce:"+clipID+":"+httpx.NewUUID())
 	if err != nil {
 		return fmt.Errorf("claim clip.published deliveries: %w", err)
 	}

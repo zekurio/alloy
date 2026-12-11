@@ -43,12 +43,11 @@ func ChallengeContext(publicServerURL, requestOrigin string, trustedOrigins []st
 	return Context{Origin: origin, RPID: rpID}, nil
 }
 
-// normalizeOrigin ports @alloy/env normalizeOrigin: the URL without path,
-// query and fragment, and without a trailing slash. Like the WHATWG URL
-// serializer it lower-cases scheme and host and drops a default port. It
-// keeps user info, as the legacy function did, so such a value never
-// matches a trusted origin. Unlike WHATWG URL it does not apply IDNA or
-// rewrite shorthand IPv4 hosts.
+// normalizeOrigin returns the URL without path, query and fragment, and
+// without a trailing slash. Like the WHATWG URL serializer it lower-cases
+// scheme and host and drops a default port. It keeps user info, so such a
+// value never matches a trusted origin. Unlike WHATWG URL it does not apply
+// IDNA or rewrite shorthand IPv4 hosts.
 func normalizeOrigin(raw string) (string, bool) {
 	u, err := url.Parse(raw)
 	if err != nil || u.Scheme == "" {
@@ -127,8 +126,8 @@ func isSpecialHostname(hostname string) bool {
 	return isLoopbackHostname(hostname) || isIPHostname(hostname)
 }
 
-// isLoopbackHostname ports the TypeScript @alloy/env isLoopbackHostname,
-// which differs slightly from the Go env package's.
+// isLoopbackHostname differs slightly from the env package's. It stays as it
+// is: existing passkeys are bound to the RP IDs these rules chose.
 func isLoopbackHostname(hostname string) bool {
 	if hostname == "localhost" || hostname == "[::1]" || hostname == "::1" || strings.HasSuffix(hostname, ".localhost") {
 		return true

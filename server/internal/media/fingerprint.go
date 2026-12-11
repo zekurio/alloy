@@ -53,8 +53,9 @@ type fingerprint struct {
 
 // EncodeFingerprint summarises everything that shapes a clip's encoded
 // media. A stored fingerprint that differs from the current one means the
-// renditions are stale. The JSON is byte-identical to the TypeScript
-// server's, so fingerprints stored before the port still compare equal.
+// renditions are stale. The JSON must not change byte for byte: clips
+// encoded by earlier releases store its fingerprint and must still compare
+// equal.
 func EncodeFingerprint(s Settings, facts FingerprintFacts) string {
 	fp := fingerprint{Quality: s.Quality, AudioBitrate: s.AudioBitrateKbps, Steps: []fingerprintStep{}}
 	if facts.TrimStartMs != nil && facts.TrimEndMs != nil {

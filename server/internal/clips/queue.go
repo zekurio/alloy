@@ -66,7 +66,7 @@ func (r *queueRow) value() QueueClip {
 // recent history. One statement, so both parts read one snapshot.
 func QueueSnapshot(ctx context.Context, q db.Querier, authorID string) ([]QueueClip, error) {
 	// Active rows count toward the 50 recent rows before they are dropped
-	// from that part as repeats, as the two separate legacy queries did.
+	// from that part as repeats.
 	rows, err := q.Query(ctx, `
 		select `+queueColumns+` from (
 			select c.id, 0 as part from clip c

@@ -112,9 +112,7 @@ const maxLineBytes = 16 * 1024
 // SIGKILL after KillGrace. The child is always waited for, so no path leaves
 // a zombie.
 //
-// The child inherits the server's environment unchanged. (The TypeScript
-// server stripped a jemalloc LD_PRELOAD meant only for Node; the Go binary
-// sets none.)
+// The child inherits the server's environment unchanged.
 func Run(ctx context.Context, p Process) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -193,9 +191,8 @@ var errProcessTimeout = errors.New("process timed out")
 
 // lineWriter splits a byte stream into lines for a callback.
 type lineWriter struct {
-	onLine    func(string)
-	buf       []byte
-	truncated bool
+	onLine func(string)
+	buf    []byte
 }
 
 func newLineWriter(onLine func(string)) *lineWriter {

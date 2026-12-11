@@ -51,7 +51,7 @@ type update struct {
 	tags        []string
 }
 
-// validate applies the legacy UpdateBody rules: title trimmed to 1..100,
+// validate applies the UpdateBody rules: title trimmed to 1..100,
 // description trimmed to at most 2000 with "" meaning null, gameId a UUID
 // or null, privacy one of the three values, mentions UUIDs (lowercased),
 // and at most 10 raw tags of at most 51 characters. Raw tags are only
@@ -266,8 +266,8 @@ func replaceTags(ctx context.Context, tx pgx.Tx, clipID string, tags []string) e
 	return nil
 }
 
-// errNotPersisted is the legacy "Clip update did not persist": the clip
-// vanished between a committed change and the response read.
+// errNotPersisted means the clip vanished between a committed change and the
+// response read.
 var errNotPersisted = errors.New("clip update did not persist")
 
 // loadUpdated reads the clip for the owner's response after a change.

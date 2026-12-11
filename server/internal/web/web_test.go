@@ -327,8 +327,8 @@ func TestEncodingNegotiation(t *testing.T) {
 		t.Errorf("img.png Vary %q", got)
 	}
 
-	// A variant is not served on its own (the legacy quirk is dropped), but
-	// a .gz without a precompressible base is an ordinary file.
+	// A variant is not served on its own, but a .gz without a
+	// precompressible base is an ordinary file.
 	assertNotFound(t, "direct .br", f.do(t, "GET", "/assets/app-abc123.js.br"))
 	assertNotFound(t, "direct .gz", f.do(t, "GET", "/assets/style-1.css.gz"))
 	// In the build root only the fixed files are served; anything else is
@@ -513,15 +513,14 @@ func TestShell(t *testing.T) {
 	// /health exactly, without a health route, is the plain 404.
 	req := httptest.NewRequest("GET", "/health", nil)
 	rec := httptest.NewRecorder()
-	f.web.ServeHTTP(rec, req)
-	if rec.Code != 404 || rec.Body.String() != "404 Not Found" {
+	if err := f.web.Serve(rec, req); err != nil || rec.Code != 404 || rec.Body.String() != "404 Not Found" {
 		t.Errorf("/health without route: %d %q", rec.Code, rec.Body.String())
 	}
 }
 
 func TestClipHead(t *testing.T) {
 	f := newFixture(t)
-	wantHead := linkpreview.Head(visibleClip, "https://alloy.example")
+	wantHead := string(linkpreview.AppendHead(nil, visibleClip, "https://alloy.example"))
 	for _, path := range []string{
 		"/games/cs2/clips/" + visibleID,
 		"/games/other-slug/clips/" + visibleID + "/",
@@ -730,7 +729,7 @@ func TestAcceptedEncodings(t *testing.T) {
 		"br":                  {true, false},
 		"gzip, br":            {true, true},
 		" Gzip;q=0.5 ,BR;q=1": {true, true},
-		// The coding is not trimmed before ';', as in the legacy parser.
+		// The coding is not trimmed before ';'.
 		"gzip ;q=1, br":  {true, false},
 		"br;q=0":         {false, false},
 		"br;q=0.000":     {false, false},

@@ -13,12 +13,12 @@ import (
 	"github.com/zekurio/alloy/server/internal/storage"
 )
 
-// SyncOAuthAvatar copies a provider avatar to an account that has none
-// (legacy syncOAuthAvatar). It skips an account that already has an avatar,
-// downloads the URL through the SSRF-guarded fetcher (at most the avatar
-// upload limit), and stores it like an upload, conditional on the account
-// still having no avatar at the revision read first, so an avatar the user
-// uploaded meanwhile is never overwritten.
+// SyncOAuthAvatar copies a provider avatar to an account that has none. It
+// skips an account that already has an avatar, downloads the URL through the
+// SSRF-guarded fetcher (at most the avatar upload limit), and stores it like
+// an upload, conditional on the account still having no avatar at the
+// revision read first, so an avatar the user uploaded meanwhile is never
+// overwritten.
 //
 // A non-public address and an image that is not JPEG, PNG or WebP are
 // skipped and logged, not errors. Any other failure is returned; the

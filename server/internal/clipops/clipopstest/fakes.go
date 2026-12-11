@@ -23,8 +23,8 @@ type MediaRequest struct {
 }
 
 // Media is a MediaQueue that records a request on the clip row the way the
-// legacy requestClipMedia does (request id set, progress and stage reset
-// when no run holds the clip), and counts wakes and stops.
+// media queue does (request id set, progress and stage reset when no run
+// holds the clip), and counts wakes and stops.
 type Media struct {
 	mu       sync.Mutex
 	Requests []MediaRequest

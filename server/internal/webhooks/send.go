@@ -198,8 +198,8 @@ func (s *Sender) Send(ctx context.Context, target Target, msg Message) Result {
 		return Result{Error: requestError(reqCtx, err, s.timeout)}
 	}
 	defer res.Body.Close()
-	// A body that fails mid-read counts as unreadable, as in the legacy
-	// server, not as a failed request: the status line already arrived.
+	// A body that fails mid-read counts as unreadable, not as a failed
+	// request: the status line already arrived.
 	data, readErr := io.ReadAll(io.LimitReader(res.Body, maxResponseBytes))
 	if readErr != nil {
 		data = nil

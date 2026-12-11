@@ -11,8 +11,8 @@ import (
 	"github.com/zekurio/alloy/server/internal/storage"
 )
 
-// DeleteOptions are the extra checks of scheduled deletions (legacy
-// DeleteClipRowOptions). The zero value deletes unconditionally.
+// DeleteOptions are the extra checks of scheduled deletions. The zero value
+// deletes unconditionally.
 type DeleteOptions struct {
 	// ExpectedStatus, when set, re-checks scheduler ownership after taking
 	// the row lock: a clip in another status is left alone.

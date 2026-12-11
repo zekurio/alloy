@@ -23,8 +23,8 @@ type authenticatorData struct {
 	// Present only with the attested-credential-data flag.
 	aaguid       []byte
 	credentialID []byte
-	// publicKey is the credential public key as the legacy parser produced
-	// it: decoded and re-encoded, so it may differ from the input bytes.
+	// publicKey is the credential public key decoded and re-encoded, so it
+	// may differ from the input bytes.
 	publicKey []byte
 	hasAttest bool
 }
@@ -36,8 +36,8 @@ func (a authenticatorData) bs() bool { return a.flags&flagBackupState != 0 }
 
 // firefoxBadEdDSAKey is the start of the COSE key Firefox 117 wrote for
 // EdDSA credentials: a map header of 3 entries where there are 4, and text
-// labels "OKP" and "Ed25519" where integers belong. The legacy parser patched
-// the header to 4 entries before decoding, and so does this one.
+// labels "OKP" and "Ed25519" where integers belong. SimpleWebAuthn patches
+// the header to 4 entries before decoding, and so does this parser.
 var firefoxBadEdDSAKey = []byte{0xa3, 0x01, 0x63, 0x4f, 0x4b, 0x50, 0x03, 0x27, 0x20, 0x67, 0x45, 0x64, 0x32, 0x35, 0x35, 0x31, 0x39}
 
 // parseAuthenticatorData ports SimpleWebAuthn's parseAuthenticatorData.
@@ -78,12 +78,11 @@ func parseAuthenticatorData(data []byte) (authenticatorData, error) {
 			return out, verificationErrorf("Credential public key was not valid CBOR")
 		}
 		out.publicKey = encodeCBOR(key)
-		// Advance by the re-encoded length, as the legacy parser did. An
-		// item whose encoding was not the one tiny-cbor writes leaves the
-		// pointer misaligned, which normally fails below. The pointer can
-		// also end up past the end (a half-precision float re-encodes
-		// longer); the legacy parser accepted that unless extension data
-		// followed, and so does this one.
+		// Advance by the re-encoded length (see cbor.go). An item whose
+		// encoding was not the one tiny-cbor writes leaves the pointer
+		// misaligned, which normally fails below. The pointer can also end
+		// up past the end (a half-precision float re-encodes longer); that
+		// is accepted unless extension data follows.
 		pointer += len(out.publicKey)
 	}
 
@@ -110,8 +109,8 @@ func parseAuthenticatorData(data []byte) (authenticatorData, error) {
 	return out, nil
 }
 
-// checkExtensionShape reproduces which extension values the legacy
-// convertMapToObjectDeep accepted: it ran `for (const [key, value] of input)`,
+// checkExtensionShape reproduces which extension values SimpleWebAuthn's
+// convertMapToObjectDeep accepts: it runs `for (const [key, value] of input)`,
 // which needs an iterable whose elements are themselves iterable.
 func checkExtensionShape(ext cborValue) error {
 	switch ext.kind {

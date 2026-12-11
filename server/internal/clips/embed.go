@@ -2,31 +2,9 @@ package clips
 
 import (
 	"context"
-	"strings"
 
 	"github.com/zekurio/alloy/server/internal/web/linkpreview"
 )
-
-// UncategorisedGameName labels clips without a game.
-const UncategorisedGameName = "Uncategorised"
-
-// GameName is the human label of the clip's game for announcements, from
-// the name stored on the clip when the game was attached: that name (or
-// "Game" when blank) for a clip with a game, else the free-text name or
-// "Uncategorised".
-func (c *Clip) GameName() string {
-	name := ""
-	if c.Game != nil {
-		name = strings.TrimSpace(*c.Game)
-	}
-	switch {
-	case name != "":
-		return name
-	case c.GameID != nil:
-		return "Game"
-	}
-	return UncategorisedGameName
-}
 
 // LinkPreview converts a clip into what link previews, oEmbed and webhook
 // announcements are built from (package linkpreview, which owns permalinks,

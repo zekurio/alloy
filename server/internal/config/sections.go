@@ -180,10 +180,10 @@ func (t Transcoding) Clone() Transcoding {
 	return t
 }
 
-// MediaSignature identifies the encoding-relevant settings. It is the
-// legacy server's signature byte for byte (sha256 of the same JSON, first 24
-// hex digits), so an upgrade does not look like a config change and
-// re-encode every clip.
+// MediaSignature identifies the encoding-relevant settings: sha256 of their
+// JSON, first 24 hex digits. Clips encoded before an upgrade carry it, so
+// it must not change byte for byte, or the upgrade would look like a config
+// change and re-encode every clip.
 func (t Transcoding) MediaSignature() string {
 	type tier struct {
 		Height      int    `json:"height"`

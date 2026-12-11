@@ -37,7 +37,6 @@ type Router struct {
 	prefix string
 	routes *[]Route
 	seen   map[string]bool
-	use    []Middleware
 	// fallback answers requests outside /api that match no route.
 	fallback *HandlerFunc
 }
@@ -62,14 +61,6 @@ func NewRouter(prefix string) *Router {
 // whatever their method: the web app. Without one they get a plain-text 404.
 func (rt *Router) Fallback(handler HandlerFunc) {
 	*rt.fallback = handler
-}
-
-// With returns a view of the router that applies extra middleware to the
-// routes registered through it. The route table is shared.
-func (rt *Router) With(mw ...Middleware) *Router {
-	clone := *rt
-	clone.use = append(append([]Middleware{}, rt.use...), mw...)
-	return &clone
 }
 
 // RouteOption adjusts one route.
@@ -111,9 +102,8 @@ func (rt *Router) Handle(operationID, method, path string, handler HandlerFunc, 
 	}
 
 	chain := handler
-	all := append(append([]Middleware{}, rt.use...), config.middleware...)
-	for i := len(all) - 1; i >= 0; i-- {
-		chain = all[i](chain)
+	for i := len(config.middleware) - 1; i >= 0; i-- {
+		chain = config.middleware[i](chain)
 	}
 
 	pattern := method + " " + rt.prefix + path

@@ -53,15 +53,6 @@ func (e *env) clip(t *testing.T, author, status, privacy string) string {
 	return id
 }
 
-func (e *env) exists(t *testing.T, id string) bool {
-	t.Helper()
-	var ok bool
-	if err := e.pool.QueryRow(context.Background(), `select exists (select 1 from clip where id = $1)`, id).Scan(&ok); err != nil {
-		t.Fatal(err)
-	}
-	return ok
-}
-
 func TestResolveViewer(t *testing.T) {
 	session := &auth.SessionData{User: auth.User{ID: "u1", Status: "disabled"}}
 	if v := clipops.ResolveViewer(session, "ignored"); v.Key != "user:u1" || v.UserID == nil || *v.UserID != "u1" || v.CookieToSet != "" {

@@ -6,17 +6,17 @@ import (
 	"reflect"
 )
 
-// Saved overrides are stored as the legacy server stored them: a JSON object
+// Saved overrides keep the shape existing databases hold: a JSON object
 // holding only the fields (nested for objects) that differ from the
 // defaults. These helpers work on decoded JSON trees (map[string]any,
-// []any, json.Number, string, bool, nil) so layering and diffing follow the
-// legacy rules exactly, whatever the Go types look like.
+// []any, json.Number, string, bool, nil) so layering and diffing do not
+// depend on what the Go types look like.
 
 // tree is a decoded JSON object.
 type tree = map[string]any
 
 // marshalJSON encodes without HTML escaping, as JavaScript's JSON.stringify
-// does, so signatures and stored values match the legacy server's.
+// does, so signatures and stored values match those already in the database.
 func marshalJSON(v any) []byte {
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)

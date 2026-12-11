@@ -10,10 +10,8 @@ import (
 // poster frames) run ffmpeg on behalf of requests: avatar and banner
 // uploads, screenshot edits, poster picks, OIDC avatar sync, game artwork.
 // One decode of an image at the pixel cap costs well over 100 MB, so a burst
-// of requests that each start one would exhaust memory. The legacy server
-// ran this work in sharp with a concurrency of one on libuv's fixed pool, so
-// only a handful ran at once. Every image job therefore takes a slot from
-// the Tools' image limiter first:
+// of requests that each start one would exhaust memory. Every image job
+// therefore takes a slot from the Tools' image limiter first:
 //
 //   - at most imageSlots jobs run at once, sized from the CPU count;
 //   - up to imageMaxWaiting more wait, in arrival order, each until its
@@ -36,8 +34,7 @@ const (
 
 // defaultImageSlots is half the CPUs, clamped to [imageSlotsMin,
 // imageSlotsMax]: ffmpeg's image filters are mostly single-threaded, so
-// more slots than that only add memory, and the upper bound matches the
-// legacy pool.
+// more slots than that only add memory.
 func defaultImageSlots() int {
 	return min(max(runtime.NumCPU()/2, imageSlotsMin), imageSlotsMax)
 }
@@ -81,10 +78,6 @@ func (l *jobLimiter) acquire(ctx context.Context) error {
 }
 
 func (l *jobLimiter) release() { <-l.slots }
-
-// running and queued report the current load, for tests and diagnostics.
-func (l *jobLimiter) running() int { return len(l.slots) }
-func (l *jobLimiter) queued() int  { return int(l.waiting.Load()) }
 
 type imageLimitKey struct{}
 

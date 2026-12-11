@@ -263,8 +263,8 @@ func optionalTrimmed(v *httpx.Validator, path string, field httpx.Optional[strin
 	return value
 }
 
-// checkLength counts UTF-16 code units, as the legacy validator (and the
-// spec's maxLength for the web client) did.
+// checkLength counts UTF-16 code units, as the spec's maxLength does for the
+// web client.
 func checkLength(v *httpx.Validator, path, value string, max int) {
 	v.Check(httpx.JSLength(value) <= max, path, "Must be at most "+strconv.Itoa(max)+" characters")
 }

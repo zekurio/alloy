@@ -32,7 +32,7 @@ func TestReferenceFormatsDeclaredAsMP4Fail(t *testing.T) {
 		{"hls", "#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXTINF:1.0,\nfile://" + secret + "\n#EXT-X-ENDLIST\n", media.ErrUnsupportedVideo.Error()},
 		{"concat", "ffconcat version 1.0\nfile '" + secret + "'\n", media.ErrUnsupportedVideo.Error()},
 		// Past the leading-bytes check, ffprobe itself refuses it, with the
-		// same reason the legacy server gave any unreadable source.
+		// reason any unreadable source gets.
 		{"dash behind ftyp", ftyp + dash, "ffprobe exited with code 1"},
 	}
 	for _, tc := range cases {

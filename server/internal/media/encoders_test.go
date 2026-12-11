@@ -12,8 +12,7 @@ func settingsWith(codec Codec, accel Acceleration) Settings {
 	return s
 }
 
-// The expectations are the argument lists the TypeScript encoders.ts built
-// for quality 22.
+// The expectations are the argument lists for quality 22.
 func TestEncoderVideoArgsMatchLegacy(t *testing.T) {
 	cases := []struct {
 		codec   Codec
@@ -278,25 +277,6 @@ func TestProbeParsingAndCodecStrings(t *testing.T) {
 	}
 	if _, err := mediaProbeFrom(&ProbeOutput{Streams: []ProbeStream{{CodecType: "video", CodecName: "h264", Width: 2, Height: 2}}, FormatDuration: "N/A"}); err == nil {
 		t.Error("unknown duration accepted")
-	}
-}
-
-func TestThumbnailKeys(t *testing.T) {
-	if got := ThumbnailVariantKeys("clips/a/thumb.jpg"); !reflect.DeepEqual(got, []string{
-		"clips/a/thumb.jpg.w320.webp", "clips/a/thumb.jpg.w640.webp", "clips/a/thumb.jpg.w1280.webp",
-	}) {
-		t.Errorf("keys %v", got)
-	}
-	if base, ok := ThumbnailVariantBase("x.jpg.w640.webp"); !ok || base != "x.jpg" {
-		t.Errorf("base %q %v", base, ok)
-	}
-	for _, key := range []string{"x.jpg.w641.webp", "x.jpg.w0640.webp", "x.jpg", "x.w640.webp.png"} {
-		if _, ok := ThumbnailVariantBase(key); ok {
-			t.Errorf("%q treated as a variant", key)
-		}
-	}
-	if ThumbnailVariantKeys("x.jpg.w320.webp") != nil {
-		t.Error("variant of a variant")
 	}
 }
 

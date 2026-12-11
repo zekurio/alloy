@@ -137,7 +137,7 @@ type AssetExpectation struct {
 	Revision   string
 }
 
-// ConditionalUploadMatches is legacy userAssetConditionalUploadMatches: an
+// ConditionalUploadMatches reports whether an upload may proceed: an
 // unconditional upload always matches; a conditional one matches while
 // neither the URL nor the revision has moved.
 func ConditionalUploadMatches(currentURL *string, currentRevision string, expected *AssetExpectation) bool {
@@ -210,7 +210,7 @@ func (s *Service) UploadUserAsset(ctx context.Context, userID string, role stora
 		return nil, invalidImage("Could not process image")
 	}
 
-	attemptID := randomUUID()
+	attemptID := httpx.NewUUID()
 	key, err := storage.VersionedAssetKey(userID, role, attemptID)
 	if err != nil {
 		return nil, err

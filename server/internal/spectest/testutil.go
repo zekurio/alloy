@@ -16,13 +16,6 @@ func Check(t testing.TB, res *testutil.Response, operationID string) *testutil.R
 	return res
 }
 
-// Problems is the non-fatal Check, for differential tests that collect
-// deviations instead of stopping at the first response.
-func Problems(t testing.TB, res *testutil.Response, operationID string) []string {
-	t.Helper()
-	return Load(t).ReplyProblems(operationID, replyOf(res))
-}
-
 // Request fails the test unless body is a legal JSON request body for
 // operationID, and returns body so the check sits inline:
 //

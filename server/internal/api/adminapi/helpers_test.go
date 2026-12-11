@@ -170,13 +170,6 @@ func publicAuthConfig(cfg *config.Store) any {
 	}
 }
 
-func (f *fixture) exec(sql string, args ...any) {
-	f.t.Helper()
-	if _, err := f.pool.Exec(context.Background(), sql, args...); err != nil {
-		f.t.Fatalf("exec %q: %v", sql, err)
-	}
-}
-
 func (f *fixture) scalar(dst any, sql string, args ...any) {
 	f.t.Helper()
 	if err := f.pool.QueryRow(context.Background(), sql, args...).Scan(dst); err != nil {

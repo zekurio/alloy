@@ -179,8 +179,8 @@ func TestClipJSON(t *testing.T) {
 	if strings.Join(names, ",") != "1080p60,1080p,1080p-hevc,720p" {
 		t.Errorf("rendition order = %v", names)
 	}
-	if og := clip.OGRendition(); og == nil || og.Name != "1080p60" {
-		t.Errorf("OGRendition = %+v", og)
+	if og := ogRendition(clip); og == nil || og.Name != "1080p60" {
+		t.Errorf("og rendition = %+v", og)
 	}
 	game := got["gameRef"].(map[string]any)
 	if game["id"] != gameID || game["slug"] != "valorant" || game["name"] != "Valorant" ||
@@ -409,10 +409,7 @@ func TestAccessRenditionAndMedia(t *testing.T) {
 		ThumbnailCacheControl(PrivacyPublic, StatusProcessing) != "private, no-cache, must-revalidate" {
 		t.Error("ThumbnailCacheControl")
 	}
-	renditions, err := Renditions(ctx, pool, id)
-	if err != nil || len(renditions) != 1 {
-		t.Errorf("Renditions = %v, %v", renditions, err)
-	}
+
 }
 
 // listingFixture seeds clips for listing tests, with ties on publishedAt and
@@ -577,9 +574,7 @@ func TestTagAndMentionFilters(t *testing.T) {
 	if n := count(func(w *Where) { HasTag(w, "#!!") }); n != 0 {
 		t.Errorf("unusable tag matched %d", n)
 	}
-	if n := count(func(w *Where) { MentionsUser(w, tagged.ID) }); n != 1 {
-		t.Errorf("mentions matched %d", n)
-	}
+
 }
 
 func TestProfileOffsetPaging(t *testing.T) {

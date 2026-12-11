@@ -714,8 +714,7 @@ func TestCreateAdminUserPasskeyLink(t *testing.T) {
 	f.settings.setPasskeys(false)
 	expectCode(t, create(f.userID), 400, "passkeys_disabled")
 	expectCode(t, create(unknownID), 400, "passkeys_disabled")
-	// A malformed id is refused first, as the legacy route's parameter
-	// validator did.
+	// A malformed id is refused first.
 	expectBadParam(t, create("not-a-uuid"), "userId")
 }
 

@@ -23,19 +23,17 @@ import (
 
 // MediaQueue is the part of the clip media queue these operations call.
 type MediaQueue interface {
-	// RequestClipMedia is requestClipMedia(clipId, { force, requireIdle, tx }):
-	// it records a durable media request on the clip row through q, normally
-	// the caller's transaction, and resets progress when no run holds the
-	// clip. With requireIdle it refuses a clip that already has queued or
-	// running work. It reports whether the row was updated, and does not
-	// wake the worker.
+	// RequestClipMedia records a durable media request on the clip row
+	// through q, normally the caller's transaction, and resets progress when
+	// no run holds the clip. With requireIdle it refuses a clip that already
+	// has queued or running work. It reports whether the row was updated,
+	// and does not wake the worker.
 	RequestClipMedia(ctx context.Context, q db.Querier, clipID string, force, requireIdle bool) (bool, error)
-	// WakeClipMediaWorker is wakeClipMediaWorker(): call it after the
-	// transaction holding the request commits.
+	// WakeClipMediaWorker wakes the worker: call it after the transaction
+	// holding the request commits.
 	WakeClipMediaWorker()
-	// WithClipMediaStopped is withClipMediaStopped(clipId, operation): it
-	// cancels any media run on the clip, keeps new runs from claiming it,
-	// and runs fn while that holds.
+	// WithClipMediaStopped cancels any media run on the clip, keeps new runs
+	// from claiming it, and runs fn while that holds.
 	WithClipMediaStopped(ctx context.Context, clipID string, fn func() error) error
 }
 
@@ -43,21 +41,19 @@ type MediaQueue interface {
 // because the pending-upload cleanup needs it too. *uploads.Service
 // implements it.
 type ClipDeleter interface {
-	// DeleteClipRowAndAssets is deleteClipRowAndAssets(row, options).
 	DeleteClipRowAndAssets(ctx context.Context, clipID string, opts uploads.DeleteOptions) (bool, error)
 }
 
 // WebhookPublisher is the clip.published outbox.
 type WebhookPublisher interface {
-	// ClaimClipPublishedDeliveries is claimClipPublishedDeliveries(executor,
-	// clipId, dedupKey): it inserts one clip.published delivery per webhook
-	// through q when the clip is ready, public, has its OG rendition, and
-	// its author is enabled with announcements on, and returns how many it
-	// inserted. dedupKey "" means the default "clip.published:<clipId>".
+	// ClaimClipPublishedDeliveries inserts one clip.published delivery per
+	// webhook through q when the clip is ready, public, has its OG
+	// rendition, and its author is enabled with announcements on, and
+	// returns how many it inserted. dedupKey "" means the default
+	// "clip.published:<clipId>".
 	ClaimClipPublishedDeliveries(ctx context.Context, q db.Querier, clipID, dedupKey string) (int, error)
-	// WakeClaimedClipPublishedDeliveries is
-	// wakeClaimedClipPublishedDeliveries(claimed): call it after the claim
-	// commits.
+	// WakeClaimedClipPublishedDeliveries wakes the delivery worker when
+	// claimed is positive: call it after the claim commits.
 	WakeClaimedClipPublishedDeliveries(claimed int)
 }
 

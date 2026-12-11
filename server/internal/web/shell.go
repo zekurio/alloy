@@ -40,7 +40,7 @@ type shellTemplate struct {
 	size     int // bytes of literal text, to presize the response buffer
 }
 
-// compileShell reproduces, as a split, the legacy per-request steps: replace
+// compileShell does once, as a split, what would be per-request steps: replace
 // every nonce marker; then, with a clip head, replace the first
 // head-open...head-close region (markers included, shortest match); then
 // replace the first bootstrap marker of the result. Neither the nonce nor the
@@ -100,9 +100,6 @@ func splitNonce(segs []segment) []segment {
 	}
 	return out
 }
-
-// nonceLen is the length of 16 random bytes in padded standard base64.
-const nonceLen = 24
 
 // newNonce returns a fresh CSP nonce. Standard base64 needs no HTML escaping
 // inside a double-quoted attribute.

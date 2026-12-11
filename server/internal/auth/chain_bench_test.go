@@ -32,7 +32,7 @@ func chain(router *httpx.Router) http.Handler {
 	h = httpx.CSRF(origins, h)
 	h = httpx.SecureHeaders(h)
 	h = httpx.CORS(origins, h)
-	h = httpx.Observe(logx.NewWriter(io.Discard, true), h)
+	h = httpx.ObserveWithTimeouts(logx.NewWriter(io.Discard, true), httpx.DefaultTimeouts, h)
 	return h
 }
 

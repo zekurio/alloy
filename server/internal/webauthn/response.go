@@ -17,9 +17,8 @@ var authenticatorAttachments = []string{"cross-platform", "platform"}
 // RegistrationResponse is the `response` member of
 // WebAuthnRegistrationVerifyRequest: a RegistrationResponseJSON.
 //
-// Decoding never fails on a wrong member type; Validate reports what the
-// legacy request schema rejected, and the verifiers refuse an invalid
-// response too.
+// Decoding never fails on a wrong member type; Validate reports those, and
+// the verifiers refuse an invalid response too.
 type RegistrationResponse struct {
 	ID                      string
 	RawID                   string
@@ -51,14 +50,14 @@ type AuthenticationResponse struct {
 
 type fieldIssue struct{ path, message string }
 
-// Validate records the problems the legacy request schema reported, under
-// prefix (normally "response").
+// Validate records the response's problems under prefix (normally
+// "response").
 func (r *RegistrationResponse) Validate(v *httpx.Validator, prefix string) {
 	report(v, prefix, r.checked())
 }
 
-// Validate records the problems the legacy request schema reported, under
-// prefix (normally "response").
+// Validate records the response's problems under prefix (normally
+// "response").
 func (r *AuthenticationResponse) Validate(v *httpx.Validator, prefix string) {
 	report(v, prefix, r.checked())
 }

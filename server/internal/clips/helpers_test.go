@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-// Golden values below come from running the legacy TypeScript functions.
-
 func TestAssetVersion(t *testing.T) {
 	if got := AssetVersion("clips/x/source.mp4"); got != "2b5d99bba783c9e1" {
 		t.Fatalf("AssetVersion = %q", got)
@@ -88,20 +86,12 @@ func TestResolveTrimRange(t *testing.T) {
 	}
 }
 
-func TestGameName(t *testing.T) {
-	cases := []struct {
-		gameID, game *string
-		want         string
-	}{
-		{nil, nil, "Uncategorised"},
-		{nil, ptr("  Tetris "), "Tetris"},
-		{ptr("g"), ptr(" "), "Game"},
-		{ptr("g"), ptr("Valorant"), "Valorant"},
-	}
-	for _, c := range cases {
-		clip := Clip{GameID: c.gameID, Game: c.game}
-		if got := clip.GameName(); got != c.want {
-			t.Errorf("GameName(%v, %v) = %q, want %q", c.gameID, c.game, got, c.want)
+// ogRendition returns the tier flagged for link previews, or nil.
+func ogRendition(c *Clip) *Rendition {
+	for i := range c.Renditions {
+		if c.Renditions[i].og {
+			return &c.Renditions[i]
 		}
 	}
+	return nil
 }

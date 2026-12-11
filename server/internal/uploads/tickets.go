@@ -135,8 +135,8 @@ var errUploadCompletionOwnershipChanged = errors.New("upload completion ownershi
 // reports false when the ticket was already used or gone, or when the clip
 // is no longer pending (with the expected deadline).
 func (s *Service) markUploadTicketUsedAndExtendDeadline(ctx context.Context, ticketID string, uploadTTLSec int, expected cleanupExpectation) (bool, error) {
-	// Millisecond stamps, as the legacy server wrote them, so a deadline read
-	// back compares equal to the one computed here.
+	// Millisecond stamps, so a deadline read back compares equal to the one
+	// computed here.
 	usedAt := time.Now().Truncate(time.Millisecond)
 	cleanupAt := completedUploadDeadline(usedAt, uploadTTLSec)
 	err := db.Tx(ctx, s.pool, func(tx pgx.Tx) error {

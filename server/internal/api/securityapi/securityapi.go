@@ -58,8 +58,7 @@ func New(d Deps) *API {
 func (a *API) Register(r *httpx.Router) {
 	read := httpx.Use(a.sessions.Require())
 	// The shared auth bucket counts every mutating request, signed in or
-	// not, so it runs before the session check as it did in the legacy
-	// server.
+	// not, so it runs before the session check.
 	write := httpx.Use(a.limits.Standard, a.sessions.Require())
 
 	r.Handle("listMySessions", "GET", "/me/sessions", a.listSessions, read)

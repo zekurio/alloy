@@ -151,15 +151,10 @@ func readFrom(w http.ResponseWriter, src io.Reader) (int64, error) {
 	return io.Copy(struct{ io.Writer }{w}, src)
 }
 
-// Observe is the outermost wrapper: it assigns the request id (reusing a
-// well-formed X-Request-Id), attaches the request logger, writes one access
-// log line per request, turns a panic into a logged 500, and applies
-// DefaultTimeouts.
-func Observe(log *slog.Logger, next http.Handler) http.Handler {
-	return ObserveWithTimeouts(log, DefaultTimeouts, next)
-}
-
-// ObserveWithTimeouts is Observe with other deadlines; tests shorten them.
+// ObserveWithTimeouts is the outermost wrapper: it assigns the request id
+// (reusing a well-formed X-Request-Id), attaches the request logger, writes
+// one access log line per request, turns a panic into a logged 500, and
+// applies timeouts (DefaultTimeouts in production; tests shorten them).
 func ObserveWithTimeouts(log *slog.Logger, timeouts Timeouts, next http.Handler) http.Handler {
 	access := log.With("scope", "http").Handler()
 	t := &timeouts

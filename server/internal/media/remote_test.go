@@ -3,6 +3,7 @@ package media
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"net"
 	"net/http"
@@ -91,7 +92,7 @@ func TestFetchRemoteImageRefusesPrivateAddresses(t *testing.T) {
 
 	// A literal loopback URL.
 	_, err := FetchRemoteImage(ctx, server.URL, io.Discard, RemoteImageOptions{})
-	if !IsNonPublicAddressError(err) {
+	if !errors.Is(err, errNonPublic) {
 		t.Fatalf("loopback literal: %v", err)
 	}
 	// A hostname that resolves to loopback and to a private address.
@@ -107,15 +108,9 @@ func TestFetchRemoteImageRefusesPrivateAddresses(t *testing.T) {
 	port := server.Listener.Addr().(*net.TCPAddr).Port
 	for _, host := range []string{"loopback.test", "mixed.test"} {
 		_, err = FetchRemoteImage(ctx, "http://"+host+":"+strconv.Itoa(port)+"/a.png", io.Discard, RemoteImageOptions{})
-		if !IsNonPublicAddressError(err) {
+		if !errors.Is(err, errNonPublic) {
 			t.Fatalf("%s: %v", host, err)
 		}
-		if ResolvesToPublicAddress(ctx, "http://"+host+"/a.png") {
-			t.Fatalf("%s reported public", host)
-		}
-	}
-	if ResolvesToPublicAddress(ctx, "http://unresolvable.test/") {
-		t.Fatal("resolution failure reported public")
 	}
 	if hits.Load() != 0 {
 		t.Fatalf("server was reached %d times", hits.Load())
@@ -129,8 +124,8 @@ func TestFetchRemoteImageRefusesPrivateAddresses(t *testing.T) {
 	}
 }
 
-// The pre-flight check and the connection resolve separately; an answer
-// that turns private in between must still be refused at dial time.
+// An earlier lookup and the connection resolve separately; an answer that
+// turns private in between must still be refused at dial time.
 func TestFetchRemoteImageResistsDNSRebinding(t *testing.T) {
 	server := imageServer(t, servePNG)
 	port := server.Listener.Addr().(*net.TCPAddr).Port
@@ -141,14 +136,14 @@ func TestFetchRemoteImageResistsDNSRebinding(t *testing.T) {
 		return []netip.Addr{netip.MustParseAddr("127.0.0.1")}
 	}})
 	url := "http://rebind.test:" + strconv.Itoa(port) + "/a.png"
-	if !ResolvesToPublicAddress(context.Background(), url) {
-		t.Fatal("pre-flight should see the public answer")
+	if _, err := resolvePublic(context.Background(), "rebind.test"); err != nil {
+		t.Fatalf("the first lookup should see the public answer: %v", err)
 	}
-	if _, err := FetchRemoteImage(context.Background(), url, io.Discard, RemoteImageOptions{}); !IsNonPublicAddressError(err) {
+	if _, err := FetchRemoteImage(context.Background(), url, io.Discard, RemoteImageOptions{}); !errors.Is(err, errNonPublic) {
 		t.Fatalf("rebound fetch: %v", err)
 	}
 	// The socket hook refuses a non-public address on its own too.
-	if err := publicOnlyControl("tcp4", "127.0.0.1:80", nil); !IsNonPublicAddressError(err) {
+	if err := publicOnlyControl("tcp4", "127.0.0.1:80", nil); !errors.Is(err, errNonPublic) {
 		t.Fatalf("control hook: %v", err)
 	}
 	if err := publicOnlyControl("tcp4", "8.8.8.8:443", nil); err != nil {
@@ -220,7 +215,7 @@ func TestFetchRemoteImageRedirectsAndLimits(t *testing.T) {
 
 	// A guarded fetch is refused before the first request, so a public page
 	// redirecting inward is covered by the same dial check.
-	if _, err := FetchRemoteImage(ctx, chain.URL+"/to-target", io.Discard, RemoteImageOptions{}); !IsNonPublicAddressError(err) {
+	if _, err := FetchRemoteImage(ctx, chain.URL+"/to-target", io.Discard, RemoteImageOptions{}); !errors.Is(err, errNonPublic) {
 		t.Fatalf("guarded redirect chain: %v", err)
 	}
 

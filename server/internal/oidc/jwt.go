@@ -217,12 +217,11 @@ var jwsHashes = map[string]crypto.Hash{
 	"512": crypto.SHA512,
 }
 
-// verifySignature checks a JWT's signature. The legacy server never did:
-// openid-client skips it for tokens received over TLS directly from the
-// token endpoint, which OIDC Core 3.1.3.7 allows. HS* tokens are verified
-// with the client secret (OIDC Core 10.1). Asymmetric algorithms need the
+// verifySignature checks a JWT's signature. HS* tokens are verified with
+// the client secret (OIDC Core 10.1). Asymmetric algorithms need the
 // provider's jwks_uri; a provider configured with explicit endpoints has
-// none, and keeps the legacy TLS-only trust. Algorithms outside
+// none, and its tokens are trusted because they arrive over TLS directly
+// from the token endpoint, which OIDC Core 3.1.3.7 allows. Algorithms outside
 // oauth4webapi's list (and "none") are refused.
 func (c *Client) verifySignature(ctx context.Context, stage Stage, meta *metadata, t *jwt) error {
 	alg, _ := t.header["alg"].(string)

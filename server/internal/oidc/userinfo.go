@@ -8,9 +8,8 @@ import (
 )
 
 // bearerToken is visible ASCII only (an RFC 7230 header value without
-// whitespace). The legacy server checked this because Node's Headers threw
-// an error quoting the whole Authorization header; Go would send it, but a
-// token that is not a valid header value is a broken provider either way.
+// whitespace). Go would send anything else, but a token that is not a valid
+// header value is a broken provider.
 var bearerToken = regexp.MustCompile(`^[\x21-\x7E]+$`)
 
 // userInfo calls the userinfo endpoint. With the openid scope it is the
@@ -37,8 +36,8 @@ func (c *Client) userInfo(ctx context.Context, meta *metadata, accessToken, expe
 	res, err := do(ctx, stage, c.follow, req, c.userInfoTimeout)
 	if err != nil {
 		if e, ok := err.(*Error); ok && e.Message == msgTimeout {
-			// A plain fetch timeout was not an openid-client error, so the
-			// browser saw the generic message.
+			// A timeout of the plain userinfo request shows the generic
+			// message.
 			e.Message = GenericMessage
 		}
 		return nil, err

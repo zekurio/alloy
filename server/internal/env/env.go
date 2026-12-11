@@ -317,16 +317,6 @@ func normalizeURL(raw string, originOnly bool) (string, error) {
 	return strings.TrimSuffix(u.String(), "/"), nil
 }
 
-// Origin reduces a URL to scheme://host[:port], or returns "" when it is not
-// an absolute http(s) URL.
-func Origin(raw string) string {
-	origin, err := normalizeURL(raw, true)
-	if err != nil {
-		return ""
-	}
-	return origin
-}
-
 // IsLoopbackHostname reports whether a hostname only reaches this machine.
 func IsLoopbackHostname(hostname string) bool {
 	hostname = strings.Trim(hostname, "[]")

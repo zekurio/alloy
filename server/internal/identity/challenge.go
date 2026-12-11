@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/zekurio/alloy/server/internal/db"
+	"github.com/zekurio/alloy/server/internal/httpx"
 )
 
 // auth_challenge holds single-use rows with a deadline: OAuth state and
@@ -82,7 +83,7 @@ func (s *Service) consumeChallenge(ctx context.Context, q db.Querier, purpose, i
 // consumeChallengeByID deletes and returns the unexpired challenge with this
 // id, or nil.
 func (s *Service) consumeChallengeByID(ctx context.Context, q db.Querier, purpose, id string) (*challengeRow, error) {
-	if !isUUID(id) {
+	if !httpx.IsUUID(id) {
 		return nil, nil
 	}
 	return scanConsumed(q.QueryRow(ctx,
@@ -103,27 +104,4 @@ func scanConsumed(row interface{ Scan(...any) error }) (*challengeRow, error) {
 		return nil, err
 	}
 	return &out, nil
-}
-
-// isUUID reports a canonical, hyphenated UUID, the only form ids take here.
-// Ids from paths and payloads are checked before they reach a uuid column,
-// so a malformed one is "not found" rather than a query error.
-func isUUID(s string) bool {
-	if len(s) != 36 {
-		return false
-	}
-	for i := 0; i < 36; i++ {
-		c := s[i]
-		switch i {
-		case 8, 13, 18, 23:
-			if c != '-' {
-				return false
-			}
-		default:
-			if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')) {
-				return false
-			}
-		}
-	}
-	return true
 }

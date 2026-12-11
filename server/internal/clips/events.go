@@ -57,10 +57,9 @@ func (e QueueRemove) MarshalJSON() ([]byte, error) {
 }
 
 // SubscriberBuffer is how many events a subscriber may fall behind before it
-// is dropped. The legacy server queued without bound; here a subscriber that
-// cannot keep up is closed with Lagged set, its stream ends, and the client
-// reconnects to a fresh snapshot, which the queue protocol already treats as
-// authoritative. Publishers never block.
+// is dropped. A subscriber that cannot keep up is closed, its stream ends,
+// and the client reconnects to a fresh snapshot, which the queue protocol
+// already treats as authoritative. Publishers never block.
 const SubscriberBuffer = 256
 
 const hubShards = 32
@@ -125,7 +124,7 @@ func (h *Hub) Subscribe(authorID string) *Subscription {
 }
 
 // Events delivers the events in publish order. It is closed by Close, or by
-// the hub when the subscriber fell SubscriberBuffer events behind (Lagged).
+// the hub when the subscriber fell SubscriberBuffer events behind.
 func (s *Subscription) Events() <-chan QueueEvent { return s.ch }
 
 // Done is closed when the subscription ends, by Close or by the hub
@@ -133,10 +132,6 @@ func (s *Subscription) Events() <-chan QueueEvent { return s.ch }
 // consume events: a stream blocked writing to its client watches Done to
 // give up when the hub drops it.
 func (s *Subscription) Done() <-chan struct{} { return s.done }
-
-// Lagged reports whether the hub dropped this subscription for falling
-// behind. The stream should then end so the client resynchronizes.
-func (s *Subscription) Lagged() bool { return s.lagged.Load() }
 
 // Close unsubscribes. It is safe to call more than once.
 func (s *Subscription) Close() { s.hub.remove(s) }

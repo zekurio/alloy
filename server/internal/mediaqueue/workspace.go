@@ -29,26 +29,9 @@ func makeMediaWorkDir(clips *storage.Store, label string) (string, error) {
 
 // ClearMediaWorkDirs removes the scratch a killed process left behind. Start
 // calls it, so the queue must start before the server takes requests (the
-// poster route's WithClipSourceWorkDir uses the same root).
+// upload routes keep their scratch under the same root).
 func ClearMediaWorkDirs(clips *storage.Store) error {
 	return os.RemoveAll(mediaWorkRoot(clips))
-}
-
-// WithClipSourceWorkDir runs fn against a committed clip source, read where
-// it is stored rather than copied, with a scratch work dir for its outputs
-// that is removed whatever the outcome. fn must not write to sourcePath.
-// Shared by one-shot source readers such as the poster route.
-func WithClipSourceWorkDir(clips *storage.Store, label, sourceKey string, fn func(workDir, sourcePath string) error) error {
-	workDir, err := makeMediaWorkDir(clips, label)
-	if err != nil {
-		return err
-	}
-	defer os.RemoveAll(workDir) //nolint:errcheck
-	sourcePath, err := clips.LocalPath(sourceKey)
-	if err != nil {
-		return err
-	}
-	return fn(workDir, sourcePath)
 }
 
 // runUploads are the objects a run writes. Each is reserved before its
@@ -158,11 +141,8 @@ func (q *Queue) retainRowAssetKeys(ctx context.Context, clipID string, w *runWor
 }
 
 // ErrMediaProcessingCancelled is how a run stops once it lost its lease or
-// was aborted; it is the legacy abortMediaProcessing error.
+// was aborted.
 var ErrMediaProcessingCancelled = errors.New("Clip media processing cancelled")
-
-// AbortMediaProcessing returns the error a cancelled media run stops with.
-func AbortMediaProcessing() error { return ErrMediaProcessingCancelled }
 
 // isAbort reports whether err means the run was stopped rather than failed.
 func isAbort(err error) bool {

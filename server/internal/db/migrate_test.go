@@ -50,14 +50,13 @@ func TestMigrateIsIdempotentAndDrizzleCompatible(t *testing.T) {
 	}
 }
 
-// typeScriptServerMigrations is how many migrations the last TypeScript
-// server release shipped (0000 to 0003). An instance upgraded from it has
-// exactly these recorded.
-const typeScriptServerMigrations = 4
+// release018Migrations is how many migrations release 0.1.8 shipped (0000 to
+// 0003). An instance upgraded from it has exactly these recorded.
+const release018Migrations = 4
 
-// A database the TypeScript server left behind must come up on this server:
-// only the later migrations run, and they rewrite the asset URLs it stored.
-func TestMigrateContinuesFromTypeScriptServerDatabase(t *testing.T) {
+// A database release 0.1.8 left behind must come up on this server: only the
+// later migrations run, and they rewrite the asset URLs it stored.
+func TestMigrateContinuesFromRelease018Database(t *testing.T) {
 	url := testutil.DatabaseURL(t)
 	ctx := context.Background()
 
@@ -67,7 +66,7 @@ func TestMigrateContinuesFromTypeScriptServerDatabase(t *testing.T) {
 	}
 	defer pool.Close()
 
-	// The clone is fully migrated; empty it and stop at the old server's
+	// The clone is fully migrated; empty it and stop at release 0.1.8's
 	// last migration instead.
 	for _, statement := range []string{
 		`drop schema public cascade`,
@@ -78,7 +77,7 @@ func TestMigrateContinuesFromTypeScriptServerDatabase(t *testing.T) {
 			t.Fatalf("%s: %v", statement, err)
 		}
 	}
-	old, later := splitMigrations(t, typeScriptServerMigrations)
+	old, later := splitMigrations(t, release018Migrations)
 	if _, err := db.Migrate(ctx, url, old); err != nil {
 		t.Fatal(err)
 	}

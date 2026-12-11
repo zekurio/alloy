@@ -12,11 +12,11 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// The TypeScript server migrated with drizzle-orm, which records each applied
+// Releases up to 0.1.8 migrated with drizzle-orm, which records each applied
 // migration in drizzle.__drizzle_migrations as (sha256 of the file, the
 // journal's `when`) and applies every journal entry newer than the latest
-// recorded `when`. Migrate keeps that bookkeeping exactly, so an instance that
-// ran the old server resumes where it stopped.
+// recorded `when`. Migrate keeps that bookkeeping exactly, so an instance
+// upgraded from one of them resumes where it stopped.
 const (
 	migrationLock      = "select pg_advisory_lock(hashtext('alloy_migrations'))"
 	migrationUnlock    = "select pg_advisory_unlock(hashtext('alloy_migrations'))"

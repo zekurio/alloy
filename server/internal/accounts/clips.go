@@ -20,7 +20,7 @@ type StorageUsage struct {
 }
 
 // StorageUsage reads the bytes counted against the user's quota. quota is
-// the quota on the session's user row, as legacy read it.
+// the quota on the session's user row.
 func (s *Service) StorageUsage(ctx context.Context, userID string, quota *int64) (StorageUsage, error) {
 	used, err := storage.SourceStorageUsedBytes(ctx, s.pool, userID)
 	if err != nil {

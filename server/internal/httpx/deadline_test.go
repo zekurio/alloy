@@ -517,7 +517,7 @@ func TestVaryOrigin(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 		return nil
 	})
-	handler := httpx.Observe(slog.New(slog.DiscardHandler),
+	handler := httpx.ObserveWithTimeouts(slog.New(slog.DiscardHandler), httpx.DefaultTimeouts,
 		httpx.CORS([]string{"https://trusted.example"}, httpx.PrivateByDefault(router)))
 
 	cases := []struct {

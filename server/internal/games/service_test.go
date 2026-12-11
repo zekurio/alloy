@@ -479,3 +479,6 @@ func TestResolveSlugAndLookups(t *testing.T) {
 		t.Fatalf("GetByIDs = %v, %v", refs, err)
 	}
 }
+
+// waitRefreshes blocks until every background refresh has finished.
+func (s *Service) waitRefreshes() { s.refreshWG.Wait() }

@@ -16,8 +16,8 @@ func gradient(w, h int) []byte {
 	return d
 }
 
-// The expected hashes come from the JavaScript `blurhash` package the
-// TypeScript server used, on the same synthetic image.
+// The expected hashes come from the reference JavaScript `blurhash` package,
+// on the same synthetic image.
 func TestEncodeMatchesReference(t *testing.T) {
 	cases := []struct {
 		w, h, cx, cy int

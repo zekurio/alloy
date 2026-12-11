@@ -41,14 +41,8 @@ type Reply struct {
 	Body   []byte
 }
 
-// CheckResponse fails the test unless the response conforms to the spec's
+// CheckReply fails the test unless the reply conforms to the spec's
 // declaration of operationID. All problems are reported at once.
-func (s *Spec) CheckResponse(t testing.TB, operationID string, status int, header http.Header, body []byte) {
-	t.Helper()
-	s.CheckReply(t, operationID, Reply{Status: status, Header: header, Body: body})
-}
-
-// CheckReply is CheckResponse for a Reply.
 func (s *Spec) CheckReply(t testing.TB, operationID string, r Reply) {
 	t.Helper()
 	if problems := s.ReplyProblems(operationID, r); len(problems) > 0 {
@@ -57,13 +51,8 @@ func (s *Spec) CheckReply(t testing.TB, operationID string, r Reply) {
 	}
 }
 
-// ResponseProblems is the non-fatal CheckResponse: it returns every way the
-// response deviates from the spec, or nil.
-func (s *Spec) ResponseProblems(operationID string, status int, header http.Header, body []byte) []string {
-	return s.ReplyProblems(operationID, Reply{Status: status, Header: header, Body: body})
-}
-
-// ReplyProblems is ResponseProblems for a Reply.
+// ReplyProblems is the non-fatal CheckReply: it returns every way the reply
+// deviates from the spec, or nil.
 func (s *Spec) ReplyProblems(operationID string, r Reply) []string {
 	op, ok := s.byID[operationID]
 	if !ok {

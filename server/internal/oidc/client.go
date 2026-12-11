@@ -24,13 +24,9 @@ type Client struct {
 	now             func() time.Time
 }
 
-// New builds a Client with its own discovery state. hc nil means a plain
+// newClient builds a Client over the discovery state p. hc nil means a plain
 // http.Client; its CheckRedirect is overridden for the requests that must not
 // follow redirects.
-func New(s Settings, hc *http.Client) *Client {
-	return newClient(s, hc, &providerState{})
-}
-
 func newClient(s Settings, hc *http.Client, p *providerState) *Client {
 	if hc == nil {
 		hc = &http.Client{}
@@ -50,8 +46,7 @@ func newClient(s Settings, hc *http.Client, p *providerState) *Client {
 func (c *Client) Settings() Settings { return c.s }
 
 // Cache keeps the discovered provider metadata and key set across sign-ins.
-// The legacy server cached them until any admin config change; here the
-// cache is keyed by the settings that shape discovery and client
+// The cache is keyed by the settings that shape discovery and client
 // authentication (endpoints, client id and secret, auth method), so a
 // changed provider is rediscovered on its next use. A failed discovery is
 // not cached. Call Reset after a config change to drop it eagerly.
@@ -169,8 +164,7 @@ func (c *Client) metadata(ctx context.Context) (*metadata, error) {
 
 func (c *Client) loadMetadata(ctx context.Context) (*metadata, error) {
 	s := &c.s
-	// openid-client refused these with TypeErrors, which the browser never
-	// saw verbatim.
+	// Configuration faults show the generic message.
 	if s.ClientSecret == "" {
 		return nil, failf(StageConfig, GenericMessage, "client secret is empty")
 	}
@@ -271,8 +265,8 @@ func (c *Client) discover(ctx context.Context) (*metadata, error) {
 
 // AuthRequest is what one authorization request carries. State is
 // required; CodeVerifier is set when PKCE is on (Settings.PKCE) and Nonce
-// when the caller binds the ID token to this request. The legacy flow sent
-// no nonce; with Nonce empty the ID token must not carry one.
+// when the caller binds the ID token to this request. With Nonce empty the
+// ID token must not carry one.
 type AuthRequest struct {
 	State        string
 	CodeVerifier string

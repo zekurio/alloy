@@ -16,8 +16,8 @@ func TestHTMLEscape(t *testing.T) {
 		"&amp;":                       "&amp;amp;",
 		`"><script>alert(1)</script>`: "&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;",
 	} {
-		if got := HTMLEscape(in); got != want {
-			t.Errorf("HTMLEscape(%q) = %q, want %q", in, got, want)
+		if got := string(AppendHTMLEscaped(nil, in)); got != want {
+			t.Errorf("AppendHTMLEscaped(%q) = %q, want %q", in, got, want)
 		}
 	}
 }
@@ -196,7 +196,7 @@ func TestHead(t *testing.T) {
 		`<meta name="twitter:title" content="Ace &quot;clutch&quot; &lt;3 &amp; more" />`,
 		`<meta name="twitter:image" content="` + poster + `" />`,
 	}, "\n    ")
-	if got := Head(c, origin); got != want {
+	if got := string(AppendHead(nil, c, origin)); got != want {
 		t.Errorf("Head:\n%s\nwant:\n%s", got, want)
 	}
 
@@ -215,13 +215,13 @@ func TestHead(t *testing.T) {
 		`<meta name="twitter:card" content="summary" />`,
 		`<meta name="twitter:title" content="shot" />`,
 	}, "\n    ")
-	if got := Head(img, "http://h"); got != want {
+	if got := string(AppendHead(nil, img, "http://h")); got != want {
 		t.Errorf("Head (image):\n%s\nwant:\n%s", got, want)
 	}
 
 	// A plain-http video has no secure_url.
 	img.MediaKind = "video"
-	if got := Head(img, "http://h"); !strings.Contains(got, `og:video:url`) || strings.Contains(got, "secure_url") {
+	if got := string(AppendHead(nil, img, "http://h")); !strings.Contains(got, `og:video:url`) || strings.Contains(got, "secure_url") {
 		t.Errorf("Head (http video) = %s", got)
 	}
 }

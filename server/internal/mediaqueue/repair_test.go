@@ -15,13 +15,11 @@ import (
 	"github.com/zekurio/alloy/server/internal/media"
 )
 
-// The background repair of existing ready clips must do exactly the work the
-// legacy server's policy (chooseClipMediaAction in clip-media-policy.ts and
-// the reconciliation claim in clip-media-claim-store.ts) does for the same
-// row, so a Go server started on a database the Node server wrote does not
-// re-encode or delete media Node would have left alone. Each case takes a
-// clip the pipeline made ready, rewrites its row into a shape legacy or
-// seeded data can have, starts a fresh queue on it and checks which work ran.
+// The background repair of existing ready clips must leave current media
+// alone: a server started on a database an earlier release wrote must not
+// re-encode or delete what that release considered done. Each case takes a
+// clip the pipeline made ready, rewrites its row into a shape old or seeded
+// data can have, starts a fresh queue on it and checks which work ran.
 
 // repairExpect is what the restarted queue must do with the clip.
 type repairExpect int
@@ -37,7 +35,7 @@ const (
 	// expectThumbnail: claimed, a new poster and nothing else.
 	expectThumbnail
 	// expectFull: claimed, the whole pipeline runs and the ladder is
-	// replaced. Legacy does the same: its policy returns "full".
+	// replaced.
 	expectFull
 )
 
@@ -229,23 +227,23 @@ func TestRepairMatchesLegacyPolicy(t *testing.T) {
 			sql: `update clip set thumb_key = null, thumb_blur_hash = null, encode_generation = 0 where id = $1`},
 		{name: "thumbnail null, extraction failed before", want: expectNone, removeThumb: true,
 			sql: `update clip set thumb_key = null, thumb_blur_hash = null, thumb_failed_at = now() where id = $1`},
-		// Legacy claimed this clip on every pass and settled it as
-		// quarantined each time; the claim now leaves it alone.
+		// The claim leaves this clip alone instead of settling it as
+		// quarantined on every pass.
 		{name: "thumbnail null, same encode quarantined", want: expectNone, removeThumb: true,
 			sql: `update clip set thumb_key = null, thumb_blur_hash = null,
 				encode_failed_fingerprint = encode_fingerprint, encode_failed_generation = 1 where id = $1`},
 		{name: "older generation, media current", want: expectSkip,
 			sql: `update clip set encode_generation = 0 where id = $1`},
-		// A run the Node process left behind, out of attempts: recovery
+		// A run a killed process left behind, out of attempts: recovery
 		// requeues it at once, and the policy settles it as current media
 		// before the attempt cap is looked at.
 		{name: "orphaned lease, media current", want: expectSkip,
 			sql: `update clip set encode_run_id = gen_random_uuid(), encode_locked_at = now() - interval '1 hour',
 				encode_claimed_request_id = gen_random_uuid(), encode_attempt = 3 where id = $1`},
-		// The benchmark seed and the differential fixture insert ready clips
-		// with no fingerprint. Legacy's policy compares the stored
-		// fingerprint with the expected one before it looks at the
-		// thumbnail, so a null fingerprint is a full run there too.
+		// The benchmark seed inserts ready clips with no fingerprint. The
+		// policy compares the stored fingerprint with the expected one
+		// before it looks at the thumbnail, so a null fingerprint is a full
+		// run.
 		{name: "thumbnail null, fingerprint null (seed rows)", want: expectFull, removeThumb: true,
 			sql: `update clip set thumb_key = null, thumb_blur_hash = null, encode_fingerprint = null where id = $1`},
 		{name: "thumbnail null, older ladder", want: expectFull, removeThumb: true,

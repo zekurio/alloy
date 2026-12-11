@@ -10,8 +10,6 @@
 package authapi
 
 import (
-	"crypto/rand"
-	"encoding/hex"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -43,10 +41,9 @@ type Settings interface {
 var _ Settings = (*config.Store)(nil)
 
 // AccountDeletionState coordinates short account mutations with account
-// deletion (legacy accountDeletionState). WithInactive runs operation unless
-// the account is being deleted, in which case it returns false without
-// running it; a deletion that starts meanwhile waits for operation.
-// The account-deletion service implements it.
+// deletion. WithInactive runs operation unless the account is being deleted,
+// in which case it returns false without running it; a deletion that starts
+// meanwhile waits for operation. The account-deletion service implements it.
 type AccountDeletionState interface {
 	WithInactive(userID string, operation func() error) (bool, error)
 }
@@ -212,14 +209,4 @@ func requiredTrimmed(v *httpx.Validator, path string, value *string) string {
 	trimmed := httpx.JSTrim(*value)
 	v.Check(trimmed != "", path, "Must not be empty")
 	return trimmed
-}
-
-// randomUUID is a random version 4 UUID.
-func randomUUID() string {
-	var b [16]byte
-	rand.Read(b[:]) //nolint:errcheck // never fails on supported platforms
-	b[6] = b[6]&0x0f | 0x40
-	b[8] = b[8]&0x3f | 0x80
-	h := hex.EncodeToString(b[:])
-	return h[0:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:32]
 }

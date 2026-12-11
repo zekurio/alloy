@@ -17,6 +17,7 @@ import (
 	"github.com/zekurio/alloy/server/internal/auth"
 	"github.com/zekurio/alloy/server/internal/clips"
 	"github.com/zekurio/alloy/server/internal/config"
+	"github.com/zekurio/alloy/server/internal/httpx"
 	"github.com/zekurio/alloy/server/internal/media"
 	"github.com/zekurio/alloy/server/internal/storage"
 	"github.com/zekurio/alloy/server/internal/testutil"
@@ -154,7 +155,7 @@ func (f *fixture) insertClip(opts clipOptions) string {
 	if opts.file == "" {
 		opts.file = "video.mp4"
 	}
-	id := newUUID()
+	id := httpx.NewUUID()
 	_, err := f.pool.Exec(f.ctx, `
 		insert into clip (id, author_id, title, media_kind, status, source_content_type, trim_start_ms, trim_end_ms)
 		values ($1, $2, 'clip', $3, 'processing', $4, $5, $6)`,
@@ -166,7 +167,7 @@ func (f *fixture) insertClip(opts clipOptions) string {
 	if opts.path != "" {
 		path = opts.path
 	}
-	key := "uploads/" + id + "/" + newUUID() + "/source" + filepath.Ext(opts.file)
+	key := "uploads/" + id + "/" + httpx.NewUUID() + "/source" + filepath.Ext(opts.file)
 	size, err := f.storage.Clips.UploadFromFile(path, key)
 	if err != nil {
 		f.t.Fatal(err)

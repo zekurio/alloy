@@ -61,14 +61,14 @@ func TestRegisterAndAuthenticateEveryAlgorithm(t *testing.T) {
 			if reg.AAGUID != "adce0002-35bc-c60a-648b-0b25f1f05503" {
 				t.Fatalf("aaguid %q", reg.AAGUID)
 			}
-			if got := reg.StoredTransports(); got == nil || *got != "internal,hybrid" {
+			if got := strings.Join(reg.Transports, ","); got != "internal,hybrid" {
 				t.Fatalf("transports %v", got)
 			}
 			if want := map[bool]string{false: "none", true: "packed"}[packed]; reg.Format != want {
 				t.Fatalf("format %q", reg.Format)
 			}
 
-			cred := Credential{ID: reg.CredentialID, PublicKey: reg.StoredPublicKey(), Counter: int64(reg.Counter)}
+			cred := Credential{ID: reg.CredentialID, PublicKey: encodeBase64URL(reg.PublicKey), Counter: int64(reg.Counter)}
 			a.counter = 7
 			auth, err := VerifyAuthentication(a.assert(t, assertion{challenge: testChallenge, ctx: testCtx}), testChallenge, testCtx, cred)
 			if err != nil {
@@ -81,8 +81,8 @@ func TestRegisterAndAuthenticateEveryAlgorithm(t *testing.T) {
 	}
 }
 
-// Stored credentials of every algorithm the legacy verifier could check sign
-// in, including ones a new registration no longer accepts.
+// Stored credentials of every algorithm a passkey may have been registered
+// with sign in, including ones a new registration no longer accepts.
 func TestAuthenticateStoredAlgorithms(t *testing.T) {
 	for _, alg := range []int{AlgES256, AlgES384, AlgES512, AlgEdDSA, AlgRS256, AlgRS384, AlgRS512, AlgRS1, AlgPS256, AlgPS384, AlgPS512} {
 		a := newAuthenticator(t, alg)
@@ -292,12 +292,12 @@ func TestRegistrationAcceptsLegacyQuirks(t *testing.T) {
 		if reg.DeviceType != DeviceSingle || reg.BackedUp {
 			t.Fatalf("%+v", reg)
 		}
-		if reg.StoredTransports() != nil {
+		if reg.Transports != nil {
 			t.Fatalf("transports should be nil")
 		}
 	})
 	t.Run("Firefox 117 EdDSA key", func(t *testing.T) {
-		// Registers (the legacy verifier only checked alg) with the patched
+		// Registers (registration only checks alg) with the patched
 		// header stored, but can never sign in: kty is text.
 		a := newAuthenticator(t, AlgEdDSA)
 		pub := []byte(a.signer.Public().(ed25519.PublicKey))
@@ -308,7 +308,7 @@ func TestRegistrationAcceptsLegacyQuirks(t *testing.T) {
 			t.Fatalf("stored key header %#x, want 0xa4", reg.PublicKey[0])
 		}
 		a.counter = 1
-		cred := Credential{ID: reg.CredentialID, PublicKey: reg.StoredPublicKey()}
+		cred := Credential{ID: reg.CredentialID, PublicKey: encodeBase64URL(reg.PublicKey)}
 		_, err := VerifyAuthentication(a.assert(t, assertion{challenge: testChallenge, ctx: testCtx}), testChallenge, testCtx, cred)
 		expectVerificationError(t, err, "kty is not supported")
 	})

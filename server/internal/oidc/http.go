@@ -20,8 +20,7 @@ const (
 	// sign-in request forever.
 	plainUserInfoTimeout = 10 * time.Second
 	// maxResponseBytes bounds every provider response body. Discovery
-	// documents, key sets, token and userinfo responses are a few KiB; the
-	// legacy server read them unbounded.
+	// documents, key sets, token and userinfo responses are a few KiB.
 	maxResponseBytes = 1 << 20
 	userAgent        = "Alloy"
 )
@@ -101,8 +100,7 @@ func hasChallenge(r *response) bool {
 	return strings.TrimSpace(r.header.Get("WWW-Authenticate")) != ""
 }
 
-// noRedirects is hc with redirects returned instead of followed, as
-// openid-client sent every provider request with redirect: "manual".
+// noRedirects is hc with redirects returned instead of followed.
 func noRedirects(hc *http.Client) *http.Client {
 	clone := *hc
 	clone.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }

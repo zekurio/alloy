@@ -190,7 +190,7 @@ func (s *Service) Test(ctx context.Context, id string) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	deliveryID := newUUID()
+	deliveryID := httpx.NewUUID()
 	target := Target{Provider: w.Provider, URL: w.URL}
 	if w.secret != nil {
 		target.Secret = *w.secret

@@ -8,12 +8,12 @@ import (
 	"time"
 )
 
-// The archive layout the legacy server streamed: every entry stored
-// (method 0) with general purpose flags 0x0808 (UTF-8 names, sizes in a data
-// descriptor), a ZIP64 extra field in the local header with zero sizes, a
-// ZIP64 data descriptor after the data, and ZIP64 central directory
-// records, so neither entry sizes nor the archive size are bounded by
-// 4 GiB and nothing has to be known before an entry's bytes are written.
+// The archive layout: every entry stored (method 0) with general purpose
+// flags 0x0808 (UTF-8 names, sizes in a data descriptor), a ZIP64 extra
+// field in the local header with zero sizes, a ZIP64 data descriptor after
+// the data, and ZIP64 central directory records, so neither entry sizes nor
+// the archive size are bounded by 4 GiB and nothing has to be known before
+// an entry's bytes are written.
 
 const (
 	zipVersion       = 45 // ZIP64

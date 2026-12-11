@@ -323,8 +323,8 @@ func TestLoadDropsStaleOverrides(t *testing.T) {
 	if q := s.Limits().DefaultStorageQuotaBytes; q == nil || *q != 5000 || s.Limits().UploadTTLSec != 1200 {
 		t.Fatalf("limits = %+v", s.Limits())
 	}
-	if s.OIDCClientSecretSource() != SecretFromEnvironment {
-		t.Fatalf("source = %q", s.OIDCClientSecretSource())
+	if s.AdminConfig().OIDC.ClientSecretSource != SecretFromEnvironment {
+		t.Fatalf("source = %q", s.AdminConfig().OIDC.ClientSecretSource)
 	}
 }
 
@@ -372,7 +372,7 @@ func TestOIDCClientSecretRules(t *testing.T) {
 	}
 	// A secret equal to the environment's is stored as no override.
 	replace(s, `{"clientSecret":"env-secret"}`)
-	if f.row("oidcClientSecret") != "" || s.OIDCClientSecretSource() != SecretFromEnvironment {
+	if f.row("oidcClientSecret") != "" || s.AdminConfig().OIDC.ClientSecretSource != SecretFromEnvironment {
 		t.Fatalf("row = %s", f.row("oidcClientSecret"))
 	}
 
@@ -737,3 +737,10 @@ func TestConcurrentReadsDuringSaves(t *testing.T) {
 		t.Fatal("readers mutated the snapshot")
 	}
 }
+
+// Values returns a copy of every section.
+func (s *Store) Values() Values { return s.current().values.Clone() }
+
+// Defaults returns a copy of what every section resolves to without saved
+// values.
+func (s *Store) Defaults() Values { return s.defaults.Clone() }

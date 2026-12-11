@@ -41,11 +41,6 @@ func UserAssetURL(key string, updatedAt time.Time) string {
 	return UserAssetPathPrefix + key + "?v=" + strconv.FormatInt(updatedAt.UnixMilli(), 36)
 }
 
-// GameAssetURL is the public path stored for a game asset.
-func GameAssetURL(key string, updatedAt time.Time) string {
-	return GameAssetPathPrefix + key + "?v=" + strconv.FormatInt(updatedAt.UnixMilli(), 36)
-}
-
 // AssetRole is the role of a user or game image asset.
 type AssetRole string
 

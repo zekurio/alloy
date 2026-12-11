@@ -40,7 +40,7 @@ const (
 	FormatPNG
 )
 
-// Default qualities, matching what sharp used for each format.
+// Default qualities.
 const (
 	DefaultWebPQuality = 80
 	DefaultJPEGQuality = 80
@@ -73,9 +73,9 @@ var (
 	GameIcon = ImageTransform{Width: 256, Height: 256, Fit: FitInside, Format: FormatWebP}
 )
 
-// scaleFilter resizes for a transform. Resizing uses Lanczos, as sharp did.
-// Sizes are explicit expressions so an extreme aspect ratio never rounds a
-// side down to zero.
+// scaleFilter resizes for a transform. Resizing uses Lanczos. Sizes are
+// explicit expressions so an extreme aspect ratio never rounds a side down
+// to zero.
 func (tr ImageTransform) scaleFilter() string {
 	switch tr.Fit {
 	case FitCover:
@@ -168,11 +168,11 @@ var imageDemuxers = map[string]string{
 // imageInputArgs decode one validated still image strictly. The demuxer is
 // forced to the type the header parse found, so ffmpeg never probes an
 // untrusted file as some other format (a playlist that opens URLs, say).
-// -xerror with explode turns decoder warnings into failures, as sharp's
-// failOn "warning" did, so a truncated file is rejected rather than padded
-// with grey. max_pixels backs up the header's pixel check inside the
-// decoder: a bitstream whose frame is larger than its header declared is
-// refused. The headroom covers the decoders' aligned buffers.
+// -xerror with explode turns decoder warnings into failures, so a truncated
+// file is rejected rather than padded with grey. max_pixels backs up the
+// header's pixel check inside the decoder: a bitstream whose frame is larger
+// than its header declared is refused. The headroom covers the decoders'
+// aligned buffers.
 func imageInputArgs(path string, header ImageHeader) ([]string, error) {
 	demuxer, ok := imageDemuxers[header.ContentType]
 	if !ok {

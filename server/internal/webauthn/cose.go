@@ -54,9 +54,8 @@ const (
 // SupportedAlgorithms are the credential algorithms offered at registration
 // and accepted in a new credential, in order of preference.
 //
-// The legacy server offered SimpleWebAuthn's default: EdDSA, ES256 and
-// RS256, with ML-DSA-44 first when the Node runtime could verify it (Node 24
-// can). The Go standard library has no ML-DSA, so it is not offered here.
+// This is SimpleWebAuthn's default list without ML-DSA-44, which the Go
+// standard library cannot verify.
 var SupportedAlgorithms = []int{AlgEdDSA, AlgES256, AlgRS256}
 
 // coseAlgs and coseCrvs are the values SimpleWebAuthn's isCOSEAlg and
@@ -372,7 +371,8 @@ func verifyCertSignature(cert *x509.Certificate, signature, data []byte, overrid
 // before handing the raw signature to WebCrypto.
 func unwrapEC2Signature(signature []byte, size int) (*big.Int, *big.Int, error) {
 	var sig struct{ R, S asn1.RawValue }
-	// Bytes after the SEQUENCE are ignored, as the legacy ASN.1 parser did.
+	// Bytes after the SEQUENCE are ignored: passkeys whose authenticators
+	// append them have always signed in.
 	if _, err := asn1.Unmarshal(signature, &sig); err != nil {
 		return nil, nil, verificationErrorf("Signature was not a valid ASN.1 ECDSA signature")
 	}

@@ -91,7 +91,7 @@ func (s *Spec) Uncovered(routes []httpx.Route, pending ...string) []string {
 
 // AssertRoutesInSpec fails the test when a registered route with an
 // operation id is missing from the spec or registered under a different
-// method or path. It holds at every point of the port.
+// method or path.
 func AssertRoutesInSpec(t testing.TB, routes []httpx.Route) {
 	t.Helper()
 	if problems := Load(t).RoutesNotInSpec(routes); len(problems) > 0 {

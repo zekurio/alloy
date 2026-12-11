@@ -4,10 +4,9 @@
 // of the provider's avatar. It holds no HTTP handlers, cookies or database
 // code; internal/auth builds the sign-in and link flows on top of it.
 //
-// The legacy server used openid-client (oauth4webapi underneath). This
-// package reproduces the checks and failure messages of the calls it made,
-// so the error vocabulary in the oauth_error redirect parameter stays the
-// same.
+// The checks and failure messages are those of openid-client (oauth4webapi
+// underneath), so the error vocabulary in the oauth_error redirect parameter
+// does not change under clients.
 package oidc
 
 import (
@@ -28,11 +27,11 @@ const (
 const ProviderID = "oidc"
 
 // CallbackPath is the redirect URI path admins register with their identity
-// provider. It is the legacy unversioned path on purpose: changing it would
-// break every existing IdP registration.
+// provider. It is unversioned on purpose: changing it would break every
+// existing IdP registration.
 const CallbackPath = "/api/auth/oauth2/callback/" + ProviderID
 
-// Built-in claim and scope defaults (legacy OidcConfigSchema).
+// Built-in claim defaults.
 const (
 	DefaultUIDClaim      = "sub"
 	DefaultUsernameClaim = "preferred_username"
@@ -40,9 +39,6 @@ const (
 	DefaultQuotaClaim    = "alloy_quota"
 	DefaultRoleClaim     = "alloy_role"
 )
-
-// DefaultScopes are the scopes requested when none are configured.
-func DefaultScopes() []string { return []string{"openid", "profile"} }
 
 // CallbackURL is the redirect URI for a server reachable at publicServerURL
 // (PUBLIC_SERVER_URL, without a trailing slash).

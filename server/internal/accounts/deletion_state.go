@@ -57,9 +57,9 @@ func NewDeletionState() *DeletionState {
 // moment it is registered.
 //
 // The run is not cancelled when the request that started it goes away: it
-// keeps going to the end, as the legacy server's shared promise did, so a
-// half-deleted account is never left behind by a closed tab. A joining
-// caller whose ctx ends stops waiting and gets ctx.Err().
+// keeps going to the end, so a half-deleted account is never left behind by
+// a closed tab. A joining caller whose ctx ends stops waiting and gets
+// ctx.Err().
 func (s *DeletionState) Run(ctx context.Context, userID string, op func(ctx context.Context) (DeletionResult, error)) (DeletionResult, error) {
 	s.mu.Lock()
 	if run := s.active[userID]; run != nil {
@@ -93,15 +93,6 @@ func (s *DeletionState) Run(ctx context.Context, userID string, op func(ctx cont
 	}
 	run.result, run.err = op(context.WithoutCancel(ctx))
 	return run.result, run.err
-}
-
-func (s *DeletionState) joined(userID string) int {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if run := s.active[userID]; run != nil {
-		return run.joined
-	}
-	return 0
 }
 
 // Active reports whether a deletion of userID is running.

@@ -54,7 +54,7 @@ func interrupted() *httpx.Error {
 }
 
 // mib formats a byte count in MiB the way JavaScript prints a number, for
-// messages carried over from the legacy server.
+// error messages.
 func mib(bytes int64) string {
 	return strconv.FormatFloat(float64(bytes)/1024/1024, 'f', -1, 64)
 }

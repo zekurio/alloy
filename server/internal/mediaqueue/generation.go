@@ -27,9 +27,8 @@ type Generation struct {
 	RetryFailuresGeneration int    `json:"retryFailuresGeneration"`
 }
 
-// parseGeneration validates the stored value the way the legacy schema did:
-// generation an integer >= 1, a non-empty signature, retryFailuresGeneration
-// a non-negative integer.
+// parseGeneration validates the stored value: generation an integer >= 1, a
+// non-empty signature, retryFailuresGeneration a non-negative integer.
 func parseGeneration(raw []byte) (Generation, bool) {
 	var stored struct {
 		Generation              *json.Number `json:"generation"`

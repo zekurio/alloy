@@ -91,7 +91,7 @@ func (s *Service) SetPoster(ctx context.Context, clipID string, viewer *auth.Use
 		return nil, httpx.BadRequest("Could not extract a poster frame")
 	}
 
-	attemptID := newUUID()
+	attemptID := httpx.NewUUID()
 	thumbKey := runScopedThumbKey(clipID, attemptID)
 	thumb := []storage.ObjectRef{{Namespace: storage.NamespaceThumbnails, Key: thumbKey}}
 	var accepted bool
@@ -99,7 +99,7 @@ func (s *Service) SetPoster(ctx context.Context, clipID string, viewer *auth.Use
 	// Reserved before the write and fenced until the swap commits. If either
 	// fails, or the process dies in between, the reservation deletes the
 	// poster unless a row points at it. The swap runs to completion even if
-	// the client leaves, like the legacy route.
+	// the client leaves.
 	swapCtx := context.WithoutCancel(ctx)
 	err = s.storage.WithReservedWrites(swapCtx, thumb, attemptID, func() error {
 		if err := s.putClipThumbnail(swapCtx, thumbKey, poster.jpegPath); err != nil {

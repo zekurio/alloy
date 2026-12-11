@@ -276,7 +276,7 @@ func TestUpdateMyPasskey(t *testing.T) {
 		expectCode(t, spectest.Check(t, m.client.Do("PATCH", path, body), "updateMyPasskey"), 400, "validation_failed")
 	}
 	expectBadParam(t, spectest.Check(t, m.client.Do("PATCH", "/api/v1/me/passkeys/nope", map[string]any{"name": "x"}), "updateMyPasskey"), "passkeyId")
-	// The path is checked before the body, as the legacy route did.
+	// The path is checked before the body.
 	expectBadParam(t, spectest.Check(t, m.client.Do("PATCH", "/api/v1/me/passkeys/nope", map[string]any{"name": 1}), "updateMyPasskey"), "passkeyId")
 	expectCode(t, spectest.Check(t, m.client.Do("PATCH", "/api/v1/me/passkeys/"+foreign.ID, map[string]any{"name": "x"}), "updateMyPasskey"), 404, "not_found")
 	expectCode(t, spectest.Check(t, m.client.Do("PATCH", "/api/v1/me/passkeys/00000000-0000-4000-8000-000000000000", map[string]any{"name": "x"}), "updateMyPasskey"), 404, "not_found")

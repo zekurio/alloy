@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"errors"
+	"net/http"
 	"net/url"
 	"strings"
 	"testing"
@@ -677,7 +678,7 @@ func TestExplicitEndpoints(t *testing.T) {
 	}
 	// Without discovery the issuer is the authorization endpoint's origin
 	// and there is no key set: the ID token's claims are checked, its
-	// signature is trusted to TLS as the legacy server did.
+	// signature is trusted to TLS.
 	_, other := testRSAKeys(t)
 	idp.configure(func(cfg *idpConfig) { cfg.idKey = other })
 	p, err := c.Exchange(context.Background(), cb)
@@ -720,3 +721,6 @@ func TestPlainOAuthUserInfo(t *testing.T) {
 	_, err = c.Exchange(context.Background(), cb)
 	expectError(t, err, StageUserInfo, "OAuth provider user info request failed with HTTP 503.")
 }
+
+// New builds a Client with its own discovery state.
+func New(s Settings, hc *http.Client) *Client { return newClient(s, hc, &providerState{}) }

@@ -43,9 +43,7 @@ func TestRoundTrip(t *testing.T) {
 	if n, err := fields.NonNegativeInt("n"); err != nil || n != 9007199254740991 {
 		t.Errorf("NonNegativeInt = %v, %v", n, err)
 	}
-	if !fields.Has("id") || fields.Has("missing") {
-		t.Error("Has")
-	}
+
 }
 
 func TestDecodeRejects(t *testing.T) {

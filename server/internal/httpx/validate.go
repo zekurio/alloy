@@ -1,6 +1,8 @@
 package httpx
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"net/http"
 	"strconv"
 	"strings"
@@ -65,6 +67,25 @@ func IsUUID(s string) bool {
 		}
 	}
 	return true
+}
+
+// NewUUID returns a random version 4 uuid in its lowercase canonical form.
+func NewUUID() string {
+	var b [16]byte
+	rand.Read(b[:]) //nolint:errcheck // never fails on supported platforms
+	b[6] = b[6]&0x0f | 0x40
+	b[8] = b[8]&0x3f | 0x80
+	var out [36]byte
+	hex.Encode(out[0:8], b[0:4])
+	out[8] = '-'
+	hex.Encode(out[9:13], b[4:6])
+	out[13] = '-'
+	hex.Encode(out[14:18], b[6:8])
+	out[18] = '-'
+	hex.Encode(out[19:23], b[8:10])
+	out[23] = '-'
+	hex.Encode(out[24:36], b[10:16])
+	return string(out[:])
 }
 
 // PathUUID reads a uuid path parameter, lowercased. Postgres returns uuids
@@ -144,20 +165,5 @@ func (q *Query) Enum(name, fallback string, allowed ...string) string {
 		}
 	}
 	q.v.Add(name, "Must be one of: "+strings.Join(allowed, ", "))
-	return fallback
-}
-
-// Bool reads "true"/"1" and "false"/"0", or fallback when absent.
-func (q *Query) Bool(name string, fallback bool) bool {
-	if !q.Has(name) {
-		return fallback
-	}
-	switch q.values[name][0] {
-	case "true", "1":
-		return true
-	case "false", "0":
-		return false
-	}
-	q.v.Add(name, "Expected true or false")
 	return fallback
 }

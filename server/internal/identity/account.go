@@ -80,7 +80,7 @@ type lockedAccount struct {
 // lockAccountState locks the account row and reads its state; nil when it
 // does not exist.
 func lockAccountState(ctx context.Context, tx pgx.Tx, userID string) (*lockedAccount, error) {
-	if !isUUID(userID) {
+	if !httpx.IsUUID(userID) {
 		return nil, nil
 	}
 	var row lockedAccount
@@ -240,9 +240,8 @@ const (
 	ReactivationSuspended
 )
 
-// ReactivateSelf sets a self-disabled account back to active. Like the
-// legacy server it rewrites the row (and bumps updated_at) for an account
-// that is already active.
+// ReactivateSelf sets a self-disabled account back to active. It rewrites
+// the row (and bumps updated_at) even for an account that is already active.
 //
 // Callers guard it against a running account deletion: reactivateMe
 // answers account_deletion_in_progress, reactivateAccount too.

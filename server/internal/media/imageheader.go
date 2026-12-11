@@ -47,8 +47,7 @@ func (h ImageHeader) DisplayHeight() int {
 	return h.Height
 }
 
-// Image validation errors. Their messages are the client-facing reasons the
-// TypeScript server returned.
+// Image validation errors. Their messages are the client-facing reasons.
 var (
 	ErrEmptyImage        = errors.New("Empty image data")
 	ErrUnsupportedImage  = errors.New("Unsupported or invalid image data")

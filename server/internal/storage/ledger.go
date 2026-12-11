@@ -222,11 +222,6 @@ type ObjectRef struct {
 	Key       string
 }
 
-// CancelDeletion removes the pending intent for one object, if any.
-func CancelDeletion(ctx context.Context, q db.Querier, namespace Namespace, key string) error {
-	return CancelDeletions(ctx, q, []ObjectRef{{Namespace: namespace, Key: key}})
-}
-
 // CancelDeletions removes the pending intents for several objects in one
 // statement.
 func CancelDeletions(ctx context.Context, q db.Querier, objects []ObjectRef) error {

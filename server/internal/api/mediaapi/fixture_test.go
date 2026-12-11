@@ -129,7 +129,7 @@ func newFixture(t testing.TB, gated bool) *fixture {
 	handler = sessions.Attach(handler)
 	handler = httpx.PrivateByDefault(handler)
 	handler = httpx.SecureHeaders(handler)
-	handler = httpx.Observe(slog.New(slog.NewTextHandler(logs, nil)), handler)
+	handler = httpx.ObserveWithTimeouts(slog.New(slog.NewTextHandler(logs, nil)), httpx.DefaultTimeouts, handler)
 
 	f := &fixture{t: t, pool: pool, queries: queries, storage: st, router: router, logs: logs}
 	f.anon = testutil.Serve(t, handler)

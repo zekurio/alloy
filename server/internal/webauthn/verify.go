@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
-	"strings"
 	"time"
 )
 
@@ -17,14 +16,13 @@ const (
 
 var timeNow = time.Now
 
-// Registration is a verified new credential. The Stored* methods give the
-// user_passkey column values in the legacy server's encodings.
+// Registration is a verified new credential.
 type Registration struct {
 	// CredentialID is the authenticator's credential id, base64url without
 	// padding (user_passkey.credential_id). It comes from the authenticator
 	// data, not from the response's `id`.
 	CredentialID string
-	// PublicKey is the COSE public key, re-encoded as the legacy parser did.
+	// PublicKey is the COSE public key, re-encoded (see cbor.go).
 	PublicKey []byte
 	Counter   uint32
 	// DeviceType is DeviceSingle or DeviceMulti, from the backup-eligible
@@ -37,20 +35,6 @@ type Registration struct {
 	Transports   []string
 	Format       string
 	UserVerified bool
-}
-
-// StoredPublicKey is user_passkey.public_key: base64url (no padding) of the
-// COSE public key.
-func (r *Registration) StoredPublicKey() string { return encodeBase64URL(r.PublicKey) }
-
-// StoredTransports is user_passkey.transports: a comma-separated list, or
-// nil for none.
-func (r *Registration) StoredTransports() *string {
-	if len(r.Transports) == 0 {
-		return nil
-	}
-	s := strings.Join(r.Transports, ",")
-	return &s
 }
 
 // Credential is the stored passkey an assertion is checked against: the
@@ -73,9 +57,9 @@ type Authentication struct {
 
 // VerifyRegistration verifies a registration response against the challenge
 // it was issued with and the origin and RP ID recorded in it. It ports
-// SimpleWebAuthn's verifyRegistrationResponse as the legacy server called it:
-// user presence and user verification required, algorithms limited to
-// SupportedAlgorithms. Failures are *VerificationError.
+// SimpleWebAuthn's verifyRegistrationResponse with user presence and user
+// verification required and algorithms limited to SupportedAlgorithms.
+// Failures are *VerificationError.
 func VerifyRegistration(resp *RegistrationResponse, challenge string, ctx Context) (*Registration, error) {
 	if len(resp.checked()) > 0 {
 		return nil, verificationErrorf("Registration response was malformed")
@@ -136,8 +120,8 @@ func VerifyRegistration(resp *RegistrationResponse, challenge string, ctx Contex
 	if !parsed.uv() {
 		return nil, verificationErrorf("User verification was required, but user could not be verified")
 	}
-	// A zero-length credential id passed the legacy truthiness test (an
-	// empty Uint8Array is truthy), and passes here.
+	// A zero-length credential id passes, as it does in SimpleWebAuthn (an
+	// empty Uint8Array is truthy).
 	if !parsed.hasAttest {
 		return nil, verificationErrorf("No credential ID was provided by authenticator")
 	}
@@ -189,8 +173,8 @@ func VerifyRegistration(resp *RegistrationResponse, challenge string, ctx Contex
 // VerifyAuthentication verifies an assertion against the challenge it was
 // issued with, the origin and RP ID recorded in it, and the stored credential
 // whose id matches resp.ID. It ports SimpleWebAuthn's
-// verifyAuthenticationResponse as the legacy server called it, with user
-// verification required. Failures are *VerificationError.
+// verifyAuthenticationResponse with user verification required. Failures
+// are *VerificationError.
 func VerifyAuthentication(resp *AuthenticationResponse, challenge string, ctx Context, cred Credential) (*Authentication, error) {
 	if len(resp.checked()) > 0 {
 		return nil, verificationErrorf("Authentication response was malformed")
@@ -300,8 +284,8 @@ func VerifyAuthentication(resp *AuthenticationResponse, challenge string, ctx Co
 	}, nil
 }
 
-// decodeStoredPublicKey reads user_passkey.public_key with the legacy
-// base64UrlToBytes rules: unpadded URL-safe alphabet only.
+// decodeStoredPublicKey reads user_passkey.public_key: unpadded URL-safe
+// alphabet only.
 func decodeStoredPublicKey(s string) ([]byte, error) {
 	out, err := base64.RawURLEncoding.DecodeString(s)
 	if err != nil {

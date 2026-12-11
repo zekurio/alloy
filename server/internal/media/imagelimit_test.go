@@ -247,3 +247,6 @@ func TestPosterHoldsOneImageSlotAndBypassSkipsTheLimit(t *testing.T) {
 		t.Fatal("poster kept its slot")
 	}
 }
+
+func (l *jobLimiter) running() int { return len(l.slots) }
+func (l *jobLimiter) queued() int  { return int(l.waiting.Load()) }

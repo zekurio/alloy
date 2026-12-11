@@ -8,8 +8,8 @@ import (
 	"github.com/zekurio/alloy/server/internal/testutil"
 )
 
-// Produced by the legacy server: sha256Base64Url of the normalized key, and
-// recoveryKeyMatches of a typed form of it against that hash.
+// A recovery key as existing rows hold it: the unpadded base64url SHA-256 of
+// the normalized key, and a typed form that must match that hash.
 const (
 	legacyNormalizedKey = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 	legacyStoredHash    = "KPDYUzxwC1WSbq75Jir5CY1yy-BJN2O0R1vxHNXBrKw"

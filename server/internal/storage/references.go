@@ -26,10 +26,9 @@ const (
 // The clip run check is $2/$3: the clip that owns the key's folder holds an
 // encode run, and that run is not the one that produced the intent.
 //
-// A run attaches objects and gives up its clip in one transaction. The
-// legacy server read the run in an earlier statement than the rows for that
-// reason; here both are read by one statement, which sees one snapshot, so
-// it observes either the run or the attachment and never neither.
+// A run attaches objects and gives up its clip in one transaction. The run
+// and the rows are read by one statement, which sees one snapshot, so it
+// observes either the run or the attachment and never neither.
 const clipReferenceSQL = `
 select
 	exists (select 1 from clip where lower(source_key) = lower($1)

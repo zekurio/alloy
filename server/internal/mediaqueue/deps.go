@@ -10,16 +10,15 @@ import (
 	"github.com/zekurio/alloy/server/internal/storage"
 )
 
-// UploadActivity is the per-clip upload gate of the uploads package
-// (legacy uploads/activity.ts): upload writes hold it shared, and the media
-// commits that consume or release a staged upload hold it exclusively, so an
-// upload finalize can never interleave with them.
+// UploadActivity is the per-clip upload gate of the uploads package: upload
+// writes hold it shared, and the media commits that consume or release a
+// staged upload hold it exclusively, so an upload finalize can never
+// interleave with them.
 type UploadActivity interface {
 	WithUploadActivityStopped(ctx context.Context, clipID string, fn func() error) error
 }
 
-// PublishWebhooks is the clip.published webhook producer (legacy
-// webhooks/publish.ts).
+// PublishWebhooks is the clip.published webhook producer.
 type PublishWebhooks interface {
 	// ClaimClipPublishedDeliveries claims a clip.published delivery per
 	// webhook through q, the publishing transaction, and returns how many it

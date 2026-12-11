@@ -82,6 +82,13 @@ func TestRouterDispatchAndErrors(t *testing.T) {
 	}
 }
 
+func TestNewUUID(t *testing.T) {
+	u := NewUUID()
+	if !IsUUID(u) || u[14] != '4' || !strings.ContainsRune("89ab", rune(u[19])) || u != strings.ToLower(u) || u == NewUUID() {
+		t.Errorf("NewUUID = %s", u)
+	}
+}
+
 func TestRouterMiddlewareOrder(t *testing.T) {
 	var order []string
 	mw := func(name string) Middleware {
@@ -93,12 +100,12 @@ func TestRouterMiddlewareOrder(t *testing.T) {
 		}
 	}
 	r := NewRouter("")
-	r.With(mw("group")).Handle("op", "GET", "/x", func(w http.ResponseWriter, _ *http.Request) error {
+	r.Handle("op", "GET", "/x", func(w http.ResponseWriter, _ *http.Request) error {
 		order = append(order, "handler")
 		return NoContent(w)
-	}, Use(mw("route")))
+	}, Use(mw("outer"), mw("inner")))
 	r.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/x", nil))
-	if got := strings.Join(order, ","); got != "group,route,handler" {
+	if got := strings.Join(order, ","); got != "outer,inner,handler" {
 		t.Errorf("order %q", got)
 	}
 }

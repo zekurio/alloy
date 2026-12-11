@@ -35,7 +35,7 @@ type AdminUser struct {
 // adminUserColumns are the "user" columns of an AdminUser plus its clip
 // count, in the order scanTargets reads them. The count is a correlated
 // subquery on clip_author_idx, so a page is one statement. Failed clips are
-// not counted, as in the legacy list.
+// not counted.
 const adminUserColumns = `u.id, u.username, u.image, u.role, u.status, u.disabled_at,
 	u.admin_suspended_at, u.created_at, u.storage_quota_bytes,
 	(select count(*) from clip c where c.author_id = u.id and c.status <> 'failed')`

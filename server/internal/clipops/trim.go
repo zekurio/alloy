@@ -22,11 +22,11 @@ type TrimRequest struct {
 	EndMs   *float64 `json:"endMs"`
 }
 
-// maxSafeInteger is JavaScript's Number.MAX_SAFE_INTEGER, the bound of the
-// legacy integer validators.
+// maxSafeInteger is JavaScript's Number.MAX_SAFE_INTEGER, the bound on the
+// integer fields.
 const maxSafeInteger = 1<<53 - 1
 
-// validate applies the legacy TrimBody rules: integer startMs >= 0, integer
+// validate applies the TrimBody rules: integer startMs >= 0, integer
 // endMs >= 1, and endMs - startMs >= clips.TrimMinRangeMs.
 func (req *TrimRequest) validate() (startMs, endMs int64, err error) {
 	v := httpx.NewValidator("request body")

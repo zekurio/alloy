@@ -13,13 +13,6 @@ func ClipPublishedDedupKey(clipID string) string {
 	return "clip.published:" + clipID
 }
 
-// ReannounceDedupKey is a fresh ledger key for an admin re-announce. A manual
-// announcement gets its own ledger entry; the automatic one keeps its
-// original key and still cannot repost on privacy changes.
-func ReannounceDedupKey(clipID string) string {
-	return "clip.reannounce:" + clipID + ":" + newUUID()
-}
-
 // claimSQL inserts one delivery per webhook when the clip is announceable,
 // in a single statement. Paused webhooks claim too: the worker holds their
 // rows until an admin enables them again, so a clip published meanwhile is
@@ -42,7 +35,7 @@ on conflict (webhook_id, dedup_key) do nothing`
 // ClaimClipPublishedDeliveries claims a clip.published delivery for every
 // webhook, paused ones included, that has not already received this clip
 // under dedupKey ("" means ClipPublishedDedupKey, the automatic
-// announcement; an admin re-announce passes ReannounceDedupKey). It returns
+// announcement; an admin re-announce passes a fresh key of its own). It returns
 // how many deliveries it queued. Run it in the publishing transaction and
 // call WakeClaimedClipPublishedDeliveries after that commits.
 //

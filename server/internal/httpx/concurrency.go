@@ -46,13 +46,6 @@ func (l *ConcurrencyLimiter) Release(key string) {
 	}
 }
 
-// Open reports how many slots key holds.
-func (l *ConcurrencyLimiter) Open(key string) int {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return l.open[key]
-}
-
 // Limit is middleware holding a slot under key(r) for as long as the
 // handler runs; over the cap it answers 429 rate_limited with Retry-After.
 // An empty key is not limited.

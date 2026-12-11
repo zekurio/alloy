@@ -4,8 +4,6 @@
 package webhooks
 
 import (
-	"crypto/rand"
-	"fmt"
 	"log/slog"
 	"time"
 
@@ -108,17 +106,3 @@ func (s *Service) Start() { s.worker.Start() }
 // first: once a request is out, its result must be recorded or a restart
 // resends the message.
 func (s *Service) Stop() { s.worker.Stop() }
-
-// Wake asks the worker to look for due deliveries now.
-func (s *Service) Wake() { s.worker.Wake() }
-
-// newUUID returns a random version 4 UUID.
-func newUUID() string {
-	var b [16]byte
-	if _, err := rand.Read(b[:]); err != nil {
-		panic(err) // crypto/rand never fails on supported platforms
-	}
-	b[6] = b[6]&0x0f | 0x40
-	b[8] = b[8]&0x3f | 0x80
-	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
-}

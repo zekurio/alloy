@@ -54,9 +54,8 @@ type variant struct {
 
 func headerValue(v string) []string { return []string{v}[:1:1] }
 
-// contentType picks the Content-Type from a file name. It is the legacy
-// table; .webmanifest is precompressible but has no entry, so it stays
-// application/octet-stream.
+// contentType picks the Content-Type from a file name. .webmanifest is
+// precompressible but has no entry, so it stays application/octet-stream.
 func contentType(name string) string {
 	switch {
 	case strings.HasSuffix(name, ".html"):
@@ -209,11 +208,10 @@ func indexStatic(dist string) (map[string]*file, error) {
 	return files, nil
 }
 
-// acceptedEncodings reports whether Accept-Encoding accepts br and gzip. It
-// is the legacy parser: entries are split at ';', the coding compared
-// case-insensitively, and an entry whose first q parameter is zero is
-// refused. Any other q accepts; q-values do not rank, and '*' is not
-// expanded.
+// acceptedEncodings reports whether Accept-Encoding accepts br and gzip.
+// Entries are split at ';', the coding compared case-insensitively, and an
+// entry whose first q parameter is zero is refused. Any other q accepts;
+// q-values do not rank, and '*' is not expanded.
 func acceptedEncodings(header string) (br, gzip bool) {
 	for header != "" {
 		var entry string

@@ -2,7 +2,6 @@ package identity
 
 import (
 	"encoding/json"
-	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -88,27 +87,6 @@ func TestSessionClientLabel(t *testing.T) {
 		if deref(browser) != c.browser || deref(os) != c.os {
 			t.Errorf("%q: %q/%q, want %q/%q", c.ua, deref(browser), deref(os), c.browser, c.os)
 		}
-	}
-}
-
-func TestResolveViewer(t *testing.T) {
-	f := newFixture(t)
-	user := f.user(testutil.UserOptions{})
-	signedIn := httptest.NewRequest("GET", "/", nil)
-	signedIn.AddCookie(testutil.SessionCookie(t, f.pool, user.ID))
-	v, err := ResolveViewer(signedIn, f.svc.sessions)
-	if err != nil || v.Key != "user:"+user.ID || v.CookieToSet != "" {
-		t.Fatalf("signed in: %+v, %v", v, err)
-	}
-	anon := httptest.NewRequest("GET", "/", nil)
-	v, _ = ResolveViewer(anon, f.svc.sessions)
-	if !viewerIDPattern.MatchString(v.CookieToSet) || v.Key != "anon:"+v.CookieToSet {
-		t.Fatalf("fresh viewer: %+v", v)
-	}
-	anon.AddCookie(ViewerCookieFor(v.CookieToSet, false))
-	again, _ := ResolveViewer(anon, f.svc.sessions)
-	if again.Key != v.Key || again.CookieToSet != "" {
-		t.Fatalf("returning viewer: %+v", again)
 	}
 }
 

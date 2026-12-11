@@ -59,11 +59,11 @@ type Options struct {
 	SetupToken string
 
 	// SyncAvatar, when set, copies a provider avatar to an account that has
-	// none. It runs where the legacy server synced avatars (OIDC sign-up,
-	// sign-in of a linked identity, linking), after the account writes,
-	// and must handle its own errors: a failed avatar never fails a
-	// sign-in. The callee checks whether the account still has no avatar,
-	// guards the URL against private addresses, downloads and stores it.
+	// none. It runs on OIDC sign-up, sign-in of a linked identity and
+	// linking, after the account writes, and must handle its own errors: a
+	// failed avatar never fails a sign-in. The callee checks whether the
+	// account still has no avatar, guards the URL against private addresses,
+	// downloads and stores it.
 	SyncAvatar func(ctx context.Context, userID, avatarURL string)
 
 	// WakeChallengeExpiry, when set, runs after every auth_challenge insert
@@ -133,16 +133,6 @@ func (s *Service) WithAdminAccess(ctx context.Context, fn func() error) error {
 // adminAccessTx runs fn in a transaction under the admin-access lock.
 func (s *Service) adminAccessTx(ctx context.Context, fn func(tx pgx.Tx) error) error {
 	return s.WithAdminAccess(ctx, func() error { return db.Tx(ctx, s.pool, fn) })
-}
-
-func adminAccessTxValue[T any](ctx context.Context, s *Service, fn func(tx pgx.Tx) (T, error)) (T, error) {
-	var out T
-	err := s.WithAdminAccess(ctx, func() error {
-		value, err := db.TxValue(ctx, s.pool, fn)
-		out = value
-		return err
-	})
-	return out, err
 }
 
 // The OIDC provider id stored in auth_account.provider_id. There is one

@@ -138,7 +138,7 @@ func (w *DeletionWorker) runOne(ctx context.Context) (work.RunResult, error) {
 var errInterrupted = errors.New("storage deletion interrupted")
 
 // attempt runs one deletion and settles its ledger row. Failures of the
-// settling writes count as failures of the attempt, as before.
+// settling writes count as failures of the attempt.
 func (w *DeletionWorker) attempt(ctx context.Context, row pendingDeletion, attemptedAt time.Time) error {
 	result, err := w.storage.runDeletion(ctx, w.pool, row)
 	if err != nil {

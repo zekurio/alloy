@@ -74,9 +74,7 @@ func TestStagedKeys(t *testing.T) {
 	if storage.ClipKeyNamespace(runScopedSourceKey(id, "x")) != storage.NamespaceClips {
 		t.Error("source key namespace")
 	}
-	if u := newUUID(); len(u) != 36 || u[14] != '4' {
-		t.Errorf("newUUID = %s", u)
-	}
+
 }
 
 func TestInitiateValidateDefaults(t *testing.T) {

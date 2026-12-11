@@ -58,20 +58,6 @@ var resolver interface {
 	LookupNetIP(ctx context.Context, network, host string) ([]netip.Addr, error)
 } = net.DefaultResolver
 
-// ResolvesToPublicAddress reports whether every address the URL's host
-// resolves to is public. A resolution failure counts as non-public: the
-// fetch would fail anyway, and treating it as public would let DNS errors
-// bypass the guard. This is only a pre-flight answer; FetchRemoteImage
-// enforces the same rule on the addresses it actually connects to.
-func ResolvesToPublicAddress(ctx context.Context, rawURL string) bool {
-	u, err := url.Parse(rawURL)
-	if err != nil {
-		return false
-	}
-	addrs, err := resolvePublic(ctx, u.Hostname())
-	return err == nil && len(addrs) > 0
-}
-
 // errNonPublic is wrapped by every refusal of a non-public address.
 var errNonPublic = errors.New("does not resolve to a public address")
 
@@ -255,7 +241,3 @@ func FetchRemoteImage(ctx context.Context, rawURL string, dst io.Writer, opts Re
 	mediaType, _, _ := strings.Cut(contentType, ";")
 	return strings.ToLower(strings.TrimSpace(mediaType)), nil
 }
-
-// IsNonPublicAddressError reports whether err is the guard refusing a
-// non-public address.
-func IsNonPublicAddressError(err error) bool { return errors.Is(err, errNonPublic) }

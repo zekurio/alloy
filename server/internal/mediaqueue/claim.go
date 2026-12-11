@@ -2,11 +2,11 @@ package mediaqueue
 
 import (
 	"context"
-	"crypto/rand"
 	"fmt"
 	"time"
 
 	"github.com/zekurio/alloy/server/internal/db"
+	"github.com/zekurio/alloy/server/internal/httpx"
 	"github.com/zekurio/alloy/server/internal/media"
 )
 
@@ -62,15 +62,6 @@ type completion struct {
 	targetGeneration int
 }
 
-// newUUID returns a random version 4 UUID.
-func newUUID() string {
-	var b [16]byte
-	_, _ = rand.Read(b[:])
-	b[6] = b[6]&0x0f | 0x40
-	b[8] = b[8]&0x3f | 0x80
-	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
-}
-
 // staleLease is how old a lease's heartbeat may get before another run may
 // take the clip over. Heartbeats come every 30 s.
 const staleLeaseSQL = `interval '2 minutes'`
@@ -119,8 +110,8 @@ returning c.id, c.encode_request_id, c.encode_request_force`
 // The reconciliation claim creates a background request for a ready video
 // whose media lags the current generation, lacks a thumbnail, or whose cut
 // does not match its trim, unless that encode already failed in this
-// generation. The legacy query left that guard off the thumbnail branch, so
-// a quarantined clip without a thumbnail was claimed and settled again on
+// generation. The guard covers the thumbnail branch too: without it a
+// quarantined clip without a thumbnail is claimed and settled again on
 // every pass, rewriting its row in a loop without doing any media work.
 const claimReconciliationSQL = `
 with candidate as (
@@ -196,7 +187,7 @@ type rawClaim struct {
 // here or held by WithClipMediaStopped) are skipped. It returns nil when
 // nothing is due.
 func claimClipMedia(ctx context.Context, q db.Querier, generation Generation, excluded []string) (*Claim, error) {
-	runID := newUUID()
+	runID := httpx.NewUUID()
 	if excluded == nil {
 		excluded = []string{}
 	}
@@ -205,7 +196,7 @@ func claimClipMedia(ctx context.Context, q db.Querier, generation Generation, ex
 		return nil, fmt.Errorf("claim clip media: %w", err)
 	}
 	if raw == nil {
-		raw, err = scanRawClaim(q.QueryRow(ctx, claimReconciliationSQL, runID, newUUID(), generation.Generation, excluded))
+		raw, err = scanRawClaim(q.QueryRow(ctx, claimReconciliationSQL, runID, httpx.NewUUID(), generation.Generation, excluded))
 		if err != nil {
 			return nil, fmt.Errorf("claim clip media reconciliation: %w", err)
 		}

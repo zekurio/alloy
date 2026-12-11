@@ -216,7 +216,7 @@ func TestEnvTrimsAndFallsBack(t *testing.T) {
 }
 
 func TestMediaSignatureMatchesLegacy(t *testing.T) {
-	// Expected values computed with the legacy TypeScript implementation.
+	// The values clips encoded by earlier releases already store.
 	if got := builtinValues().Transcoding.MediaSignature(); got != "b16c3a440cf44482260b826d" {
 		t.Fatalf("default signature = %s", got)
 	}
