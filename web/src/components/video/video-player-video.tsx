@@ -59,6 +59,8 @@ export function VideoFrame(props: VideoFrameProps) {
   const posterImage = useImageLoaded(() => props.poster)
   const [graceElapsed, setGraceElapsed] = createSignal(false)
   let video: HTMLVideoElement | undefined
+  // Set once a source assigned before mounting has been restarted.
+  let mounted = false
 
   // Hold the placeholder back for a grace window: local files and cached
   // sources paint their first frame within it, and flashing the gradient for
@@ -73,6 +75,7 @@ export function VideoFrame(props: VideoFrameProps) {
     ) {
       video.load()
     }
+    mounted = true
     const timer = window.setTimeout(
       () => setGraceElapsed(true),
       PLACEHOLDER_GRACE_MS,
@@ -127,7 +130,17 @@ export function VideoFrame(props: VideoFrameProps) {
         onPlay={(event) => props.onPlay(event)}
         onPause={(event) => props.onPause(event)}
         onEnded={(event) => props.onEnded(event)}
-        onError={(event) => props.onError(event)}
+        onError={(event) => {
+          // Outside the document every source fails at once as "not
+          // supported" (see above), and the viewer can build a copy of
+          // the player that never enters it. Reported, those failures
+          // walk the fallback through every tier and end in an error
+          // toast over a video that plays. `load()` clears `error`, so an
+          // event queued before the restart is dropped as well.
+          const element = event.currentTarget
+          if (!mounted || !element.isConnected || !element.error) return
+          props.onError(event)
+        }}
         // A non-zero clip region keeps Chromium from painting promoted video
         // layers past the rounded viewport. The shared media overscan hides
         // the inset itself.
