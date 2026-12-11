@@ -261,8 +261,7 @@ export type ThemeVariantId = string
 
 /**
  * The theme choice that follows a user across devices: the mode, and the
- * theme variant shown in each appearance. (Legacy name:
- * `SyncedThemePreferences`.)
+ * theme variant shown in each appearance.
  */
 export type ThemePreferences = {
   mode: ThemeMode
@@ -326,7 +325,7 @@ export type UserThemeVariant = {
 }
 
 /**
- * A custom theme as saved. (Legacy name `UserThemeInput`.)
+ * A custom theme as saved.
  */
 export type SaveMyThemeRequest = {
   name: string
@@ -436,7 +435,7 @@ export type RedirectUrl = {
 }
 
 /**
- * The signed-in user's storage usage against their quota. (Legacy name `UserStorageUsage`.)
+ * The signed-in user's storage usage against their quota.
  */
 export type StorageUsage = {
   usedBytes: number
@@ -557,8 +556,7 @@ export type SetClipPosterRequest = {
 }
 
 /**
- * `error.details` of a `413 storage_quota_exceeded` error. The legacy
- * server sent these two fields at the top level of the error body.
+ * `error.details` of a `413 storage_quota_exceeded` error.
  */
 export type StorageQuotaExceededDetails = {
   usedBytes: number
@@ -578,9 +576,9 @@ export type ClipRendition = {
 }
 
 /**
- * A clip or screenshot (legacy `ClipRow`). Every property is always
- * present, except `mentions`, which only single-clip responses include
- * (`getClip` and the clip-returning actions), not listings.
+ * A clip or screenshot. Every property is always present, except
+ * `mentions`, which only single-clip responses include (`getClip` and
+ * the clip-returning actions), not listings.
  */
 export type Clip = {
   mediaKind: MediaKind
@@ -717,7 +715,7 @@ export type UserSummaryList = {
 }
 
 /**
- * A user search hit with activity stats (legacy UserListRow).
+ * A user search hit with activity stats.
  */
 export type UserListItem = UserSummary & {
   clipCount: number
@@ -761,7 +759,7 @@ export type ProfileViewer = {
 }
 
 /**
- * Viewer-dependent profile state (legacy UserProfileViewer).
+ * Viewer-dependent profile state.
  */
 export type UserRelationship = {
   viewer: ProfileViewer | null
@@ -777,9 +775,9 @@ export type UserRelationship = {
 export type GameSource = "steamgriddb" | "custom"
 
 /**
- * A catalogue game as embedded in clips and lists (legacy GameRow /
- * ClipGameRef). Artwork URLs are either SteamGridDB HTTPS URLs or
- * versioned local game-asset paths for admin uploads.
+ * A catalogue game as embedded in clips and lists. Artwork URLs are
+ * either SteamGridDB HTTPS URLs or versioned local game-asset paths for
+ * admin uploads.
  *
  * The synthetic Uncategorised game has id
  * `00000000-0000-4000-8000-000000000000`, slug `uncategorised`, name
@@ -805,7 +803,7 @@ export type GameRefList = {
 }
 
 /**
- * A game with a count of its visible clips (legacy GameListRow / GameDetail).
+ * A game with a count of its visible clips.
  */
 export type GameListItem = GameRef & {
   clipCount: number
@@ -817,7 +815,7 @@ export type GameListPage = {
 }
 
 /**
- * A game on a user's profile (legacy ProfileGameRow).
+ * A game on a user's profile.
  */
 export type ProfileGame = GameListItem & {
   lastClippedAt: string
@@ -870,7 +868,7 @@ export type SearchResults = {
 }
 
 /**
- * A SteamGridDB autocomplete hit (legacy SteamGridDBSearchResult). Not a catalogue row; `id` is the SteamGridDB id.
+ * A SteamGridDB autocomplete hit. Not a catalogue row; `id` is the SteamGridDB id.
  */
 export type CatalogGameSearchResult = {
   id: number
@@ -930,7 +928,7 @@ export type IdentifyGameResponse = {
 }
 
 /**
- * Public, unauthenticated instance metadata (legacy `ServerInfo`).
+ * Public, unauthenticated instance metadata.
  */
 export type InstanceInfo = {
   version: string
@@ -951,7 +949,7 @@ export type UploadLimits = {
 }
 
 /**
- * A user as the admin user list shows it (legacy `AdminUserStorageRow`).
+ * A user as the admin user list shows it.
  */
 export type AdminUser = {
   id: string
@@ -984,8 +982,8 @@ export type UpdateAdminUserRequest = {
 
 /**
  * A single-use link that lets its holder create a passkey without
- * signing in (legacy `PasskeyLink`). An invite creates a new account; a
- * link for an account adds the passkey to it.
+ * signing in. An invite creates a new account; a link for an account
+ * adds the passkey to it.
  */
 export type AdminPasskeyLink = {
   url: string
@@ -993,16 +991,16 @@ export type AdminPasskeyLink = {
 }
 
 /**
- * Artwork slot of a game (legacy `GameAssetRole`). `hero`: wide page
- * header (1920×620); `grid`: box art (600×900); `logo`: transparent
- * logo (fits 600×600); `icon`: square icon (fits 256×256).
+ * Artwork slot of a game. `hero`: wide page header (1920×620); `grid`:
+ * box art (600×900); `logo`: transparent logo (fits 600×600); `icon`:
+ * square icon (fits 256×256).
  */
 export type AdminGameAssetRole = "hero" | "grid" | "logo" | "icon"
 
 /**
- * A game as the admin list shows it (legacy `AdminGameRow`): the public
- * game fields plus `clipCount`, which here counts every clip attached
- * to the game in any status.
+ * A game as the admin list shows it: the public game fields plus
+ * `clipCount`, which here counts every clip attached to the game in any
+ * status.
  */
 export type AdminGame = GameRef & {
   clipCount: number
@@ -1038,8 +1036,8 @@ export type UpdateAdminGameRequest = {
 }
 
 /**
- * One SteamGridDB artwork candidate (legacy `SteamGridDBAsset`), as
- * SteamGridDB lists it. Only these fields are passed through.
+ * One SteamGridDB artwork candidate, as SteamGridDB lists it. Only these
+ * fields are passed through.
  */
 export type AdminSteamGridDBAsset = {
   id: number
@@ -1113,7 +1111,7 @@ export type AdminWebhookTestResult = {
 }
 
 /**
- * The `clip.published` envelope delivered to generic webhooks (legacy `ClipPublishedPayload`).
+ * The `clip.published` envelope delivered to generic webhooks.
  */
 export type WebhookClipPublishedPayload = {
   event: "clip.published"
@@ -1156,11 +1154,10 @@ export type WebhookMessagePayload = {
 }
 
 /**
- * Secret-free runtime configuration as admins see it (legacy
- * `AdminRuntimeConfig`). Every editable section resolves built-in
- * default → `ALLOY_*` environment variable → value saved by an admin;
- * `defaults` holds the values without saved settings. See
- * `getAdminConfig` for how to detect and reset overrides.
+ * Secret-free runtime configuration as admins see it. Every editable
+ * section resolves built-in default → `ALLOY_*` environment variable →
+ * value saved by an admin; `defaults` holds the values without saved
+ * settings. See `getAdminConfig` for how to detect and reset overrides.
  */
 export type AdminConfig = {
   openRegistrations: boolean
@@ -1199,10 +1196,9 @@ export type AdminConfigDefaults = {
 export type OidcTokenAuthMethod = "client_secret_post" | "client_secret_basic"
 
 /**
- * The OpenID Connect provider (legacy `AdminOidcConfig`). The client
- * secret is never included; `clientSecretSource` says where the secret
- * in use comes from. The optional URL fields are omitted (not null)
- * when unset.
+ * The OpenID Connect provider. The client secret is never included;
+ * `clientSecretSource` says where the secret in use comes from. The
+ * optional URL fields are omitted (not null) when unset.
  */
 export type AdminOidcConfig = {
   enabled: boolean
@@ -1261,7 +1257,7 @@ export type LoginSplashConfig = {
 }
 
 /**
- * Accent per appearance for the Alloy theme (legacy `ThemeAccents`); null keeps Alloy's own lavender.
+ * Accent per appearance for the Alloy theme; null keeps Alloy's own lavender.
  */
 export type AccentColors = {
   light: string | null
