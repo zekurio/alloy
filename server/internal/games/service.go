@@ -227,6 +227,16 @@ func (s *Service) GetBySteamGridDBID(ctx context.Context, steamgriddbID int32) (
 }
 
 func (s *Service) insertFromSteamGridDB(ctx context.Context, steamgriddbID int32) (*Ref, error) {
+	// A caller that missed the row and reached loads only after the load that
+	// inserted it had finished starts a load of its own. Look again before
+	// asking SteamGridDB for everything a second time.
+	c, err := s.selectCached(ctx, `g.steamgriddb_id = $1`, steamgriddbID)
+	if err != nil {
+		return nil, err
+	}
+	if c != nil {
+		return c.row.Ref(), nil
+	}
 	snap, err := s.fetchSnapshot(ctx, steamgriddbID, nil)
 	if err != nil || snap == nil {
 		return nil, err
@@ -260,7 +270,7 @@ func (s *Service) insertFromSteamGridDB(ctx context.Context, steamgriddbID int32
 		return inserted, nil
 	}
 	// Someone else inserted this id first.
-	c, err := s.selectCached(ctx, `g.steamgriddb_id = $1`, steamgriddbID)
+	c, err = s.selectCached(ctx, `g.steamgriddb_id = $1`, steamgriddbID)
 	if c == nil || err != nil {
 		return nil, err
 	}

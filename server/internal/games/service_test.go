@@ -119,6 +119,33 @@ func gameCount(t *testing.T, pool *pgxpool.Pool, where string, args ...any) int 
 	return n
 }
 
+// A caller can miss the row, lose the CPU, and reach the load only after the
+// load that inserted the row has finished. Its own load must find the row
+// instead of fetching the game and hashing its artwork again.
+func TestLoadAfterInsertFindsTheRow(t *testing.T) {
+	env := newTestEnv(t)
+	env.sgdbGame(100, "Celeste", map[string]string{
+		RoleHero: "https://cdn2.steamgriddb.com/hero/celeste.png",
+		RoleGrid: "https://cdn2.steamgriddb.com/grid/celeste.png",
+	})
+	first, err := env.svc.GetBySteamGridDBID(context.Background(), 100)
+	if err != nil || first == nil {
+		t.Fatalf("first load: %v, %v", first, err)
+	}
+	requests, hashes := env.fake.count("/games/id/100"), env.hashCalls.Load()
+
+	late, err := env.svc.insertFromSteamGridDB(context.Background(), 100)
+	if err != nil || late == nil || late.ID != first.ID {
+		t.Fatalf("late load: %+v, %v, want row %s", late, err, first.ID)
+	}
+	if n := env.fake.count("/games/id/100"); n != requests {
+		t.Fatalf("detail requests = %d, want %d", n, requests)
+	}
+	if n := env.hashCalls.Load(); n != hashes {
+		t.Fatalf("blurhash calls = %d, want %d", n, hashes)
+	}
+}
+
 func TestGetBySteamGridDBIDCreatesExactlyOneRow(t *testing.T) {
 	env := newTestEnv(t)
 	env.sgdbGame(100, "Celeste", map[string]string{
