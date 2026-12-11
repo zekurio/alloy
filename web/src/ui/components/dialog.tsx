@@ -23,7 +23,8 @@ import {
   DialogTitle as DialogTitlePrimitive,
   DialogTrigger as DialogTriggerPrimitive,
 } from "@ui-sdk/solid/dialog"
-import { omit, Show } from "solid-js"
+import type { DialogContentState } from "@ui-sdk/solid/dialog"
+import { createContext, omit, Show, useContext } from "solid-js"
 
 import {
   MODAL_FOOTER_BUTTON_CLASS_NAME,
@@ -50,6 +51,19 @@ const DIALOG_OVERLAY_CLASS_NAME = cn(
 )
 
 type ClassProp = { class?: string }
+
+type DialogVariant = "default" | "secondary"
+
+// The header, body and footer read their dialog's variant from here rather
+// than from a `group-data-[variant=…]` selector: dialogs render in place, so
+// one opened from inside Settings (a secondary dialog) sits in its DOM, and a
+// group selector would hand it the outer dialog's spacing.
+const DialogVariantContext = createContext<() => DialogVariant>(() => "default")
+
+function useSecondaryDialog(): () => boolean {
+  const variant = useContext(DialogVariantContext)
+  return () => variant() === "secondary"
+}
 
 function DialogRoot(props: ComponentProps<typeof DialogPrimitive>) {
   return <DialogPrimitive {...props} />
@@ -101,14 +115,16 @@ function DialogContent(props: DialogContentProps) {
     "disableZoom",
     "centered",
     "variant",
+    "children",
   )
+  const variant = (): DialogVariant => props.variant ?? "default"
   return (
     <>
       <Show when={props.showOverlay ?? true}>
         <DialogOverlay />
       </Show>
       <DialogContentPrimitive
-        data-variant={props.variant ?? "default"}
+        data-variant={variant()}
         class={cn(
           "group/dialog-content fixed z-50 overflow-hidden rounded-lg border border-border bg-surface text-foreground shadow-lg",
           "data-[variant=secondary]:rounded-xl data-[variant=secondary]:border-border/80 data-[variant=secondary]:shadow-[0_28px_90px_-38px_rgba(0,0,0,0.82)]",
@@ -122,7 +138,15 @@ function DialogContent(props: DialogContentProps) {
           props.class,
         )}
         {...rest}
-      />
+      >
+        {(state: DialogContentState) => (
+          <DialogVariantContext value={variant}>
+            {typeof props.children === "function"
+              ? props.children(state)
+              : props.children}
+          </DialogVariantContext>
+        )}
+      </DialogContentPrimitive>
     </>
   )
 }
@@ -144,11 +168,13 @@ function DialogViewportContent(props: DialogContentProps) {
 
 function DialogHeader(props: JSX.HTMLAttributes<HTMLDivElement>) {
   const rest = omit(props, "class")
+  const secondary = useSecondaryDialog()
   return (
     <div
       data-slot="dialog-header"
       class={cn(
-        "flex flex-col gap-1.5 px-6 pt-5 group-data-[variant=secondary]/dialog-content:px-5 group-data-[variant=secondary]/dialog-content:pt-4 sm:group-data-[variant=secondary]/dialog-content:px-6",
+        "flex flex-col gap-1.5 px-6 pt-5",
+        secondary() && "px-5 pt-4 sm:px-6",
         props.class,
       )}
       {...rest}
@@ -158,13 +184,11 @@ function DialogHeader(props: JSX.HTMLAttributes<HTMLDivElement>) {
 
 function DialogBody(props: JSX.HTMLAttributes<HTMLDivElement>) {
   const rest = omit(props, "class")
+  const secondary = useSecondaryDialog()
   return (
     <div
       data-slot="dialog-body"
-      class={cn(
-        "px-6 py-4 group-data-[variant=secondary]/dialog-content:px-5 sm:group-data-[variant=secondary]/dialog-content:px-6",
-        props.class,
-      )}
+      class={cn("px-6 py-4", secondary() && "px-5 sm:px-6", props.class)}
       {...rest}
     />
   )
@@ -172,11 +196,13 @@ function DialogBody(props: JSX.HTMLAttributes<HTMLDivElement>) {
 
 function DialogFooter(props: JSX.HTMLAttributes<HTMLDivElement>) {
   const rest = omit(props, "class")
+  const secondary = useSecondaryDialog()
   return (
     <div
       data-slot="dialog-footer"
       class={cn(
-        "flex items-center justify-end gap-2 px-6 pb-5 group-data-[variant=secondary]/dialog-content:px-5 group-data-[variant=secondary]/dialog-content:pb-4 sm:group-data-[variant=secondary]/dialog-content:px-6",
+        "flex items-center justify-end gap-2 px-6 pb-5",
+        secondary() && "px-5 pb-4 sm:px-6",
         MODAL_FOOTER_BUTTON_CLASS_NAME,
         props.class,
       )}

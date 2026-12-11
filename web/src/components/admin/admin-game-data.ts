@@ -1,5 +1,6 @@
 import { t } from "@alloy/i18n"
 import { query, revalidate } from "@solidjs/router"
+import { createSignal } from "solid-js"
 
 import { api } from "@/api/client"
 import type {
@@ -47,6 +48,29 @@ export const getAdminGameArtwork = query(
     api.listAdminGameArtwork({ path: { gameId }, query: { role } }),
   "adminGameArtwork",
 )
+
+// Games created while the list is open, newest first. The list puts them at
+// the top, where the admin just added them, as the legacy cache insert did,
+// instead of letting the refetch file them away alphabetically.
+const [createdGameIds, setCreatedGameIds] = createSignal<string[]>([])
+
+export function markAdminGameCreated(gameId: string): void {
+  setCreatedGameIds((ids) => [gameId, ...ids.filter((id) => id !== gameId)])
+}
+
+export function forgetCreatedAdminGames(): void {
+  setCreatedGameIds([])
+}
+
+/** `games` with the ones created in this visit first, newest at the top. */
+export function newGamesFirst(games: AdminGameRow[]): AdminGameRow[] {
+  const ids = createdGameIds()
+  if (ids.length === 0) return games
+  const created = ids.flatMap(
+    (id) => games.find((game) => game.id === id) ?? [],
+  )
+  return [...created, ...games.filter((game) => !ids.includes(game.id))]
+}
 
 /**
  * Refetches the admin list and every public game read after a game was

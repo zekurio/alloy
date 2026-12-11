@@ -6,6 +6,7 @@ import {
   Errored,
   For,
   Loading,
+  onSettled,
   Show,
 } from "solid-js"
 
@@ -25,8 +26,10 @@ import { LoadingState } from "@/ui/components/loading-state"
 import { SearchIcon, Trash2Icon } from "@/ui/icons"
 
 import {
+  forgetCreatedAdminGames,
   getAdminGames,
   invalidateAdminGames,
+  newGamesFirst,
   type AdminGameRow,
 } from "./admin-game-data"
 import { CreateGameDialog, EditGameDialog } from "./admin-game-dialogs"
@@ -34,7 +37,10 @@ import { adminLoadError } from "./admin-load-error"
 import { createMutation } from "./admin-mutation"
 
 export function AdminGamesCard() {
-  const games = createMemo(() => getAdminGames())
+  const serverGames = createMemo(() => getAdminGames())
+  const games = createMemo(() => newGamesFirst(serverGames()))
+  // The next visit lists every game in the server's order again.
+  onSettled(() => forgetCreatedAdminGames)
   const [search, setSearch] = createSignal("")
   const filteredGames = createMemo(() => {
     const normalizedSearch = search().trim().toLocaleLowerCase()

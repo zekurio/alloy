@@ -16,14 +16,32 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/ui/components/popover"
+import { hueColor, parseCssColor, rgbaToHsva } from "@/ui/lib/color"
 import { cn } from "@/ui/lib/utils"
 
 const THUMB_CLASS_NAME =
   "pointer-events-auto size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-(--color-picker-color) shadow-[0_0_0_1px_oklch(0_0_0/0.5)] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
 
+// The full-strength rainbow the legacy rail drew. UI SDK's own
+// `--color-slider-background` runs the hue at the colour's current saturation
+// and brightness, which dulls the rail for muted colours.
+const HUE_RAIL_BACKGROUND =
+  "linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000)"
+
 /** `#rrggbbaa` from a translucent input colour, cut to the opaque `#rrggbb`. */
 function opaqueHex(value: string): string {
   return /^#[0-9a-f]{8}$/i.test(value) ? value.slice(0, 7) : value
+}
+
+/**
+ * The hue rail's thumb shows the pure hue, as the legacy picker did. A grey
+ * has no hue to show, so it keeps the colour itself.
+ */
+function hueThumbColor(value: string): string | undefined {
+  const rgba = parseCssColor(value)
+  if (!rgba) return undefined
+  const hsva = rgbaToHsva(rgba)
+  return hsva.s === 0 ? undefined : hueColor(hsva.h)
 }
 
 /**
@@ -81,11 +99,12 @@ export function ColorPicker(props: {
           <ColorPickerSlider
             channel="hue"
             class="relative h-3 w-full shrink-0 cursor-pointer touch-none rounded-full"
-            style={{ background: "var(--color-slider-background)" }}
+            style={{ background: HUE_RAIL_BACKGROUND }}
           >
             <ColorPickerSliderThumb
               aria-label={t("{label} hue", { label: props.label })}
               class={cn(THUMB_CLASS_NAME, "top-1/2")}
+              style={{ background: hueThumbColor(props.value) }}
             />
           </ColorPickerSlider>
           <Show when={props.hexInput}>

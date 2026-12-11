@@ -383,7 +383,10 @@ export function ImageCropDialog(props: {
 
   return (
     <Dialog open={props.open} onOpenChange={handleOpenChange}>
+      {/* Rendered at the body: callers sit inside forms (the game editor),
+          and a dialog rendered in place would join that form. */}
       <DialogContent
+        container={document.body}
         variant="secondary"
         class="flex max-h-[calc(100vh-24px)] w-[min(640px,calc(100vw-24px))] max-w-none flex-col"
       >

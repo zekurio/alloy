@@ -13,7 +13,10 @@ export function startBrowserDownload(
     const anchor = document.createElement("a")
     anchor.href = url
     if (options.filename) anchor.download = options.filename
-    if (options.rel) anchor.rel = options.rel
+    // "external" keeps the router's document click handler off this anchor;
+    // without `download` it would treat a same-origin API URL as a page and
+    // navigate the app to it.
+    anchor.rel = options.rel ? `${options.rel} external` : "external"
     anchor.style.display = "none"
     document.body.append(anchor)
     anchor.click()

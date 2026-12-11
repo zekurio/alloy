@@ -37,6 +37,7 @@ import {
   GAME_ASSET_ROLES,
   GAME_ASSET_URL,
   invalidateAdminGames,
+  markAdminGameCreated,
   releaseDatePayload,
   type AdminGameRow,
   type GameAssetRole,
@@ -154,6 +155,7 @@ function CreateGameForm(props: { onCreated: () => void }) {
     setCreating(true)
     const created = await retryRateLimited(() => api.createAdminGame({ body }))
     yield
+    markAdminGameCreated(created.id)
     invalidateAdminGames()
     return created
   })
