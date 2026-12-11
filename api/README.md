@@ -11,7 +11,8 @@ against it. Change the spec first, then the code.
   values clients must tolerate) stay in v1.
 - `GET /health` is the unversioned probe endpoint. It is not part of the
   spec and answers `200` with `{ "status": "ok" }`.
-- A few legacy URLs stay as unversioned aliases; see Legacy aliases.
+- A few URLs outside `/api/v1` stay as unversioned aliases; see
+  Unversioned aliases.
 
 ## Conventions
 
@@ -142,9 +143,9 @@ and `Max-Age=0`.
 | `alloy_viewer`               | `/`                          | 31536000 (1 y)   | anonymous viewer id (UUID)                 |
 
 `alloy_oauth_state_oidc` has Path `/api` so it reaches both the v1 callback
-and its legacy alias. "Set session cookies" means setting `alloy_session`
-and `alloy_is_authenticated` together; "clear session cookies" clears both
-and `alloy_account_reactivation`.
+and its unversioned alias. "Set session cookies" means setting
+`alloy_session` and `alloy_is_authenticated` together; "clear session
+cookies" clears both and `alloy_account_reactivation`.
 
 **Caching.** Responses are `Cache-Control: private, no-store` with
 `Vary: Cookie` unless the operation documents otherwise.
@@ -155,14 +156,14 @@ and `alloy_account_reactivation`.
 **Schemas.** Named in `components.schemas`, `PascalCase`. A request body
 schema is named `<Operation>Request` when it is not a resource itself.
 
-## Legacy aliases
+## Unversioned aliases
 
-Some legacy URLs were stored or embedded outside the server: identity
-provider redirect URIs, link-preview caches (Discord), and sent webhook
-payloads. The server keeps them as unversioned, read-only aliases that answer
-exactly like the v1 operation. New responses never emit them.
+Some URLs that predate `/api/v1` are stored or embedded outside the server:
+identity provider redirect URIs, link-preview caches (Discord), and sent
+webhook payloads. The server keeps them as unversioned, read-only aliases
+that answer exactly like the v1 operation. New responses never emit them.
 
-| Legacy                                                | v1 operation                                |
+| Unversioned alias                                     | v1 operation                                |
 | ----------------------------------------------------- | ------------------------------------------- |
 | `GET /api/auth/oauth2/callback/oidc`                  | `handleOAuthCallback` (`provider` = `oidc`) |
 | `GET\|HEAD /api/assets/users/{key}`                   | `getUserAsset`                              |

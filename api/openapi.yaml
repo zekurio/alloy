@@ -6,7 +6,7 @@ info:
   description: |
     The Alloy HTTP API, version 1: the contract between the Go server and
     every client. Conventions (errors, lists, auth, cookies, caching,
-    legacy aliases) are in `api/README.md`; how the server serves the web
+    unversioned aliases) are in `api/README.md`; how the server serves the web
     app outside `/api` is in `api/web-serving.md`.
 
 servers:
@@ -79,8 +79,6 @@ paths:
         `alloy_oauth_pending_link`, so whoever signs in next in this browser does
         not find the last person's OIDC identity waiting to be linked. The pending
         link record itself is left to expire.
-
-        Legacy: `POST /api/auth/sign-out` answering `{ "success": true }`.
       security:
         - {}
         - sessionCookie: []
@@ -312,7 +310,7 @@ paths:
         "409":
           description: |
             `username_taken`: another account has this username
-            (case-insensitive). Legacy answered 400 "Username is already taken.".
+            (case-insensitive).
           content:
             application/json:
               schema:
@@ -769,15 +767,15 @@ paths:
 
         The authorization request carries the admin-configured extra auth
         params, `redirect_uri` = `<PUBLIC_SERVER_URL>/api/auth/oauth2/callback/oidc`
-        (the legacy path identity providers have registered), the configured
+        (the unversioned path identity providers have registered), the configured
         scopes, a random `state`, and with PKCE on, an S256 `code_challenge`.
         The state, a browser nonce, the code verifier and the callback URL are
         stored as a single-use challenge for 10 minutes.
 
         Cookies: sets `alloy_oauth_state_oidc` (HttpOnly, Lax, Max-Age 600,
-        Path `/api`, so it reaches both the v1 callback and its legacy alias)
-        to the browser nonce. The callback refuses a state whose nonce this browser
-        does not hold.
+        Path `/api`, so it reaches both the v1 callback and its unversioned
+        alias) to the browser nonce. The callback refuses a state whose nonce
+        this browser does not hold.
 
         Fails with 400 `oauth_disabled` ("OAuth provider is not enabled.")
         unless OIDC is enabled and has a client secret, and with 400
@@ -827,9 +825,9 @@ paths:
         Where the identity provider sends the browser back. Always answers
         `302 Found`; errors travel in the `Location` URL, never as an error body.
 
-        Legacy alias: `GET /api/auth/oauth2/callback/oidc` (unversioned,
-        read-only) runs this operation with `provider` = `oidc`. Unlike the
-        other legacy aliases it is still the `redirect_uri` the server sends,
+        Unversioned alias: `GET /api/auth/oauth2/callback/oidc` (read-only)
+        runs this operation with `provider` = `oidc`. Unlike the other
+        unversioned aliases it is still the `redirect_uri` the server sends,
         because identity providers have it registered. `provider` is always
         `oidc` today. The state cookie has Path `/api`, so it reaches both.
 
@@ -841,8 +839,8 @@ paths:
         3. Require the cookie's nonce to equal the stored one ("OAuth sign-in
            did not start in this browser."), exchange the code at the token
            endpoint (with the PKCE verifier; the token request's redirect URI is
-           the registered legacy one with this request's query string), and read
-           the profile (UID, username, avatar, quota, role claims; userinfo
+           the registered unversioned one with this request's query string), and
+           read the profile (UID, username, avatar, quota, role claims; userinfo
            endpoint when configured).
         4. Decide, by the mode the flow started in:
            - **link** (started by the signed-in account-linking route): the
@@ -968,8 +966,6 @@ paths:
       description: |
         Clears `alloy_oauth_pending_link` and deletes the record it names, if
         any. Always 204.
-
-        Legacy answered `{ "success": true }`.
       security: []
       x-rate-limit: 30 per minute per IP (shared auth bucket; see updateMe)
       responses:
@@ -1104,8 +1100,6 @@ paths:
       description: |
         How the first admin gets created, while there is none. `mode` is null
         once setup is done. Public, and works whatever the browse setting.
-
-        Legacy: `GET /api/setup/status`.
       security: []
       responses:
         "200":
@@ -1180,8 +1174,6 @@ paths:
         session and whatever the browse setting. The same object is inlined
         into the web app shell's bootstrap script, so the two must be built by
         one function.
-
-        Legacy: `GET /api/auth-config`.
       security: []
       responses:
         "200":
@@ -1208,8 +1200,6 @@ paths:
 
         Caching: `Cache-Control: no-store` (not the default
         `private, no-store` + `Vary: Cookie`).
-
-        Legacy: `GET /api/auth-config/backdrops`, answering `{ "clips": [...] }`.
       security: []
       responses:
         "200":
@@ -1902,10 +1892,9 @@ paths:
         Side effects: stores a single-use OAuth state challenge (10 minutes,
         tied to the caller's account) and sets the `alloy_oauth_state_oidc`
         cookie (HttpOnly, SameSite=Lax, Secure when the instance uses secure
-        cookies, Path `/api` so it reaches both the v1 callback and its legacy alias,
-        Max-Age 600) carrying a
-        browser nonce the callback checks. PKCE (S256) is used when the
-        provider is configured for it.
+        cookies, Path `/api` so it reaches both the v1 callback and its
+        unversioned alias, Max-Age 600) carrying a browser nonce the callback
+        checks. PKCE (S256) is used when the provider is configured for it.
 
         `callbackURL` is resolved against the public server URL, its fragment
         is dropped, and its origin must be the public server URL's origin or
@@ -2408,10 +2397,9 @@ paths:
       description: |
         Creates the clip row in status `pending`, reserves the declared size
         against the caller's storage quota, and returns an upload ticket for
-        the source file. Replaces legacy `POST /api/clips/initiate`. The same
-        flow carries videos (`video/mp4`) and screenshots (`image/jpeg`,
-        `image/png`, `image/webp`); `mediaKind` is `image` for any `image/*`
-        content type and `video` otherwise.
+        the source file. The same flow carries videos (`video/mp4`) and
+        screenshots (`image/jpeg`, `image/png`, `image/webp`); `mediaKind` is
+        `image` for any `image/*` content type and `video` otherwise.
 
         ## Upload protocol
 
@@ -2956,7 +2944,7 @@ paths:
       description: |
         Replaces the source image of a screenshot clip (`mediaKind: image`)
         with an edited PNG, and regenerates its thumbnail and blurhash. The
-        body is the raw PNG bytes. (The legacy route took a multipart form.)
+        body is the raw PNG bytes.
 
         - Only the clip's author may call this; admins get `403`. The clip
           must be `ready`, otherwise `409 clip_state_conflict`.
@@ -3345,7 +3333,7 @@ paths:
       summary: Stream the caller's upload-queue events
       description: |
         Server-Sent Events stream of the signed-in user's upload queue.
-        Replaces legacy `GET /api/events/clips/queue`. Not browse-gated.
+        Not browse-gated.
 
         ## Framing
 
@@ -3521,9 +3509,9 @@ paths:
         `If-Modified-Since` is not evaluated. `HEAD` returns the same status
         and headers without a body.
 
-        Legacy alias: `GET|HEAD /api/clips/{clipId}/source/file` (unversioned, read-only) answers exactly like
-        this operation, for URLs stored or embedded outside the server. New
-        responses never emit it.
+        Unversioned alias: `GET|HEAD /api/clips/{clipId}/source/file`
+        (read-only) answers exactly like this operation, for URLs stored or
+        embedded outside the server. New responses never emit it.
       security:
         - {}
         - sessionCookie: []
@@ -3686,9 +3674,10 @@ paths:
         Conditional requests, `Range` and `HEAD` work as described on
         `getClipSource`.
 
-        Legacy alias: `GET|HEAD /api/clips/{clipId}/rendition/{name}/file.mp4` (unversioned, read-only) answers exactly like
-        this operation, for URLs stored or embedded outside the server. New
-        responses never emit it.
+        Unversioned alias:
+        `GET|HEAD /api/clips/{clipId}/rendition/{name}/file.mp4` (read-only)
+        answers exactly like this operation, for URLs stored or embedded
+        outside the server. New responses never emit it.
       security:
         - {}
         - sessionCookie: []
@@ -3764,9 +3753,9 @@ paths:
         `Range` support, no `Accept-Ranges` and no `Last-Modified`. `HEAD`
         returns headers without a body.
 
-        Legacy alias: `GET|HEAD /api/clips/{clipId}/thumbnail` (unversioned, read-only) answers exactly like
-        this operation, for URLs stored or embedded outside the server. New
-        responses never emit it.
+        Unversioned alias: `GET|HEAD /api/clips/{clipId}/thumbnail`
+        (read-only) answers exactly like this operation, for URLs stored or
+        embedded outside the server. New responses never emit it.
       security:
         - {}
         - sessionCookie: []
@@ -3919,10 +3908,11 @@ paths:
         matches) answers `304`. No `Range` support. `HEAD` returns headers
         without a body.
 
-        Legacy alias: `GET|HEAD /api/assets/users/{key}` (unversioned, read-only) answers exactly like
-        this operation, for URLs stored or embedded outside the server. New
-        responses never emit it. Stored legacy `/api/assets/...` URLs are rewritten to v1 by a
-        database migration, so JSON always carries v1 URLs.
+        Unversioned alias: `GET|HEAD /api/assets/users/{key}` (read-only)
+        answers exactly like this operation, for URLs stored or embedded
+        outside the server. New responses never emit it. Stored
+        `/api/assets/...` URLs are rewritten to v1 by a database migration, so
+        JSON always carries v1 URLs.
       security: []
       parameters:
         - $ref: "#/components/parameters/MediaUserAssetKey"
@@ -3958,10 +3948,11 @@ paths:
         Public, never browse-gated. Headers, caching and conditional handling
         are the same as for `getUserAsset`.
 
-        Legacy alias: `GET|HEAD /api/assets/games/{key}` (unversioned, read-only) answers exactly like
-        this operation, for URLs stored or embedded outside the server. New
-        responses never emit it. Stored legacy `/api/assets/...` URLs are rewritten to v1 by a
-        database migration, so JSON always carries v1 URLs.
+        Unversioned alias: `GET|HEAD /api/assets/games/{key}` (read-only)
+        answers exactly like this operation, for URLs stored or embedded
+        outside the server. New responses never emit it. Stored
+        `/api/assets/...` URLs are rewritten to v1 by a database migration, so
+        JSON always carries v1 URLs.
       security: []
       parameters:
         - $ref: "#/components/parameters/MediaGameAssetKey"
@@ -4007,7 +3998,7 @@ paths:
 
         Caching: `Cache-Control: public, max-age=300`.
 
-        Legacy alias: `GET /api/oembed` (unversioned, read-only) answers exactly like
+        Unversioned alias: `GET /api/oembed` (read-only) answers exactly like
         this operation, for URLs stored or embedded outside the server. New
         responses never emit it.
       security: []
@@ -4421,9 +4412,9 @@ paths:
       tags: [discovery]
       summary: Search SteamGridDB for games
       description: |
-        Game picker autocomplete against **SteamGridDB** (legacy
-        `GET /api/games/search`). Results may be games the instance has never
-        seen; pick one with `resolveGame` to get a catalogue row with an id.
+        Game picker autocomplete against **SteamGridDB**. Results may be games
+        the instance has never seen; pick one with `resolveGame` to get a
+        catalogue row with an id.
 
         Ordering: SteamGridDB's autocomplete results re-ranked by a local
         score (exact normalised name +800, prefix +500, substring +250,
@@ -4479,10 +4470,10 @@ paths:
       tags: [discovery]
       summary: Search the local game catalogue
       description: |
-        Game picker search over **this instance's** game table (legacy
-        `GET /api/games/local-search`): every catalogue row, SteamGridDB and
-        custom, including games with no clips yet, so a freshly created custom
-        game is selectable by id without a resolve round-trip.
+        Game picker search over **this instance's** game table: every
+        catalogue row, SteamGridDB and custom, including games with no clips
+        yet, so a freshly created custom game is selectable by id without a
+        resolve round-trip.
 
         Case-insensitive substring match on `name` (`%`, `_` and `\`
         escaped), ordered by `name` asc, at most 12 rows. No SteamGridDB call.
@@ -4778,10 +4769,10 @@ paths:
       tags: [discovery]
       summary: Search users by username
       description: |
-        Username autocomplete (mention picker, user search; legacy
-        `GET /api/users/search`). Case-insensitive substring match on the
-        trimmed `q` (`\`, `%`, `_` escaped), enabled users only, ordered by
-        `username` asc, at most `limit` rows. Never pages.
+        Username autocomplete (mention picker, user search). Case-insensitive
+        substring match on the trimmed `q` (`\`, `%`, `_` escaped), enabled
+        users only, ordered by `username` asc, at most `limit` rows. Never
+        pages.
 
         Viewer-dependent: when signed in to an active account, the viewer
         is excluded, and so is every user the viewer has blocked or who has
@@ -4846,8 +4837,7 @@ paths:
       tags: [discovery]
       summary: Get the viewer's relationship to a user
       description: |
-        Viewer-dependent half of the profile page (legacy
-        `GET /api/users/{username}/viewer`).
+        Viewer-dependent half of the profile page.
 
         - Signed out, or the session's account is not active: `viewer` and
           `counts` are both `null` (still `200`).
@@ -4880,7 +4870,7 @@ paths:
       tags: [discovery]
       summary: List a user's clips or clips they are tagged in
       description: |
-        Profile media grid (legacy `GET /api/users/{username}/media`).
+        Profile media grid.
 
         **Tabs and visibility** (viewer-dependent; "owner" and "admin" mean an
         active session):
@@ -4988,8 +4978,8 @@ paths:
       tags: [discovery]
       summary: Block a user
       description: |
-        The viewer blocks the user (legacy `POST`). Idempotent: blocking an
-        already blocked user succeeds without change.
+        The viewer blocks the user. Idempotent: blocking an already blocked
+        user succeeds without change.
 
         A block today only affects `listUsers` (both directions are hidden
         from each other) and the flags in `getUserRelationship`; it does not
@@ -5044,8 +5034,7 @@ paths:
         while that setting is on.
 
         Caching: `Cache-Control: private, no-store` is set by the handler
-        itself, so no `Vary: Cookie` header is added (legacy
-        `routes/server-info.ts`).
+        itself, so no `Vary: Cookie` header is added.
 
         The upload limits reflect admin changes immediately (no restart).
       security: []
@@ -6491,7 +6480,7 @@ components:
       description: |
         `range_not_satisfiable`: the single byte range cannot be satisfied. Media
         responses also carry `Accept-Ranges`, `Cache-Control`, `ETag` and
-        `Last-Modified`, as a `200` would. (Legacy sent an empty body.)
+        `Last-Modified`, as a `200` would.
       headers:
         Content-Range:
           description: "`bytes */<size>`."
@@ -7211,8 +7200,7 @@ components:
       type: object
       description: |
         The theme choice that follows a user across devices: the mode, and the
-        theme variant shown in each appearance. (Legacy name:
-        `SyncedThemePreferences`.)
+        theme variant shown in each appearance.
       required: [mode, light, dark]
       properties:
         mode:
@@ -7294,7 +7282,7 @@ components:
 
     SaveMyThemeRequest:
       type: object
-      description: A custom theme as saved. (Legacy name `UserThemeInput`.)
+      description: A custom theme as saved.
       required: [name, variants, guided]
       properties:
         name:
@@ -7525,7 +7513,7 @@ components:
 
     StorageUsage:
       type: object
-      description: The signed-in user's storage usage against their quota. (Legacy name `UserStorageUsage`.)
+      description: The signed-in user's storage usage against their quota.
       required: [usedBytes, quotaBytes]
       properties:
         usedBytes:
@@ -7772,8 +7760,7 @@ components:
     StorageQuotaExceededDetails:
       type: object
       description: |
-        `error.details` of a `413 storage_quota_exceeded` error. The legacy
-        server sent these two fields at the top level of the error body.
+        `error.details` of a `413 storage_quota_exceeded` error.
       required: [usedBytes, quotaBytes]
       properties:
         usedBytes:
@@ -7812,9 +7799,9 @@ components:
     Clip:
       type: object
       description: |
-        A clip or screenshot (legacy `ClipRow`). Every property is always
-        present, except `mentions`, which only single-clip responses include
-        (`getClip` and the clip-returning actions), not listings.
+        A clip or screenshot. Every property is always present, except
+        `mentions`, which only single-clip responses include (`getClip` and
+        the clip-returning actions), not listings.
       required:
         - mediaKind
         - id
@@ -7936,7 +7923,7 @@ components:
         thumbKey:
           type: [string, "null"]
           enum: [thumbnail, null]
-          description: '`"thumbnail"` when the clip has a thumbnail, else `null`. Kept for legacy compatibility; `thumbVersion` carries the same information.'
+          description: '`"thumbnail"` when the clip has a thumbnail, else `null`. Redundant with `thumbVersion`, which carries the same information.'
         thumbVersion:
           type: [string, "null"]
           pattern: "^[0-9a-f]{16}$"
@@ -8203,7 +8190,7 @@ components:
           items: { $ref: "#/components/schemas/UserSummary" }
 
     UserListItem:
-      description: A user search hit with activity stats (legacy UserListRow).
+      description: A user search hit with activity stats.
       allOf:
         - $ref: "#/components/schemas/UserSummary"
         - type: object
@@ -8274,7 +8261,7 @@ components:
 
     UserRelationship:
       type: object
-      description: Viewer-dependent profile state (legacy UserProfileViewer).
+      description: Viewer-dependent profile state.
       required: [viewer, counts]
       properties:
         viewer:
@@ -8300,9 +8287,9 @@ components:
     GameRef:
       type: object
       description: |
-        A catalogue game as embedded in clips and lists (legacy GameRow /
-        ClipGameRef). Artwork URLs are either SteamGridDB HTTPS URLs or
-        versioned local game-asset paths for admin uploads.
+        A catalogue game as embedded in clips and lists. Artwork URLs are
+        either SteamGridDB HTTPS URLs or versioned local game-asset paths for
+        admin uploads.
 
         The synthetic Uncategorised game has id
         `00000000-0000-4000-8000-000000000000`, slug `uncategorised`, name
@@ -8356,7 +8343,7 @@ components:
           items: { $ref: "#/components/schemas/GameRef" }
 
     GameListItem:
-      description: A game with a count of its visible clips (legacy GameListRow / GameDetail).
+      description: A game with a count of its visible clips.
       allOf:
         - $ref: "#/components/schemas/GameRef"
         - type: object
@@ -8377,7 +8364,7 @@ components:
         nextCursor: { type: [string, "null"] }
 
     ProfileGame:
-      description: A game on a user's profile (legacy ProfileGameRow).
+      description: A game on a user's profile.
       allOf:
         - $ref: "#/components/schemas/GameListItem"
         - type: object
@@ -8497,7 +8484,7 @@ components:
 
     CatalogGameSearchResult:
       type: object
-      description: A SteamGridDB autocomplete hit (legacy SteamGridDBSearchResult). Not a catalogue row; `id` is the SteamGridDB id.
+      description: A SteamGridDB autocomplete hit. Not a catalogue row; `id` is the SteamGridDB id.
       required: [id, name, releaseDate, types, verified, iconUrl, logoUrl]
       properties:
         id:
@@ -8509,7 +8496,7 @@ components:
         releaseDate:
           type: [string, "null"]
           format: date-time
-          description: Release date from SteamGridDB, `null` when unknown (legacy `release_date`, Unix seconds).
+          description: Release date from SteamGridDB, `null` when unknown.
         types:
           type: [array, "null"]
           items: { type: string }
@@ -8647,7 +8634,7 @@ components:
 
     InstanceInfo:
       type: object
-      description: Public, unauthenticated instance metadata (legacy `ServerInfo`).
+      description: Public, unauthenticated instance metadata.
       required: [version, uploadLimits, gameIdentificationEnabled]
       properties:
         version:
@@ -8701,7 +8688,7 @@ components:
 
     AdminUser:
       type: object
-      description: A user as the admin user list shows it (legacy `AdminUserStorageRow`).
+      description: A user as the admin user list shows it.
       required:
         [
           id,
@@ -8785,8 +8772,8 @@ components:
       type: object
       description: |
         A single-use link that lets its holder create a passkey without
-        signing in (legacy `PasskeyLink`). An invite creates a new account; a
-        link for an account adds the passkey to it.
+        signing in. An invite creates a new account; a link for an account
+        adds the passkey to it.
       required: [url, expiresAt]
       properties:
         url:
@@ -8800,16 +8787,16 @@ components:
     AdminGameAssetRole:
       type: string
       description: |
-        Artwork slot of a game (legacy `GameAssetRole`). `hero`: wide page
-        header (1920×620); `grid`: box art (600×900); `logo`: transparent
-        logo (fits 600×600); `icon`: square icon (fits 256×256).
+        Artwork slot of a game. `hero`: wide page header (1920×620); `grid`:
+        box art (600×900); `logo`: transparent logo (fits 600×600); `icon`:
+        square icon (fits 256×256).
       enum: [hero, grid, logo, icon]
 
     AdminGame:
       description: |
-        A game as the admin list shows it (legacy `AdminGameRow`): the public
-        game fields plus `clipCount`, which here counts every clip attached
-        to the game in any status.
+        A game as the admin list shows it: the public game fields plus
+        `clipCount`, which here counts every clip attached to the game in any
+        status.
       allOf:
         - $ref: "#/components/schemas/GameRef"
         - type: object
@@ -8905,8 +8892,8 @@ components:
     AdminSteamGridDBAsset:
       type: object
       description: |
-        One SteamGridDB artwork candidate (legacy `SteamGridDBAsset`), as
-        SteamGridDB lists it. Only these fields are passed through.
+        One SteamGridDB artwork candidate, as SteamGridDB lists it. Only these
+        fields are passed through.
       required: [id, url]
       properties:
         id:
@@ -9082,7 +9069,7 @@ components:
 
     WebhookClipPublishedPayload:
       type: object
-      description: The `clip.published` envelope delivered to generic webhooks (legacy `ClipPublishedPayload`).
+      description: The `clip.published` envelope delivered to generic webhooks.
       required: [event, deliveryId, timestamp, clip, author]
       properties:
         event:
@@ -9185,11 +9172,10 @@ components:
     AdminConfig:
       type: object
       description: |
-        Secret-free runtime configuration as admins see it (legacy
-        `AdminRuntimeConfig`). Every editable section resolves built-in
-        default → `ALLOY_*` environment variable → value saved by an admin;
-        `defaults` holds the values without saved settings. See
-        `getAdminConfig` for how to detect and reset overrides.
+        Secret-free runtime configuration as admins see it. Every editable
+        section resolves built-in default → `ALLOY_*` environment variable →
+        value saved by an admin; `defaults` holds the values without saved
+        settings. See `getAdminConfig` for how to detect and reset overrides.
       required:
         [
           openRegistrations,
@@ -9269,10 +9255,9 @@ components:
     AdminOidcConfig:
       type: object
       description: |
-        The OpenID Connect provider (legacy `AdminOidcConfig`). The client
-        secret is never included; `clientSecretSource` says where the secret
-        in use comes from. The optional URL fields are omitted (not null)
-        when unset.
+        The OpenID Connect provider. The client secret is never included;
+        `clientSecretSource` says where the secret in use comes from. The
+        optional URL fields are omitted (not null) when unset.
       required:
         [
           enabled,
@@ -9437,7 +9422,7 @@ components:
 
     AccentColors:
       type: object
-      description: Accent per appearance for the Alloy theme (legacy `ThemeAccents`); null keeps Alloy's own lavender.
+      description: Accent per appearance for the Alloy theme; null keeps Alloy's own lavender.
       required: [light, dark]
       properties:
         light:
