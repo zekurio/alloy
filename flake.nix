@@ -27,7 +27,7 @@
       # `.override { webDist = null; }` serves the API only.
       alloy-server = pkgs.callPackage ./nix/server-package.nix { webDist = alloy-web; };
       # The game classifier service (machine-learning/runtime) the server
-      # calls when ALLOY_ML_URL is set.
+      # calls once it has a classifier URL (ALLOY_ML_URL or the admin setting).
       alloy-ml = pkgs.callPackage ./nix/ml-package.nix { };
       dockerImage = pkgs.dockerTools.buildLayeredImage {
         name = "alloy";

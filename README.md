@@ -104,12 +104,16 @@ still need to provide PostgreSQL and the environment above. See
 #### Game suggestions
 
 The upload dialog can suggest the game from frames of the file. This is off
-unless `ALLOY_ML_URL` points at an `alloy-ml` classifier, a separate service
+until the server has the URL of an `alloy-ml` classifier, a separate service
 described in
 [`machine-learning/runtime/README.md`](machine-learning/runtime/README.md).
-On NixOS, `services.alloy-server.machineLearning.enable` runs it next to the
-server; see [`nix/README.md`](nix/README.md#game-classifier). The model is not
-shipped with either and has to be placed by hand.
+`ALLOY_ML_URL` points the server at it; an admin can also enter the URL under
+**Settings → Administration**. The model is chosen there as a Hugging Face
+repository. The default is `zekurio/alloy-game-classifier-v1`, and the
+classifier downloads a model, about 190 MiB for the default, the first time
+it is needed. On NixOS, `services.alloy-server.machineLearning.enable` runs
+the classifier next to the server and sets `ALLOY_ML_URL`; see
+[`nix/README.md`](nix/README.md#game-classifier).
 
 #### Webhooks
 

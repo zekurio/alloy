@@ -1,6 +1,7 @@
 # The game classifier service (machine-learning/runtime): FastAPI on ONNX
-# Runtime, CPU only. The model bundle is not part of the package; the service
-# reads it from MACHINE_LEARNING_CACHE_FOLDER at run time.
+# Runtime, CPU only. No model is part of the package; at run time the service
+# downloads one to MACHINE_LEARNING_CACHE_FOLDER or reads a bundle placed
+# there by hand.
 {
   lib,
   # pyproject.toml requires Python below 3.14, which is older than nixpkgs'

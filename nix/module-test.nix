@@ -11,9 +11,14 @@
 # gates the unit's systemd-analyze exposure score. A second instance from
 # the flake's named module (lib.nixosModule) runs on the same host with its
 # own user, group, port, state, storage and database, to check that two
-# instances merge and stay apart. That instance also runs the game
-# classifier unit, without a model bundle: the unit must start, and the
-# server must report game identification as configured.
+# instances merge and stay apart. Both run a game classifier unit: the
+# second in the default mode, which downloads, and the first with `offline`.
+# The VM has no internet, so a tiny bundle from the classifier's own test
+# helper stands in for the model: placed by hand for the offline unit, and
+# served by nginx as a Hugging Face repository for the other. Each unit must
+# turn a request down while it has no model, without hanging or restarting,
+# and classify once it has one. The server that is pointed at a classifier
+# must report game identification as configured.
 {
   nixpkgs,
   pkgs,
@@ -90,20 +95,31 @@ let
 
   # Game identification is off unless asked for. A URL alone points the
   # server at a classifier that runs elsewhere; enable adds the local unit,
-  # which the server wants but does not require.
+  # which the server wants but does not require. The unit may download
+  # models unless offline is set.
   mlOff = (server { }).systemd.services;
   mlRemote = (server { machineLearning.url = "http://ml.example:3003"; }).systemd.services;
   mlLocalConfig = server { machineLearning.enable = true; };
   mlLocal = mlLocalConfig.systemd.services;
   mlLocalUnit = mlLocal.alloy-server-ml;
+  mlOffline =
+    (server {
+      machineLearning = {
+        enable = true;
+        offline = true;
+        model = "hand-placed";
+      };
+    }).systemd.services;
+  mlOfflineUnit = mlOffline.alloy-server-ml;
   # The named module, with the classifier on every interface.
   mlNamed =
     (next {
       machineLearning = {
         enable = true;
+        offline = true;
         host = "0.0.0.0";
         port = 3004;
-        model = "other-model";
+        model = "other/model@v2";
       };
     }).systemd.services;
   mlNamedUnit = mlNamed.alloy-next-ml;
@@ -179,51 +195,91 @@ let
       !(mlOff.alloy-server.environment ? ALLOY_ML_URL)
       && !(mlOff.alloy-server.environment ? ALLOY_ML_MODEL)
       && !(mlOff ? alloy-server-ml);
+    # Without model, the server and the classifier each keep their built-in
+    # default.
     mlUrlAloneSetsEnvironment =
       mlRemote.alloy-server.environment.ALLOY_ML_URL == "http://ml.example:3003"
-      && mlRemote.alloy-server.environment.ALLOY_ML_MODEL == "alloy-game-v1"
+      && !(mlRemote.alloy-server.environment ? ALLOY_ML_MODEL)
       && !(mlRemote ? alloy-server-ml)
       && !(builtins.elem "alloy-server-ml.service" mlRemote.alloy-server.wants);
     mlEnableAddsLocalUnit =
       mlLocal.alloy-server.environment.ALLOY_ML_URL == "http://127.0.0.1:3003"
-      && mlLocal.alloy-server.environment.ALLOY_ML_MODEL == "alloy-game-v1"
+      && !(mlLocal.alloy-server.environment ? ALLOY_ML_MODEL)
       && builtins.elem "alloy-server-ml.service" mlLocal.alloy-server.wants
       && builtins.elem "alloy-server-ml.service" mlLocal.alloy-server.after
       && !(builtins.elem "alloy-server-ml.service" mlLocal.alloy-server.requires)
       && mlLocalConfig.services.alloy-server.machineLearning.package.pname == "alloy-ml"
       && mlLocalUnit.environment.MACHINE_LEARNING_HOST == "127.0.0.1"
       && mlLocalUnit.environment.MACHINE_LEARNING_PORT == "3003"
-      && mlLocalUnit.environment.MACHINE_LEARNING_CACHE_FOLDER == "/var/lib/alloy-server-ml/models"
-      && mlLocalUnit.environment.HF_HUB_OFFLINE == "true"
+      && mlLocalUnit.environment.MACHINE_LEARNING_CACHE_FOLDER == "/var/cache/alloy-server-ml/models"
+      && mlLocalUnit.environment.HF_HOME == "/var/cache/alloy-server-ml/huggingface"
+      && !(mlLocalUnit.environment ? MACHINE_LEARNING_DEFAULT_MODEL)
       && !(mlLocalUnit.environment ? MACHINE_LEARNING_PRELOAD_MODEL);
     mlUnitSandboxed =
       mlLocalUnit.serviceConfig.DynamicUser
-      && mlLocalUnit.serviceConfig.StateDirectory == "alloy-server-ml::ro"
       && mlLocalUnit.serviceConfig.Restart == "on-failure"
       && mlLocalUnit.serviceConfig.CapabilityBoundingSet == ""
       && mlLocalUnit.serviceConfig.PrivateDevices
       && mlLocalUnit.serviceConfig.ProtectSystem == "strict"
       && mlLocalUnit.serviceConfig.SystemCallFilter == unit.SystemCallFilter
-      && !(builtins.elem "AF_UNIX" mlLocalUnit.serviceConfig.RestrictAddressFamilies)
-      && mlLocalUnit.serviceConfig.IPAddressDeny == "any"
-      && mlLocalUnit.serviceConfig.IPAddressAllow == "localhost";
+      && !(builtins.elem "AF_UNIX" mlLocalUnit.serviceConfig.RestrictAddressFamilies);
+    # A writable cache directory, no state directory, and nothing that keeps
+    # the unit from Hugging Face.
+    mlDownloadsByDefault =
+      mlLocalUnit.serviceConfig.CacheDirectory == "alloy-server-ml"
+      && !(mlLocalUnit.serviceConfig ? StateDirectory)
+      && !(mlLocalUnit.environment ? HF_HUB_OFFLINE)
+      && !(mlLocalUnit.serviceConfig ? IPAddressDeny)
+      && !(mlLocalUnit.serviceConfig ? IPAddressAllow);
+    mlOfflineShutsTheUnitIn =
+      mlOfflineUnit.environment.HF_HUB_OFFLINE == "true"
+      && mlOfflineUnit.serviceConfig.CacheDirectory == "alloy-server-ml::ro"
+      && mlOfflineUnit.serviceConfig.IPAddressDeny == "any"
+      && mlOfflineUnit.serviceConfig.IPAddressAllow == "localhost"
+      && mlOfflineUnit.environment.MACHINE_LEARNING_CACHE_FOLDER == "/var/cache/alloy-server-ml/models"
+      && mlOfflineUnit.environment.MACHINE_LEARNING_DEFAULT_MODEL == "hand-placed"
+      && mlOffline.alloy-server.environment.ALLOY_ML_MODEL == "hand-placed";
     mlFollowsInstanceName =
       mlNamed.alloy-next.environment.ALLOY_ML_URL == "http://127.0.0.1:3004"
-      && mlNamed.alloy-next.environment.ALLOY_ML_MODEL == "other-model"
+      && mlNamed.alloy-next.environment.ALLOY_ML_MODEL == "other/model@v2"
       && builtins.elem "alloy-next-ml.service" mlNamed.alloy-next.wants
-      && mlNamedUnit.environment.MACHINE_LEARNING_CACHE_FOLDER == "/var/lib/alloy-next-ml/models"
-      && mlNamedUnit.environment.MACHINE_LEARNING_DEFAULT_MODEL == "other-model"
-      && mlNamedUnit.serviceConfig.StateDirectory == "alloy-next-ml::ro"
-      # The loopback-only filter would drop remote clients.
+      && mlNamedUnit.environment.MACHINE_LEARNING_CACHE_FOLDER == "/var/cache/alloy-next-ml/models"
+      && mlNamedUnit.environment.MACHINE_LEARNING_DEFAULT_MODEL == "other/model@v2"
+      && mlNamedUnit.environment.HF_HUB_OFFLINE == "true"
+      && mlNamedUnit.serviceConfig.CacheDirectory == "alloy-next-ml::ro"
+      # The loopback-only filter would drop remote clients, offline or not.
       && !(mlNamedUnit.serviceConfig ? IPAddressDeny);
   };
   failed = lib.attrNames (lib.filterAttrs (_: passed: !passed) checks);
 
   publicServerUrl = "https://alloy.test";
   nextStateDir = "/var/lib/alloy-next";
-  # The highest exposure the unit may report, in the tenths --threshold
-  # takes (systemd-analyze shows 0.0 for fully sandboxed to 10.0 for not at
-  # all). Lower it when the sandbox tightens.
+
+  # The classifier's default model as its repository on the Hub: the files at
+  # <repository>/resolve/main. The bundle is the three-class one the
+  # classifier's tests use.
+  mlPackage = self.packages.${system}.alloy-ml;
+  mlDefaultModel = "zekurio/alloy-game-classifier-v1";
+  mlBundle = "${mlHub}/${mlDefaultModel}/resolve/main";
+  mlHub =
+    pkgs.runCommand "alloy-ml-test-hub"
+      {
+        nativeBuildInputs = [
+          (pkgs.python313.withPackages (ps: [
+            (ps.toPythonModule mlPackage)
+            ps.onnx
+          ]))
+        ];
+      }
+      ''
+        cd ${mlPackage.src}
+        python -c 'import sys; from pathlib import Path; from tests.helpers import write_bundle; write_bundle(Path(sys.argv[1]), sys.argv[2])' \
+          "$out/${mlDefaultModel}/resolve/main" ${mlDefaultModel}
+      '';
+  mlHubPort = 8080;
+  # The highest exposure the server and classifier units may report, in the
+  # tenths --threshold takes (systemd-analyze shows 0.0 for fully sandboxed
+  # to 10.0 for not at all). Lower it when the sandbox tightens.
   exposureThreshold = 15;
 in
 {
@@ -260,6 +316,14 @@ in
         tasksMax = 512;
         memoryHigh = "1G";
         memoryMax = "1536M";
+        # A classifier in offline mode, for a bundle the test places by
+        # hand. `url = null` keeps this instance from using it.
+        machineLearning = {
+          enable = true;
+          offline = true;
+          url = null;
+          model = "by-hand";
+        };
       };
 
       services.alloy-next = {
@@ -279,8 +343,34 @@ in
         };
         publicServerUrl = "https://next.alloy.test";
         environment.ALLOY_STEAMGRIDDB_API_KEY = "vm-test";
-        machineLearning.enable = true;
+        machineLearning = {
+          enable = true;
+          port = 3004;
+          environment.HF_ENDPOINT = "http://127.0.0.1:${toString mlHubPort}";
+        };
       };
+
+      # Stands in for the Hub, and is down until the test starts it. Beside
+      # the files, huggingface-hub wants the commit a file belongs to and,
+      # for a file the repository lacks (the optional model.onnx.data), the
+      # Hub's error code. ETag and Content-Length nginx sends itself.
+      services.nginx = {
+        enable = true;
+        virtualHosts.hub = {
+          listen = [
+            {
+              addr = "127.0.0.1";
+              port = mlHubPort;
+            }
+          ];
+          root = mlHub;
+          extraConfig = ''
+            add_header X-Repo-Commit 0123456789abcdef0123456789abcdef01234567 always;
+            add_header X-Error-Code EntryNotFound always;
+          '';
+        };
+      };
+      systemd.services.nginx.wantedBy = lib.mkForce [ ];
 
       environment.systemPackages = [
         pkgs.curl
@@ -315,23 +405,61 @@ in
           machine.succeed("test \"$(stat -c %U ${nextStateDir})\" = alloy-next")
           machine.succeed("test \"$(stat -c %U /var/lib/alloy)\" = alloy")
 
+      # The first instance's classifier is offline, the second's downloads
+      # from the stand-in Hub.
+      classifiers = [("alloy-server-ml", 3003), ("alloy-next-ml", 3004)]
+
+      def classify(port):
+          status = machine.succeed(
+              "curl --silent --show-error --max-time 30 --output /tmp/predict.json --write-out '%{http_code}' "
+              f"--form image=@/tmp/frame.png http://127.0.0.1:{port}/predict"
+          ).strip()
+          return status, machine.succeed("cat /tmp/predict.json")
+
+      def classifies(port):
+          status, body = classify(port)
+          return status == "200" and bool(json.loads(body)["game-classification"]["predictions"])
+
       with subtest("game identification"):
-          machine.wait_for_unit("alloy-next-ml.service")
-          machine.wait_until_succeeds(
-              "test \"$(curl --fail --silent http://127.0.0.1:3003/ping)\" = pong", timeout=120
-          )
-          # Only alloy-next enables it; the first instance has neither the
-          # unit nor the URL.
-          machine.fail("systemctl cat alloy-server-ml.service")
+          # Only alloy-next is pointed at its classifier.
           for port, enabled in [(2552, False), (2553, True)]:
               instance = json.loads(machine.succeed(f"curl --fail --silent http://127.0.0.1:{port}/api/v1/instance"))
               assert instance["gameIdentificationEnabled"] is enabled, f"port {port}: {instance}"
+          machine.succeed(
+              "ffmpeg -hide_banner -loglevel error -y -f lavfi -i testsrc=size=320x180 -frames:v 1 /tmp/frame.png"
+          )
+          # Neither unit has its model: one may not download it and the
+          # other's Hub is down. Both say so at once (503); no request waits
+          # for a download.
+          for unit, port in classifiers:
+              machine.wait_for_unit(f"{unit}.service")
+              machine.wait_until_succeeds(
+                  f"test \"$(curl --fail --silent http://127.0.0.1:{port}/ping)\" = pong", timeout=120
+              )
+              status, body = classify(port)
+              assert status == "503", f"{unit}: {status} {body}"
+          # A cache directory each, closed to everyone but root and the unit.
+          machine.succeed("test \"$(stat -c %a /var/cache/private)\" = 700")
+          machine.succeed("test -d /var/cache/private/alloy-server-ml -a -d /var/cache/private/alloy-next-ml")
+          machine.fail("runuser -u alloy -- ls /var/cache/alloy-next-ml/")
+
+          # Offline, a bundle root places is used without a restart.
+          machine.succeed(
+              "install -Dm644 -t /var/cache/alloy-server-ml/models/game-classification/by-hand ${mlBundle}/*"
+          )
+          assert classifies(3003), machine.succeed("cat /tmp/predict.json")
+
+          # The Hub comes up. The download is retried later, once the hold
+          # after the failed one is over.
+          machine.succeed("systemctl start nginx.service")
+          machine.wait_for_open_port(${toString mlHubPort})
 
       with subtest("exposure score"):
-          print(machine.succeed("systemd-analyze security --no-pager alloy-server.service"))
-          machine.succeed(
-              "systemd-analyze security --no-pager --threshold=${toString exposureThreshold} alloy-server.service"
-          )
+          for unit in ["alloy-server", "alloy-server-ml", "alloy-next-ml"]:
+              print(machine.succeed(f"systemd-analyze security --no-pager {unit}.service"))
+              machine.succeed(
+                  f"systemd-analyze security --no-pager --threshold=${toString exposureThreshold} {unit}.service"
+              )
 
       with subtest("limits applied"):
           props = machine.succeed("systemctl show alloy-server.service -p TasksMax -p MemoryHigh -p MemoryMax -p MemoryDenyWriteExecute")
@@ -400,8 +528,24 @@ in
           print(json.dumps(clip, indent=2))
           assert clip["renditions"], f"no renditions: {clip}"
 
+      with subtest("model download"):
+          with machine.nested("waiting for the download"):
+              retry(lambda _: classifies(3004), timeout_seconds=300)
+          machine.succeed("find /var/cache/alloy-next-ml/models/ -name model.onnx -size +0 | grep -q .")
+          # The model is kept: after a restart the unit needs no Hub.
+          machine.succeed("systemctl stop nginx.service")
+          machine.succeed("systemctl restart alloy-next-ml.service")
+          machine.wait_until_succeeds("curl --fail --silent http://127.0.0.1:3004/ping", timeout=120)
+          assert classifies(3004), machine.succeed("cat /tmp/predict.json")
+          # Neither classifier crashed on the way. NRestarts counts only the
+          # restarts systemd makes itself.
+          for unit, _ in classifiers:
+              restarts = machine.succeed(f"systemctl show --value -p NRestarts {unit}.service").strip()
+              assert restarts == "0", f"{unit} restarted {restarts} times"
+
       # A system call outside the filter kills the caller with SIGSYS; make
-      # sure no ffmpeg child died that way while the clip still succeeded.
+      # sure no ffmpeg child died that way while the clip still succeeded,
+      # and no classifier.
       machine.fail("journalctl --no-pager -k | grep -i 'audit.*type=1326'")
       machine.fail("journalctl -u alloy-server.service --no-pager | grep -i 'bad system call\\|SIGSYS'")
     '';

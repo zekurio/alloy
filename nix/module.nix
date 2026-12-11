@@ -92,6 +92,7 @@ let
     else
       ml.host;
   mlListensOnLoopback = lib.hasPrefix "127." ml.host || ml.host == "::1" || ml.host == "localhost";
+  mlCacheDir = "/var/cache/${mlUnit}";
   hasAccelerationDevices = cfg.accelerationDevices != [ ];
   # Sandboxing the server runs under. Everything here also holds for the
   # ffmpeg children, which inherit it; nix/module-test.nix transcodes an
@@ -365,7 +366,9 @@ in
     machineLearning = {
       enable = lib.mkEnableOption ''
         a local alloy-ml classifier (${mlUnit}.service) for upload-time game
-        suggestions. The model bundle is not packaged: see modelDir
+        suggestions. It downloads the model it is asked for from Hugging
+        Face, about 190 MiB for the default one, into /var/cache/${mlUnit};
+        see offline to forbid that
       '';
 
       package = lib.mkOption {
@@ -381,8 +384,7 @@ in
         description = ''
           Address the local classifier listens on. It has no authentication,
           so keep it on loopback unless an Alloy server on another host uses
-          it. On a loopback address the unit is also denied all other
-          network traffic.
+          it.
         '';
       };
 
@@ -393,26 +395,34 @@ in
       };
 
       model = lib.mkOption {
-        type = lib.types.str;
-        default = "alloy-game-v1";
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        example = "zekurio/alloy-game-classifier-v1@main";
         description = ''
-          Model bundle to classify with: the directory name below
-          modelDir/game-classification, and the model Alloy asks for
-          (ALLOY_ML_MODEL).
+          Model Alloy asks the classifier for (ALLOY_ML_MODEL): a Hugging
+          Face repository as owner/name or owner/name@revision, which the
+          classifier downloads, or the plain name of a bundle placed by hand
+          (see offline). Null leaves the server's built-in default,
+          zekurio/alloy-game-classifier-v1. This is a default like url: an
+          admin can choose another model under Settings → Administration,
+          and the saved value wins.
         '';
       };
 
-      modelDir = lib.mkOption {
-        type = lib.types.path;
-        default = "/var/lib/${mlUnit}/models";
+      offline = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
         description = ''
-          Directory the local classifier reads model bundles from. Place
-          model.onnx, model_config.json and labels.json in
-          modelDir/game-classification/<model>, readable by other users: the
-          unit runs as a dynamic user and gets the directory read-only. The
-          default lies in the unit's state directory, which systemd keeps
-          closed to everyone but root and the unit. Until the bundle is
-          there the classifier runs and answers requests with 503.
+          Forbid the local classifier to download models (HF_HUB_OFFLINE).
+          The unit then gets its cache directory read-only and, listening
+          on a loopback address, is denied all traffic but loopback. It
+          classifies with what is already in the directory: a model
+          downloaded earlier, or a bundle placed by hand as model.onnx,
+          model_config.json and labels.json in
+          /var/cache/${mlUnit}/models/game-classification/<name>, with
+          model set to <name>. A request for a model that is not there is
+          answered with an error, so suggestions fail while everything else
+          works.
         '';
       };
 
@@ -425,9 +435,7 @@ in
         description = ''
           Additional environment variables for the local classifier; see
           `machine-learning/runtime/README.md`. Values here override the ones
-          this module sets. The unit cannot download models: modelDir is
-          read-only to it, and listening on loopback it reaches loopback
-          addresses only.
+          this module sets.
         '';
       };
 
@@ -438,9 +446,10 @@ in
         example = "http://ml.internal:3003";
         description = ''
           Base URL of the alloy-ml classifier Alloy asks for game suggestions
-          (ALLOY_ML_URL, with model as ALLOY_ML_MODEL). Null turns the
-          feature off. Set only this, without enable, to use a classifier
-          that runs elsewhere. Set ALLOY_ML_TIMEOUT_MS through environment.
+          (ALLOY_ML_URL). Null sets no URL, which leaves the feature off
+          until an admin enters one under Settings → Administration. Set
+          only this, without enable, to use a classifier that runs
+          elsewhere. Set ALLOY_ML_TIMEOUT_MS through environment.
         '';
       };
     };
@@ -591,6 +600,8 @@ in
         }
         // lib.optionalAttrs (ml.url != null) {
           ALLOY_ML_URL = ml.url;
+        }
+        // lib.optionalAttrs (ml.model != null) {
           ALLOY_ML_MODEL = ml.model;
         }
         // cfg.environment;
@@ -646,30 +657,40 @@ in
         if name == "alloy-server" then "Alloy game classifier" else "Alloy game classifier (${name})";
       wantedBy = [ "multi-user.target" ];
 
-      # MACHINE_LEARNING_PRELOAD_MODEL stays unset: preloading a bundle that
-      # is not there yet fails startup, while without it only /predict fails
-      # (503) until the bundle is placed.
+      # MACHINE_LEARNING_PRELOAD_MODEL stays unset: a model that cannot be
+      # had at startup (Hugging Face out of reach, or offline without the
+      # bundle) would fail the unit, while without it only /predict fails
+      # until the model is there.
       environment = {
         MACHINE_LEARNING_HOST = ml.host;
         MACHINE_LEARNING_PORT = toString ml.port;
-        MACHINE_LEARNING_CACHE_FOLDER = toString ml.modelDir;
+        MACHINE_LEARNING_CACHE_FOLDER = "${mlCacheDir}/models";
+        # huggingface-hub's own files, such as its Xet staging area and
+        # logs. Its default is ~/.cache/huggingface, and the dynamic user
+        # has no HOME.
+        HF_HOME = "${mlCacheDir}/huggingface";
+      }
+      // lib.optionalAttrs (ml.model != null) {
         MACHINE_LEARNING_DEFAULT_MODEL = ml.model;
+      }
+      // lib.optionalAttrs ml.offline {
         HF_HUB_OFFLINE = "true";
-        # Offline, nothing is written. huggingface-hub is only imported to
-        # download and would then use ~/.cache/huggingface; the dynamic
-        # user's home is /.
-        HF_HOME = "/var/cache/${mlUnit}/huggingface";
       }
       // ml.environment;
 
       serviceConfig = {
         ExecStart = lib.getExe ml.package;
         DynamicUser = true;
-        # Owned by the unit so that only root and the unit can enter it, but
-        # mounted read-only: the bundle is placed by the operator.
-        StateDirectory = "${mlUnit}::ro";
-        StateDirectoryMode = "0750";
-        CacheDirectory = mlUnit;
+        # Where models are downloaded to and bundles are placed by hand. A
+        # cache directory, not a state directory: everything the unit
+        # writes there can be fetched again, so it belongs with what
+        # backups skip and `systemctl clean --what=cache` empties. Nothing
+        # clears /var/cache by itself, so a model (about 190 MiB) is
+        # downloaded once, not at every start. Under DynamicUser the
+        # directory lies in /var/cache/private, which only root can enter,
+        # and is mapped to the unit's user. Offline the unit writes nothing
+        # and gets it read-only.
+        CacheDirectory = if ml.offline then "${mlUnit}::ro" else mlUnit;
         CacheDirectoryMode = "0750";
         Restart = "on-failure";
         RestartSec = 5;
@@ -681,7 +702,12 @@ in
         # its kernels; under it the first /predict fails ("can't protect").
         # ProcSubset=pid is off: ONNX Runtime reads the CPU's features from
         # /proc/cpuinfo and warns of slower inference without it. AF_UNIX
-        # is not needed.
+        # is left out, also for downloads: without the nscd socket glibc
+        # resolves names itself from /etc/hosts and the servers in
+        # /etc/resolv.conf, and the CA certificates are files in the Nix
+        # store and /etc, all readable under ProtectSystem. Lost are the
+        # lookups only nscd can make (mDNS names, the name of the unit's own
+        # user), and the classifier makes neither.
         NoNewPrivileges = true;
         PrivateDevices = true;
         PrivateTmp = true;
@@ -712,10 +738,13 @@ in
         ];
         RemoveIPC = true;
       }
-      # The classifier makes no connections of its own. IPAddressDeny also
-      # filters by the peer's address on the way in, so it only fits while
-      # every client is local.
-      // lib.optionalAttrs mlListensOnLoopback {
+      # Offline the classifier makes no connections of its own, so it may
+      # only talk to loopback. IPAddressDeny also filters by the peer's
+      # address on the way in, so it only fits while every client is local.
+      # A unit that downloads gets no filter: Hugging Face serves from CDN
+      # addresses that no list can name, and systemd cannot filter outgoing
+      # traffic by port.
+      // lib.optionalAttrs (ml.offline && mlListensOnLoopback) {
         IPAddressDeny = "any";
         IPAddressAllow = "localhost";
       };
