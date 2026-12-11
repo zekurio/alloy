@@ -1,16 +1,11 @@
 package adminapi_test
 
 import (
-	"context"
 	"net/http"
 	"testing"
 
-	"github.com/zekurio/alloy/server/internal/api/adminapi"
 	"github.com/zekurio/alloy/server/internal/config"
-	"github.com/zekurio/alloy/server/internal/httpx"
-	"github.com/zekurio/alloy/server/internal/logx"
 	"github.com/zekurio/alloy/server/internal/spectest"
-	"github.com/zekurio/alloy/server/internal/testutil"
 )
 
 func TestGetInstance(t *testing.T) {
@@ -24,16 +19,12 @@ func TestGetInstance(t *testing.T) {
 		t.Errorf("Vary %q, want none", vary)
 	}
 	var body struct {
-		Version                   string              `json:"version"`
-		UploadLimits              config.UploadLimits `json:"uploadLimits"`
-		GameIdentificationEnabled *bool               `json:"gameIdentificationEnabled"`
+		Version      string              `json:"version"`
+		UploadLimits config.UploadLimits `json:"uploadLimits"`
 	}
 	res.JSON(t, &body)
 	if body.Version != testVersion || body.UploadLimits != f.config.UploadLimits() {
 		t.Errorf("body %+v", body)
-	}
-	if body.GameIdentificationEnabled == nil || *body.GameIdentificationEnabled {
-		t.Errorf("gameIdentificationEnabled without a classifier: %s", res.Body)
 	}
 
 	// Admin changes apply immediately.
@@ -43,33 +34,6 @@ func TestGetInstance(t *testing.T) {
 	f.anon.Get("/api/v1/instance").Expect(t, http.StatusOK).JSON(t, &body)
 	if body.UploadLimits.AvatarMaxBytes != 12345 {
 		t.Errorf("avatarMaxBytes %d after save", body.UploadLimits.AvatarMaxBytes)
-	}
-}
-
-func TestGetInstanceWithGameIdentification(t *testing.T) {
-	f := newFixture(t)
-	api := adminapi.New(adminapi.Deps{
-		Pool:               f.pool,
-		Config:             f.config,
-		Sessions:           testutil.Sessions(f.pool),
-		Games:              f.games,
-		Storage:            f.storage,
-		Media:              f.tools,
-		Logger:             logx.Discard(),
-		Version:            testVersion,
-		GameIdentification: true,
-		WithAdminAccess:    func(ctx context.Context, fn func() error) error { return fn() },
-		Lockout:            func(context.Context, config.SignInMethods) error { return nil },
-	})
-	router := httpx.NewRouter("/api/v1")
-	api.Register(router)
-	res := spectest.Check(t, testutil.Serve(t, router).Get("/api/v1/instance").Expect(t, http.StatusOK), "getInstance")
-	var body struct {
-		GameIdentificationEnabled bool `json:"gameIdentificationEnabled"`
-	}
-	res.JSON(t, &body)
-	if !body.GameIdentificationEnabled {
-		t.Errorf("gameIdentificationEnabled with a classifier: %s", res.Body)
 	}
 }
 

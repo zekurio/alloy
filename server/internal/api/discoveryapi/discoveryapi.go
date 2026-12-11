@@ -20,7 +20,6 @@ import (
 	"github.com/zekurio/alloy/server/internal/cursor"
 	"github.com/zekurio/alloy/server/internal/games"
 	"github.com/zekurio/alloy/server/internal/httpx"
-	"github.com/zekurio/alloy/server/internal/ml"
 	"github.com/zekurio/alloy/server/internal/profiles"
 )
 
@@ -30,10 +29,7 @@ type Deps struct {
 	Sessions *auth.Sessions
 	Games    *games.Service
 	Profiles *profiles.Service
-	// Classifier is the alloy-ml client behind identifyGame; nil when the
-	// instance has none configured.
-	Classifier *ml.Client
-	Logger     *slog.Logger
+	Logger   *slog.Logger
 	// Now is the clock that freezes a recommended feed's first page;
 	// time.Now when nil.
 	Now func() time.Time
@@ -41,13 +37,12 @@ type Deps struct {
 
 // API is the discovery handler set.
 type API struct {
-	config     *config.Store
-	sessions   *auth.Sessions
-	games      *games.Service
-	profiles   *profiles.Service
-	classifier *ml.Client
-	log        *slog.Logger
-	now        func() time.Time
+	config   *config.Store
+	sessions *auth.Sessions
+	games    *games.Service
+	profiles *profiles.Service
+	log      *slog.Logger
+	now      func() time.Time
 
 	// Creating catalogue rows costs several SteamGridDB calls each and is
 	// the only way signed-in users grow the game table, so resolveGame and
@@ -58,9 +53,6 @@ type API struct {
 	// costs one search plus up to a dozen artwork calls from a small shared
 	// window, so one user in a loop would starve everyone's game lookups.
 	catalogLimit *httpx.RateLimiter
-	// identifyLimit bounds classifier runs per user: each is an inference
-	// over up to five frames.
-	identifyLimit *httpx.RateLimiter
 }
 
 // New builds the handlers.
@@ -76,12 +68,10 @@ func New(d Deps) *API {
 		sessions:        d.Sessions,
 		games:           d.Games,
 		profiles:        d.Profiles,
-		classifier:      d.Classifier,
 		log:             d.Logger.With("scope", "discovery"),
 		now:             d.Now,
 		gameCreateLimit: httpx.NewRateLimiter(time.Minute, 30),
 		catalogLimit:    httpx.NewRateLimiter(time.Minute, 120),
-		identifyLimit:   httpx.NewRateLimiter(time.Minute, 20),
 	}
 }
 
@@ -95,7 +85,6 @@ func (a *API) Register(r *httpx.Router) {
 	byViewer := func(r *http.Request) string { return auth.ViewerID(r.Context()) }
 	creating := httpx.Use(gate, a.sessions.Require(), a.gameCreateLimit.Limit(byViewer))
 	catalog := httpx.Use(gate, a.sessions.Require(), a.catalogLimit.Limit(byViewer))
-	identifying := httpx.Use(gate, a.sessions.Require(), a.identifyLimit.Limit(byViewer))
 
 	r.Handle("listFeed", "GET", "/feed", a.listFeed, public)
 	r.Handle("listFeedChips", "GET", "/feed/chips", a.listFeedChips, public)
@@ -109,7 +98,6 @@ func (a *API) Register(r *httpx.Router) {
 	r.Handle("searchGames", "GET", "/games/search", a.searchGames, signedIn)
 	r.Handle("resolveGame", "POST", "/games/resolve", a.resolveGame, creating)
 	r.Handle("lookupGames", "POST", "/games/lookup", a.lookupGames, creating)
-	r.Handle("identifyGame", "POST", "/games/identify", a.identifyGame, identifying, httpx.MaxBody(identifyMaxBodyBytes))
 	r.Handle("getGame", "GET", "/games/{slug}", a.getGame, public)
 	r.Handle("listGameCreators", "GET", "/games/{slug}/creators", a.listGameCreators, public)
 

@@ -41,8 +41,6 @@ Domain packages:
   posters, thumbnails, BlurHashes, capability probes and remote image fetches.
 - `internal/mediaqueue` — clip media queue worker and the claim, heartbeat,
   retry and recovery store behind it.
-- `internal/ml` — client for `alloy-ml`, the game classifier behind upload-time
-  game identification.
 - `internal/oidc` — OpenID Connect relying party: discovery, code exchange,
   claim validation and the guarded avatar fetch.
 - `internal/profiles` — public profiles, listings, user search, blocks and the
@@ -77,8 +75,7 @@ HTTP handler packages (`internal/api/*`):
 - `internal/api/clipsapi` — clip operations outside the upload lifecycle,
   including the upload-queue event stream.
 - `internal/api/discoveryapi` — feed and chips, search, hashtags, public game
-  reads, picker and upload-time identification, profiles, user search and
-  blocks.
+  reads and picker, profiles, user search and blocks.
 - `internal/api/meapi` — the account half of the `me` tag: profile, themes,
   storage, self-disable and reactivation, deletion and profile assets.
 - `internal/api/mediaapi` — the `media` tag: clip bytes, user and game image

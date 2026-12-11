@@ -85,10 +85,9 @@ in the PR. The server has Go tests;
    maintainer adds it if you can't.
 4. CI audits dependencies, runs formatting, lint, typecheck, and a web build,
    and for the server runs gofmt, `go vet`, a build, and `go test` against
-   Postgres. Changes that touch the server, the API spec, the web app, the
-   classifier runtime, Nix files, the lockfile, or the root manifests also
-   run `nix flake check`, enter the development shell, and boot the
-   container image.
+   Postgres. Changes that touch the server, the API spec, the web app, Nix
+   files, the lockfile, or the root manifests also run `nix flake check`,
+   enter the development shell, and boot the container image.
 
 Releases are tagged from `dev` by maintainers; see
 [RELEASING.md](RELEASING.md) for the release process.

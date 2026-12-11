@@ -55,54 +55,42 @@ func (s *Service) SearchCatalog(ctx context.Context, query string) ([]CatalogSea
 	}
 	out := make([]CatalogSearchResult, len(results))
 	for i, result := range results {
-		out[i] = catalogSearchResult(result)
+		out[i] = CatalogSearchResult{
+			ID:       result.ID,
+			Name:     result.Name,
+			Types:    result.Types,
+			Verified: result.Verified,
+		}
+		if result.ReleaseDate != nil {
+			t := httpx.Time(time.Unix(*result.ReleaseDate, 0).UTC())
+			out[i].ReleaseDate = &t
+		}
 	}
-	if err := s.fillSearchArtwork(ctx, out[:min(len(out), catalogSearchArtworkLimit)]); err != nil {
-		return nil, err
-	}
-	return out, nil
-}
 
-func catalogSearchResult(result SearchResult) CatalogSearchResult {
-	out := CatalogSearchResult{
-		ID:       result.ID,
-		Name:     result.Name,
-		Types:    result.Types,
-		Verified: result.Verified,
+	head := out[:min(len(out), catalogSearchArtworkLimit)]
+	if len(head) == 0 {
+		return out, nil
 	}
-	if result.ReleaseDate != nil {
-		t := httpx.Time(time.Unix(*result.ReleaseDate, 0).UTC())
-		out.ReleaseDate = &t
-	}
-	return out
-}
-
-// fillSearchArtwork gives each result its icon, or its logo when no icon
-// exists. Only a failed catalogue read is an error.
-func (s *Service) fillSearchArtwork(ctx context.Context, results []CatalogSearchResult) error {
-	if len(results) == 0 {
-		return nil
-	}
-	ids := make([]int32, len(results))
-	for i, result := range results {
+	ids := make([]int32, len(head))
+	for i, result := range head {
 		ids[i] = result.ID
 	}
 	known, err := s.knownSearchArtwork(ctx, ids)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	var wg sync.WaitGroup
-	for i := range results {
-		if artwork, ok := known[results[i].ID]; ok {
-			results[i].IconURL, results[i].LogoURL = artwork.icon, artwork.logo
+	for i := range head {
+		if artwork, ok := known[head[i].ID]; ok {
+			head[i].IconURL, head[i].LogoURL = artwork.icon, artwork.logo
 			continue
 		}
 		wg.Go(func() {
-			results[i].IconURL, results[i].LogoURL = s.upstreamSearchArtwork(ctx, results[i].ID)
+			head[i].IconURL, head[i].LogoURL = s.upstreamSearchArtwork(ctx, head[i].ID)
 		})
 	}
 	wg.Wait()
-	return nil
+	return out, nil
 }
 
 type searchArtwork struct{ icon, logo *string }

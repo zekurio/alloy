@@ -3,7 +3,6 @@ import { createSignal, Show } from "solid-js"
 
 import type { GameRef, UserSummary } from "@/api/schema.gen"
 import { GameCombobox } from "@/components/game/game-combobox"
-import type { GameIdentificationState } from "@/components/upload/use-game-identification"
 import { t } from "@/i18n"
 import { CLIP_DESCRIPTION_MAX, CLIP_TITLE_MAX } from "@/lib/clip-fields"
 import { Chip } from "@/ui/components/chip"
@@ -17,7 +16,6 @@ import {
   PeoplePicker,
   useOutsideDismiss,
 } from "./clip-metadata-pickers"
-import { GameIdentificationSuggestions } from "./game-identification-suggestions"
 
 const INLINE_PICKER_INPUT_CLASS = cn(
   // Same shape, padding and type as the display Chip, so opening the picker
@@ -54,8 +52,6 @@ interface ClipMetadataEditorProps {
   /** Surface validation after a submit attempt. */
   titleInvalid?: boolean
   gameInvalid?: boolean
-  /** Suggestions for a new upload, shown under the picker while no game is set. */
-  gameIdentification?: GameIdentificationState
 }
 
 export function ClipMetadataEditor(props: ClipMetadataEditorProps) {
@@ -121,16 +117,6 @@ export function ClipMetadataEditor(props: ClipMetadataEditorProps) {
           disabled={disabled()}
           invalid={props.gameInvalid ?? false}
         />
-        <Show
-          when={!props.game && !disabled() ? props.gameIdentification : null}
-        >
-          {(identification) => (
-            <GameIdentificationSuggestions
-              state={identification()}
-              onSelect={props.onGameChange}
-            />
-          )}
-        </Show>
       </ClipMetadataSection>
 
       <ClipMetadataSection label={t("People")}>

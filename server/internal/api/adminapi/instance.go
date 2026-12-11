@@ -10,9 +10,8 @@ import (
 
 // instanceInfo is the InstanceInfo schema.
 type instanceInfo struct {
-	Version                   string              `json:"version"`
-	UploadLimits              config.UploadLimits `json:"uploadLimits"`
-	GameIdentificationEnabled bool                `json:"gameIdentificationEnabled"`
+	Version      string              `json:"version"`
+	UploadLimits config.UploadLimits `json:"uploadLimits"`
 }
 
 // getInstance is public metadata with no session-specific data. It sets
@@ -20,9 +19,8 @@ type instanceInfo struct {
 func (a *API) getInstance(w http.ResponseWriter, r *http.Request) error {
 	w.Header().Set("Cache-Control", "private, no-store")
 	return httpx.OK(w, instanceInfo{
-		Version:                   a.deps.Version,
-		UploadLimits:              a.deps.Config.UploadLimits(),
-		GameIdentificationEnabled: a.deps.GameIdentification,
+		Version:      a.deps.Version,
+		UploadLimits: a.deps.Config.UploadLimits(),
 	})
 }
 

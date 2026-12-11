@@ -2,8 +2,7 @@
 #
 # `eval` evaluates configurations without building anything: production mode
 # and the HTTPS origin cannot be lowered, the sandbox and limits reach the
-# unit, the removed `implementation` option is refused, and `machineLearning`
-# adds what it should to the server and as a unit.
+# unit, and the removed `implementation` option is refused.
 #
 # `vm` boots services.alloy-server in a VM and uploads and transcodes a clip
 # through the API, so the sandbox in module.nix is exercised by the server,
@@ -11,9 +10,7 @@
 # gates the unit's systemd-analyze exposure score. A second instance from
 # the flake's named module (lib.nixosModule) runs on the same host with its
 # own user, group, port, state, storage and database, to check that two
-# instances merge and stay apart. That instance also runs the game
-# classifier unit, without a model bundle: the unit must start, and the
-# server must report game identification as configured.
+# instances merge and stay apart.
 {
   nixpkgs,
   pkgs,
@@ -88,26 +85,6 @@ let
     (server { accelerationDevices = [ "/dev/dri/renderD128" ]; })
     .systemd.services.alloy-server.serviceConfig;
 
-  # Game identification is off unless asked for. A URL alone points the
-  # server at a classifier that runs elsewhere; enable adds the local unit,
-  # which the server wants but does not require.
-  mlOff = (server { }).systemd.services;
-  mlRemote = (server { machineLearning.url = "http://ml.example:3003"; }).systemd.services;
-  mlLocalConfig = server { machineLearning.enable = true; };
-  mlLocal = mlLocalConfig.systemd.services;
-  mlLocalUnit = mlLocal.alloy-server-ml;
-  # The named module, with the classifier on every interface.
-  mlNamed =
-    (next {
-      machineLearning = {
-        enable = true;
-        host = "0.0.0.0";
-        port = 3004;
-        model = "other-model";
-      };
-    }).systemd.services;
-  mlNamedUnit = mlNamed.alloy-next-ml;
-
   checks = {
     httpsAccepted = holds requiresHttps (server { });
     httpRejected =
@@ -174,48 +151,6 @@ let
       && limited.TasksMax == 256
       && limited.MemoryHigh == "1G"
       && limited.MemoryMax == "2G";
-
-    mlOffByDefault =
-      !(mlOff.alloy-server.environment ? ALLOY_ML_URL)
-      && !(mlOff.alloy-server.environment ? ALLOY_ML_MODEL)
-      && !(mlOff ? alloy-server-ml);
-    mlUrlAloneSetsEnvironment =
-      mlRemote.alloy-server.environment.ALLOY_ML_URL == "http://ml.example:3003"
-      && mlRemote.alloy-server.environment.ALLOY_ML_MODEL == "alloy-game-v1"
-      && !(mlRemote ? alloy-server-ml)
-      && !(builtins.elem "alloy-server-ml.service" mlRemote.alloy-server.wants);
-    mlEnableAddsLocalUnit =
-      mlLocal.alloy-server.environment.ALLOY_ML_URL == "http://127.0.0.1:3003"
-      && mlLocal.alloy-server.environment.ALLOY_ML_MODEL == "alloy-game-v1"
-      && builtins.elem "alloy-server-ml.service" mlLocal.alloy-server.wants
-      && builtins.elem "alloy-server-ml.service" mlLocal.alloy-server.after
-      && !(builtins.elem "alloy-server-ml.service" mlLocal.alloy-server.requires)
-      && mlLocalConfig.services.alloy-server.machineLearning.package.pname == "alloy-ml"
-      && mlLocalUnit.environment.MACHINE_LEARNING_HOST == "127.0.0.1"
-      && mlLocalUnit.environment.MACHINE_LEARNING_PORT == "3003"
-      && mlLocalUnit.environment.MACHINE_LEARNING_CACHE_FOLDER == "/var/lib/alloy-server-ml/models"
-      && mlLocalUnit.environment.HF_HUB_OFFLINE == "true"
-      && !(mlLocalUnit.environment ? MACHINE_LEARNING_PRELOAD_MODEL);
-    mlUnitSandboxed =
-      mlLocalUnit.serviceConfig.DynamicUser
-      && mlLocalUnit.serviceConfig.StateDirectory == "alloy-server-ml::ro"
-      && mlLocalUnit.serviceConfig.Restart == "on-failure"
-      && mlLocalUnit.serviceConfig.CapabilityBoundingSet == ""
-      && mlLocalUnit.serviceConfig.PrivateDevices
-      && mlLocalUnit.serviceConfig.ProtectSystem == "strict"
-      && mlLocalUnit.serviceConfig.SystemCallFilter == unit.SystemCallFilter
-      && !(builtins.elem "AF_UNIX" mlLocalUnit.serviceConfig.RestrictAddressFamilies)
-      && mlLocalUnit.serviceConfig.IPAddressDeny == "any"
-      && mlLocalUnit.serviceConfig.IPAddressAllow == "localhost";
-    mlFollowsInstanceName =
-      mlNamed.alloy-next.environment.ALLOY_ML_URL == "http://127.0.0.1:3004"
-      && mlNamed.alloy-next.environment.ALLOY_ML_MODEL == "other-model"
-      && builtins.elem "alloy-next-ml.service" mlNamed.alloy-next.wants
-      && mlNamedUnit.environment.MACHINE_LEARNING_CACHE_FOLDER == "/var/lib/alloy-next-ml/models"
-      && mlNamedUnit.environment.MACHINE_LEARNING_DEFAULT_MODEL == "other-model"
-      && mlNamedUnit.serviceConfig.StateDirectory == "alloy-next-ml::ro"
-      # The loopback-only filter would drop remote clients.
-      && !(mlNamedUnit.serviceConfig ? IPAddressDeny);
   };
   failed = lib.attrNames (lib.filterAttrs (_: passed: !passed) checks);
 
@@ -279,7 +214,6 @@ in
         };
         publicServerUrl = "https://next.alloy.test";
         environment.ALLOY_STEAMGRIDDB_API_KEY = "vm-test";
-        machineLearning.enable = true;
       };
 
       environment.systemPackages = [
@@ -314,18 +248,6 @@ in
           machine.succeed("runuser -u postgres -- psql -v ON_ERROR_STOP=1 -d alloy-next -c 'select 1 from \"user\" limit 1'")
           machine.succeed("test \"$(stat -c %U ${nextStateDir})\" = alloy-next")
           machine.succeed("test \"$(stat -c %U /var/lib/alloy)\" = alloy")
-
-      with subtest("game identification"):
-          machine.wait_for_unit("alloy-next-ml.service")
-          machine.wait_until_succeeds(
-              "test \"$(curl --fail --silent http://127.0.0.1:3003/ping)\" = pong", timeout=120
-          )
-          # Only alloy-next enables it; the first instance has neither the
-          # unit nor the URL.
-          machine.fail("systemctl cat alloy-server-ml.service")
-          for port, enabled in [(2552, False), (2553, True)]:
-              instance = json.loads(machine.succeed(f"curl --fail --silent http://127.0.0.1:{port}/api/v1/instance"))
-              assert instance["gameIdentificationEnabled"] is enabled, f"port {port}: {instance}"
 
       with subtest("exposure score"):
           print(machine.succeed("systemd-analyze security --no-pager alloy-server.service"))

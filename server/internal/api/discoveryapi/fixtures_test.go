@@ -19,7 +19,6 @@ import (
 	"github.com/zekurio/alloy/server/internal/games"
 	"github.com/zekurio/alloy/server/internal/httpx"
 	"github.com/zekurio/alloy/server/internal/logx"
-	"github.com/zekurio/alloy/server/internal/ml"
 	"github.com/zekurio/alloy/server/internal/profiles"
 	"github.com/zekurio/alloy/server/internal/spectest"
 	"github.com/zekurio/alloy/server/internal/testutil"
@@ -74,13 +73,6 @@ type fixture struct {
 // instance's "require sign-in to browse" setting on.
 func setup(t *testing.T, gated bool) *fixture {
 	t.Helper()
-	return setupWith(t, gated, nil)
-}
-
-// setupWith is setup with a game classifier; nil leaves game identification
-// unconfigured.
-func setupWith(t *testing.T, gated bool, classifier *ml.Client) *fixture {
-	t.Helper()
 	ctx := context.Background()
 	url := testutil.DatabaseURL(t)
 	pool, err := db.Open(ctx, url, 8)
@@ -108,12 +100,11 @@ func setupWith(t *testing.T, gated bool, classifier *ml.Client) *fixture {
 	})
 	t.Cleanup(gameService.Close)
 	api := New(Deps{
-		Config:     cfg,
-		Sessions:   sessions,
-		Games:      gameService,
-		Profiles:   profiles.New(profiles.Options{Pool: pool, Clips: clips.NewStore(pool), Games: gameService, Logger: logx.Discard()}),
-		Classifier: classifier,
-		Logger:     logx.Discard(),
+		Config:   cfg,
+		Sessions: sessions,
+		Games:    gameService,
+		Profiles: profiles.New(profiles.Options{Pool: pool, Clips: clips.NewStore(pool), Games: gameService, Logger: logx.Discard()}),
+		Logger:   logx.Discard(),
 	})
 	router := httpx.NewRouter("/api/v1")
 	api.Register(router)

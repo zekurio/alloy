@@ -88,7 +88,6 @@ export const MEDIA_MESSAGES = {
   "Deleting...": "Wird gelöscht...",
   "Description can be at most {max} characters":
     "Die Beschreibung darf höchstens {max} Zeichen lang sein",
-  "Detecting game…": "Spiel wird erkannt…",
   "Download a zip archive with the original files for your clips.":
     "Lade ein ZIP-Archiv mit den Originaldateien deiner Clips herunter.",
   "Download clips": "Clips herunterladen",
@@ -229,8 +228,6 @@ export const MEDIA_MESSAGES = {
   Square: "Quadratisch",
   "Square app tile": "Quadratische App-Kachel",
   Stop: "Stoppen",
-  "Suggested game: {name}, {percent}% match":
-    "Vorgeschlagenes Spiel: {name}, {percent} % Übereinstimmung",
   "Swipe to navigate": "Zum Navigieren wischen",
   "The browser could not decode this video.":
     "Der Browser konnte dieses Video nicht dekodieren.",
@@ -311,5 +308,4 @@ export const MEDIA_MESSAGES = {
   "{count} posts": "{count} Beiträge",
   "{count} {label}": "{count} {label}",
   "{current} of {duration}": "{current} von {duration}",
-  "{percent}%": "{percent} %",
 } satisfies TranslationCatalog
