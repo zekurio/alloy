@@ -24,17 +24,13 @@ interface ClipCardThumbProps {
   fillBands?: boolean
   title: string
   thumbnail: string | undefined
-  /** `srcset` for `thumbnail`; the fallback has no resized copies. */
+  /** `srcset` for `thumbnail`. */
   thumbnailSrcSet?: string | undefined
   /** `sizes` for `thumbnailSrcSet`. */
   thumbnailSizes?: string | undefined
-  thumbnailFallback?: string | undefined
   thumbnailBlurHash: string | null | undefined
-  thumbnailFallbackBlurHash?: string | null | undefined
   fallbackSeed: string | number
   streamUrl: string | undefined
-  /** Window within the preview source that maps to this clip. */
-  streamRange?: { start: number; end: number }
   onClick?: () => void
   /**
    * With `onClick`, renders the surface as a link to this URL. Plain primary
@@ -71,13 +67,10 @@ export function ClipCardThumb(props: ClipCardThumbProps) {
 
   const canPreview = () => Boolean(props.streamUrl)
 
-  const activeThumbnail = createMemo(() =>
-    [props.thumbnail, props.thumbnailFallback].find(
-      (src) => src && !failedThumbnails().includes(src),
-    ),
-  )
-  const activeBlurHash = () =>
-    props.thumbnailBlurHash ?? props.thumbnailFallbackBlurHash
+  const activeThumbnail = createMemo(() => {
+    const src = props.thumbnail
+    return src && !failedThumbnails().includes(src) ? src : undefined
+  })
   const image = useImageLoaded(activeThumbnail)
   const thumbnailLoaded = () => image.loaded()
 
@@ -105,12 +98,9 @@ export function ClipCardThumb(props: ClipCardThumbProps) {
     setPreviewing(true)
   }
 
-  // The effect below hands in the values it tracked; the hover timer runs
-  // outside any reactive scope and reads the props itself.
-  const startPreview = (
-    streamUrl = props.streamUrl,
-    streamRange = props.streamRange,
-  ) => {
+  // The effect below hands in the value it tracked; the hover timer runs
+  // outside any reactive scope and reads the prop itself.
+  const startPreview = (streamUrl = props.streamUrl) => {
     const v = video
     if (!v || !streamUrl || !hovered || !shouldPreview) return
 
@@ -127,7 +117,7 @@ export function ClipCardThumb(props: ClipCardThumbProps) {
     }
     if (v.readyState < HTMLMediaElement.HAVE_METADATA) return
 
-    v.currentTime = previewStart(streamRange)
+    v.currentTime = 0
     void v
       .play()
       .then(revealPreview)
@@ -139,22 +129,13 @@ export function ClipCardThumb(props: ClipCardThumbProps) {
       })
   }
 
-  const handlePreviewTimeUpdate = () => {
-    const range = props.streamRange
-    if (video && range && video.currentTime >= range.end - 0.01) {
-      video.currentTime = previewStart(range)
-      void video.play().catch(() => undefined)
-    }
-    revealPreview()
-  }
-
   // The video mounts on the first hover; start it once it exists, and again
   // if the source changes underneath a hover.
   createEffect(
-    () => [previewMounted(), props.streamUrl, props.streamRange] as const,
-    ([mounted, streamUrl, streamRange]) => {
+    () => [previewMounted(), props.streamUrl] as const,
+    ([mounted, streamUrl]) => {
       if (!mounted || !hovered) return
-      startPreview(streamUrl, streamRange)
+      startPreview(streamUrl)
     },
   )
 
@@ -231,7 +212,7 @@ export function ClipCardThumb(props: ClipCardThumbProps) {
     >
       <MediaPlaceholder
         seed={props.fallbackSeed}
-        blurHash={activeBlurHash()}
+        blurHash={props.thumbnailBlurHash}
         // Anything painted under the still tints its antialiased corner
         // pixels, so drop the placeholder once the still has faded in.
         class={cn(
@@ -256,10 +237,8 @@ export function ClipCardThumb(props: ClipCardThumbProps) {
           <img
             ref={image.ref}
             src={src()}
-            srcset={
-              src() === props.thumbnail ? props.thumbnailSrcSet : undefined
-            }
-            sizes={src() === props.thumbnail ? props.thumbnailSizes : undefined}
+            srcset={props.thumbnailSrcSet}
+            sizes={props.thumbnailSizes}
             alt={props.title}
             class={cn(
               CLIP_MEDIA_CLASS,
@@ -273,7 +252,7 @@ export function ClipCardThumb(props: ClipCardThumbProps) {
             decoding="async"
             onLoad={() => image.markLoaded()}
             onError={() => {
-              // Moves on to the fallback still, or to the placeholder alone.
+              // Leaves the placeholder on its own.
               const failed = src()
               setFailedThumbnails((list) => [...list, failed])
             }}
@@ -290,17 +269,14 @@ export function ClipCardThumb(props: ClipCardThumbProps) {
             el.muted = true
           }}
           muted
-          loop={!props.streamRange}
+          loop
           playsinline
           preload="auto"
           onLoadedMetadata={() => startPreview()}
           onLoadedData={() => startPreview()}
           onCanPlay={() => startPreview()}
           onPlaying={revealPreview}
-          onTimeUpdate={handlePreviewTimeUpdate}
-          onEnded={() => {
-            if (props.streamRange) startPreview()
-          }}
+          onTimeUpdate={revealPreview}
           aria-hidden="true"
           class={cn(
             CLIP_MEDIA_CLASS,
@@ -383,8 +359,4 @@ export function ClipCardThumb(props: ClipCardThumbProps) {
       </a>
     </Show>
   )
-}
-
-function previewStart(range: { start: number; end: number } | undefined) {
-  return range && Number.isFinite(range.start) ? Math.max(0, range.start) : 0
 }

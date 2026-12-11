@@ -1,8 +1,8 @@
-import { t } from "@alloy/i18n"
 import { createSignal, For, onSettled, Show } from "solid-js"
 
 import type { GameIdentifySuggestion, GameRef } from "@/api/schema.gen"
 import type { GameIdentificationState } from "@/components/upload/use-game-identification"
+import { t } from "@/i18n"
 import { errorMessage } from "@/lib/error-message"
 import { resolveGame } from "@/lib/game-queries"
 import { Chip } from "@/ui/components/chip"

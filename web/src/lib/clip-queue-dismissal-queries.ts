@@ -1,16 +1,9 @@
-import { t } from "@alloy/i18n"
-
 import { api } from "@/api/client"
+import { t } from "@/i18n"
 import { toast } from "@/ui/lib/toast"
 
 import { updateUploadQueue } from "./clip-queue-stream"
 import { errorMessage } from "./error-message"
-
-/**
- * | Legacy                                   | New                                      |
- * | ---------------------------------------- | ---------------------------------------- |
- * | `useDismissQueueClipMutation().mutate(id)` | `dismissQueueClip(id)` (toasts, never rejects) |
- */
 
 /**
  * Hides a clip from the upload queue. An idle clip leaves the local queue at

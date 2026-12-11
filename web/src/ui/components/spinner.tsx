@@ -1,6 +1,6 @@
-import { t } from "@alloy/i18n"
 import { omit } from "solid-js"
 
+import { t } from "@/i18n"
 import { Loader2Icon, type IconProps } from "@/ui/icons"
 import { cn } from "@/ui/lib/utils"
 

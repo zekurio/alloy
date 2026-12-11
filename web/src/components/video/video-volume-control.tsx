@@ -1,8 +1,8 @@
-import { t } from "@alloy/i18n"
 import type { JSX } from "@solidjs/web"
 import { createSignal, Match, Show, Switch } from "solid-js"
 import type { Accessor } from "solid-js"
 
+import { t } from "@/i18n"
 import { flushPlayerVolume, usePlayerVolume } from "@/lib/player-volume"
 import { Button } from "@/ui/components/button"
 import { Volume1Icon, Volume2Icon, VolumeXIcon } from "@/ui/icons"
@@ -38,8 +38,6 @@ export function VolumeControl(props: {
   iconClassName?: string
   /** Override the Lucide icon glyph styling. */
   iconGlyphClassName?: string
-  /** Override the vertical slider popover styling. */
-  sliderClassName?: string
 }) {
   let rail: HTMLDivElement | undefined
   let draggingId: number | null = null
@@ -157,7 +155,6 @@ export function VolumeControl(props: {
             "focus-within:pointer-events-auto focus-within:-translate-y-1 focus-within:opacity-100",
             "data-[dragging=true]:pointer-events-auto data-[dragging=true]:-translate-y-1 data-[dragging=true]:opacity-100",
             "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-            props.sliderClassName,
           )}
         >
           <div

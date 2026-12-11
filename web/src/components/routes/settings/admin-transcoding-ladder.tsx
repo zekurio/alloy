@@ -1,9 +1,9 @@
-import { t } from "@alloy/i18n"
 import type { JSX } from "@solidjs/web"
 import { createMemo, createUniqueId, For, Show } from "solid-js"
 
 import type { VideoCodec } from "@/api/schema.gen"
 import { SettingsSubsection } from "@/components/routes/settings/settings-panel"
+import { t } from "@/i18n"
 import { deriveRenditionNames } from "@/lib/contracts"
 import { Button } from "@/ui/components/button"
 import { Callout } from "@/ui/components/callout"

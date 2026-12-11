@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { useLocation } from "@solidjs/router"
 import { createMemo, createSignal, Show } from "solid-js"
 
@@ -6,6 +5,7 @@ import {
   mobileDrawerContentClass,
   MobileDrawerHandle,
 } from "@/components/app/mobile-drawer-surface"
+import { t } from "@/i18n"
 import { currentUser } from "@/lib/session"
 import { useOpenSettings } from "@/lib/use-open-settings"
 import { TintedAvatar, userChipData } from "@/lib/user-display"
@@ -27,7 +27,10 @@ import { buttonVariants } from "@/ui/lib/button-variants"
 import { cn } from "@/ui/lib/utils"
 
 import { AccountMenuItems, AccountSheetItems } from "./account-menu"
-import { topRightAppCornerAnchor } from "./corner-anchors"
+
+/** The shell's fixed point under the header's right end (see `AppShell`). */
+const topRightAppCornerAnchor = () =>
+  document.querySelector<HTMLElement>('[data-slot="app-top-right-anchor"]')
 
 /**
  * The signed-in user's labels. The chip name already resolves display name →

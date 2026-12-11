@@ -1,6 +1,6 @@
-import { t } from "@alloy/i18n"
 import { Show } from "solid-js"
 
+import { t } from "@/i18n"
 import { formatTrimMs } from "@/lib/media-time"
 import { ChevronLeftIcon, ChevronRightIcon } from "@/ui/icons"
 import { cn } from "@/ui/lib/utils"
@@ -24,7 +24,6 @@ export function TrimHandle(props: {
   variant: "bar" | "timeline"
   /** The bar is being dragged. */
   active?: boolean
-  disabled?: boolean
   onKeyDown: (e: KeyboardEvent) => void
 }) {
   const start = () => props.edge === "start"
@@ -37,8 +36,7 @@ export function TrimHandle(props: {
       aria-valuemax={Math.round(props.durationMs / 1000)}
       aria-valuenow={Math.round(props.valueMs / 1000)}
       aria-valuetext={formatTrimMs(props.valueMs)}
-      aria-disabled={props.disabled ? "true" : undefined}
-      tabindex={props.disabled ? -1 : 0}
+      tabindex="0"
       onKeyDown={(e) => props.onKeyDown(e)}
       class={cn(
         "bg-accent absolute inset-y-0 flex cursor-ew-resize items-center justify-center",

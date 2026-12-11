@@ -28,10 +28,9 @@ import { type ActiveUpload, canRetryActiveUpload } from "./upload-queue-mapping"
 import { revokeUploadThumbUrl } from "./upload-thumbnail-urls"
 
 /**
- * The page's own uploads, as one module-level store (legacy: a zustand store
- * per `UploadFlowProvider`). The state lives in plain variables so the
- * operations below can read what they just wrote; the signals mirror it for
- * rendering.
+ * The page's own uploads, as one module-level store. The state lives in
+ * plain variables so the operations below can read what they just wrote;
+ * the signals mirror it for rendering.
  */
 export interface UploadQueueStore {
   /** Uploads this page still owns, by local id, until the server row takes over. */

@@ -1,8 +1,8 @@
-import { t } from "@alloy/i18n"
 import { useNavigate } from "@solidjs/router"
 import { createSignal, Show } from "solid-js"
 
 import { api } from "@/api/client"
+import { t } from "@/i18n"
 import { reactivateAccount } from "@/lib/auth-client"
 import { completeSignOutFlow } from "@/lib/auth-flow"
 import { errorMessage } from "@/lib/error-message"
@@ -20,11 +20,6 @@ import {
 import { Button } from "@/ui/components/button"
 import { Callout } from "@/ui/components/callout"
 import { CircleAlertIcon } from "@/ui/icons"
-
-/**
- * Port of legacy `components/account/reactivate-account-prompt`; the auth
- * screens and the root overlays are its only users, so it lives here.
- */
 
 /**
  * For a session that is still signed in to an account its owner disabled

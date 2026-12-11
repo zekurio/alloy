@@ -4,7 +4,7 @@ import type { CreateClipResponse } from "@/api/schema.gen"
 /**
  * The source transfer of the v1 upload protocol (see `createClip` in
  * api/openapi.yaml): numbered parts with `uploadClipPart`, then
- * `completeClipUpload`. Ported from the legacy `@alloy/api` clip-upload.
+ * `completeClipUpload`.
  *
  * Parts go through `XMLHttpRequest` because `fetch` cannot report upload
  * progress portably; non-2xx answers become the same `ApiError` the typed
@@ -29,7 +29,7 @@ class UploadTransportError extends Error {
   }
 }
 
-export function abortError(message = "Upload aborted"): DOMException {
+function abortError(message = "Upload aborted"): DOMException {
   return new DOMException(message, "AbortError")
 }
 
@@ -205,7 +205,7 @@ function uploadPart(
  * the typed client reads a `fetch` response: the `{ error: { code, message,
  * details } }` envelope when there is one, else `http_<status>`.
  */
-export function apiErrorFromXhr(xhr: XMLHttpRequest): ApiError {
+function apiErrorFromXhr(xhr: XMLHttpRequest): ApiError {
   let code = `http_${xhr.status}`
   let message = xhr.statusText || `HTTP ${xhr.status}`
   let details: unknown

@@ -1,8 +1,8 @@
-import { t } from "@alloy/i18n"
 import { Show } from "solid-js"
 
 import { ClipBrowserDownloadMenuItem } from "@/components/clip/clip-download-button"
 import { ClipMetadataSection } from "@/components/clip/clip-metadata-editor"
+import { t } from "@/i18n"
 import type { ClipRow } from "@/lib/clip-queries"
 import { formatBytes } from "@/lib/storage-format"
 import { Chip } from "@/ui/components/chip"

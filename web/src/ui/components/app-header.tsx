@@ -1,7 +1,7 @@
-import { t } from "@alloy/i18n"
 import type { ComponentProps, JSX } from "@solidjs/web"
 import { children, createEffect, createSignal, omit, Show } from "solid-js"
 
+import { t } from "@/i18n"
 import { AlloyLogo } from "@/ui/components/alloy-logo"
 import { Kbd } from "@/ui/components/kbd"
 import { SearchIcon, XIcon } from "@/ui/icons"
@@ -26,25 +26,17 @@ function AppHeader(props: ComponentProps<"header">) {
 }
 
 type AppHeaderBrandProps = ComponentProps<"div"> & {
-  size?: number
   showText?: boolean
   /** Wraps the logo, e.g. in a home link. */
   renderLogo?: (logo: JSX.Element) => JSX.Element
 }
 
 function AppHeaderBrand(props: AppHeaderBrandProps) {
-  const rest = omit(
-    props,
-    "class",
-    "size",
-    "showText",
-    "renderLogo",
-    "children",
-  )
+  const rest = omit(props, "class", "showText", "renderLogo", "children")
   const extra = children(() => props.children)
   const logo = () => (
     <AlloyLogo
-      size={props.size ?? 28}
+      size={28}
       showText={props.showText ?? false}
       spacing={8}
       class="shrink-0"

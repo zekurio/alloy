@@ -1,4 +1,3 @@
-import { message, t } from "@alloy/i18n"
 import { useLocation, useNavigate } from "@solidjs/router"
 import { createMemo, createSignal, Match, Switch } from "solid-js"
 
@@ -7,6 +6,7 @@ import type { PasskeyLinkTarget } from "@/api/schema.gen"
 import { AuthStep } from "@/components/auth/auth-step"
 import { SignInReactivationPrompt } from "@/components/auth/reactivate-account-prompt"
 import { PasskeySignUpForm } from "@/components/routes/sign-up/passkey-sign-up-form"
+import { message, t } from "@/i18n"
 import { enrollPasskey } from "@/lib/auth-client"
 import { toastAuthAttemptFailure } from "@/lib/auth-flow"
 import { AUTH_ERROR_CODES } from "@/lib/contracts"

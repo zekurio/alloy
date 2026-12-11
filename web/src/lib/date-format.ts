@@ -1,4 +1,4 @@
-import { getRuntimeLocale, localeToLanguageTag } from "@alloy/i18n"
+import { getRuntimeLocale, localeToLanguageTag } from "@/i18n"
 type DateInput = string | Date
 
 function validDate(value: DateInput): Date | null {

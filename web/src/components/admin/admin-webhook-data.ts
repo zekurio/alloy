@@ -1,8 +1,8 @@
-import { t } from "@alloy/i18n"
 import { query } from "@solidjs/router"
 
 import { api } from "@/api/client"
 import type { AdminWebhook, WebhookProvider } from "@/api/schema.gen"
+import { t } from "@/i18n"
 
 export type AdminWebhookRow = AdminWebhook
 

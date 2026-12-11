@@ -1,8 +1,9 @@
-import { initializeClientLocale } from "@alloy/i18n"
 import { render } from "@solidjs/web"
 
-import "@/ui/styles/globals.css"
 import { RouteErrorState } from "@/components/feedback/route-state"
+
+import "@/ui/styles/globals.css"
+import { initializeClientLocale } from "@/i18n"
 import { removeBootSplash } from "@/lib/boot-splash"
 import { installDeploymentRecovery } from "@/lib/deployment-recovery"
 import { loadPublicConfig } from "@/lib/public-config"

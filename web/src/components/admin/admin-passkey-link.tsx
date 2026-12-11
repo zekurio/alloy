@@ -1,9 +1,9 @@
-import { t } from "@alloy/i18n"
 import type { JSX } from "@solidjs/web"
 import { createSignal, Show } from "solid-js"
 
 import { api } from "@/api/client"
 import type { AdminPasskeyLink } from "@/api/schema.gen"
+import { t } from "@/i18n"
 import { copyTextToClipboard } from "@/lib/clipboard"
 import { errorMessage } from "@/lib/error-message"
 import { useActionFeedback } from "@/lib/use-action-feedback"

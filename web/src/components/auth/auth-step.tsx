@@ -2,7 +2,7 @@ import type { JSX } from "@solidjs/web"
 
 /**
  * A heading and description over one step of a sign-in page (enroll,
- * recover, recovery key), as each legacy page wrote it inline.
+ * recover, recovery key).
  */
 export function AuthStep(props: {
   title: string

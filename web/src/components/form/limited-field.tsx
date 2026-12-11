@@ -31,19 +31,17 @@ function maxFromLength(maxlength: unknown) {
   return typeof max === "number" && Number.isFinite(max) ? max : undefined
 }
 
-type LimitedInputProps = ComponentProps<typeof InputGroupInput> & {
-  groupClass?: string
-}
+type LimitedInputProps = ComponentProps<typeof InputGroupInput>
 
 /**
  * A text input with a live `current/max` counter when it has a `maxlength`.
  * Controlled like any input: pass `value` and write it back from `onInput`.
  */
 function LimitedInput(props: LimitedInputProps): JSX.Element {
-  const rest = omit(props, "class", "groupClass", "maxlength", "value")
+  const rest = omit(props, "class", "maxlength", "value")
   const max = () => maxFromLength(props.maxlength)
   return (
-    <InputGroup class={props.groupClass}>
+    <InputGroup>
       <InputGroupInput
         value={props.value}
         maxlength={props.maxlength}

@@ -1,8 +1,8 @@
-import { t } from "@alloy/i18n"
 import { revalidate, useNavigate } from "@solidjs/router"
 import { createSignal, Show } from "solid-js"
 
 import { api } from "@/api/client"
+import { t } from "@/i18n"
 import { completeAccountExitFlow } from "@/lib/auth-flow"
 import { errorMessage } from "@/lib/error-message"
 import { currentUser, loadSession } from "@/lib/session"

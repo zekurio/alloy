@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import type { JSX } from "@solidjs/web"
 import { Match, Show, Switch } from "solid-js"
 
@@ -6,6 +5,7 @@ import {
   mobileDrawerContentClass,
   MobileDrawerHandle,
 } from "@/components/app/mobile-drawer-surface"
+import { t } from "@/i18n"
 import { userProfileHref } from "@/lib/app-paths"
 import type { UserAvatar } from "@/lib/user-display"
 import { Avatar, AvatarFallback, AvatarImage } from "@/ui/components/avatar"
@@ -150,9 +150,8 @@ export function MobileActionsRail(props: MobileActionsRailProps) {
           />
           {/* A bottom sheet, like the share and overflow sheets of other
               phone apps: full-width rows within thumb reach instead of a small
-              menu anchored to the rail. Rendered on the body, as the legacy
-              portal was, so it takes the page's theme instead of the
-              viewer's forced dark one. */}
+              menu anchored to the rail. Rendered on the body, so it takes
+              the page's theme instead of the viewer's forced dark one. */}
           <DrawerContent
             container={document.body}
             class={mobileDrawerContentClass}

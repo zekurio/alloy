@@ -1,10 +1,10 @@
-import { t } from "@alloy/i18n"
 import { revalidate, useNavigate } from "@solidjs/router"
 import type { JSX } from "@solidjs/web"
 import { createMemo, Errored, For, Loading, Show } from "solid-js"
 
 import { isApiError } from "@/api/client"
 import { ContentEmptyState } from "@/components/feedback/empty-state"
+import { t } from "@/i18n"
 import { clipHref } from "@/lib/app-paths"
 import { clipGameLabel } from "@/lib/clip-format"
 import { clipPermalink } from "@/lib/clip-navigation"

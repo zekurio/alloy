@@ -12,7 +12,6 @@ on:
       - "server/**"
       - "api/**"
       - "web/**"
-      - "packages/**"
       - "public/**"
       - "nix/**"
       - "flake.nix"

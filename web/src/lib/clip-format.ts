@@ -1,7 +1,6 @@
-import { t } from "@alloy/i18n"
-
 import { apiUrl } from "@/api/client"
 import type { Clip, ClipPrivacy, GameRef } from "@/api/schema.gen"
+import { t } from "@/i18n"
 
 import { formatRelativeTime } from "./date-format"
 import { canPlaySource } from "./media-capability"

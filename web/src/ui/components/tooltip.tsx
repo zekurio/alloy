@@ -10,7 +10,7 @@ import { createContext, omit, useContext } from "solid-js"
 import { POPUP_MOTION_CLASS_NAME } from "@/ui/components/popover"
 import { cn } from "@/ui/lib/utils"
 
-/** Base UI's default hover delay, which tooltips outside a provider keep. */
+/** The hover delay of tooltips outside a provider. */
 const DEFAULT_TOOLTIP_DELAY = 600
 
 /**
@@ -66,7 +66,7 @@ function TooltipContent(
       class={cn(
         "z-50 inline-flex w-fit max-w-xs origin-(--transform-origin) items-center gap-1.5 rounded-md bg-foreground px-3 py-1.5 text-xs text-background has-data-[slot=kbd]:pr-1.5 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm",
         // UI SDK marks a tooltip that opened at once, while another was open,
-        // with `data-instant`; it skips the entrance like Base UI's did.
+        // with `data-instant`; it skips the entrance.
         POPUP_MOTION_CLASS_NAME,
         "data-instant:transition-none",
         props.class,

@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import type { JSX } from "@solidjs/web"
 import {
   action,
@@ -11,6 +10,7 @@ import {
 
 import { api } from "@/api/client"
 import type { UpdateAdminGameRequest } from "@/api/schema.gen"
+import { t } from "@/i18n"
 import { errorMessage } from "@/lib/error-message"
 import { createForm } from "@/lib/form"
 import { createObjectUrl, revokeObjectUrl } from "@/lib/object-url"

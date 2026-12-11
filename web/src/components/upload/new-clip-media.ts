@@ -1,6 +1,5 @@
-import { t } from "@alloy/i18n"
-
 import type { UploadLimits } from "@/api/schema.gen"
+import { t } from "@/i18n"
 import { getInstanceInfo } from "@/lib/instance-queries"
 import { requireObjectUrl, revokeObjectUrl } from "@/lib/object-url"
 import { formatBytes } from "@/lib/storage-format"
@@ -17,7 +16,7 @@ type VideoSession = {
 
 export type ProbedFile = Omit<SelectedFile, "contentType">
 
-/** The instance's effective upload limits (legacy `serverInfo.uploadLimits`). */
+/** The instance's effective upload limits. */
 export async function fetchUploadLimits(): Promise<UploadLimits> {
   return (await getInstanceInfo()).uploadLimits
 }

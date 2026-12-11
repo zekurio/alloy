@@ -1,6 +1,6 @@
-import { t } from "@alloy/i18n"
 import { Show } from "solid-js"
 
+import { t } from "@/i18n"
 import { isFullscreenSupported } from "@/lib/fullscreen"
 import { formatMediaDurationMs } from "@/lib/media-time"
 import { Button } from "@/ui/components/button"

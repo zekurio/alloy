@@ -1,4 +1,3 @@
-import { t, tp } from "@alloy/i18n"
 import type { JSX } from "@solidjs/web"
 import { Dynamic } from "@solidjs/web"
 import { createSignal, Match, Show, Switch } from "solid-js"
@@ -9,6 +8,7 @@ import type {
   GameRef,
   UserSummary,
 } from "@/api/schema.gen"
+import { t, tp } from "@/i18n"
 import { gameHref, userProfileHref } from "@/lib/app-paths"
 import { PRIVACY_BY_VALUE } from "@/lib/clip-fields"
 import { reEncodeClip } from "@/lib/clip-queries"
@@ -362,7 +362,6 @@ function ClipTitleWithVisibility(props: {
   heading?: "h1" | "h2"
   class?: string
   titleClassName: string
-  badgeClassName?: string
 }) {
   return (
     <div
@@ -375,13 +374,10 @@ function ClipTitleWithVisibility(props: {
         {props.title}
       </Dynamic>
       <Show when={props.privacy !== "public"}>
-        <ClipVisibilityBadge
-          privacy={props.privacy}
-          class={props.badgeClassName}
-        />
+        <ClipVisibilityBadge privacy={props.privacy} />
       </Show>
     </div>
   )
 }
 
-export { ClipGameLink, ClipMeta, ClipTitleWithVisibility, ClipVisibilityBadge }
+export { ClipMeta, ClipTitleWithVisibility, ClipVisibilityBadge }

@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { useNavigate } from "@solidjs/router"
 import {
   createDeferred,
@@ -20,6 +19,7 @@ import {
 import { ClipPlayer } from "@/components/clip/clip-player"
 import { useClipAccess } from "@/components/clip/use-clip-access"
 import { EmptyState } from "@/components/feedback/empty-state"
+import { t } from "@/i18n"
 import {
   type ClipRow,
   deleteClip,

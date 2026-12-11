@@ -1,10 +1,10 @@
-import { t } from "@alloy/i18n"
 import { createSignal, Show } from "solid-js"
 
 import {
   WaveformCanvas,
   WaveformStatus,
 } from "@/components/media/waveform-canvas"
+import { t } from "@/i18n"
 import { formatTrimMs } from "@/lib/media-time"
 import type { MediaWaveformState } from "@/lib/media-waveform"
 import { cn } from "@/ui/lib/utils"

@@ -33,9 +33,7 @@ export function localeToLanguageTag(locale: Locale): string {
   return LOCALES[locale].languageTag
 }
 
-export function detectLocale(
-  languages: Iterable<string | null | undefined>,
-): Locale {
+function detectLocale(languages: Iterable<string | null | undefined>): Locale {
   for (const language of languages) {
     const locale = normalizeLocale(language)
     if (locale) return locale

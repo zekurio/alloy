@@ -1,7 +1,7 @@
-import { message, t } from "@alloy/i18n"
 import { useNavigate } from "@solidjs/router"
 import { Show } from "solid-js"
 
+import { message, t } from "@/i18n"
 import { signUpWithPasskey } from "@/lib/auth-client"
 import { toastAuthAttemptFailure } from "@/lib/auth-flow"
 import { createForm } from "@/lib/form"

@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { query, revalidate } from "@solidjs/router"
 import { createMemo, type Accessor } from "solid-js"
 
@@ -7,9 +6,9 @@ import type {
   Clip,
   ClipPage,
   MediaFilter,
-  QueueClip,
   UpdateClipRequest,
 } from "@/api/schema.gen"
+import { t } from "@/i18n"
 import { toast } from "@/ui/lib/toast"
 
 import { createChannel } from "./channel"
@@ -38,40 +37,14 @@ import { invalidateStorageUsage, userKeys } from "./user-queries"
  * the cache work: they emit on `clipListEdits` (every mounted clip list
  * applies it in place), replace or revalidate the detail read, and revalidate
  * list keys only when membership changed. Wrap them in an `action` or call
- * them from a handler; they reject like `mutateAsync` did, except the three
- * that toast their own failure (noted on each).
- *
- * | Legacy                                          | New                                                  |
- * | ----------------------------------------------- | ---------------------------------------------------- |
- * | `useClipQuery(id)`, `clipDetailQueryOptions(id)` | `getClip(id)`                                       |
- * | `refetchInterval` while `encodeActive`          | `useClipEncodePolling(() => clip())`                 |
- * | `seedClipDetailInCache(qc, row)`                | `seedClipDetailInCache(row)`                         |
- * | `warmClipDetailCache(qc, row)`                  | `warmClipDetailCache(row)`                           |
- * | `userClipsInfiniteQueryOptions(h, sort)`        | `createUserClipsList(() => ({ username, sort }))`; page read `getUserClipsPage(h, sort, cursor)` |
- * | `profileMediaQueryOptions(h, params)`           | `createProfileMediaList(() => ({ username, params }))`; page read `getProfileMediaPage(h, params, cursor)` |
- * | `flattenUserClipPages(pages)`                   | gone: `list.items()` is already flat and deduplicated |
- * | `useUploadQueueQuery({ enabled })`              | `useUploadQueueStream()` + `uploadQueue()` (clip-queue-stream) |
- * | `useUpdateClipMutation`                         | `updateClip(clipId, input)`                          |
- * | `useTrimClipMutation`                           | `trimClip(clipId, { startMs, endMs })`               |
- * | `useUpdateClipImageMutation`                    | `updateClipImage(clipId, file, sourceVersion)`       |
- * | `useReEncodeClipMutation`                       | `reEncodeClip(clipId)` (toasts, never rejects)       |
- * | `useReannounceClipMutation`                     | `reannounceClip(clipId)` (toasts, never rejects)     |
- * | `useSetClipPosterMutation`                      | `setClipPoster(clipId, timeMs)`                      |
- * | `useDeleteClipMutation`                         | `deleteClip(clipId)`                                 |
- * | `useInvalidateClips()`                          | `invalidateClips` (a plain function)                 |
- * | `patchClipInCaches` / `removeClipFromCaches`    | `clipListEdits.emit({ id, patch })` / `({ id, remove: true })` |
- * | `ClipRow`, `UserClip`, `UpdateClipInput`        | same names, aliases of v1 `Clip` / `UpdateClipRequest` |
+ * them from a handler; they reject on failure, except the three that toast
+ * their own (noted on each).
  */
 
-/** Legacy name of the v1 `Clip`. */
+/** A clip as lists, cards and the viewer hold it. */
 export type ClipRow = Clip
-/** Legacy name of a clip in a user's media listing; v1 lists full clips. */
-export type UserClip = Clip
-/** Legacy name of the v1 `UpdateClipRequest`. */
-export type UpdateClipInput = UpdateClipRequest
 
-export type { Clip, ClipPage, QueueClip }
-export { clipKeys }
+export type { Clip, ClipPage }
 
 /**
  * In-place edits for every mounted clip list (feeds, tags, profiles, the
@@ -98,8 +71,8 @@ export const getClip = query(
   clipKeys.detail,
 )
 
-/** How often a clip that is still encoding re-polls (legacy refetchInterval). */
-export const CLIP_ENCODE_POLL_MS = 2500
+/** How often a clip that is still encoding re-polls. */
+const CLIP_ENCODE_POLL_MS = 2500
 
 /**
  * Re-polls a clip's detail read every 2.5 s while its encode is active, so
@@ -172,7 +145,7 @@ const PROFILE_MEDIA_PAGE_LIMIT = 30
 
 export type UserClipsSort = "recent" | "oldest"
 
-/** Filters of a profile's media tabs (legacy `ProfileMediaParams`). */
+/** Filters of a profile's media tabs. */
 export interface ProfileMediaParams {
   tab?: "all" | "tagged"
   media?: MediaFilter
@@ -182,7 +155,7 @@ export interface ProfileMediaParams {
 }
 
 /** One page of a profile's media; `cursor` is null for the first page. */
-export const getProfileMediaPage = query(
+const getProfileMediaPage = query(
   (
     username: string,
     params: ProfileMediaParams,
@@ -283,8 +256,8 @@ export function invalidateClipCaches(): void {
 }
 
 /**
- * The legacy `useInvalidateClips()` result: refetches the clip family and
- * storage usage (an upload finished or was removed).
+ * Refetches the clip family and storage usage (an upload finished or was
+ * removed).
  */
 export function invalidateClips(): void {
   revalidate([clipKeys.all, userKeys.storage])
@@ -417,8 +390,8 @@ export async function reEncodeClip(clipId: string): Promise<Clip | null> {
     failureReason: null,
   }
   if (current?.status === "failed") pending.status = "processing"
-  // Like the legacy cache lookup, only a clip whose state is known here is
-  // shown as encoding before the server answers.
+  // Only a clip whose state is known here is shown as encoding before the
+  // server answers.
   if (current) {
     clipListEdits.emit({ id: clipId, patch: pending })
     setQueryValue(getClip, [clipId], { ...current, ...pending })

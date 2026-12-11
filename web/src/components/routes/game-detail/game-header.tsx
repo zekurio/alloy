@@ -1,8 +1,8 @@
-import { t, tp } from "@alloy/i18n"
 import { createSignal, Show } from "solid-js"
 
 import type { GameListItem } from "@/api/schema.gen"
 import { GameLogo } from "@/components/game/game-logo"
+import { t, tp } from "@/i18n"
 import { APP_BANNER_HEIGHT_CLASS } from "@/lib/banner-layout"
 import { gameDisplayName } from "@/lib/game-display-name"
 import { formatCount } from "@/lib/number-format"

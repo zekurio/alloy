@@ -5,16 +5,10 @@ import type { SearchResults, UserListItem } from "@/api/schema.gen"
 
 /**
  * The global search popover's read.
- *
- * | Legacy                                   | New                                   |
- * | ---------------------------------------- | ------------------------------------- |
- * | `useSearchQuery(q, { enabled, limit })`  | `getSearchResults(q, limit)`          |
- * | `searchKeys.all` (array)                 | `searchKeys.all` (string)             |
- * | `UserListRow`                            | `UserListRow` (= v1 `UserListItem`)   |
  */
 
 /** `query` names of the search family; `all` is the shared prefix. */
-export const searchKeys = {
+const searchKeys = {
   all: "search/",
   results: "search/results",
 } as const

@@ -1,4 +1,3 @@
-import { message, t } from "@alloy/i18n"
 import {
   createEffect,
   createMemo,
@@ -10,6 +9,7 @@ import {
 
 import { HexColorInput } from "@/components/routes/settings/hex-color-input"
 import { useThemeInspector } from "@/components/routes/settings/theme-inspector"
+import { message, t } from "@/i18n"
 import { saveAccountTheme } from "@/lib/account-themes"
 import {
   MAX_THEME_VARIANTS,
@@ -500,10 +500,10 @@ export function ThemeEditor(props: {
                     )}
                   />
                   <DropdownMenuContent align="start" sideOffset={6}>
-                    <DropdownMenuItem onClick={() => addVariant("light")}>
+                    <DropdownMenuItem onSelect={() => void addVariant("light")}>
                       <SunIcon /> {t("Light variant")}
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => addVariant("dark")}>
+                    <DropdownMenuItem onSelect={() => void addVariant("dark")}>
                       <MoonIcon /> {t("Dark variant")}
                     </DropdownMenuItem>
                   </DropdownMenuContent>

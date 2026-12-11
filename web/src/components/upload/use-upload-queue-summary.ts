@@ -1,5 +1,6 @@
-import { t } from "@alloy/i18n"
 import { createMemo, type Accessor } from "solid-js"
+
+import { t } from "@/i18n"
 
 import { useUploadQueue } from "./upload-flow-context"
 import { isCompletedQueueStatus, type QueueItem } from "./upload-queue-types"

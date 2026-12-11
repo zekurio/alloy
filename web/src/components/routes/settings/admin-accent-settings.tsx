@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { createEffect, For, onSettled } from "solid-js"
 
 import { api } from "@/api/client"
@@ -9,6 +8,7 @@ import {
 } from "@/components/routes/settings/admin-config-context"
 import { SettingsSubsection } from "@/components/routes/settings/settings-panel"
 import { useSettingsSaveBar } from "@/components/routes/settings/settings-save-context"
+import { t } from "@/i18n"
 import type { ThemeAccents } from "@/lib/contracts"
 import { ColorPicker } from "@/ui/components/color-picker"
 import { setServerThemeAccents } from "@/ui/lib/theme"

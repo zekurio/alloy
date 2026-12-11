@@ -41,36 +41,18 @@ type ComboboxRootProps<
   "items"
 > & {
   /**
-   * Every option's value, as in the legacy (Base UI) combobox. Labels come
-   * from `itemToLabel` (or the legacy `itemToStringLabel`), so the input
-   * shows the chosen option's name.
+   * Every option's value. Labels come from `itemToLabel`, so the input shows
+   * the chosen option's name.
    */
   items?: readonly T[]
-  /** Legacy name for `query`: the input's text, controlled. */
-  inputValue?: string
-  /** Legacy name for `onQueryChange`. */
-  onInputValueChange?: (inputValue: string) => void
-  /** Legacy name for `itemToLabel`. */
-  itemToStringLabel?: (item: T) => string
 }
 
 function ComboboxRoot<T, Multiple extends boolean | undefined = false>(
   props: ComboboxRootProps<T, Multiple>,
 ) {
-  const rest = omit(
-    props,
-    "items",
-    "inputValue",
-    "onInputValueChange",
-    "itemToStringLabel",
-    "itemToLabel",
-    "query",
-    "onQueryChange",
-  )
-  const toLabel = (item: T) => {
-    const label = props.itemToLabel ?? props.itemToStringLabel
-    return label ? label(item) : String(item)
-  }
+  const rest = omit(props, "items", "itemToLabel")
+  const toLabel = (item: T) =>
+    props.itemToLabel ? props.itemToLabel(item) : String(item)
   const items = createMemo(() =>
     props.items?.map((value): ListItem<T> => ({
       value,
@@ -83,11 +65,6 @@ function ComboboxRoot<T, Multiple extends boolean | undefined = false>(
       // which it passes again below.
       {...(rest as ComponentProps<typeof ComboboxPrimitive<T, Multiple>>)}
       items={items()}
-      query={props.query ?? props.inputValue}
-      onQueryChange={(query, details) => {
-        props.onQueryChange?.(query, details)
-        props.onInputValueChange?.(query)
-      }}
       itemToLabel={toLabel}
     />
   )

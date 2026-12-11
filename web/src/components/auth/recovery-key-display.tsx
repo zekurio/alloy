@@ -1,6 +1,5 @@
-import { t } from "@alloy/i18n"
-
 import type { NewRecoveryKey } from "@/api/schema.gen"
+import { t } from "@/i18n"
 import { startBrowserDownload } from "@/lib/browser-download"
 import { copyTextToClipboard } from "@/lib/clipboard"
 import { formatCalendarDate } from "@/lib/date-format"

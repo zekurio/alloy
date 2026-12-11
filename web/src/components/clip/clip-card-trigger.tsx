@@ -1,7 +1,7 @@
-import { t } from "@alloy/i18n"
 import { Dynamic } from "@solidjs/web"
 import { createMemo, Show } from "solid-js"
 
+import { t } from "@/i18n"
 import { clipHref, gameHref, userProfileHref } from "@/lib/app-paths"
 import { clientLogger } from "@/lib/client-log"
 import { PRIVACY_BY_VALUE } from "@/lib/clip-fields"

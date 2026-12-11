@@ -1,8 +1,8 @@
-import { t } from "@alloy/i18n"
 import type { JSX } from "@solidjs/web"
 import { Show } from "solid-js"
 
 import { GlobalUploadControl } from "@/components/upload/global-upload-control"
+import { t } from "@/i18n"
 import {
   ClapperboardIcon,
   GamepadIcon,
@@ -75,7 +75,7 @@ const tabClass = cn(
   "transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)]",
   "active:text-accent",
   "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-  // `data-open` is the upload control's open menu (legacy `data-popup-open`).
+  // `data-open` is the upload control's open menu.
   // The router rewrites `data-active` on each navigation, so the hand-set
   // `aria-current` (which it leaves alone) carries the home-under-settings
   // case.

@@ -1,4 +1,4 @@
-import { getRuntimeLocale } from "@alloy/i18n"
+import { getRuntimeLocale } from "@/i18n"
 
 const COUNT_UNITS = ["k", "m", "b", "t"] as const
 

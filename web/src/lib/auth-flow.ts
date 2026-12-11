@@ -1,13 +1,11 @@
-import { t } from "@alloy/i18n"
-
 import { api } from "@/api/client"
-import type { Session } from "@/api/schema.gen"
+import { t } from "@/i18n"
 import { toast } from "@/ui/lib/toast"
 
 import { clientLogger } from "./client-log"
 import { errorMessage, messageFromUnknown } from "./error-message"
 import { resetClientState } from "./query-client"
-import { loadSession, setSession } from "./session"
+import { setSession } from "./session"
 
 export function authCallbackUrl(path: string): string {
   return new URL(path, window.location.origin).toString()
@@ -16,23 +14,6 @@ export function authCallbackUrl(path: string): string {
 interface AuthFlowOptions {
   /** Where to go once the session change is in place. */
   navigate?: () => Promise<void> | void
-}
-
-interface CompleteAuthSessionFlowOptions extends AuthFlowOptions {
-  /** The session a sign-in answered; read from the server when absent. */
-  session?: Session
-}
-
-/**
- * Finishes a sign-in: stores the session (the route guards re-run on their
- * own), then navigates.
- */
-export async function completeAuthSessionFlow(
-  options: CompleteAuthSessionFlowOptions = {},
-): Promise<void> {
-  if (options.session) setSession(options.session)
-  else await loadSession()
-  await options.navigate?.()
 }
 
 async function leaveSignedInState(options: AuthFlowOptions): Promise<void> {

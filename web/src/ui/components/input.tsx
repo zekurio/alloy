@@ -5,10 +5,8 @@ import { fieldControlClassName } from "@/ui/lib/field-control"
 import { cn } from "@/ui/lib/utils"
 
 /**
- * A plain `<input>`. Base UI's Input added nothing outside a Base UI Field,
- * and the design system's Field is plain markup, so this keeps native
- * behaviour: `value` / `onInput` for controlled use, `defaultValue` (or
- * `value` once) for uncontrolled.
+ * A plain `<input>` with native behaviour: `value` / `onInput` for
+ * controlled use, `defaultValue` (or `value` once) for uncontrolled.
  */
 function InputRoot(props: ComponentProps<"input">) {
   const rest = omit(props, "class")

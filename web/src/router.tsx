@@ -30,7 +30,7 @@ import { getUserProfile, getUserProfileViewer } from "@/lib/user-queries"
 /**
  * The route table: every URL of the app, one module per route under
  * `src/routes`, each loaded on first use (`lazy`) so it is its own chunk.
- * File names follow the legacy TanStack files (`_app.games.$gameId.tsx`).
+ * A file is named after its layout and path (`_app.games.$gameId.tsx`).
  *
  * Guards. A route that needs a signed-in user, a signed-out visitor, a
  * pending setup or the browse gate says so in `info.guard` (functions in
@@ -68,7 +68,7 @@ function page(load: () => Promise<{ default: RoutePage }>) {
   return lazy(load)
 }
 
-export const routes = defineRoutes([
+const routes = defineRoutes([
   {
     component: page(() => import("./routes/(app)/_app")),
     info: { guard: browseGate },
@@ -223,9 +223,8 @@ export const routes = defineRoutes([
     component: page(() => import("./routes/(auth)/setup")),
   },
   {
-    // Outside the shell, as legacy's router-level not-found screen. The
-    // browse gate still applies: legacy's server redirected every unknown
-    // path to /login while browsing needed a sign-in.
+    // Outside the shell. The browse gate still applies, so an unknown path
+    // goes to /login while browsing needs a sign-in.
     path: "*404",
     info: { guard: browseGate },
     component: page(() => import("./routes/(app)/_app.not-found")),
@@ -240,8 +239,6 @@ export const Router = createRouter({
   history: settingsHistory(),
   scrollRestoration: true,
   // Hovering, focusing or touching a link loads the target route's code and
-  // runs its preload, as the legacy `defaultPreload: "intent"` did.
+  // runs its preload.
   preloadLinks: intentPreload(),
 })
-
-export const { paths } = Router

@@ -13,7 +13,6 @@ import { cn } from "@/ui/lib/utils"
 export function LoadingState(props: {
   variant?: "section" | "panel"
   class?: string
-  spinnerClassName?: string
 }) {
   const panel = () => props.variant === "panel"
   // Spinner carries the status role and "Loading" label; a second status
@@ -26,9 +25,7 @@ export function LoadingState(props: {
         props.class,
       )}
     >
-      <Spinner
-        class={cn(panel() ? "size-4" : "size-6", props.spinnerClassName)}
-      />
+      <Spinner class={panel() ? "size-4" : "size-6"} />
     </div>
   )
 }

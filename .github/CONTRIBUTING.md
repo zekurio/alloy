@@ -57,7 +57,7 @@ Don't hand-format. Run the root commands:
 ```bash
 pnpm fmt        # format
 pnpm lint       # lint (type-aware; no-console is an error)
-pnpm typecheck  # tsc --noEmit in each workspace package and the lint rules
+pnpm typecheck  # tsc --noEmit in the web app and the lint rules
 ```
 
 Go is formatted with gofmt. Run the server's checks from `server/`, inside the
@@ -86,9 +86,9 @@ in the PR. The server has Go tests;
 4. CI audits dependencies, runs formatting, lint, typecheck, and a web build,
    and for the server runs gofmt, `go vet`, a build, and `go test` against
    Postgres. Changes that touch the server, the API spec, the web app, the
-   workspace packages, the classifier runtime, Nix files, the lockfile, or the
-   root manifests also run `nix flake check`, enter the development shell,
-   and boot the container image.
+   classifier runtime, Nix files, the lockfile, or the root manifests also
+   run `nix flake check`, enter the development shell, and boot the
+   container image.
 
 Releases are tagged from `dev` by maintainers; see
 [RELEASING.md](RELEASING.md) for the release process.

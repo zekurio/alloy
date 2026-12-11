@@ -1,9 +1,9 @@
-import { t } from "@alloy/i18n"
 import { Dynamic } from "@solidjs/web"
 import { createMemo } from "solid-js"
 
 import { useClipCardGameLink } from "@/components/clip/clip-card-links"
 import type { QueueItem } from "@/components/upload/upload-queue-types"
+import { t } from "@/i18n"
 import { gameHref } from "@/lib/app-paths"
 import { clipCardDuration, toClipCardData } from "@/lib/clip-format"
 import type { ClipRow } from "@/lib/clip-queries"

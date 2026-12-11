@@ -12,7 +12,7 @@ import { type UploadQueueStore, uploadQueueStore } from "./upload-queue-store"
 import type { QueueItem } from "./upload-queue-types"
 import type { WebUploadAction } from "./web-upload-action"
 
-export interface PublishClipResult {
+interface PublishClipResult {
   /** Server clip id once the upload is queued, or null when cancelled. */
   clipId: string | null
 }
@@ -24,10 +24,6 @@ export type PublishClipFn = (
 export interface UploadQueueState {
   /** Reactive: read it where it is used, not destructured up front. */
   readonly queue: QueueItem[]
-}
-
-export interface UploadFlowActions {
-  publishClip: PublishClipFn
 }
 
 /** Provided by `UploadFlowProvider`; one pick-and-publish flow per app shell. */
@@ -63,10 +59,6 @@ export function useUploadQueue(): UploadQueueState {
       return queue()
     },
   }
-}
-
-export function useUploadActions(): UploadFlowActions {
-  return { publishClip: useUploadQueueStore().publishClip }
 }
 
 export function useWebUploadActionContext(): WebUploadAction {

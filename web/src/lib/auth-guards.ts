@@ -2,7 +2,7 @@ import type { SearchParams } from "@solidjs/router"
 
 import type { PublicAuthConfig } from "@/api/schema.gen"
 
-import { canSignUp, isAdmin } from "./auth-access"
+import { canSignUp } from "./auth-access"
 import { sanitizeLoginRedirect } from "./login-redirect"
 import type { Session } from "./session"
 
@@ -17,7 +17,7 @@ import type { Session } from "./session"
  * the config or the location changes, so signing out on a protected page
  * moves it to /login without a reload.
  */
-export interface GuardContext {
+interface GuardContext {
   session: Session | null
   config: PublicAuthConfig
   pathname: string
@@ -58,9 +58,6 @@ export const requireSetupPending: RouteGuard = ({ config }) =>
 /** Pages for a signed-in user: the library, settings, the recovery key. */
 export const requireSignedIn: RouteGuard = ({ session }) =>
   session ? null : "/login"
-
-export const requireAdmin: RouteGuard = ({ session }) =>
-  session ? (isAdmin(session) ? null : "/") : "/login"
 
 /**
  * Pages for a signed-out visitor (login, sign-up, recover). Already signed

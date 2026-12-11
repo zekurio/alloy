@@ -1,8 +1,8 @@
-import { t } from "@alloy/i18n"
 import { revalidate } from "@solidjs/router"
 import { action, createMemo, createSignal, type Accessor } from "solid-js"
 
 import { api } from "@/api/client"
+import { t } from "@/i18n"
 import { createInfiniteList } from "@/lib/infinite-list"
 import { invalidateStorageUsage } from "@/lib/user-queries"
 

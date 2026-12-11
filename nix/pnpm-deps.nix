@@ -9,7 +9,7 @@
     inherit lib;
     root = ../.;
   },
-  hash ? "sha256-mp9sOOfrpM+gz20f6eqyhOZEtKHbYKtbtY8ZTPq7bos=",
+  hash ? "sha256-e0mU2pNV7fVFvmibjcVzd5bxmvO+NXHTWB5huXcq8+Q=",
 }:
 
 fetchPnpmDeps {

@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import {
   ColorPicker as ColorPickerPrimitive,
   ColorPickerArea,
@@ -9,6 +8,7 @@ import {
 } from "@ui-sdk/solid/color-picker"
 import { Show } from "solid-js"
 
+import { t } from "@/i18n"
 import { ColorSwatch } from "@/ui/components/color-swatch"
 import { Input } from "@/ui/components/input"
 import {
@@ -22,7 +22,7 @@ import { cn } from "@/ui/lib/utils"
 const THUMB_CLASS_NAME =
   "pointer-events-auto size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-(--color-picker-color) shadow-[0_0_0_1px_oklch(0_0_0/0.5)] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
 
-// The full-strength rainbow the legacy rail drew. UI SDK's own
+// A full-strength rainbow. UI SDK's own
 // `--color-slider-background` runs the hue at the colour's current saturation
 // and brightness, which dulls the rail for muted colours.
 const HUE_RAIL_BACKGROUND =
@@ -34,8 +34,8 @@ function opaqueHex(value: string): string {
 }
 
 /**
- * The hue rail's thumb shows the pure hue, as the legacy picker did. A grey
- * has no hue to show, so it keeps the colour itself.
+ * The hue rail's thumb shows the pure hue. A grey has no hue to show, so it
+ * keeps the colour itself.
  */
 function hueThumbColor(value: string): string | undefined {
   const rgba = parseCssColor(value)
@@ -59,7 +59,6 @@ export function ColorPicker(props: {
   label: string
   /** Adds a `#rrggbb` field, for when the swatch has no text field beside it. */
   hexInput?: boolean
-  disabled?: boolean
   class?: string
 }) {
   return (
@@ -68,14 +67,12 @@ export function ColorPicker(props: {
       onValueChange={(next) => props.onValueChange(opaqueHex(next))}
       space="hsv"
       format="hex"
-      disabled={props.disabled}
       aria-label={props.label}
-      // The trigger sits in its caller's layout like the legacy button did.
+      // The trigger sits in its caller's layout.
       class="contents"
     >
       <Popover>
         <PopoverTrigger
-          disabled={props.disabled}
           aria-label={t("Pick a color for {label}", { label: props.label })}
           class={cn(
             "border-border hover:border-border-strong focus-visible:ring-ring focus-visible:ring-offset-background size-9 shrink-0 rounded-md border p-0.5 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40 sm:size-8",

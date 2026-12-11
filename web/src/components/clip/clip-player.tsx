@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { createMemo, createSignal, merge, Show } from "solid-js"
 
 import { apiUrl } from "@/api/client"
@@ -14,6 +13,7 @@ import {
   type RenditionSource,
 } from "@/components/video/video-media-engine"
 import { VideoPlayer } from "@/components/video/video-player"
+import { t } from "@/i18n"
 import { compareRenditions } from "@/lib/contracts"
 import { Button } from "@/ui/components/button"
 import { MediaPlaceholder } from "@/ui/components/media-placeholder"
@@ -25,9 +25,6 @@ import { cn } from "@/ui/lib/utils"
 // Rendition names are resolution tiers ("1080p60"), so "source" never collides.
 const SOURCE_QUALITY_ID = "source"
 
-/** Legacy name of the v1 `ClipRendition`. */
-type ClipRenditionRef = ClipRendition
-
 interface ClipPlayerProps {
   /** Real clip id: drives the stream URL and the default poster. */
   clipId: string
@@ -38,7 +35,7 @@ interface ClipPlayerProps {
   /** Cache-busting version of the published source; changes on republish. */
   sourceVersion?: string | null
   /** Committed quality tiers, highest first. Empty while none are prepared. */
-  renditions?: ClipRenditionRef[]
+  renditions?: ClipRendition[]
   durationMs?: number | null
   thumbnail?: string | null
   thumbnailBlurHash?: string | null
@@ -57,8 +54,6 @@ interface ClipPlayerProps {
   onRetry?: () => void
   retryPending?: boolean
   onPlayThreshold?: () => void
-  onEnded?: () => void
-  onPlaybackError?: (message: string) => void
   class?: string
   maxDisplayHeight?: string
   chromeSize?: "default" | "compact"
@@ -304,10 +299,6 @@ function VideoClipPlayer(input: ClipPlayerProps) {
   )
 
   const handlePlaybackError = (message: string) => {
-    if (props.onPlaybackError) {
-      props.onPlaybackError(message)
-      return
-    }
     toast.error(message, {
       id: `clip-playback-${props.clipId}`,
       duration: 10_000,
@@ -423,7 +414,6 @@ function VideoClipPlayer(input: ClipPlayerProps) {
         selectedQualityId={playback().active?.name ?? selectedQualityId()}
         onSelectQuality={pinQuality}
         onPlayThreshold={props.onPlayThreshold}
-        onEnded={props.onEnded}
         onPlaybackError={handlePlaybackError}
         autoPlay={props.autoPlay}
         enableHorizontalSeekShortcuts={props.enableHorizontalSeekShortcuts}
@@ -433,8 +423,8 @@ function VideoClipPlayer(input: ClipPlayerProps) {
 }
 
 function renditionQualityLabel(
-  rendition: ClipRenditionRef,
-  renditions: readonly ClipRenditionRef[],
+  rendition: ClipRendition,
+  renditions: readonly ClipRendition[],
 ): string {
   const label = `${rendition.height}p${rendition.fps}fps`
   if (!hasResolutionFpsTie(rendition, renditions)) return label
@@ -443,8 +433,8 @@ function renditionQualityLabel(
 }
 
 function hasResolutionFpsTie(
-  rendition: ClipRenditionRef,
-  renditions: readonly ClipRenditionRef[],
+  rendition: ClipRendition,
+  renditions: readonly ClipRendition[],
 ): boolean {
   return renditions.some(
     (candidate) =>

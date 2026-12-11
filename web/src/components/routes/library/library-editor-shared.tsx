@@ -1,7 +1,7 @@
-import { t } from "@alloy/i18n"
 import { useBeforeLeave, type BeforeLeaveEventArgs } from "@solidjs/router"
 import { createEffect, createSignal } from "solid-js"
 
+import { t } from "@/i18n"
 import {
   AlertDialog,
   AlertDialogAction,

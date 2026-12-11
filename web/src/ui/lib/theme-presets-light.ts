@@ -1,4 +1,4 @@
-import { message } from "@alloy/i18n"
+import { message } from "@/i18n"
 
 import type { ThemeVariant } from "./theme-presets"
 

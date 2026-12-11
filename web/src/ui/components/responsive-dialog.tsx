@@ -85,7 +85,6 @@ function ResponsiveDialogContent(props: {
   class?: string
   children: JSX.Element
   variant?: "default" | "secondary"
-  style?: JSX.CSSProperties
 }) {
   const isMobile = useIsResponsiveMobile()
 
@@ -93,11 +92,7 @@ function ResponsiveDialogContent(props: {
     <Show
       when={isMobile()}
       fallback={
-        <DialogContent
-          variant={props.variant ?? "default"}
-          class={props.class}
-          style={props.style}
-        >
+        <DialogContent variant={props.variant ?? "default"} class={props.class}>
           {props.children}
         </DialogContent>
       }
@@ -108,7 +103,6 @@ function ResponsiveDialogContent(props: {
           "[&>form]:flex [&>form]:min-h-0 [&>form]:flex-1 [&>form]:flex-col",
           props.class,
         )}
-        style={props.style}
       >
         <DrawerHandle />
         {props.children}

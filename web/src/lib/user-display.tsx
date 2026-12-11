@@ -1,6 +1,6 @@
-import { t } from "@alloy/i18n"
 import { Show } from "solid-js"
 
+import { t } from "@/i18n"
 import { Avatar, AvatarFallback, AvatarImage } from "@/ui/components/avatar"
 import { useImageLoaded } from "@/ui/hooks/use-image-loaded"
 import { pastelAvatarColors, pastelBannerGradient } from "@/ui/lib/pastel"
@@ -8,12 +8,6 @@ import { cn } from "@/ui/lib/utils"
 
 /**
  * Display helpers for users: name, avatar tint and image, banner.
- *
- * | Legacy                            | New                                       |
- * | --------------------------------- | ----------------------------------------- |
- * | `useUserChipData(user)`           | `useUserChipData(() => user)` (accessor in, accessor out) |
- * | `<TintedAvatar className=...>`    | `<TintedAvatar class=...>`                |
- * | `<UserBanner className=...>`      | `<UserBanner class=...>`                  |
  */
 
 type DisplayUser = {
@@ -79,13 +73,6 @@ export function userChipData(
   user: DisplayUser | null | undefined,
 ): UserChipData {
   return { name: displayName(user), avatar: userAvatar(user) }
-}
-
-/** `userChipData` for a reactive user. */
-export function useUserChipData(
-  user: () => DisplayUser | null | undefined,
-): () => UserChipData {
-  return () => userChipData(user())
 }
 
 type AvatarSize = "sm" | "md" | "nav" | "lg" | "xl" | "2xl"

@@ -6,34 +6,20 @@ import type {
   GameCreatorList,
   GameListItem,
   GameRef,
-  LookupGamesResponse,
   MediaFilter,
 } from "@/api/schema.gen"
 
 /**
  * Games: the catalogue grid, one game's page, its creators, and the game
  * pickers (SteamGridDB search, local search, name lookup).
- *
- * | Legacy                                            | New                                        |
- * | ------------------------------------------------- | ------------------------------------------ |
- * | `useSearchGamesQuery(q)` (SteamGridDB)            | `searchGames(q)` (v1 `searchGameCatalog`)  |
- * | `useLocalGameSearchQuery(q)`                      | `searchLocalGames(q)` (v1 `searchGames`)   |
- * | `useResolveGameMutation().mutate({ steamgriddbId })` | `await resolveGame(steamgriddbId)`      |
- * | `useGamesListQuery()`, `gamesListQueryOptions()`  | `getGamesList()` (every page, as before)   |
- * | `useGameQuery(id)`, `gameQueryOptions(id)`        | `getGame(slug)`                            |
- * | `useGameCreatorsQuery(id, media)`                 | `getGameCreators(slug, media)` (`creators` is now `items`) |
- * | `useGameNameLookupQuery(names)`                   | `getGameNameLookup(names)`                 |
- * | `invalidateGameQueries(qc)`                       | `invalidateGameQueries()`                  |
- * | `gameKeys.*` (arrays)                             | `gameKeys.*` (strings)                     |
  */
 
 /** `query` names of the game family; `all` is the shared prefix. */
-export const gameKeys = {
+const gameKeys = {
   all: "games/",
   search: "games/catalog-search",
   localSearch: "games/local-search",
   list: "games/list",
-  lookupByName: "games/lookup",
   detail: "games/detail",
   creators: "games/creators",
 } as const
@@ -103,38 +89,5 @@ export const getGameCreators = query(
     api.listGameCreators({ path: { slug }, query: { media } }),
   gameKeys.creators,
 )
-
-/** Trimmed, case-insensitively unique, sorted: one cache entry per set. */
-function normaliseLookupNames(names: readonly string[]): string[] {
-  const seen = new Set<string>()
-  const result: string[] = []
-  for (const name of names) {
-    const trimmed = name.trim()
-    if (!trimmed) continue
-    const key = trimmed.toLowerCase()
-    if (seen.has(key)) continue
-    seen.add(key)
-    result.push(trimmed)
-  }
-  return result.sort((a, b) => a.localeCompare(b))
-}
-
-const lookupGameNames = query(
-  async (names: readonly string[]): Promise<LookupGamesResponse> => {
-    if (names.length === 0) return { items: [] }
-    return api.lookupGames({ body: { names: [...names] } })
-  },
-  gameKeys.lookupByName,
-)
-
-/**
- * Matches game names (from upload metadata) to catalogue rows. Names are
- * normalised first, so the same set in any order shares one request.
- */
-export function getGameNameLookup(
-  names: readonly string[],
-): Promise<LookupGamesResponse> {
-  return lookupGameNames(normaliseLookupNames(names))
-}
 
 export type { GameListItem }

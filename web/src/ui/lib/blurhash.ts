@@ -21,10 +21,6 @@ export function isBlurHash(value: unknown): value is string {
   return value.length === expectedLength(value)
 }
 
-export function normalizeBlurHash(value: string | null): string | null {
-  return isBlurHash(value) ? value : null
-}
-
 /** The hash's DC term as an `rgb()` colour, or null for an invalid hash. */
 export function blurHashAverageColor(hash: string): string | null {
   if (!isBlurHash(hash)) return null

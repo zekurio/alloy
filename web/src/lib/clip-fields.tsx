@@ -1,14 +1,10 @@
-import { t } from "@alloy/i18n"
 import type { Component } from "solid-js"
 
 import type { ClipPrivacy } from "@/api/schema.gen"
+import { t } from "@/i18n"
 import { GlobeIcon, type IconProps, Link2Icon, LockIcon } from "@/ui/icons"
 
-import { normalizeTags, sanitizeTag } from "./contracts"
-
-// Re-exported so callers keep a single import surface for clip field helpers;
-// the canonical tag logic lives in contracts (shared with the server).
-export { sanitizeTag }
+import { normalizeTags } from "./contracts"
 
 // The server's limits (api/openapi.yaml, UpdateClipRequest).
 export const CLIP_TITLE_MAX = 100

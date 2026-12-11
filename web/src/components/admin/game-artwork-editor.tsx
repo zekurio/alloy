@@ -1,9 +1,9 @@
-import { t } from "@alloy/i18n"
 import type { JSX } from "@solidjs/web"
 import { children, createSignal, createUniqueId, For, Show } from "solid-js"
 
 import { ImageCropDialog } from "@/components/media/image-crop-dialog"
 import type { CropMode } from "@/components/media/image-crop-utils"
+import { t } from "@/i18n"
 import { Button } from "@/ui/components/button"
 import { ImageIcon, Trash2Icon, UploadIcon } from "@/ui/icons"
 import { cn } from "@/ui/lib/utils"

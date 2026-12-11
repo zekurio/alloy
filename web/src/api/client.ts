@@ -16,13 +16,13 @@ import {
   type RawBody,
 } from "./schema.gen"
 
-export const API_BASE = "/api/v1"
+const API_BASE = "/api/v1"
 
 type QueryValue = string | number | boolean | null | undefined
 type PathParams = Readonly<Record<string, string | number>>
 type QueryParams = Readonly<Record<string, QueryValue | readonly QueryValue[]>>
 
-export interface RequestOptions {
+interface RequestOptions {
   signal?: AbortSignal
   /** Content type of a raw body (uploads). JSON and FormData set their own. */
   contentType?: string
@@ -52,12 +52,12 @@ type BodyInput<K extends OperationId> = Operations[K] extends {
     ? { body?: Body }
     : { body?: undefined }
 
-export type ApiRequest<K extends OperationId> = PathInput<K> &
+type ApiRequest<K extends OperationId> = PathInput<K> &
   QueryInput<K> &
   BodyInput<K> &
   RequestOptions
 
-export type ApiResponse<K extends OperationId> = Operations[K]["response"]
+type ApiResponse<K extends OperationId> = Operations[K]["response"]
 
 /** Operations with nothing required can be called without an argument. */
 type ApiArgs<K extends OperationId> =
@@ -65,7 +65,7 @@ type ApiArgs<K extends OperationId> =
     ? [request?: ApiRequest<K>]
     : [request: ApiRequest<K>]
 
-export type Api = {
+type Api = {
   readonly [K in OperationId]: (...args: ApiArgs<K>) => Promise<ApiResponse<K>>
 }
 

@@ -1,7 +1,7 @@
-import { t } from "@alloy/i18n"
 import { Show } from "solid-js"
 
 import { apiUrl } from "@/api/client"
+import { t } from "@/i18n"
 import { startBrowserDownload } from "@/lib/browser-download"
 import type { ClipRow } from "@/lib/clip-queries"
 import { DropdownMenuItem } from "@/ui/components/dropdown-menu"

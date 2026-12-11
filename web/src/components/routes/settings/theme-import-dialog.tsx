@@ -1,6 +1,6 @@
-import { t, tp } from "@alloy/i18n"
 import { createSignal, For, Show } from "solid-js"
 
+import { t, tp } from "@/i18n"
 import { saveAccountTheme } from "@/lib/account-themes"
 import { errorMessage } from "@/lib/error-message"
 import { createForm } from "@/lib/form"

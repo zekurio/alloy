@@ -10,24 +10,16 @@ import type { ClipRow } from "@/lib/clip-queries"
 import { LoadingState } from "@/ui/components/loading-state"
 import { AlertCircleIcon } from "@/ui/icons"
 
-import type { ClipListMore } from "./clip-list-context"
-
-type EmptyStateSize = "sm" | "md" | "lg"
-
 type ClipSectionContentProps = {
   rows: readonly ClipRow[] | null
   error: unknown
   errorTitle: string
-  errorSize?: EmptyStateSize
   emptySeed: string
   emptyTitle: string
   emptyHint?: string
-  emptySize?: EmptyStateSize
   listKey: string
   isOwnedByViewer: (row: ClipRow) => boolean
   hide?: ClipCardHiddenField
-  /** The page's paged list, handed to the viewer (see `ClipCardList`). */
-  more?: ClipListMore
 }
 
 /**
@@ -44,7 +36,7 @@ export function ClipSectionContent(props: ClipSectionContentProps) {
             <Match when={rows().length === 0}>
               <ContentEmptyState
                 seed={props.emptySeed}
-                size={props.emptySize ?? "lg"}
+                size="lg"
                 title={props.emptyTitle}
                 hint={props.emptyHint}
               />
@@ -55,18 +47,13 @@ export function ClipSectionContent(props: ClipSectionContentProps) {
                 isOwnedByViewer={props.isOwnedByViewer}
                 listKey={props.listKey}
                 hide={props.hide}
-                more={props.more}
               />
             </Match>
           </Switch>
         )}
       </Match>
       <Match when={props.error}>
-        <EmptyState
-          icon={AlertCircleIcon}
-          size={props.errorSize ?? "md"}
-          title={props.errorTitle}
-        />
+        <EmptyState icon={AlertCircleIcon} size="md" title={props.errorTitle} />
       </Match>
     </Switch>
   )

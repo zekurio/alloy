@@ -3,7 +3,6 @@
 /* Scan the app's own sources only (this file sits in src/ui/styles). */
 @import "tailwindcss" source("../..");
 @import "./animations.css";
-@import "./shadcn-compat.css";
 @import "@fontsource-variable/mona-sans/standard.css";
 @import "@fontsource-variable/archivo/standard.css";
 @import "@fontsource/ibm-plex-mono/latin-400.css";
@@ -14,6 +13,14 @@
 /* Typography ships with the UI package so the app can keep font loading
    local and predictable. */
 
+/* State variants for the attributes UI SDK and the app set, at zero
+   specificity; an attribute written as "false" counts as off. */
+@custom-variant data-open (&:where([data-open]:not([data-open="false"])));
+@custom-variant data-checked (&:where([data-checked]:not([data-checked="false"])));
+@custom-variant data-disabled (&:where([data-disabled]:not([data-disabled="false"])));
+@custom-variant data-active (&:where([data-active]:not([data-active="false"])));
+@custom-variant data-horizontal (&:where([data-orientation="horizontal"]));
+@custom-variant data-vertical (&:where([data-orientation="vertical"]));
 @custom-variant dark (&:is(.dark *));
 
 /* Maps Alloy design tokens to Tailwind utilities so every component can   */
@@ -55,7 +62,7 @@
   --leading-normal: 1.5;
   --leading-relaxed: 1.65;
 
-  /* Core semantics — shadcn compatibility */
+  /* Core semantics */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -387,32 +394,21 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
   font-stretch: 87.5%;
 }
 
-@layer utilities {
-  /* UI SDK slides the drawer and fades its backdrop itself (see its drawer
-     docs), so unlike Base UI's drawer there is no transform or opacity to
-     drive from here. */
+@utility no-scrollbar {
+  scrollbar-width: none;
 
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@layer utilities {
   /* The mobile clip viewer is black on every theme. On the light theme the
      usual backdrop tint would lay a white wash over it, so sheets and dialogs
      opened from it dim it instead. */
   :root.light:has([data-slot="mobile-clip-viewer"])
     :is([data-slot="drawer-backdrop"], [data-slot="dialog-backdrop"]) {
     background-color: rgb(0 0 0 / 0.5);
-  }
-
-  /* Live-dot pulse — used by badge[data-variant="live"] */
-  @keyframes alloy-pulse {
-    50% {
-      opacity: 0.4;
-    }
-  }
-  .animate-pulse-dot {
-    animation: alloy-pulse 1.6s infinite;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .animate-pulse-dot {
-      animation: none;
-    }
   }
 
   /* Indeterminate progress sweep — a short segment slides across its track to
@@ -467,21 +463,16 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
     }
   }
 
-  /* The enter/exit utilities (animations.css), behind every dialog, menu, popover
-     and tooltip, have no reduced-motion handling of their own. Keep their
+  /* The enter utilities (animations.css) have no reduced-motion handling of
+     their own. Keep their
      fades, which move nothing, and hold zoom, slide and rotation at rest.
      Important because the variant classes that set these are more specific. */
   @media (prefers-reduced-motion: reduce) {
-    [class*="animate-in"],
-    [class*="animate-out"] {
+    [class*="animate-in"] {
       --tw-enter-scale: 1 !important;
-      --tw-exit-scale: 1 !important;
       --tw-enter-translate-x: 0 !important;
       --tw-enter-translate-y: 0 !important;
-      --tw-exit-translate-x: 0 !important;
-      --tw-exit-translate-y: 0 !important;
       --tw-enter-rotate: 0 !important;
-      --tw-exit-rotate: 0 !important;
     }
   }
 
@@ -604,10 +595,9 @@ html[data-theme-inspecting] *:not([data-theme-editor], [data-theme-editor] *) {
   }
 }
 
-/* Toasts (components/sonner.tsx on UI SDK's Toast). The region is a popover
+/* Toasts (components/toaster.tsx on UI SDK's Toast). The region is a popover
    in the top layer, bottom-right, 24px from the edges; toasts stack behind
-   the newest one like sonner's did and fan out while the stack is hovered or
-   focused. Each card: status icon and title on the header line, the
+   the newest one and fan out while the stack is hovered or focused. Each card: status icon and title on the header line, the
    description hanging from the title's left edge, and an action centred on
    the card's height on the right, so it never adds a row. Dismissal is the
    round button on the card's top-right corner. */

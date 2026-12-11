@@ -1,7 +1,7 @@
-import { t } from "@alloy/i18n"
 import type { Accessor } from "solid-js"
 
 import type { ClipPrivacy } from "@/api/schema.gen"
+import { t } from "@/i18n"
 import { shareUrlWithFallback } from "@/lib/browser-share"
 import { clipShareUrl } from "@/lib/contracts"
 import { useActionFeedback } from "@/lib/use-action-feedback"

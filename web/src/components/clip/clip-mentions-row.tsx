@@ -1,7 +1,7 @@
-import { t, tp } from "@alloy/i18n"
 import { createMemo, createSignal, For, Show } from "solid-js"
 
 import type { UserSummary } from "@/api/schema.gen"
+import { t, tp } from "@/i18n"
 import { userProfileHref } from "@/lib/app-paths"
 import { userChipData } from "@/lib/user-display"
 import {
@@ -19,10 +19,7 @@ import {
 } from "@/ui/components/dialog"
 import { cn } from "@/ui/lib/utils"
 
-/** A user mentioned in a clip (legacy `ClipMentionRef`). */
-export type ClipMentionRef = UserSummary
-
-function UserAvatar(props: { user: ClipMentionRef; size: "sm" | "md" }) {
+function UserAvatar(props: { user: UserSummary; size: "sm" | "md" }) {
   const chip = createMemo(() => userChipData(props.user))
   return (
     <Avatar size={props.size}>
@@ -40,7 +37,7 @@ function UserAvatar(props: { user: ClipMentionRef; size: "sm" | "md" }) {
 }
 
 interface ClipMentionsRowProps {
-  mentions: ClipMentionRef[]
+  mentions: UserSummary[]
 }
 
 /** Avatar group + summary text on its own row; opens the full list in a dialog. */
@@ -107,14 +104,14 @@ function ClipMentionsRow(props: ClipMentionsRowProps) {
 }
 
 function MentionsListDialog(props: {
-  mentions: ClipMentionRef[]
+  mentions: UserSummary[]
   open: boolean
   onOpenChange: (next: boolean) => void
 }) {
   return (
     <Dialog open={props.open} onOpenChange={(next) => props.onOpenChange(next)}>
-      {/* On the body, as the legacy portal was: the mobile viewer's forced
-          dark subtree must not theme the list. */}
+      {/* On the body: the mobile viewer's forced dark subtree must not
+          theme the list. */}
       <DialogContent container={document.body} class="max-w-sm">
         <DialogHeader>
           <DialogTitle>{t("Tagged in clip")}</DialogTitle>

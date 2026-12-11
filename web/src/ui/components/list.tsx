@@ -45,8 +45,6 @@ function ListItem(props: ComponentProps<"li">) {
 /**
  * A {@link List} row that is one tap target. By default it opens something (a
  * page, or the editor for the item it names) and the trailing chevron says so.
- * A row that acts in place instead passes the glyph for that action as
- * `trailing`.
  *
  * `actions` are controls that change the item without opening it, such as a
  * switch or a delete button. They sit before the chevron, and the rest of the
@@ -54,18 +52,16 @@ function ListItem(props: ComponentProps<"li">) {
  */
 function ListItemButton(
   props: ComponentProps<"button"> & {
-    trailing?: JSX.Element
     actions?: JSX.Element
   },
 ) {
-  const rest = omit(props, "class", "children", "trailing", "actions")
-  const glyph = () =>
-    props.trailing ?? (
-      <ChevronRightIcon
-        aria-hidden="true"
-        class="text-foreground-faint size-4 shrink-0"
-      />
-    )
+  const rest = omit(props, "class", "children", "actions")
+  const glyph = () => (
+    <ChevronRightIcon
+      aria-hidden="true"
+      class="text-foreground-faint size-4 shrink-0"
+    />
+  )
 
   return (
     <li

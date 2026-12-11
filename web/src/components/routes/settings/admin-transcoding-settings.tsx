@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { query } from "@solidjs/router"
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js"
 
@@ -34,6 +33,7 @@ import {
   SettingsSubsection,
 } from "@/components/routes/settings/settings-panel"
 import { useSettingsSaveBar } from "@/components/routes/settings/settings-save-context"
+import { t } from "@/i18n"
 import { errorMessage } from "@/lib/error-message"
 import {
   useActionFeedback,
@@ -55,7 +55,7 @@ import { SettingRow, SettingRows } from "@/ui/components/setting-row"
 import { RefreshCwIcon, TriangleAlertIcon } from "@/ui/icons"
 
 /** The cached ffmpeg probe (`getAdminTranscodingCapabilities`). */
-export const getTranscodingCapabilities = query(
+const getTranscodingCapabilities = query(
   () => api.getAdminTranscodingCapabilities(),
   "adminTranscodingCapabilities",
 )
@@ -185,10 +185,7 @@ export function TranscodingSettingsContent(props: { config: AdminConfig }) {
               <div class="flex min-w-0 items-center gap-2">
                 <Show when={capabilities()?.version ? capabilities() : null}>
                   {(caps) => (
-                    <Badge
-                      variant={caps().jellyfin ? "accent" : "default"}
-                      size="text"
-                    >
+                    <Badge variant={caps().jellyfin ? "accent" : "default"}>
                       {ffmpegBadgeLabel(caps())}
                     </Badge>
                   )}

@@ -88,7 +88,7 @@ function maskOf(state: unknown, key: "settingsMask" | "settingsUnder") {
 
 /**
  * Browser history with address masking, the one thing the router does not
- * do itself (TanStack Router's `mask`). A navigation whose state carries
+ * do itself. A navigation whose state carries
  * `settingsMask` writes that address to the address bar and keeps the real
  * URL in the entry's state as `settingsUnder`; reading an entry back (back,
  * forward, reload) answers the real URL. So the router keeps rendering the

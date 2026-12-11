@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import {
   createEffect,
   createMemo,
@@ -8,6 +7,7 @@ import {
   Show,
 } from "solid-js"
 
+import { t } from "@/i18n"
 import { errorMessage } from "@/lib/error-message"
 import { createObjectUrl, revokeObjectUrl } from "@/lib/object-url"
 import { Button } from "@/ui/components/button"

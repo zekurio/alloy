@@ -1,10 +1,10 @@
-import { t } from "@alloy/i18n"
 import type { JSX } from "@solidjs/web"
-import { createEffect, createSignal, Show } from "solid-js"
+import { createSignal, Show } from "solid-js"
 
 import type { GameRef, UserSummary } from "@/api/schema.gen"
 import { GameCombobox } from "@/components/game/game-combobox"
 import type { GameIdentificationState } from "@/components/upload/use-game-identification"
+import { t } from "@/i18n"
 import { CLIP_DESCRIPTION_MAX, CLIP_TITLE_MAX } from "@/lib/clip-fields"
 import { Chip } from "@/ui/components/chip"
 import { GameIcon } from "@/ui/components/game-icon"
@@ -25,8 +25,6 @@ const INLINE_PICKER_INPUT_CLASS = cn(
   "h-8! rounded-full border-border bg-surface text-sm leading-4 font-medium sm:h-8!",
   "[&_[data-slot=input-group-addon]]:py-0",
   "[&_[data-slot=input-group-addon][data-align=inline-start]]:pl-3",
-  // UI SDK keeps the input's own `data-slot="combobox-input"` (legacy:
-  // `input-group-control`).
   "[&_[data-slot=combobox-input]]:text-sm",
   "[&_[data-slot=combobox-input]]:leading-4",
   "[&_[data-slot=combobox-input]]:font-medium",
@@ -56,7 +54,6 @@ interface ClipMetadataEditorProps {
   /** Surface validation after a submit attempt. */
   titleInvalid?: boolean
   gameInvalid?: boolean
-  autoFocusGame?: boolean
   /** Suggestions for a new upload, shown under the picker while no game is set. */
   gameIdentification?: GameIdentificationState
 }
@@ -123,7 +120,6 @@ export function ClipMetadataEditor(props: ClipMetadataEditorProps) {
           onChange={props.onGameChange}
           disabled={disabled()}
           invalid={props.gameInvalid ?? false}
-          promptOnMount={props.autoFocusGame ?? false}
         />
         <Show
           when={!props.game && !disabled() ? props.gameIdentification : null}
@@ -185,20 +181,8 @@ function GamePickerChip(props: {
   onChange: (game: GameRef | null) => void
   disabled: boolean
   invalid: boolean
-  promptOnMount: boolean
 }) {
   const [editing, setEditing] = createSignal(false)
-  // A prompted editor opens the picker once, the first time the game is empty
-  // and editing is allowed.
-  let prompted = false
-  createEffect(
-    () => props.promptOnMount && !props.disabled && !props.value,
-    (prompt) => {
-      if (!prompt || prompted) return
-      prompted = true
-      setEditing(true)
-    },
-  )
   let root: HTMLDivElement | undefined
 
   useOutsideDismiss(

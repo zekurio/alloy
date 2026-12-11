@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { useNavigate } from "@solidjs/router"
 import {
   createEffect,
@@ -12,6 +11,7 @@ import {
 
 import type { Clip, GameListItem } from "@/api/schema.gen"
 import { useActiveOption } from "@/hooks/use-active-option"
+import { t } from "@/i18n"
 import { gameHref, userProfileHref } from "@/lib/app-paths"
 import { useOpenClipDialog } from "@/lib/clip-navigation"
 import { errorMessage } from "@/lib/error-message"
@@ -52,7 +52,7 @@ const SEARCH_WRAPPER = '[data-slot="app-header-search"]'
 /**
  * The search request for the settled query, read imperatively rather than
  * through a suspending memo: the popover keeps the previous results on screen
- * while the next ones load (legacy `keepPreviousData`), and nothing about a
+ * while the next ones load, and nothing about a
  * search in flight may reach the page's `<Loading>` boundaries.
  */
 function useSearchRequest(query: Accessor<string>, enabled: Accessor<boolean>) {

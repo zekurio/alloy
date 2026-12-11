@@ -1,7 +1,7 @@
-import { t } from "@alloy/i18n"
 import { createMemo, type Accessor } from "solid-js"
 
 import type { QueueClip } from "@/api/schema.gen"
+import { t } from "@/i18n"
 import { absoluteClipHref } from "@/lib/app-paths"
 import { copyTextToClipboard } from "@/lib/clipboard"
 

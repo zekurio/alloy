@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { query, revalidate } from "@solidjs/router"
 import { createMemo, createSignal, Errored, For, Loading, Show } from "solid-js"
 
@@ -6,6 +5,7 @@ import { api } from "@/api/client"
 import type { AuthSessionSummary } from "@/api/schema.gen"
 import { LoadErrorCallout } from "@/components/routes/load-error"
 import { SettingsSubsection } from "@/components/routes/settings/settings-panel"
+import { t } from "@/i18n"
 import {
   dateTime,
   formatCalendarDate,
@@ -190,7 +190,7 @@ function SessionRow(props: {
             {sessionTitle(props.session)}
           </span>
           <Show when={props.session.current}>
-            <Badge variant="accent" size="text" class="shrink-0">
+            <Badge variant="accent" class="shrink-0">
               {t("This device")}
             </Badge>
           </Show>

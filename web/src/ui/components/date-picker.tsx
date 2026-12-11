@@ -1,4 +1,3 @@
-import { getRuntimeLocale, localeToLanguageTag, t } from "@alloy/i18n"
 import type { ComponentProps } from "@solidjs/web"
 import {
   CalendarDay,
@@ -16,6 +15,7 @@ import {
 } from "@ui-sdk/solid/date-picker"
 import { createMemo, createSignal, omit, Show } from "solid-js"
 
+import { getRuntimeLocale, localeToLanguageTag, t } from "@/i18n"
 import { Button } from "@/ui/components/button"
 import { POPUP_MOTION_CLASS_NAME } from "@/ui/components/popover"
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from "@/ui/icons"

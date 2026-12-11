@@ -1,7 +1,7 @@
-import { t } from "@alloy/i18n"
 import type { JSX } from "@solidjs/web"
 import { children, Show } from "solid-js"
 
+import { t } from "@/i18n"
 import { formatTrimMs } from "@/lib/media-time"
 import { Button } from "@/ui/components/button"
 import { PauseIcon, PlayIcon, RotateCcwIcon, SquareIcon } from "@/ui/icons"

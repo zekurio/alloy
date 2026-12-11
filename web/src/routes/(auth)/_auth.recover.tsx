@@ -1,4 +1,3 @@
-import { message, t } from "@alloy/i18n"
 import { useNavigate } from "@solidjs/router"
 import { createSignal, onSettled, Show } from "solid-js"
 
@@ -7,6 +6,7 @@ import type { AccountRecovery } from "@/api/schema.gen"
 import { AuthStep } from "@/components/auth/auth-step"
 import { SignInReactivationPrompt } from "@/components/auth/reactivate-account-prompt"
 import { RecoveryKeyDisplay } from "@/components/auth/recovery-key-display"
+import { message, t } from "@/i18n"
 import { recoverAccount } from "@/lib/auth-client"
 import { toastAuthAttemptFailure } from "@/lib/auth-flow"
 import { setShowingRecoveredKey } from "@/lib/auth-guards"

@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import type { ComponentProps } from "@solidjs/web"
 import {
   Toast,
@@ -10,6 +9,7 @@ import {
 } from "@ui-sdk/solid/toast"
 import { Match, omit, Show, Switch } from "solid-js"
 
+import { t } from "@/i18n"
 import {
   CircleCheckIcon,
   InfoIcon,

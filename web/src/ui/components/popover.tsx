@@ -125,4 +125,4 @@ export {
   PopoverTrigger,
 }
 export { POPUP_MOTION_CLASS_NAME, resolveAnchor }
-export type { PopoverContentProps, PopupAnchor }
+export type { PopupAnchor }

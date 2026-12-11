@@ -1,4 +1,3 @@
-import { t, tp } from "@alloy/i18n"
 import { Portal } from "@solidjs/web"
 import {
   createMemo,
@@ -14,6 +13,7 @@ import type { ThemeMode } from "@/api/schema.gen"
 import { SettingsSubsection } from "@/components/routes/settings/settings-panel"
 import type { ThemeEditorSeed } from "@/components/routes/settings/theme-editor"
 import { ThemeImportDialog } from "@/components/routes/settings/theme-import-dialog"
+import { t, tp } from "@/i18n"
 import { deleteAccountTheme } from "@/lib/account-themes"
 import { startBrowserDownload } from "@/lib/browser-download"
 import { THEME_MODES, THEME_VARIANT_NAME_MAX_LENGTH } from "@/lib/contracts"
@@ -540,19 +540,21 @@ function ThemeCard(props: {
                 sideOffset={6}
                 class="pointer-events-auto"
               >
-                <DropdownMenuItem onClick={() => props.onEdit(custom())}>
+                <DropdownMenuItem onSelect={() => void props.onEdit(custom())}>
                   <PencilIcon /> {t("Edit theme")}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => props.onDuplicate()}>
+                <DropdownMenuItem onSelect={() => void props.onDuplicate()}>
                   <CopyIcon /> {t("Duplicate")}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => props.onExport(custom())}>
+                <DropdownMenuItem
+                  onSelect={() => void props.onExport(custom())}
+                >
                   <DownloadIcon /> {t("Export")}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   variant="destructive"
-                  onClick={() => props.onDelete(custom())}
+                  onSelect={() => void props.onDelete(custom())}
                 >
                   <Trash2Icon /> {t("Delete theme")}
                 </DropdownMenuItem>

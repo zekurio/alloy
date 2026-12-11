@@ -1,8 +1,8 @@
-import { t } from "@alloy/i18n"
 import type { JSX } from "@solidjs/web"
 import { createEffect, createMemo, For, onFlush, Show } from "solid-js"
 
 import { api } from "@/api/client"
+import { t } from "@/i18n"
 import { PROFILE_BANNER_ASPECT_CLASS } from "@/lib/banner-layout"
 import { errorMessage } from "@/lib/error-message"
 import { createForm } from "@/lib/form"

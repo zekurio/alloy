@@ -1,5 +1,4 @@
-import { t } from "@alloy/i18n"
-
+import { t } from "@/i18n"
 import { type ClipRow, getUserClipsPage } from "@/lib/clip-queries"
 import { librarySort, parseLibrarySearch } from "@/lib/library-search"
 import { parseSearch } from "@/lib/route-search"

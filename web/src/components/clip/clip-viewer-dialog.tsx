@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import {
   createEffect,
   createMemo,
@@ -13,6 +12,7 @@ import { apiUrl, isApiError } from "@/api/client"
 import { mediaAspectRatio } from "@/components/clip-editor/media-stage"
 import { DeleteClipDialog } from "@/components/routes/library/library-delete-dialog"
 import { ownsKeyboardInput } from "@/components/video/video-keyboard"
+import { t } from "@/i18n"
 import {
   getClip,
   seedClipDetailInCache,
@@ -355,7 +355,7 @@ function ClipViewerDialogBody(props: ClipViewerBodyProps & { row: ClipRow }) {
         <ChevronRightIcon />
       </Button>
       <div class="bg-surface flex h-full min-h-0 flex-col overflow-hidden rounded-xl lg:max-h-[calc(100dvh-var(--clip-modal-margin-y)*2)]">
-        {/* Each clip gets its own panel and player, as the legacy `key`. */}
+        {/* Each clip gets its own panel and player. */}
         <Show when={props.row.id} keyed>
           <ClipDetailsPanel
             media={

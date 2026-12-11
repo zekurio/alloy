@@ -10,13 +10,6 @@ import { createInfiniteList, type InfiniteList } from "./infinite-list"
 
 /**
  * Hashtag pages and hashtag autocomplete.
- *
- * | Legacy                                          | New                                         |
- * | ----------------------------------------------- | ------------------------------------------- |
- * | `useTagClipsInfiniteQuery(tag, f)`, `tagClipsInfiniteQueryOptions(tag, f)` | `createTagClipsList(() => ({ tag, filters }))`; page read `getTagClipsPage(tag, f, cursor)` |
- * | `useTagSummaryQuery(tag)`, `tagSummaryQueryOptions(tag)` | `getTagSummary(tag)` (v1 `listTagGames`: `games` is now `items`) |
- * | `useTagSearchQuery(q)`                          | `searchTags(q)` (resolves `string[]`)       |
- * | `tagKeys.*` (arrays)                            | `tagKeys.*` (strings)                       |
  */
 
 export type TagClipsFilters = {
@@ -25,7 +18,7 @@ export type TagClipsFilters = {
 }
 
 /** `query` names of the tag family; `all` is the shared prefix. */
-export const tagKeys = {
+const tagKeys = {
   all: "tags/",
   clips: "tags/clips",
   summary: "tags/summary",

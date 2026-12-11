@@ -5,10 +5,6 @@ import { Chip } from "@/ui/components/chip"
 import { ChevronDownIcon } from "@/ui/icons"
 import { cn } from "@/ui/lib/utils"
 
-/** Uppercase label rendered before a toolbar trigger (e.g. "Sort", "Game"). */
-export const filterLabelClass =
-  "inline-flex h-7 items-center pr-0.5 text-2xs leading-3 font-semibold tracking-wide text-foreground-faint uppercase"
-
 /** The pill every toolbar control shares, so menus and toggles match. */
 const TOOLBAR_CHIP_CLASS = cn(
   // Same pill as the filter chips beside it, so both ends of the

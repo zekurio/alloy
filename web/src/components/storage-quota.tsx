@@ -1,8 +1,8 @@
-import { t } from "@alloy/i18n"
 import { revalidate } from "@solidjs/router"
 import { createMemo, Errored, Loading, onSettled } from "solid-js"
 
 import type { StorageUsage } from "@/api/schema.gen"
+import { t } from "@/i18n"
 import {
   formatBytes,
   storageUsagePercent,
@@ -41,7 +41,7 @@ export function quotaToneClasses(tone: StorageUsageTone) {
 
 /**
  * The storage usage for the views below. Until it loads, or when it cannot,
- * they show zero usage, as the legacy query's empty `data` did.
+ * they show zero usage.
  */
 function QuotaBoundary(props: { compact: boolean; class?: string }) {
   const usage = createMemo(() => getStorageUsage())
@@ -135,8 +135,8 @@ export function StorageQuota(props: { class?: string }) {
 }
 
 export function StorageQuotaCompact(props: { class?: string }) {
-  // Legacy refetched on every mount: the sidebar shows it after uploads and
-  // deletes that may not have invalidated the cached value.
+  // Refetched on every mount: the sidebar shows it after uploads and deletes
+  // that may not have invalidated the cached value.
   onSettled(() => revalidate(userKeys.storage))
   return <QuotaBoundary compact class={props.class} />
 }

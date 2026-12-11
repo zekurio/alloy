@@ -1,6 +1,6 @@
-import { t } from "@alloy/i18n"
 import { createEffect, createSignal, onSettled, Show } from "solid-js"
 
+import { t } from "@/i18n"
 import type { MediaWaveformStatus } from "@/lib/media-waveform"
 import { cn } from "@/ui/lib/utils"
 

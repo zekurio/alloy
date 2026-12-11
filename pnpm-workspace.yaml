@@ -1,7 +1,4 @@
 packages:
-  - "packages/*"
   - "web"
-
 allowBuilds:
-  # tsx (the i18n catalog check) runs on esbuild.
-  esbuild: true
+  esbuild: set this to true or false

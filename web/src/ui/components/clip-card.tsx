@@ -1,7 +1,7 @@
-import { tp } from "@alloy/i18n"
 import type { ComponentProps, JSX } from "@solidjs/web"
 import { omit, Show } from "solid-js"
 
+import { tp } from "@/i18n"
 import { Avatar, AvatarFallback, AvatarImage } from "@/ui/components/avatar"
 import { ClipCardThumb } from "@/ui/components/clip-card-thumb"
 import { GameIcon } from "@/ui/components/game-icon"
@@ -14,10 +14,7 @@ import { cn } from "@/ui/lib/utils"
 const GRID_THUMBNAIL_SIZES = "auto, (min-width: 768px) 480px, 100vw"
 const COMPACT_THUMBNAIL_SIZES = "auto, 112px"
 
-/**
- * The formatted view count and the number that picks its plural. Cards that
- * replace the stats row with `metaContent` can leave both out.
- */
+/** The formatted view count and the number that picks its plural. */
 type ClipCardViews =
   | { views: string; viewCount: number }
   | { views?: undefined; viewCount?: undefined }
@@ -37,28 +34,21 @@ type ClipCardProps = ComponentProps<"article"> &
     authorAvatarBg?: string
     authorAvatarFg?: string
     authorHref?: string | null
-    renderAuthorLink?: ClipCardLabelLinkRenderer
     game: string
     gameIcon?: string | null
     gameHref?: string | null
     renderGameLink?: ClipCardLabelLinkRenderer
     postedAt?: string
-    /** Replaces the views and posted-at row. */
-    metaContent?: JSX.Element
     /** Formatted length, shown over the thumbnail's corner. */
     duration?: string
     /** Status shown over the thumbnail's top-left corner, such as "Unlisted". */
     thumbnailTag?: JSX.Element
     thumbnail?: string
-    /** Resized copies of `thumbnail`; never applied to the fallback. */
+    /** Resized copies of `thumbnail`. */
     thumbnailSrcSet?: string
-    thumbnailFallback?: string
     thumbnailBlurHash?: string | null
-    thumbnailFallbackBlurHash?: string | null
     fallbackSeed?: string | number
     streamUrl?: string
-    /** Window within `streamUrl` that represents the clip preview. */
-    streamRange?: { start: number; end: number }
     /** When set, the thumbnail becomes a button that fires this handler. */
     onThumbnailClick?: () => void
     /** When set, the title becomes a button that fires this handler. */
@@ -107,7 +97,6 @@ const OWN_PROPS = [
   "authorAvatarBg",
   "authorAvatarFg",
   "authorHref",
-  "renderAuthorLink",
   "game",
   "gameIcon",
   "gameHref",
@@ -115,17 +104,13 @@ const OWN_PROPS = [
   "views",
   "viewCount",
   "postedAt",
-  "metaContent",
   "duration",
   "thumbnailTag",
   "thumbnail",
   "thumbnailSrcSet",
-  "thumbnailFallback",
   "thumbnailBlurHash",
-  "thumbnailFallbackBlurHash",
   "fallbackSeed",
   "streamUrl",
-  "streamRange",
   "onThumbnailClick",
   "onTitleClick",
   "href",
@@ -164,17 +149,12 @@ function ClipCard(props: ClipCardProps) {
       authorAvatarBg={props.authorAvatarBg}
       authorAvatarFg={props.authorAvatarFg}
       href={props.authorHref}
-      renderLink={props.renderAuthorLink}
       size="sm"
       class="flex size-5 shrink-0"
     />
   )
   const authorLabel = () => (
-    <AuthorLabel
-      author={props.author ?? ""}
-      href={props.authorHref}
-      renderLink={props.renderAuthorLink}
-    />
+    <AuthorLabel author={props.author ?? ""} href={props.authorHref} />
   )
   const gameLabel = () => (
     <GameLabel
@@ -229,12 +209,9 @@ function ClipCard(props: ClipCardProps) {
           thumbnailSizes={
             compact() ? COMPACT_THUMBNAIL_SIZES : GRID_THUMBNAIL_SIZES
           }
-          thumbnailFallback={props.thumbnailFallback}
           thumbnailBlurHash={props.thumbnailBlurHash}
-          thumbnailFallbackBlurHash={props.thumbnailFallbackBlurHash}
           fallbackSeed={props.fallbackSeed ?? props.game}
           streamUrl={props.streamUrl}
-          streamRange={props.streamRange}
           onClick={props.onThumbnailClick}
           href={props.href}
           onIntent={props.onThumbnailIntent}
@@ -254,36 +231,22 @@ function ClipCard(props: ClipCardProps) {
             <div class="text-foreground text-md truncate leading-5 font-semibold tracking-[-0.01em]">
               {titleButton()}
             </div>
-            <Show
-              when={props.metaContent}
-              fallback={
-                // Who, which game and when share one line. View counts stay
-                // on the clip page, where they mean something.
-                <div class="text-foreground-muted flex max-w-full min-w-0 items-center gap-1.5 text-sm leading-5">
-                  {attributionContent()}
-                  <Show when={showAttributionRow() && props.postedAt}>
-                    <MetaSeparator class="text-foreground-faint" />
-                  </Show>
-                  <Show when={props.postedAt}>
-                    <span class="text-foreground-faint shrink-0 whitespace-nowrap">
-                      {props.postedAt}
-                    </span>
-                  </Show>
-                  <Show when={viewsLabel()}>
-                    <span class="sr-only">{viewsLabel()}</span>
-                  </Show>
-                </div>
-              }
-            >
-              <Show when={showAttributionRow()}>
-                <div class="text-foreground-muted flex max-w-full min-w-0 items-center gap-1.5 text-sm leading-5">
-                  {attributionContent()}
-                </div>
+            {/* Who, which game and when share one line. View counts stay
+                on the clip page, where they mean something. */}
+            <div class="text-foreground-muted flex max-w-full min-w-0 items-center gap-1.5 text-sm leading-5">
+              {attributionContent()}
+              <Show when={showAttributionRow() && props.postedAt}>
+                <MetaSeparator class="text-foreground-faint" />
               </Show>
-              <div class="text-foreground-faint flex max-w-full min-w-0 items-center gap-1.5 text-[13px] leading-5 tabular-nums">
-                {props.metaContent}
-              </div>
-            </Show>
+              <Show when={props.postedAt}>
+                <span class="text-foreground-faint shrink-0 whitespace-nowrap">
+                  {props.postedAt}
+                </span>
+              </Show>
+              <Show when={viewsLabel()}>
+                <span class="sr-only">{viewsLabel()}</span>
+              </Show>
+            </div>
           </div>
         }
       >
@@ -295,28 +258,19 @@ function ClipCard(props: ClipCardProps) {
               lines up: who and which game. The narrow column leaves the date
               to the clip itself rather than cutting the game short. */}
           <div class="text-foreground-dim flex min-w-0 items-center gap-1.5 overflow-hidden text-xs leading-4 whitespace-nowrap">
-            <Show
-              when={props.metaContent}
-              fallback={
-                <>
-                  <Show when={props.author}>
-                    <span class="text-foreground-muted flex max-w-[50%] shrink-0 items-center gap-1.5 overflow-hidden">
-                      {avatar()}
-                      {authorLabel()}
-                    </span>
-                  </Show>
-                  <Show when={props.author && props.game}>
-                    <MetaSeparator class="text-foreground-faint" />
-                  </Show>
-                  <Show when={props.game}>
-                    <span class="flex min-w-0 shrink items-center overflow-hidden">
-                      {gameLabel()}
-                    </span>
-                  </Show>
-                </>
-              }
-            >
-              {props.metaContent}
+            <Show when={props.author}>
+              <span class="text-foreground-muted flex max-w-[50%] shrink-0 items-center gap-1.5 overflow-hidden">
+                {avatar()}
+                {authorLabel()}
+              </span>
+            </Show>
+            <Show when={props.author && props.game}>
+              <MetaSeparator class="text-foreground-faint" />
+            </Show>
+            <Show when={props.game}>
+              <span class="flex min-w-0 shrink items-center overflow-hidden">
+                {gameLabel()}
+              </span>
             </Show>
           </div>
         </div>
@@ -342,7 +296,7 @@ function stopLabelLinkPropagation(event: MouseEvent) {
  * `fallback` when the label has no destination.
  */
 function LabelLink(props: {
-  renderLink: ClipCardLabelLinkRenderer | undefined
+  renderLink?: ClipCardLabelLinkRenderer | undefined
   href: string | null | undefined
   class: string
   ariaLabel?: string
@@ -393,7 +347,6 @@ function LabelLink(props: {
 function AuthorLabel(props: {
   author: string
   href: string | null | undefined
-  renderLink: ClipCardLabelLinkRenderer | undefined
 }) {
   const className = () =>
     cn(
@@ -403,7 +356,6 @@ function AuthorLabel(props: {
     )
   return (
     <LabelLink
-      renderLink={props.renderLink}
       href={props.href}
       class={className()}
       fallback={<span class={className()}>{props.author}</span>}
@@ -419,7 +371,6 @@ function ClipCardAvatar(props: {
   authorAvatarBg: string | undefined
   authorAvatarFg: string | undefined
   href: string | null | undefined
-  renderLink: ClipCardLabelLinkRenderer | undefined
   class?: string
   size?: "sm" | "lg"
 }) {
@@ -444,7 +395,6 @@ function ClipCardAvatar(props: {
 
   return (
     <LabelLink
-      renderLink={props.renderLink}
       href={props.href}
       class={cn(
         props.class,

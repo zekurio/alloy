@@ -35,7 +35,7 @@ export function readableForeground(background: Rgba): Rgba {
   )
 }
 
-export function contrastRatio(first: Rgba, second: Rgba): number {
+function contrastRatio(first: Rgba, second: Rgba): number {
   const lighter = Math.max(relativeLuminance(first), relativeLuminance(second))
   const darker = Math.min(relativeLuminance(first), relativeLuminance(second))
   return (lighter + 0.05) / (darker + 0.05)
@@ -149,7 +149,7 @@ function linearize(channel: number): number {
   return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
 }
 
-export function relativeLuminance(color: Rgba): number {
+function relativeLuminance(color: Rgba): number {
   return (
     0.2126 * linearize(color.r) +
     0.7152 * linearize(color.g) +

@@ -1,8 +1,8 @@
-import { t } from "@alloy/i18n"
 import { createSignal, Show } from "solid-js"
 
 import { api } from "@/api/client"
 import type { ProfileViewer } from "@/api/schema.gen"
+import { t } from "@/i18n"
 import { errorMessage } from "@/lib/error-message"
 import { FeedbackButton } from "@/ui/components/feedback-button"
 import { ShieldOffIcon } from "@/ui/icons"

@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { For, Show } from "solid-js"
 
 import { api } from "@/api/client"
@@ -11,6 +10,7 @@ import {
   SettingsSections,
   SettingsSubsection,
 } from "@/components/routes/settings/settings-panel"
+import { t } from "@/i18n"
 import { errorMessage } from "@/lib/error-message"
 import { Callout } from "@/ui/components/callout"
 import { Section, SectionContent } from "@/ui/components/section"

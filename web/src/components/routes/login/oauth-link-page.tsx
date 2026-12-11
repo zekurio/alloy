@@ -1,10 +1,10 @@
-import { message, t } from "@alloy/i18n"
 import { useLocation, useNavigate } from "@solidjs/router"
 import { createSignal, Show } from "solid-js"
 
 import { api, isApiError } from "@/api/client"
 import type { PublicAuthConfig, PublicOidcConfig } from "@/api/schema.gen"
 import { SignInReactivationPrompt } from "@/components/auth/reactivate-account-prompt"
+import { message, t } from "@/i18n"
 import { toastAuthAttemptFailure } from "@/lib/auth-flow"
 import { clientLogger } from "@/lib/client-log"
 import { AUTH_ERROR_CODES } from "@/lib/contracts"

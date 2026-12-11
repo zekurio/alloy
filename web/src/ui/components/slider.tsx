@@ -11,16 +11,12 @@ import { For, omit } from "solid-js"
 import { useSettingRowLabelId } from "@/ui/components/setting-row"
 import { cn } from "@/ui/lib/utils"
 
-type SliderValue = number | number[]
-
 function SliderRoot(
   props: Omit<ComponentProps<typeof SliderPrimitive>, "class"> & {
     class?: string
     // `touch` grows the control's own box so the whole row — not just the
     // thumb's hit area — accepts a finger press.
     size?: "default" | "touch"
-    /** Legacy (Base UI) name for `onValueCommit`. */
-    onValueCommitted?: (value: SliderValue) => void
     "aria-label"?: string
     "aria-labelledby"?: string
   },
@@ -32,8 +28,6 @@ function SliderRoot(
     "size",
     "min",
     "max",
-    "onValueCommitted",
-    "onValueCommit",
     "aria-label",
     "aria-labelledby",
   )
@@ -50,10 +44,6 @@ function SliderRoot(
       min={props.min ?? 0}
       max={props.max ?? 100}
       thumbAlignment="edge"
-      onValueCommit={(value, details) => {
-        props.onValueCommit?.(value, details)
-        props.onValueCommitted?.(value)
-      }}
       class={cn(
         "data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full",
         props.class,

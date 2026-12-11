@@ -1,23 +1,15 @@
-import { t } from "@alloy/i18n"
 import { query, useLocation, useNavigate } from "@solidjs/router"
 import { redirect } from "@solidjs/web"
 
 import { isApiError } from "@/api/client"
 import type { Clip } from "@/api/schema.gen"
+import { t } from "@/i18n"
 import { toast } from "@/ui/lib/toast"
 
 import { clipHref, gameHref } from "./app-paths"
 import { getClip } from "./clip-queries"
 import { clipKeys } from "./clip-query-keys"
 import type { SettingsHistoryState } from "./settings-location"
-
-/**
- * | Legacy                                           | New                                          |
- * | ------------------------------------------------ | -------------------------------------------- |
- * | `clipPermalink(clipId, gameId)` (link options)   | `clipPermalink(clipId, gameSlug)` (href string) |
- * | `useOpenClipDialog()`                            | `useOpenClipDialog()` (same call shape)      |
- * | `ensureClipForPermalink(qc, clipId, gameId, preload)` (loader) | `getClipForPermalink(clipId, gameSlug)` (a `query` the permalink page reads; route `preload` uses `getClip`) |
- */
 
 /** Every clip lives under its game, or under the uncategorised group. */
 export function clipPermalink(clipId: string, gameSlug: string | null): string {

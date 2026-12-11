@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { revalidate } from "@solidjs/router"
 import type { ComponentProps, JSX } from "@solidjs/web"
 import { action, createOptimistic, createSignal, For, Show } from "solid-js"
@@ -9,6 +8,7 @@ import type {
   UpdateAdminWebhookRequest,
   WebhookProvider,
 } from "@/api/schema.gen"
+import { t } from "@/i18n"
 import { WEBHOOK_PROVIDERS } from "@/lib/contracts"
 import { errorMessage } from "@/lib/error-message"
 import { createForm, type Form } from "@/lib/form"

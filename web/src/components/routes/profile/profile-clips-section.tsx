@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { createMemo, Errored, Loading, Show } from "solid-js"
 
 import { ClipSectionContent } from "@/components/clip/clip-section-content"
@@ -6,6 +5,7 @@ import {
   ClipsFilterBar,
   type GameOption,
 } from "@/components/routes/profile/clips-filter-bar"
+import { t } from "@/i18n"
 import {
   createProfileMediaList,
   getUserClipsPage,

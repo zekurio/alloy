@@ -14,8 +14,8 @@ export interface Mutation<Args extends unknown[], Result> {
 }
 
 /**
- * The submit state the admin dialogs show around one write (the legacy
- * `useMutation`): pending, the last error and the last result. The write
+ * The submit state the admin dialogs show around one write: pending, the
+ * last error and the last result. The write
  * itself is usually an `action`, which holds its own writes until it
  * settles; this state lives outside it, so "Saving…" and the error show
  * while the action is still running.

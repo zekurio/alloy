@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { useNavigate, type SearchParams } from "@solidjs/router"
 import { createMemo, Errored, Loading, Match, Switch } from "solid-js"
 
@@ -6,6 +5,7 @@ import { api } from "@/api/client"
 import type { NewRecoveryKey } from "@/api/schema.gen"
 import { AuthStep } from "@/components/auth/auth-step"
 import { RecoveryKeyDisplay } from "@/components/auth/recovery-key-display"
+import { t } from "@/i18n"
 import { errorMessage } from "@/lib/error-message"
 import { searchFlag, useRouteSearch } from "@/lib/route-search"
 import { currentUser } from "@/lib/session"
@@ -14,14 +14,12 @@ import { Callout } from "@/ui/components/callout"
 import { Spinner } from "@/ui/components/spinner"
 import { ArrowRightIcon, CircleAlertIcon, RefreshCcwIcon } from "@/ui/icons"
 
-export interface RecoveryKeySearch {
+interface RecoveryKeySearch {
   /** Continue to the welcome dialog, as a normal sign-up does. */
   welcome?: true
 }
 
-export function parseRecoveryKeySearch(
-  search: SearchParams,
-): RecoveryKeySearch {
+function parseRecoveryKeySearch(search: SearchParams): RecoveryKeySearch {
   return searchFlag(search.welcome) ? { welcome: true } : {}
 }
 

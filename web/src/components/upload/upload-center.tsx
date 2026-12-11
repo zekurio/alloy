@@ -1,6 +1,6 @@
-import { t, tp } from "@alloy/i18n"
 import { createSignal, For, Match, Show, Switch } from "solid-js"
 
+import { t, tp } from "@/i18n"
 import { NumberBadge } from "@/ui/components/badge"
 import { Button } from "@/ui/components/button"
 import {

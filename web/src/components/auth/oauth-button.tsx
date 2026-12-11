@@ -1,7 +1,7 @@
-import { t } from "@alloy/i18n"
 import type { ComponentProps } from "@solidjs/web"
 import { omit } from "solid-js"
 
+import { t } from "@/i18n"
 import { Button } from "@/ui/components/button"
 import { UserKeyIcon } from "@/ui/icons"
 import { cn } from "@/ui/lib/utils"

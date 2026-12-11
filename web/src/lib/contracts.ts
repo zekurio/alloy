@@ -1,31 +1,17 @@
-// Plain runtime values the web app used from the legacy `@alloy/contracts`
-// package. The legacy package built these with its own schema library; the new
-// app does not ship that library, so schema-backed values are hand-written
-// while keeping the same names and shapes.
+// Constants, limits and small validators the server's contract implies but
+// the OpenAPI types cannot carry.
 
 import type {
   AccentColors,
   LimitsConfig,
-  ThemeMode,
-  ThemePreferences,
   UploadLimits,
   UserThemeColors,
 } from "@/api/schema.gen"
 
 export type {
-  AccountRecovery,
-  AdminConfig as AdminRuntimeConfig,
-  AdminPasskeyLink as PasskeyLink,
   AccentColors as ThemeAccents,
   MediaFilter,
-  NewRecoveryKey,
-  SaveMyThemeRequest as UserThemeInput,
-  ThemeMode,
-  ThemePreferences as SyncedThemePreferences,
   UploadLimits,
-  UserTheme,
-  UserThemeAppearance as ThemeAppearance,
-  WebhookProvider,
 } from "@/api/schema.gen"
 
 // --- JSON values -----------------------------------------------------------
@@ -45,10 +31,6 @@ export function isObjectRecord(
 
 export function isStringValue(value: unknown): value is string {
   return typeof value === "string"
-}
-
-export function isFiniteNumberValue(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value)
 }
 
 // --- Errors ----------------------------------------------------------------
@@ -83,47 +65,6 @@ export function stableHue(seed: string | number): number {
   return stableHash(seed) % 360
 }
 
-/**
- * Convert an OKLCH colour to an sRGB hex string.
- *
- * The app styles in OKLCH so hues at equal lightness/chroma read as equally
- * bright — with HSL, yellows and greens visibly outshine blues, which is
- * obvious once a set of per-game accents sits side by side. External consumers
- * (a `theme-color` meta tag, say) only understand hex, so the conversion has to
- * happen somewhere; doing it here keeps one colour model in the codebase.
- */
-export function oklchToHex(
-  lightness: number,
-  chroma: number,
-  hueDegrees: number,
-): string {
-  const hue = (hueDegrees * Math.PI) / 180
-  const a = chroma * Math.cos(hue)
-  const b = chroma * Math.sin(hue)
-
-  // OKLab -> approximate cone responses -> linear sRGB (Björn Ottosson).
-  const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3
-  const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3
-  const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3
-
-  return [
-    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
-  ]
-    .map((channel) => {
-      // Out-of-gamut values are clipped, which is fine for accent colours.
-      const srgb =
-        channel <= 0.0031308
-          ? 12.92 * channel
-          : 1.055 * channel ** (1 / 2.4) - 0.055
-      const byte = Math.round(Math.min(1, Math.max(0, srgb)) * 255)
-      return byte.toString(16).padStart(2, "0")
-    })
-    .join("")
-    .replace(/^/, "#")
-}
-
 // --- Games -----------------------------------------------------------------
 
 /** Synthetic game collection containing public clips without a game id. */
@@ -146,9 +87,9 @@ export const MEDIA_FILTERS = ["all", "video", "image"] as const
 // --- Tags ------------------------------------------------------------------
 
 /** Longest a single hashtag may be, in characters (after sanitizing). */
-export const CLIP_TAG_MAX_LENGTH = 50
+const CLIP_TAG_MAX_LENGTH = 50
 /** Most hashtags a single clip may carry. */
-export const CLIP_TAGS_MAX = 10
+const CLIP_TAGS_MAX = 10
 
 /**
  * Canonicalize a raw hashtag into its stored form: drop a leading `#`, strip
@@ -256,8 +197,6 @@ export const AUTH_ERROR_CODES = {
   accountReactivationRequired: "account_reactivation_required",
   accountBanned: "account_banned",
 } as const
-export type AuthErrorCode =
-  (typeof AUTH_ERROR_CODES)[keyof typeof AUTH_ERROR_CODES]
 
 /**
  * Login page query flag set by an OIDC sign-in whose username claim matched an
@@ -318,7 +257,6 @@ export const MAX_USER_THEMES = 50
 export const MAX_THEME_VARIANTS = 8
 
 const HEX_COLOR_RE = /^#[0-9a-f]{6}$/
-const THEME_VARIANT_ID_RE = /^[a-z0-9][a-z0-9:-]{0,79}$/
 const USER_THEME_ID_RE = /^custom-[0-9a-f]{8,32}$/
 const USER_THEME_VARIANT_ID_RE = /^[a-z0-9]{1,16}$/
 
@@ -328,7 +266,7 @@ const USER_THEME_VARIANT_ID_RE = /^[a-z0-9]{1,16}$/
 export const UPLOAD_MAX_BYTES = 1024 * 1024 * 1024
 export const UPLOAD_MAX_PIXELS = 256_000_000
 
-export const DEFAULT_UPLOAD_LIMITS: UploadLimits = {
+const DEFAULT_UPLOAD_LIMITS: UploadLimits = {
   screenshotMaxBytes: 50 * 1024 * 1024,
   screenshotMaxPixels: 64_000_000,
   avatarMaxBytes: 5 * 1024 * 1024,
@@ -341,9 +279,7 @@ export const UPLOAD_TTL_MAX_SEC = 24 * 60 * 60
 
 // --- Minimal schema objects ------------------------------------------------
 
-// The legacy package validated stored values with its own schema library.
-// These keep the same `safeParse` surface for the checks the web app performs,
-// without porting that library.
+// Validators with a `safeParse` surface, for stored and typed-in values.
 
 type SafeParseResult<T> =
   | { readonly success: true; readonly data: T }
@@ -374,10 +310,6 @@ function isNullableHexColor(value: unknown): value is string | null {
   )
 }
 
-function isThemeMode(value: unknown): value is ThemeMode {
-  return THEME_MODES.some((candidate) => candidate === value)
-}
-
 function parseThemeAccents(value: unknown): AccentColors | null {
   if (!isObjectRecord(value)) return null
   const { light, dark } = value
@@ -386,23 +318,6 @@ function parseThemeAccents(value: unknown): AccentColors | null {
 }
 
 export const ThemeAccentsSchema = schema(parseThemeAccents)
-
-function parseSyncedThemePreferences(value: unknown): ThemePreferences | null {
-  if (!isObjectRecord(value)) return null
-  const { mode, light, dark } = value
-  if (
-    !isThemeMode(mode) ||
-    typeof light !== "string" ||
-    !THEME_VARIANT_ID_RE.test(light) ||
-    typeof dark !== "string" ||
-    !THEME_VARIANT_ID_RE.test(dark)
-  ) {
-    return null
-  }
-  return { mode, light, dark }
-}
-
-export const SyncedThemePreferencesSchema = schema(parseSyncedThemePreferences)
 
 export const UserThemeIdSchema = regexSchema(USER_THEME_ID_RE)
 export const UserThemeVariantIdSchema = regexSchema(USER_THEME_VARIANT_ID_RE)

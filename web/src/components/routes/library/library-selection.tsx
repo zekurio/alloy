@@ -1,8 +1,8 @@
-import { t, tp } from "@alloy/i18n"
 import { Dynamic, type JSX } from "@solidjs/web"
 import { createMemo, createSignal, For, Show, type Accessor } from "solid-js"
 
 import type { ClipPrivacy } from "@/api/schema.gen"
+import { t, tp } from "@/i18n"
 import { PRIVACY_BY_VALUE } from "@/lib/clip-fields"
 import { type ClipRow, deleteClip, updateClip } from "@/lib/clip-queries"
 import { Button } from "@/ui/components/button"
@@ -69,8 +69,7 @@ export function useLibrarySelection(
   }
 
   useWindowEvent("keydown", (event) => {
-    // An open menu or dialog handles its own Escape (and prevents default);
-    // Base UI stopped that event before it reached the window.
+    // An open menu or dialog handles its own Escape (and prevents default).
     if (event.defaultPrevented) return
     if (event.key === "Escape" && (picking() || ids().size > 0)) clear()
   })
@@ -160,7 +159,7 @@ export function LibrarySelectionBar(props: {
   const count = () => props.selection.ids().size
 
   // The API has no bulk update or delete by id, so each clip is its own
-  // request, as the legacy client did.
+  // request.
   const setPrivacy = async (privacy: ClipPrivacy) => {
     setBusy(true)
     const ids = [...props.selection.ids()]

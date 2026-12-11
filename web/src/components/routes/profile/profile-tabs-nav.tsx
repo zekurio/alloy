@@ -1,8 +1,8 @@
-import { t } from "@alloy/i18n"
 import { useLocation } from "@solidjs/router"
 import { For, Show } from "solid-js"
 
 import type { ProfileCounts } from "@/api/schema.gen"
+import { t } from "@/i18n"
 import { userProfileHref } from "@/lib/app-paths"
 import { formatCount } from "@/lib/number-format"
 import { parseProfilePathname } from "@/lib/profile-path"

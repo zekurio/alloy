@@ -4,13 +4,13 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
+    "check:catalogs": "node scripts/check-catalogs.ts",
     "dev": "vite dev --port 5173 --strictPort",
     "gen:api": "node scripts/gen-api.ts",
     "preview": "vite preview --port 5173 --strictPort",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@alloy/i18n": "workspace:*",
     "@solidjs/router": "2.0.1",
     "@solidjs/web": "2.0.5",
     "@ui-sdk/core": "0.1.0-beta.24",

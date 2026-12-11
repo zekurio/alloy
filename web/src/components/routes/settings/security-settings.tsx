@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { query, revalidate } from "@solidjs/router"
 import { createMemo, createSignal, Errored, Loading, Show } from "solid-js"
 
@@ -14,6 +13,7 @@ import {
   type ApplyPasskeyWrite,
 } from "@/components/routes/settings/passkeys-card"
 import { RecoveryKeyCard } from "@/components/routes/settings/recovery-key-card"
+import { t } from "@/i18n"
 import { errorMessage } from "@/lib/error-message"
 import { publicConfig } from "@/lib/public-config"
 

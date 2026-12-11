@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { useNavigate } from "@solidjs/router"
 import type { JSX } from "@solidjs/web"
 import {
@@ -26,6 +25,7 @@ import { EmptyState } from "@/components/feedback/empty-state"
 import { useDeferredSearchQuery } from "@/components/search/app-search"
 import { useUploadQueue } from "@/components/upload/upload-flow-context"
 import type { QueueItem } from "@/components/upload/upload-queue-types"
+import { t } from "@/i18n"
 import {
   type ClipRow,
   createUserClipsList,

@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { useNavigate, type RouteProps } from "@solidjs/router"
 import type { JSX } from "@solidjs/web"
 import { createMemo, createSignal, Errored, Loading, Show } from "solid-js"
@@ -11,6 +10,7 @@ import { BlockedGate } from "@/components/routes/profile/blocked-gate"
 import { ProfileIdentity } from "@/components/routes/profile/profile-identity"
 import { ProfileIdentitySkeleton } from "@/components/routes/profile/profile-identity-skeleton"
 import { ProfileTabsNav } from "@/components/routes/profile/profile-tabs-nav"
+import { t } from "@/i18n"
 import { isHttpNotFound } from "@/lib/http-not-found"
 import {
   getUserProfile,
@@ -111,9 +111,8 @@ function ProfileLayoutBody(props: {
 }
 
 /**
- * Legacy's loader sent a failed first read to the route's not-found or error
- * state, each in a fresh `AppMain`; the wrapper puts back the top and side
- * padding this layout's `AppMain` drops.
+ * The profile's not-found or error state. The wrapper puts back the top and
+ * side padding this layout's `AppMain` drops.
  */
 function profileFailure(error: () => unknown, reset: () => void) {
   return (

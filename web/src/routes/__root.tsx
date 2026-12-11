@@ -5,7 +5,7 @@ import { OAuthErrorToast } from "@/components/auth/oauth-error-toast"
 import { ReactivateAccountPrompt } from "@/components/auth/reactivate-account-prompt"
 import { removeBootSplash } from "@/lib/boot-splash"
 import { ThemeAccountSync } from "@/lib/theme-account-sync"
-import { Toaster } from "@/ui/components/sonner"
+import { Toaster } from "@/ui/components/toaster"
 
 import { RouteBoundary } from "./route-boundary"
 import { RouteGuard } from "./route-guard"

@@ -1,9 +1,10 @@
-/* Enter/exit animation utilities: the part of tw-animate-css (1.4) the app
-   uses, under the same names and with the same variables, so class strings
-   such as `animate-in fade-in-0 zoom-in-95 animation-duration-200` work as
-   they did. `animate-in` / `animate-out` run the `enter` / `exit` keyframes,
-   which read the `--tw-enter-*` / `--tw-exit-*` values the other utilities
-   set. Tailwind's `duration-*`, `ease-*` and `delay-*` feed them too. */
+/* Enter animation utilities: the part of tw-animate-css (1.4) the app uses,
+   under the same names and with the same variables, for class strings such
+   as `animate-in fade-in-0 zoom-in-95 animation-duration-200`.
+   `animate-in` runs the `enter` keyframes, which read the
+   `--tw-enter-*` values the other utilities set. Tailwind's `duration-*`,
+   `ease-*` and `delay-*` feed it too. Nothing animates out: popups leave
+   on UI SDK's `data-ending-style` transitions. */
 
 @property --tw-animation-delay {
   syntax: "*";
@@ -54,31 +55,6 @@
   inherits: false;
   initial-value: 0;
 }
-@property --tw-exit-opacity {
-  syntax: "*";
-  inherits: false;
-  initial-value: 1;
-}
-@property --tw-exit-rotate {
-  syntax: "*";
-  inherits: false;
-  initial-value: 0;
-}
-@property --tw-exit-scale {
-  syntax: "*";
-  inherits: false;
-  initial-value: 1;
-}
-@property --tw-exit-translate-x {
-  syntax: "*";
-  inherits: false;
-  initial-value: 0;
-}
-@property --tw-exit-translate-y {
-  syntax: "*";
-  inherits: false;
-  initial-value: 0;
-}
 
 @theme inline {
   --animation-delay-0: 0s;
@@ -121,10 +97,6 @@
     var(--tw-ease, ease) var(--tw-animation-delay, 0s)
     var(--tw-animation-iteration-count, 1) var(--tw-animation-direction, normal)
     var(--tw-animation-fill-mode, none);
-  --animate-out: exit var(--tw-animation-duration, var(--tw-duration, 0.15s))
-    var(--tw-ease, ease) var(--tw-animation-delay, 0s)
-    var(--tw-animation-iteration-count, 1) var(--tw-animation-direction, normal)
-    var(--tw-animation-fill-mode, none);
 
   @keyframes enter {
     from {
@@ -142,26 +114,12 @@
         rotate(var(--tw-enter-rotate, 0));
     }
   }
-
-  @keyframes exit {
-    to {
-      opacity: var(--tw-exit-opacity, 1);
-      transform: translate3d(
-          var(--tw-exit-translate-x, 0),
-          var(--tw-exit-translate-y, 0),
-          0
-        )
-        scale3d(
-          var(--tw-exit-scale, 1),
-          var(--tw-exit-scale, 1),
-          var(--tw-exit-scale, 1)
-        )
-        rotate(var(--tw-exit-rotate, 0));
-    }
-  }
 }
 
-/* Animation timing without touching transitions; see lib/motion.ts. */
+/* Animation timing without touching transitions. Tailwind's `duration-*`
+   also sets `transition-duration`, and with no `transition-property` that
+   transitions every property, so a resize would ease an animated element's
+   size and position. */
 @utility animation-duration-* {
   --tw-animation-duration: calc(--value(number) * 1ms);
   --tw-animation-duration: --value(
@@ -197,26 +155,12 @@
   --tw-animation-fill-mode: --value(--animation-fill-mode-*, "initial", [*]);
 }
 
-@utility running {
-  animation-play-state: running;
-}
-@utility paused {
-  animation-play-state: paused;
-}
-
 @utility fade-in {
   --tw-enter-opacity: 0;
 }
 @utility fade-in-* {
   --tw-enter-opacity: calc(--value(number) / 100);
   --tw-enter-opacity: --value(--percentage-*, [*]);
-}
-@utility fade-out {
-  --tw-exit-opacity: 0;
-}
-@utility fade-out-* {
-  --tw-exit-opacity: calc(--value(number) / 100);
-  --tw-exit-opacity: --value(--percentage-*, [*]);
 }
 
 @utility zoom-in {
@@ -226,14 +170,6 @@
   --tw-enter-scale: calc(--value(number) * 1%);
   --tw-enter-scale: calc(--value(ratio));
   --tw-enter-scale: --value(--percentage-*, [*]);
-}
-@utility zoom-out {
-  --tw-exit-scale: 0;
-}
-@utility zoom-out-* {
-  --tw-exit-scale: calc(--value(number) * 1%);
-  --tw-exit-scale: calc(--value(ratio));
-  --tw-exit-scale: --value(--percentage-*, [*]);
 }
 
 @utility slide-in-from-top {
@@ -283,53 +219,4 @@
   );
   --tw-enter-translate-x: calc(--value(ratio) * 100%);
   --tw-enter-translate-x: --value(--translate-*, [percentage], [length]);
-}
-
-@utility slide-out-to-top {
-  --tw-exit-translate-y: -100%;
-}
-@utility slide-out-to-top-* {
-  --tw-exit-translate-y: calc(--value(integer) * var(--spacing) * -1);
-  --tw-exit-translate-y: calc(
-    --value(--percentage-*, --percentage-translate-*) * -100%
-  );
-  --tw-exit-translate-y: calc(--value(ratio) * -100%);
-  --tw-exit-translate-y: calc(
-    --value(--translate-*, [percentage], [length]) * -1
-  );
-}
-@utility slide-out-to-bottom {
-  --tw-exit-translate-y: 100%;
-}
-@utility slide-out-to-bottom-* {
-  --tw-exit-translate-y: calc(--value(integer) * var(--spacing));
-  --tw-exit-translate-y: calc(
-    --value(--percentage-*, --percentage-translate-*) * 100%
-  );
-  --tw-exit-translate-y: calc(--value(ratio) * 100%);
-  --tw-exit-translate-y: --value(--translate-*, [percentage], [length]);
-}
-@utility slide-out-to-left {
-  --tw-exit-translate-x: -100%;
-}
-@utility slide-out-to-left-* {
-  --tw-exit-translate-x: calc(--value(integer) * var(--spacing) * -1);
-  --tw-exit-translate-x: calc(
-    --value(--percentage-*, --percentage-translate-*) * -100%
-  );
-  --tw-exit-translate-x: calc(--value(ratio) * -100%);
-  --tw-exit-translate-x: calc(
-    --value(--translate-*, [percentage], [length]) * -1
-  );
-}
-@utility slide-out-to-right {
-  --tw-exit-translate-x: 100%;
-}
-@utility slide-out-to-right-* {
-  --tw-exit-translate-x: calc(--value(integer) * var(--spacing));
-  --tw-exit-translate-x: calc(
-    --value(--percentage-*, --percentage-translate-*) * 100%
-  );
-  --tw-exit-translate-x: calc(--value(ratio) * 100%);
-  --tw-exit-translate-x: --value(--translate-*, [percentage], [length]);
 }

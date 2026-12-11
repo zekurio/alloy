@@ -1,5 +1,4 @@
-import { t } from "@alloy/i18n"
-
+import { t } from "@/i18n"
 import { cn } from "@/ui/lib/utils"
 
 import { version as webVersion } from "../../../../../package.json"

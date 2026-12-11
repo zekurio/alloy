@@ -2,24 +2,16 @@ import { query, revalidate } from "@solidjs/router"
 
 /**
  * Direct access to the router's `query` cache, for the few places that write
- * a known value instead of refetching (the legacy `setQueryData`). Each
+ * a known value instead of refetching. Each
  * helper takes the `query` function and its arguments, so the value type is
  * the query's own:
  *
  *   setQueryValue(getClip, [clipId], row)
  *   cachedQueryValue(getClip, clipId) // Clip | undefined
  *
- * The legacy clip cache patchers are gone. Lists change in place through
- * `clipListEdits` (clip-queries.ts), which every mounted `createInfiniteList`
- * of clips listens to; a detail read is replaced with `setQueryValue`.
- *
- * | Legacy                                | New                                            |
- * | ------------------------------------- | ---------------------------------------------- |
- * | `patchClipInCaches(qc, id, patch)`    | `clipListEdits.emit({ id, patch })` (+ `setQueryValue(getClip, [id], row)` for the detail) |
- * | `removeClipFromCaches(qc, id)`        | `clipListEdits.emit({ id, remove: true })`     |
- * | `findClipInCaches(qc, id)`            | `cachedQueryValue(getClip, id)` (detail only)  |
- * | `invalidateClipCaches(qc)`            | `invalidateClipCaches()` (clip-queries.ts)     |
- * | `cancelClipCaches`, `snapshotClips`, `restoreClips` | gone: a failed optimistic write calls `invalidateClipCaches()` |
+ * Lists change in place through `clipListEdits` (clip-queries.ts), which
+ * every mounted `createInfiniteList` of clips listens to; a detail read is
+ * replaced with `setQueryValue`.
  */
 
 /** A router `query` function (`query(fn, name)`), as these helpers need it. */

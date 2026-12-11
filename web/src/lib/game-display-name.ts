@@ -1,5 +1,4 @@
-import { t } from "@alloy/i18n"
-
+import { t } from "@/i18n"
 import { UNCATEGORISED_GAME_ID } from "@/lib/contracts"
 
 export function gameDisplayName(game: { id: string; name: string }): string {

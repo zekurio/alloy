@@ -1,6 +1,6 @@
-import { t } from "@alloy/i18n"
 import { createEffect, createMemo, createSignal, merge, Show } from "solid-js"
 
+import { t } from "@/i18n"
 import { errorMessage } from "@/lib/error-message"
 import { readPlayerVolume, usePlayerVolume } from "@/lib/player-volume"
 import { useMediaQuery } from "@/ui/hooks/use-media-query"

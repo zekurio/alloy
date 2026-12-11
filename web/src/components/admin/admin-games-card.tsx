@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import {
   action,
   createMemo,
@@ -12,6 +11,7 @@ import {
 
 import { api } from "@/api/client"
 import { ListEmpty } from "@/components/feedback/empty-state"
+import { t } from "@/i18n"
 import { errorMessage } from "@/lib/error-message"
 import { Button } from "@/ui/components/button"
 import { Card } from "@/ui/components/card"

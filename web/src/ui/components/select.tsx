@@ -83,7 +83,7 @@ function SelectContent(
         "relative isolate z-50 flex max-h-(--available-height) w-(--anchor-width) min-w-36 origin-(--transform-origin) flex-col overflow-x-hidden overflow-y-auto rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10",
         POPUP_MOTION_CLASS_NAME,
         // Over the trigger, the list replaces it in place rather than growing
-        // out of it, as in the legacy select.
+        // out of it.
         "data-[align-trigger=true]:transition-none",
         props.class,
       )}

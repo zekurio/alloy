@@ -1,8 +1,8 @@
-import { t } from "@alloy/i18n"
 import { useNavigate } from "@solidjs/router"
 import { Show } from "solid-js"
 
 import { StorageQuotaCompact } from "@/components/storage-quota"
+import { t } from "@/i18n"
 import { userProfileHref } from "@/lib/app-paths"
 import { completeSignOutFlow, reportAuthFlowFailure } from "@/lib/auth-flow"
 import { useOpenSettings } from "@/lib/use-open-settings"
@@ -126,7 +126,3 @@ const sheetRowClass = cn(
   "hover:bg-surface-raised focus-visible:ring-2 focus-visible:ring-ring",
   "[&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-foreground-dim",
 )
-
-export function avatarTint(avatar: { bg: string; fg: string }) {
-  return { background: avatar.bg, color: avatar.fg }
-}

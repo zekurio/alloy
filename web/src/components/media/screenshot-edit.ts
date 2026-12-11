@@ -1,7 +1,6 @@
-import { t } from "@alloy/i18n"
-
 import { api } from "@/api/client"
 import type { UploadLimits } from "@/api/schema.gen"
+import { t } from "@/i18n"
 import { formatBytes } from "@/lib/storage-format"
 
 export type ScreenshotEdit = {

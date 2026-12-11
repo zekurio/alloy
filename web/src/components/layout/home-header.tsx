@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { useLocation } from "@solidjs/router"
 import type { JSX } from "@solidjs/web"
 import { createEffect, createSignal, onSettled, Show } from "solid-js"
@@ -6,6 +5,7 @@ import { createEffect, createSignal, onSettled, Show } from "solid-js"
 import { useAppSearchStore } from "@/components/search/app-search"
 import { SearchResultsPopover } from "@/components/search/search-results-popover"
 import { UploadCenter } from "@/components/upload/upload-center"
+import { t } from "@/i18n"
 import { AlloyLogo } from "@/ui/components/alloy-logo"
 import {
   AppHeader,

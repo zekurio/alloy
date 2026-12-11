@@ -1,7 +1,7 @@
-import { t, tp } from "@alloy/i18n"
 import { createSignal, Errored, latest, Loading, Show } from "solid-js"
 
 import { ListEmpty } from "@/components/feedback/empty-state"
+import { t, tp } from "@/i18n"
 import { publicConfig } from "@/lib/public-config"
 import { useDebouncedValue } from "@/lib/use-debounced-value"
 import { Button } from "@/ui/components/button"

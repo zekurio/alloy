@@ -1,8 +1,8 @@
-import { t } from "@alloy/i18n"
 import { createMemo, Show } from "solid-js"
 
 import type { ProfileViewer, UserProfile } from "@/api/schema.gen"
 import { ProfileActions } from "@/components/profile/profile-actions"
+import { t } from "@/i18n"
 import { PROFILE_PAGE_BANNER_HEIGHT_CLASS } from "@/lib/banner-layout"
 import { formatMonthYear } from "@/lib/date-format"
 import { userAvatar, UserBanner } from "@/lib/user-display"

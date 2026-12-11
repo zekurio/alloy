@@ -1,6 +1,6 @@
-import { t } from "@alloy/i18n"
 import { createSignal } from "solid-js"
 
+import { t } from "@/i18n"
 import { reannounceClip } from "@/lib/clip-queries"
 import { DropdownMenuItem } from "@/ui/components/dropdown-menu"
 import { MegaphoneIcon } from "@/ui/icons"

@@ -3,7 +3,7 @@ import { createMemo, createSignal, isPending, type Accessor } from "solid-js"
 import { useChannel, type Channel } from "./channel"
 
 /** One page of a v1 list: `{ items, nextCursor }` (api/README.md, "Lists"). */
-export interface Page<Item> {
+interface Page<Item> {
   items: Item[]
   nextCursor?: string | null
 }

@@ -1,7 +1,7 @@
-import { t } from "@alloy/i18n"
 import { Dynamic, type JSX } from "@solidjs/web"
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js"
 
+import { t } from "@/i18n"
 import { clientLogger } from "@/lib/client-log"
 import { Button } from "@/ui/components/button"
 import {
@@ -570,7 +570,7 @@ export function ScreenshotEditor(props: {
             value={[value().rotation]}
             disabled={unavailable()}
             size="touch"
-            onValueCommitted={() => history.commit()}
+            onValueCommit={() => history.commit()}
             onValueChange={(next: number | number[]) =>
               transform(
                 { rotation: Array.isArray(next) ? (next[0] ?? 0) : next },

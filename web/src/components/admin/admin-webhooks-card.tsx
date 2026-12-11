@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { revalidate } from "@solidjs/router"
 import type { JSX } from "@solidjs/web"
 import {
@@ -15,6 +14,7 @@ import {
 import { api } from "@/api/client"
 import { ListEmpty } from "@/components/feedback/empty-state"
 import { SettingsIntro } from "@/components/routes/settings/settings-panel"
+import { t } from "@/i18n"
 import { formatRelativeTime } from "@/lib/date-format"
 import { errorMessage } from "@/lib/error-message"
 import { useActionFeedback } from "@/lib/use-action-feedback"

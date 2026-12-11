@@ -12,7 +12,7 @@ import { refreshAfterWrite } from "@/lib/refresh-after-write"
 import type { SettingsSaveForm } from "./settings-save-context"
 
 /** The admin runtime config (`getAdminConfig`). */
-export const getAdminConfig = query(() => api.getAdminConfig(), "adminConfig")
+const getAdminConfig = query(() => api.getAdminConfig(), "adminConfig")
 
 interface ApplyOptions {
   /** The write changed what the public auth config exposes. */

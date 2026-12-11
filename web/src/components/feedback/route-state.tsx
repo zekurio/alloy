@@ -1,7 +1,7 @@
-import { t } from "@alloy/i18n"
 import { Dynamic, type JSX } from "@solidjs/web"
 import { Show } from "solid-js"
 
+import { t } from "@/i18n"
 import {
   canGoBackInBrowserHistory,
   goBackInBrowserHistory,

@@ -1,10 +1,10 @@
-import { t } from "@alloy/i18n"
 import { revalidate } from "@solidjs/router"
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js"
 
 import { api } from "@/api/client"
 import type { LinkedAccount, PublicAuthConfig } from "@/api/schema.gen"
 import { SettingsSubsection } from "@/components/routes/settings/settings-panel"
+import { t } from "@/i18n"
 import {
   isAuthAttemptCancellation,
   reportAuthFlowFailure,

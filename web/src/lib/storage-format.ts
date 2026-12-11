@@ -1,4 +1,4 @@
-import { getRuntimeLocale, localeToLanguageTag, t } from "@alloy/i18n"
+import { getRuntimeLocale, localeToLanguageTag, t } from "@/i18n"
 const BYTES_PER_GIB = 1024 * 1024 * 1024
 const STORAGE_WARNING_RATIO = 0.8
 const STORAGE_DANGER_RATIO = 0.95

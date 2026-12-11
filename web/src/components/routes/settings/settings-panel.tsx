@@ -30,8 +30,6 @@ export function SettingsSubsection(props: {
    * it, for a panel whose only section would repeat the panel's heading.
    */
   titleHidden?: boolean
-  /** Sidebar label; defaults to `title` when that is plain text. */
-  navLabel?: string
   description?: JSX.Element
   /** Optional button for the section, e.g. the one that adds to its list. */
   action?: JSX.Element
@@ -39,8 +37,7 @@ export function SettingsSubsection(props: {
 }) {
   const register = useRegisterSettingsSection(
     () => props.id,
-    () =>
-      props.navLabel ?? (typeof props.title === "string" ? props.title : null),
+    () => (typeof props.title === "string" ? props.title : null),
   )
   const description = children(() => props.description)
 

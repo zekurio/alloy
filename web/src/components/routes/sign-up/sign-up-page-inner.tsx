@@ -1,8 +1,8 @@
-import { t } from "@alloy/i18n"
 import { Show } from "solid-js"
 
 import type { PublicAuthConfig } from "@/api/schema.gen"
 import { OAuthSignIn } from "@/components/routes/login/oauth-sign-in"
+import { t } from "@/i18n"
 import { canOidcSignUp } from "@/lib/auth-access"
 import { useSignedOut } from "@/lib/auth-hooks"
 import { passkeysSupported } from "@/lib/passkey-support"

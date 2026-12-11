@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { createMemo } from "solid-js"
 
 import {
@@ -6,6 +5,7 @@ import {
   type FilterChipOption,
   type FilterChipRender,
 } from "@/components/clip/filter-chip-rail"
+import { t } from "@/i18n"
 import { GameIcon } from "@/ui/components/game-icon"
 
 const ALL_GAMES = "__all"

@@ -1,6 +1,6 @@
-import { t } from "@alloy/i18n"
 import { Show } from "solid-js"
 
+import { t } from "@/i18n"
 import { FeedbackButton } from "@/ui/components/feedback-button"
 import { PlusIcon, UploadIcon } from "@/ui/icons"
 

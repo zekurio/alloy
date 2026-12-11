@@ -1,4 +1,4 @@
-import { sanitizeTag } from "@/lib/clip-fields"
+import { sanitizeTag } from "@/lib/contracts"
 import { parseSearch } from "@/lib/route-search"
 import { getTagClipsPage, getTagSummary } from "@/lib/tag-queries"
 import { parseTagSearch, tagFilters, type TagSearch } from "@/lib/tag-search"

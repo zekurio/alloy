@@ -1,7 +1,7 @@
-import { t, tp } from "@alloy/i18n"
 import type { JSX } from "@solidjs/web"
 import { createSignal, Match, Show, Switch } from "solid-js"
 
+import { t, tp } from "@/i18n"
 import { gameHref, userProfileHref } from "@/lib/app-paths"
 import { gameDisplayName } from "@/lib/game-display-name"
 import { formatCount } from "@/lib/number-format"

@@ -13,8 +13,8 @@ Leave unrelated working-tree changes alone.
 - `server`: Go API server, media pipeline, storage, queues, and the SQL
   migrations it embeds (`server/migrations`).
 - `api`: `openapi.yaml`, the `/api/v1` contract, and its conventions.
-- `web`: SolidJS 2 web app (`@alloy/web`, Vite). `packages/i18n`:
-  English-keyed message catalogs.
+- `web`: SolidJS 2 web app (`@alloy/web`, Vite), with its English-keyed
+  message catalogs in `web/src/i18n`.
 - `machine-learning`: optional game classifier (dataset, training, and the
   `alloy-ml` service) behind game suggestions at upload.
 - `scripts`: release tooling. `tools/oxlint`: custom lint rules.

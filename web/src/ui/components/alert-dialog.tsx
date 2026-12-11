@@ -115,8 +115,8 @@ function AlertDialogDescription(
 }
 
 /**
- * The confirming answer. A plain button, as in the legacy design system: it
- * doesn't close the alert, so the caller closes it once the action is done.
+ * The confirming answer. A plain button: it doesn't close the alert, so the
+ * caller closes it once the action is done.
  */
 function AlertDialogAction(props: ComponentProps<typeof Button>) {
   return <Button data-slot="alert-dialog-action" {...props} />

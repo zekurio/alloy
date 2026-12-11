@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import type { JSX } from "@solidjs/web"
 import { createMemo, createSignal, For, Show } from "solid-js"
 
@@ -6,6 +5,7 @@ import { api } from "@/api/client"
 import type { Passkey } from "@/api/schema.gen"
 import { LimitedInput } from "@/components/form/limited-field"
 import { SettingsSubsection } from "@/components/routes/settings/settings-panel"
+import { t } from "@/i18n"
 import {
   isAuthAttemptCancellation,
   reportAuthFlowFailure,

@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { useNavigate } from "@solidjs/router"
 import { Show } from "solid-js"
 
@@ -8,6 +7,7 @@ import {
   type SortDropdownOption,
 } from "@/components/clip/sort-dropdown"
 import { GameFilterRail } from "@/components/routes/game-filter-rail"
+import { t } from "@/i18n"
 import { userProfileHref } from "@/lib/app-paths"
 import type { MediaFilter } from "@/lib/contracts"
 import {

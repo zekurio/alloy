@@ -137,9 +137,9 @@ function BackdropWall(props: { blurPx: number; darkenOpacity: number }) {
         <div
           class="login-backdrop-wall absolute top-1/2 left-1/2 flex h-[170%] w-[170%] flex-col justify-center gap-3"
           style={cssVariables({
-            // Fading the wall into the themed surface is equivalent in dark to
-            // the old full-strength wall plus scrim, and it gives the light
-            // theme one knob to cap the wall without touching admin config.
+            // Fading the wall into the themed surface reads in dark like a
+            // full-strength wall under a scrim, and it gives the light theme
+            // one knob to cap the wall without touching admin config.
             "--login-wall-opacity": 1 - props.darkenOpacity,
             transform: `translate(-50%, -50%) rotate(${SLOPE_DEGREES}deg)`,
             filter: props.blurPx > 0 ? `blur(${props.blurPx}px)` : undefined,

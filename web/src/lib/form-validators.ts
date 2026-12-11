@@ -1,5 +1,4 @@
-import { t } from "@alloy/i18n"
-
+import { t } from "@/i18n"
 import {
   DISPLAY_NAME_MAX_LENGTH,
   USERNAME_MAX_LENGTH,

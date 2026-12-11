@@ -1,10 +1,10 @@
-import { t } from "@alloy/i18n"
 import { Errored, For, Loading, Show } from "solid-js"
 
 import { ContentEmptyState } from "@/components/feedback/empty-state"
 import { GameCard } from "@/components/game/game-card"
 import { GamesGrid } from "@/components/routes/games/games-grid"
 import { LoadErrorState } from "@/components/routes/load-error"
+import { t } from "@/i18n"
 import { createProfileGamesList } from "@/lib/user-queries"
 import { Button } from "@/ui/components/button"
 import { LoadingState } from "@/ui/components/loading-state"

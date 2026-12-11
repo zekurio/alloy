@@ -4,9 +4,16 @@
 import { globSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 
-import { LOCALES, SUPPORTED_LOCALES } from "../src/locales"
+import { runnerImport } from "vite"
 
-const root = join(import.meta.dirname, "../../..")
+const root = join(import.meta.dirname, "../..")
+// The catalogs are app modules (extensionless imports), so Vite loads them.
+const { LOCALES, SUPPORTED_LOCALES } = (
+  await runnerImport<typeof import("../src/i18n/locales")>(
+    join(root, "web/src/i18n/locales.ts"),
+    { configFile: false },
+  )
+).module
 
 // A quoted string, or a template literal without placeholders.
 const STRING = String.raw`("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\x60(?:[^\x60\\$]|\\.)*\x60)`
@@ -59,7 +66,7 @@ for (const locale of SUPPORTED_LOCALES.filter((locale) => locale !== "en")) {
 
 if (missing) {
   process.stderr.write(
-    `${missing} translation(s) missing; add them to src/catalogs (see packages/i18n/README.md).\n`,
+    `${missing} translation(s) missing; add them to web/src/i18n/catalogs (see web/README.md).\n`,
   )
   process.exit(1)
 }

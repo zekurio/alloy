@@ -1,9 +1,9 @@
-import { t } from "@alloy/i18n"
 import type { JSX } from "@solidjs/web"
 import { createSignal, Show } from "solid-js"
 
 import type { PublicAuthConfig } from "@/api/schema.gen"
 import { SignInReactivationPrompt } from "@/components/auth/reactivate-account-prompt"
+import { t } from "@/i18n"
 import { canSignUp } from "@/lib/auth-access"
 import { useSignedOut } from "@/lib/auth-hooks"
 import { passkeysSupported } from "@/lib/passkey-support"

@@ -1,7 +1,7 @@
-import { t } from "@alloy/i18n"
 import type { JSX } from "@solidjs/web"
 import { For, Show } from "solid-js"
 
+import { t } from "@/i18n"
 import type { MediaFilter } from "@/lib/contracts"
 import {
   DropdownMenu,

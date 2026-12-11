@@ -1,9 +1,9 @@
-import { t } from "@alloy/i18n"
 import { revalidate } from "@solidjs/router"
 import { createSignal } from "solid-js"
 
 import { api, apiUrl } from "@/api/client"
 import { StorageQuota } from "@/components/storage-quota"
+import { t } from "@/i18n"
 import { startBrowserDownload } from "@/lib/browser-download"
 import { errorMessage } from "@/lib/error-message"
 import { Button } from "@/ui/components/button"

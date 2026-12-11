@@ -1,4 +1,3 @@
-import { getClientLocale, localeToLanguageTag, t } from "@alloy/i18n"
 import type { ComponentProps, JSX } from "@solidjs/web"
 import { createSignal, For, omit, onSettled, Show } from "solid-js"
 
@@ -6,6 +5,7 @@ import {
   mobileDrawerContentClass,
   MobileDrawerHandle,
 } from "@/components/app/mobile-drawer-surface"
+import { getClientLocale, localeToLanguageTag, t } from "@/i18n"
 import { Button } from "@/ui/components/button"
 import {
   Drawer,
@@ -193,8 +193,8 @@ export function VideoSettingsMenu(props: VideoSettingsMenuProps) {
                 <For each={rows()}>
                   {(row) => (
                     <DropdownMenuItem
-                      closeOnClick={false}
-                      onClick={() => setView(row.view)}
+                      closeOnSelect={false}
+                      onSelect={() => void setView(row.view)}
                     >
                       {row.icon()}
                       <span class="text-foreground min-w-0 truncate">
@@ -210,10 +210,10 @@ export function VideoSettingsMenu(props: VideoSettingsMenuProps) {
               {(current) => (
                 <>
                   <DropdownMenuItem
-                    closeOnClick={false}
+                    closeOnSelect={false}
                     aria-label={t("Back")}
                     class="text-foreground font-medium"
-                    onClick={() => setView("main")}
+                    onSelect={() => void setView("main")}
                   >
                     <ChevronLeftIcon />
                     {current().title}
@@ -225,7 +225,7 @@ export function VideoSettingsMenu(props: VideoSettingsMenuProps) {
                   >
                     <For each={current().choices}>
                       {(choice) => (
-                        <DropdownMenuRadioItem value={choice.id} closeOnClick>
+                        <DropdownMenuRadioItem value={choice.id} closeOnSelect>
                           {choice.label}
                           <Show when={choice.detail}>
                             <span class="text-foreground-dim ml-auto pl-3 text-xs">
@@ -253,9 +253,9 @@ export function VideoSettingsMenu(props: VideoSettingsMenuProps) {
             />
           )}
         />
-        {/* Outside fullscreen the sheet goes on the body, as the legacy
-            portal did, so a player inside the mobile viewer's forced dark
-            subtree doesn't hand the sheet that theme. */}
+        {/* Outside fullscreen the sheet goes on the body, so a player inside
+            the mobile viewer's forced dark subtree doesn't hand the sheet
+            that theme. */}
         <DrawerContent
           container={props.sheetContainer ?? document.body}
           class={mobileDrawerContentClass}

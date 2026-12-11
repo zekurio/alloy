@@ -1,7 +1,7 @@
-import { t } from "@alloy/i18n"
 import { createMemo, Errored, For, Loading, Repeat, Show } from "solid-js"
 
 import type { AdminSteamGridDBAsset } from "@/api/schema.gen"
+import { t } from "@/i18n"
 import { errorMessage } from "@/lib/error-message"
 import { Callout } from "@/ui/components/callout"
 import { FeedbackButton } from "@/ui/components/feedback-button"

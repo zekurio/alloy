@@ -1,15 +1,13 @@
-import { t } from "@alloy/i18n"
-
 import type {
   HardwareAcceleration,
   TranscodingCapabilities,
   TranscodingConfig,
   VideoCodec,
 } from "@/api/schema.gen"
+import { t } from "@/i18n"
 import { compareRenditions } from "@/lib/contracts"
 
-// The enum values in spec order (legacy `@alloy/api` constants), for the
-// codec and backend pickers.
+// The enum values in spec order, for the codec and backend pickers.
 export const TRANSCODE_VIDEO_CODECS = [
   "h264",
   "hevc",

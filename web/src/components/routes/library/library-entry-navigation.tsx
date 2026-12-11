@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { useNavigate } from "@solidjs/router"
 import {
   createEffect,
@@ -8,6 +7,7 @@ import {
   type Accessor,
 } from "solid-js"
 
+import { t } from "@/i18n"
 import {
   type ClipRow,
   createUserClipsList,
@@ -33,7 +33,7 @@ let leavingOnPurpose = false
 
 /**
  * Runs a navigation that skips the unsaved-edits prompt: Cancel, or leaving
- * after a delete (legacy `ignoreBlocker`).
+ * after a delete.
  */
 export function leaveEditorWithoutPrompt(go: () => void): void {
   leavingOnPurpose = true

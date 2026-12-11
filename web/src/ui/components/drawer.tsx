@@ -24,9 +24,7 @@ function DrawerRoot(props: ComponentProps<typeof DrawerPrimitive>) {
 }
 
 /**
- * Compose with another element through `render` (see `dialog.tsx`); the
- * legacy `asChild` prop has no Solid equivalent, since an element that
- * already exists can't take new props.
+ * Compose with another element through `render` (see `dialog.tsx`).
  */
 function DrawerTrigger(props: ComponentProps<typeof DrawerTriggerPrimitive>) {
   return <DrawerTriggerPrimitive {...props} />
@@ -37,9 +35,8 @@ function DrawerClose(props: ComponentProps<typeof DrawerClosePrimitive>) {
 }
 
 /**
- * The grab bar at the top of the sheet. Decorative, as in the legacy design
- * system: the whole sheet takes the swipe, so this isn't UI SDK's
- * snap-point `DrawerHandle` button.
+ * The grab bar at the top of the sheet. Decorative: the whole sheet takes
+ * the swipe, so this isn't UI SDK's snap-point `DrawerHandle` button.
  */
 function DrawerHandle(props: JSX.HTMLAttributes<HTMLDivElement>) {
   const rest = omit(props, "class")
@@ -75,8 +72,7 @@ function DrawerOverlay(
  * it is fullscreen, so the sheet shows above it.
  *
  * UI SDK places the sheet in its own full-screen viewport and slides it with
- * `translate`, so the legacy `fixed inset-x-0 bottom-0 mt-24` placement is
- * gone: a margin here would push the sheet off the bottom edge.
+ * `translate`: a margin here would push the sheet off the bottom edge.
  */
 function DrawerContent(
   props: Omit<ComponentProps<typeof DrawerContentPrimitive>, "class"> &

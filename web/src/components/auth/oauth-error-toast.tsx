@@ -1,7 +1,7 @@
-import { message, t } from "@alloy/i18n"
 import { useLocation } from "@solidjs/router"
 import { createEffect } from "solid-js"
 
+import { message, t } from "@/i18n"
 import { isAuthAttemptCancellation } from "@/lib/auth-flow"
 import { consumeCurrentQueryParam } from "@/lib/browser-url"
 import { toast } from "@/ui/lib/toast"

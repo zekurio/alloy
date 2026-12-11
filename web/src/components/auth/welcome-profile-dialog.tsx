@@ -1,10 +1,10 @@
-import { t } from "@alloy/i18n"
 import type { JSX } from "@solidjs/web"
 import { createMemo, Show } from "solid-js"
 
 import type { AuthUser } from "@/api/schema.gen"
 import { MediaEditOverlay } from "@/components/routes/settings/profile-media-controls"
 import { useProfileMedia } from "@/components/routes/settings/use-profile-media"
+import { t } from "@/i18n"
 import { PROFILE_BANNER_ASPECT_CLASS } from "@/lib/banner-layout"
 import { publicConfig } from "@/lib/public-config"
 import { currentUser } from "@/lib/session"

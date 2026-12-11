@@ -1,7 +1,6 @@
-import { t } from "@alloy/i18n"
-
 import { apiUrl } from "@/api/client"
 import type { QueueClip } from "@/api/schema.gen"
+import { t } from "@/i18n"
 import { stableHue } from "@/lib/contracts"
 import { formatBytes } from "@/lib/storage-format"
 
@@ -118,7 +117,7 @@ interface ServerRowHandlers {
   onThumbLoad?: () => void
 }
 
-// The widths the server resizes thumbnails to (legacy CLIP_THUMBNAIL_WIDTHS).
+// The widths the server resizes thumbnails to.
 const THUMBNAIL_WIDTHS = [320, 640, 1280] as const
 
 function queueThumbnailUrl(row: QueueClip): string | null {

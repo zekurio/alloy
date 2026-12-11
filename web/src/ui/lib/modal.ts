@@ -1,13 +1,4 @@
 /**
- * Alloy wants every modal backdrop to render, including one nested inside
- * another modal: a dialog, alert, or drawer opened above another modal dims
- * the layer beneath it — the OAuth provider dialog over Settings, a delete
- * alert over the clip viewer. Base UI hid nested backdrops unless forced;
- * wrappers that can choose pass this.
- */
-export const MODAL_OVERLAY_FORCE_RENDER = true
-
-/**
  * Dialog and drawer footers render outline and secondary buttons as quiet
  * text buttons, so the primary action is the only filled control.
  */

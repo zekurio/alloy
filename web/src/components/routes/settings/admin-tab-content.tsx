@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import type { JSX } from "@solidjs/web"
 import { Errored, Loading, Show } from "solid-js"
 import type { Component } from "solid-js"
@@ -11,6 +10,7 @@ import { AppearanceSettingsContent } from "@/components/routes/settings/admin-ap
 import { AuthSettingsContent } from "@/components/routes/settings/admin-auth-settings"
 import { useAdminConfigContext } from "@/components/routes/settings/admin-config-context"
 import { TranscodingSettingsContent } from "@/components/routes/settings/admin-transcoding-settings"
+import { t } from "@/i18n"
 import { errorMessage } from "@/lib/error-message"
 import { currentUser } from "@/lib/session"
 import { Callout } from "@/ui/components/callout"

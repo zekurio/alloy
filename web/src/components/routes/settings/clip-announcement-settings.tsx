@@ -1,7 +1,7 @@
-import { t } from "@alloy/i18n"
 import { createSignal, Show } from "solid-js"
 
 import { api } from "@/api/client"
+import { t } from "@/i18n"
 import { errorMessage } from "@/lib/error-message"
 import { currentUser, setCurrentUser } from "@/lib/session"
 import { SettingRow } from "@/ui/components/setting-row"

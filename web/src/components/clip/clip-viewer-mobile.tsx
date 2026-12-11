@@ -1,11 +1,10 @@
-import { t } from "@alloy/i18n"
 import { useNavigate } from "@solidjs/router"
 import type { JSX } from "@solidjs/web"
 import { createEffect, createSignal, onSettled, Show } from "solid-js"
 
 import { apiUrl } from "@/api/client"
-import { mobileOverlayCloseButtonClassName } from "@/components/app/mobile-close-button"
 import { DeleteClipDialog } from "@/components/routes/library/library-delete-dialog"
+import { t } from "@/i18n"
 import { gameHref } from "@/lib/app-paths"
 import {
   readSessionStorageItem,
@@ -299,7 +298,10 @@ function MobileClipViewerBody(props: MobileClipViewerBodyProps) {
           {/* ---- Close button ---- */}
           <DialogClose
             class={cn(
-              mobileOverlayCloseButtonClassName,
+              "inline-flex size-9 items-center justify-center rounded-full",
+              "text-white/85 transition-colors hover:text-white",
+              "focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:ring-offset-0 focus-visible:outline-none",
+              "[&_svg]:pointer-events-none [&_svg]:size-5 [&_svg]:shrink-0",
               "absolute top-[max(0.75rem,calc(env(safe-area-inset-top)+0.25rem))] right-[max(0.75rem,calc(env(safe-area-inset-right)+0.25rem))] z-30",
               isLandscape() && FADE_WITH_PLAYER_CHROME,
             )}

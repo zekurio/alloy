@@ -32,10 +32,9 @@ Every runtime dependency needs a reason. The whole list:
 | `solid-js`, `@solidjs/web`      | The framework and its DOM renderer.               |
 | `@solidjs/router`               | Routing, link handling, the `query` read cache.   |
 | `@ui-sdk/core`, `@ui-sdk/solid` | Behaviour and accessibility of interactive parts. |
-| `@alloy/i18n`                   | Message catalogs and `t()` (workspace, no deps).  |
 
-Icons, toasts' look, BlurHash decoding, class-name merging, forms and the
-API client are owned code in `src/`. Do not add a package for something a
+Icons, toasts' look, BlurHash decoding, class-name merging, forms, message
+catalogs and the API client are owned code in `src/`. Do not add a package for something a
 short module can do; if a new dependency seems necessary, say why in the PR.
 
 ## Layout
@@ -47,6 +46,7 @@ src/routes/           one module per route, lazy-loaded; layouts and seams
 src/components/       feature components, grouped by feature
 src/lib/              non-visual logic: queries, state, formatting
 src/api/              typed client; schema.gen.ts is generated
+src/i18n/             `t()`/`tp()`, the locale registry, message catalogs
 src/ui/components/    design-system components (styled UI SDK parts)
 src/ui/lib, hooks/    theme, class names, toasts, small DOM helpers
 src/ui/icons/         inline SVG icons
@@ -127,7 +127,7 @@ need `createRoot`.
 ## Components
 
 Interactive behaviour comes from UI SDK: dialogs, menus, popovers, selects,
-comboboxes, tabs, tooltips, sliders, switches, checkboxes, toasts. Its docs
+comboboxes, tabs, tooltips, sliders, switches, toasts. Its docs
 ship with the package: start at `node_modules/@ui-sdk/solid/docs/llms.txt`,
 then the page for the component (`docs/components/<name>.md`). Feature code
 does not import `@ui-sdk/solid` directly; it uses the styled wrappers in
@@ -260,8 +260,7 @@ membership or order changed (it resets to page one).
 
 **Polling and focus.** Nothing refetches when the tab regains focus; the
 `query` cache reuses a value while it is read and for a few seconds after.
-A view that must catch up on focus calls `useRevalidateOnFocus(() =>
-key)`. Poll while something is in progress with `usePolling` from
+Poll while something is in progress with `usePolling` from
 `@/lib/use-polling`; a revalidated query refetches quietly:
 
 ```ts
@@ -296,9 +295,38 @@ Errors show once a field was changed or left, or a submit was tried;
 
 ## Text
 
-All user-facing text goes through `t()` / `tp()` from `@alloy/i18n` with the
-English sentence as the key; see `packages/i18n/README.md`. The catalog
-check in `pnpm lint` covers `web/src`.
+All user-facing text goes through `t()` / `tp()` from `@/i18n` with the
+English sentence as the key; a message without a translation shows as its
+key. Use named placeholders instead of building sentences, and give both
+plural forms:
+
+```ts
+t("Hello {name}", { name })
+tp(count, "{count} game", "{count} games")
+const label = message("Resolution") // translated later: translate(locale, label)
+```
+
+Only `one` and `other` plurals exist, which covers English and German.
+
+- **Add a message**: write the literal English key, then add its
+  translation to each catalog in `src/i18n/catalogs/<language>/`. A key lives
+  in exactly one file per language, chosen by what the message describes:
+  `common` (reusable actions and labels), `account` (profiles, sign-in,
+  passkeys), `settings` (general settings, appearance, themes), `media`
+  (clips, uploads, editing, playback), `admin` (server configuration,
+  moderation, games, webhooks), `errors` (shared failure UI and
+  runtime/server errors). Entries are sorted by key; `mergeCatalogs` throws
+  on a key that two files define.
+- **The check**: `pnpm lint` runs `scripts/check-catalogs.ts`
+  (`pnpm --filter @alloy/web check:catalogs`). It collects the literal keys
+  passed to `t()`, `tp()`, `translate()` and `message()` in `src` and fails
+  if a non-English catalog lacks one. Keys built at runtime, such as server error messages,
+  are invisible to it, so check those by hand in each language.
+- **Add a language**: create `src/i18n/catalogs/<language>/` with the same
+  files as `de/` (each `satisfies TranslationCatalog`, combined in its
+  `index.ts`), and register it in `src/i18n/locales.ts` with its label and
+  formatting tag. The locale type, the language picker and detection derive
+  from that registry. The check then lists every missing entry.
 
 ## Lint rules worth knowing
 

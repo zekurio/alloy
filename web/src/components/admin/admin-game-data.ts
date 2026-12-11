@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { query, revalidate } from "@solidjs/router"
 import { createSignal } from "solid-js"
 
@@ -8,6 +7,7 @@ import type {
   AdminGameArtworkList,
   AdminGameAssetRole,
 } from "@/api/schema.gen"
+import { t } from "@/i18n"
 import { invalidateGameQueries } from "@/lib/game-queries"
 
 export type AdminGameRow = AdminGame
@@ -50,8 +50,8 @@ export const getAdminGameArtwork = query(
 )
 
 // Games created while the list is open, newest first. The list puts them at
-// the top, where the admin just added them, as the legacy cache insert did,
-// instead of letting the refetch file them away alphabetically.
+// the top, where the admin just added them, instead of letting the refetch
+// file them away alphabetically.
 const [createdGameIds, setCreatedGameIds] = createSignal<string[]>([])
 
 export function markAdminGameCreated(gameId: string): void {

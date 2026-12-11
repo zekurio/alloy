@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { createMemo, createSignal, Show } from "solid-js"
 
 import type {
@@ -9,6 +8,7 @@ import type {
 import { AuthPageFrame } from "@/components/auth/auth-page-frame"
 import { LoginForm } from "@/components/routes/login/login-page-inner"
 import { SignUpForm } from "@/components/routes/sign-up/sign-up-page-inner"
+import { t } from "@/i18n"
 import { canSignUp } from "@/lib/auth-access"
 import { Slider } from "@/ui/components/slider"
 import {

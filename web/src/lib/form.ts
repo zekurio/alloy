@@ -2,8 +2,7 @@ import { createMemo, createStore, flush, snapshot } from "solid-js"
 
 /**
  * A small form state helper: field values, touched/dirty state, sync and
- * async validators, submit state and the submit error. It covers what the
- * legacy screens used from TanStack Form.
+ * async validators, submit state and the submit error.
  *
  *   const form = createForm({
  *     defaultValues: { username: "" },
@@ -31,9 +30,9 @@ import { createMemo, createStore, flush, snapshot } from "solid-js"
  */
 
 /** Returns an error message, or undefined when the value is fine. */
-export type Validator<Value> = (value: Value) => string | undefined
+type Validator<Value> = (value: Value) => string | undefined
 
-export interface FieldValidators<Value> {
+interface FieldValidators<Value> {
   /** Runs on every change (and on submit). */
   onChange?: Validator<Value>
   /** Runs when the field is left (and on submit). */
@@ -47,7 +46,7 @@ export interface FieldValidators<Value> {
 }
 
 /** The names of a form's fields. */
-export type FieldName<Values> = keyof Values & string
+type FieldName<Values> = keyof Values & string
 
 export interface FormOptions<Values> {
   defaultValues: Values
@@ -90,7 +89,7 @@ interface FormState<Values> {
   submitError: unknown
 }
 
-export interface ResetOptions {
+interface ResetOptions {
   /** Keep the current defaults (dirty state compares with them). */
   keepDefaultValues?: boolean
 }

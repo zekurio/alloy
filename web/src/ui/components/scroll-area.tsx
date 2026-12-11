@@ -19,19 +19,10 @@ export function ScrollArea(
   props: Omit<ComponentProps<typeof ScrollAreaPrimitive>, "class"> & {
     class?: string
     viewportClass?: string
-    /** Legacy spelling of `viewportClass`. */
-    viewportClassName?: string
     viewportRef?: (element: HTMLDivElement) => void
   },
 ) {
-  const rest = omit(
-    props,
-    "class",
-    "viewportClass",
-    "viewportClassName",
-    "viewportRef",
-    "children",
-  )
+  const rest = omit(props, "class", "viewportClass", "viewportRef", "children")
   return (
     <ScrollAreaPrimitive
       type="hover"
@@ -42,7 +33,7 @@ export function ScrollArea(
         ref={(element: HTMLDivElement) => props.viewportRef?.(element)}
         class={cn(
           "focus-visible:ring-ring min-h-0 flex-1 outline-none focus-visible:ring-2 focus-visible:ring-inset",
-          props.viewportClass ?? props.viewportClassName,
+          props.viewportClass,
         )}
       >
         {props.children}

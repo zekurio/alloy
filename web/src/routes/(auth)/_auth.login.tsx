@@ -15,7 +15,7 @@ import { publicConfig } from "@/lib/public-config"
 import { searchFlag, useRouteSearch } from "@/lib/route-search"
 import { currentSession } from "@/lib/session"
 
-export interface LoginSearch {
+interface LoginSearch {
   /** Same-origin path to continue to after signing in. */
   redirect?: string
   /** A sign-in found the account disabled: offer reactivation. */
@@ -24,7 +24,7 @@ export interface LoginSearch {
   link?: true
 }
 
-export function parseLoginSearch(search: SearchParams): LoginSearch {
+function parseLoginSearch(search: SearchParams): LoginSearch {
   const result: LoginSearch = {}
   const target = sanitizeLoginRedirect(search.redirect)
   if (target) result.redirect = target

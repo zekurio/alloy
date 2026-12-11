@@ -1,7 +1,7 @@
-import { message, t } from "@alloy/i18n"
 import { createSignal } from "solid-js"
 
 import { isApiError } from "@/api/client"
+import { message, t } from "@/i18n"
 import { signInWithPasskey } from "@/lib/auth-client"
 import { toastAuthAttemptFailure } from "@/lib/auth-flow"
 import { AUTH_ERROR_CODES } from "@/lib/contracts"

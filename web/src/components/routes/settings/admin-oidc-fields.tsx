@@ -1,8 +1,8 @@
-import { t } from "@alloy/i18n"
 import type { ComponentProps, JSX } from "@solidjs/web"
 import { For, omit } from "solid-js"
 
 import type { OidcTokenAuthMethod } from "@/api/schema.gen"
+import { t } from "@/i18n"
 import { copyTextToClipboard } from "@/lib/clipboard"
 import {
   useActionFeedback,
@@ -182,7 +182,7 @@ function feedbackError(feedback: ActionFeedback): string | undefined {
   return feedback.state === "error" ? feedback.message : undefined
 }
 
-export function tokenAuthMethodLabel(method: OidcTokenAuthMethod) {
+function tokenAuthMethodLabel(method: OidcTokenAuthMethod) {
   if (method === "client_secret_basic") {
     return t("Client secret basic")
   }

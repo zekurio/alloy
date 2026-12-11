@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import type { JSX } from "@solidjs/web"
 import { createSignal, Show } from "solid-js"
 
@@ -15,6 +14,7 @@ import {
 } from "@/components/routes/settings/admin-config-context"
 import { SettingsSubsection } from "@/components/routes/settings/settings-panel"
 import { useSettingsSaveBar } from "@/components/routes/settings/settings-save-context"
+import { t } from "@/i18n"
 import { Button } from "@/ui/components/button"
 import { Callout } from "@/ui/components/callout"
 import { SettingRows } from "@/ui/components/setting-row"
@@ -28,9 +28,9 @@ import {
 } from "./admin-oidc-fields"
 
 /**
- * The redirect URI path identity providers register (legacy
- * `OIDC_CALLBACK_PATH`). The server keeps answering it unversioned, so it
- * must not change; `AdminConfig.authBaseURL` documents it.
+ * The redirect URI path identity providers register. The server keeps
+ * answering it unversioned, so it must not change;
+ * `AdminConfig.authBaseURL` documents it.
  */
 const OIDC_CALLBACK_PATH = "/api/auth/oauth2/callback/oidc"
 

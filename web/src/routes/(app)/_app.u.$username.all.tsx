@@ -1,7 +1,7 @@
-import { t } from "@alloy/i18n"
 import type { RouteProps } from "@solidjs/router"
 
 import { ProfileClipsSection } from "@/components/routes/profile/profile-clips-section"
+import { t } from "@/i18n"
 import { parseProfileClipSearch } from "@/lib/profile-all-search"
 import { useRouteSearch } from "@/lib/route-search"
 

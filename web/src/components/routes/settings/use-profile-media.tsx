@@ -1,9 +1,9 @@
-import { t } from "@alloy/i18n"
 import type { Accessor } from "solid-js"
 import { createMemo, createSignal } from "solid-js"
 
 import { api } from "@/api/client"
 import { ImageCropDialog } from "@/components/media/image-crop-dialog"
+import { t } from "@/i18n"
 import { errorMessage } from "@/lib/error-message"
 import { refreshAfterWrite } from "@/lib/refresh-after-write"
 import { retryRateLimited } from "@/lib/retry-rate-limited"

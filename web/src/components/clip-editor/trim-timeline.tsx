@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import {
   createEffect,
   createMemo,
@@ -13,6 +12,7 @@ import {
   WaveformCanvas,
   WaveformStatus,
 } from "@/components/media/waveform-canvas"
+import { t } from "@/i18n"
 import type { FilmstripFrame } from "@/lib/media-filmstrip"
 import { formatTrimMs } from "@/lib/media-time"
 import type { MediaWaveformState } from "@/lib/media-waveform"
@@ -103,7 +103,6 @@ export function TrimTimeline(props: {
   /** Live trim-handle updates in absolute source time (caller clamps). */
   onStartChange: (sourceMs: number) => void
   onEndChange: (sourceMs: number) => void
-  canTrim?: boolean
   class?: string
 }) {
   let viewport: HTMLDivElement | undefined
@@ -115,7 +114,6 @@ export function TrimTimeline(props: {
   const [view, setView] = createSignal<View>({ scale: 1, startMs: 0 })
   const [activeEdge, setActiveEdge] = createSignal<"start" | "end" | null>(null)
   const [gesturing, setGesturing] = createSignal(false)
-  const canTrim = () => props.canTrim ?? true
 
   const trackWidth = createMemo(() =>
     Math.max(0, size().width - HANDLE_WIDTH_PX * 2),
@@ -308,7 +306,7 @@ export function TrimTimeline(props: {
       e.target instanceof Element
         ? e.target.closest<HTMLElement>("[data-trim-handle]")
         : null
-    if (handleEl && canTrim()) {
+    if (handleEl) {
       const edge = handleEl.dataset.trimHandle === "start" ? "start" : "end"
       gesture = {
         kind: "handle",
@@ -400,7 +398,7 @@ export function TrimTimeline(props: {
   }
 
   const handleKeyDown = (edge: "start" | "end") => (e: KeyboardEvent) => {
-    if (!ready() || !canTrim()) return
+    if (!ready()) return
     const deltaMs = trimNudgeMs(e)
     if (deltaMs === null) return
     e.preventDefault()
@@ -544,7 +542,6 @@ export function TrimTimeline(props: {
               durationMs={props.durationMs}
               variant="timeline"
               active={activeEdge() === "start"}
-              disabled={!canTrim()}
               onKeyDown={handleKeyDown("start")}
             />
             <TrimHandle
@@ -553,7 +550,6 @@ export function TrimTimeline(props: {
               durationMs={props.durationMs}
               variant="timeline"
               active={activeEdge() === "end"}
-              disabled={!canTrim()}
               onKeyDown={handleKeyDown("end")}
             />
           </div>

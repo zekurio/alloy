@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import type { ComponentProps, JSX } from "@solidjs/web"
 import {
   Carousel as CarouselRoot,
@@ -20,6 +19,7 @@ import {
 } from "solid-js"
 import type { Accessor } from "solid-js"
 
+import { t } from "@/i18n"
 import { ChevronLeftIcon, ChevronRightIcon } from "@/ui/icons"
 import { buttonVariants } from "@/ui/lib/button-variants"
 import type { VariantProps } from "@/ui/lib/cva"
@@ -191,8 +191,8 @@ function controlProps(
           size: props.size ?? "icon-sm",
         }),
         "absolute top-1/2 -translate-y-1/2 touch-manipulation rounded-full",
-        // At its end the control is `aria-disabled` and stays focusable;
-        // it hides as the old `disabled` button did.
+        // At its end the control is `aria-disabled`, stays focusable, and
+        // hides.
         "data-disabled:pointer-events-none data-disabled:hidden",
         previous ? "left-2" : "right-2",
         !carousel.settled() && "!hidden",

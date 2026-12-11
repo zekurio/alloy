@@ -1,7 +1,7 @@
-import { t, tp } from "@alloy/i18n"
 import { createMemo, createSignal, For, Show } from "solid-js"
 
 import { formatUsage, quotaToneClasses } from "@/components/storage-quota"
+import { t, tp } from "@/i18n"
 import { errorMessage } from "@/lib/error-message"
 import { publicConfig } from "@/lib/public-config"
 import { storageUsagePercent, storageUsageTone } from "@/lib/storage-format"
@@ -123,7 +123,7 @@ function UserCard(props: {
             {name()}
           </span>
           <Show when={props.user.status === "disabled"}>
-            <Badge variant="danger" size="text" class="shrink-0">
+            <Badge variant="danger" class="shrink-0">
               {isBanned() ? t("Banned") : t("Disabled")}
             </Badge>
           </Show>

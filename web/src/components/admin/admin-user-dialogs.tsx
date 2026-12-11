@@ -1,6 +1,6 @@
-import { t } from "@alloy/i18n"
 import { createMemo, Show } from "solid-js"
 
+import { t } from "@/i18n"
 import { errorMessage } from "@/lib/error-message"
 import { createForm } from "@/lib/form"
 import { formatQuotaGiB, parseQuotaGiB } from "@/lib/storage-format"

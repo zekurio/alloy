@@ -14,16 +14,9 @@ import { createInfiniteList, type InfiniteList } from "./infinite-list"
 
 /**
  * The home and game feeds, the feed's game chips, and "more like this".
- *
- * | Legacy                                        | New                                          |
- * | --------------------------------------------- | -------------------------------------------- |
- * | `useFeedInfiniteQuery(f, s, { limit })`, `feedInfiniteQueryOptions(...)` | `createFeedList(() => ({ filter, sort, limit }))`; page read `getFeedPage(f, s, cursor, limit)` |
- * | `useFeedChipsQuery(media)`, `feedChipsQueryOptions(media)` | `getFeedChips(media)` (`games` is now `items`) |
- * | `recommendedClipsQueryOptions(clipId, viewerId)` | `getRecommendedClips(clipId, viewerId)`  |
- * | `feedKeys.all` / `lists()` / `chips()` (arrays) | `feedKeys.all` / `.page` / `.chips` (strings) |
  */
 
-/** Which clips a feed lists (legacy `FeedFilter` from contracts). */
+/** Which clips a feed lists. */
 export type FeedFilter = { media?: MediaFilter } & (
   | { kind: "all" }
   | { kind: "game"; gameId: string; authorId?: string }
@@ -33,7 +26,7 @@ export type ClipListSort = "top" | "recent"
 export type ClipFeedSort = ClipListSort | "recommended"
 
 /** `query` names of the feed family; `all` is the shared prefix. */
-export const feedKeys = {
+const feedKeys = {
   all: "feed/",
   page: "feed/page",
   chips: "feed/chips",

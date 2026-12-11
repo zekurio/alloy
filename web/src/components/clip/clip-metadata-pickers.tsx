@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import type { ComponentProps, JSX } from "@solidjs/web"
 import {
   createMemo,
@@ -13,7 +12,8 @@ import {
 import type { UserSummary } from "@/api/schema.gen"
 import { useSearchResults } from "@/components/game/game-combobox"
 import { useActiveOption } from "@/hooks/use-active-option"
-import { sanitizeTag } from "@/lib/clip-fields"
+import { t } from "@/i18n"
+import { sanitizeTag } from "@/lib/contracts"
 import { currentUser } from "@/lib/session"
 import { searchTags } from "@/lib/tag-queries"
 import { useDebouncedValue } from "@/lib/use-debounced-value"

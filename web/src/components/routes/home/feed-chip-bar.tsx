@@ -24,7 +24,7 @@ const NO_CHIPS: FeedChipList = { items: [] }
 
 export function FeedChipBar(props: FeedChipBarProps) {
   // Never suspends: until the chips load (or if they fail) the rail holds
-  // only "All games", as before.
+  // only "All games".
   const chips = createDeferred(
     async () => {
       try {

@@ -1,6 +1,6 @@
-import { t } from "@alloy/i18n"
 import { createSignal, type Accessor } from "solid-js"
 
+import { t } from "@/i18n"
 import { deleteClip, type ClipRow } from "@/lib/clip-queries"
 import { errorMessage } from "@/lib/error-message"
 

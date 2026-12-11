@@ -1,6 +1,6 @@
-import { t } from "@alloy/i18n"
 import type { JSX } from "@solidjs/web"
 
+import { t } from "@/i18n"
 import { Button } from "@/ui/components/button"
 import { FeedbackButton } from "@/ui/components/feedback-button"
 import {

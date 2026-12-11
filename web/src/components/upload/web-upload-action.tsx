@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { createSignal, onSettled } from "solid-js"
 
 import type { ClipPrivacy, GameRef, UserSummary } from "@/api/schema.gen"
@@ -7,6 +6,7 @@ import {
   type ScreenshotEdit,
 } from "@/components/media/screenshot-edit"
 import { loadLibraryEditorPage } from "@/components/routes/library/load-library-editor-page"
+import { t } from "@/i18n"
 import { absoluteClipHref } from "@/lib/app-paths"
 import { nullableClipDescription, parseTagString } from "@/lib/clip-fields"
 import { copyTextToClipboard } from "@/lib/clipboard"
@@ -273,7 +273,7 @@ async function copyUploadedClipLink(link: string) {
   return copyTextToClipboard(link, { action: "copy uploaded clip link" })
 }
 
-export async function prepareWebUploadPayload(
+async function prepareWebUploadPayload(
   selected: SelectedFile,
   metadata: WebUploadMetadata,
   signal: AbortSignal,

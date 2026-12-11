@@ -1,19 +1,18 @@
-import { t } from "@alloy/i18n"
 import type { JSX } from "@solidjs/web"
 import {
   createToaster,
   type ToastOptions as ToasterOptions,
 } from "@ui-sdk/solid/toast"
 
+import { t } from "@/i18n"
 import { isStringValue } from "@/lib/contracts"
 
 /**
- * The app's toast queue, shown by the `Toaster` in components/sonner.tsx.
- * Four seconds, as the sonner toasts this replaces lasted.
+ * The app's toast queue, shown by the `Toaster` in components/toaster.tsx.
  */
 export const appToaster = createToaster({ duration: 4000 })
 
-export interface ToastOptions {
+interface ToastOptions {
   /** Reuses a toast: one with this id that's still showing is updated. */
   id?: string
   description?: JSX.Element

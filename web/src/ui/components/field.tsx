@@ -1,21 +1,10 @@
-import { t } from "@alloy/i18n"
-import type { ComponentProps, JSX } from "@solidjs/web"
+import type { ComponentProps } from "@solidjs/web"
 import { children, createMemo, For, omit, Show } from "solid-js"
 
+import { t } from "@/i18n"
 import { messageFromUnknown } from "@/lib/contracts"
 import { Label } from "@/ui/components/label"
 import { cn } from "@/ui/lib/utils"
-
-function FieldStateMarker(props: { children: JSX.Element }) {
-  return (
-    <span
-      data-slot="field-state-marker"
-      class="bg-surface-raised text-2xs text-foreground-muted inline-flex items-center rounded-full px-1.5 py-0.5 font-medium tracking-[0.06em] uppercase"
-    >
-      {props.children}
-    </span>
-  )
-}
 
 function FieldRequiredMarker() {
   return (
@@ -32,29 +21,9 @@ function FieldRequiredMarker() {
   )
 }
 
-function FieldHeaderContent(props: {
-  children: JSX.Element
-  optional?: boolean
-  required?: boolean
-}) {
-  return (
-    <>
-      <span class="flex min-w-0 items-baseline gap-0.5">
-        <span class="min-w-0">{props.children}</span>
-        <Show when={props.required}>
-          <FieldRequiredMarker />
-        </Show>
-      </span>
-      <Show when={props.optional}>
-        <FieldStateMarker>{t("Optional")}</FieldStateMarker>
-      </Show>
-    </>
-  )
-}
-
 /**
  * Plain markup: label a control with `for`/`id` and mark the field invalid
- * with `data-invalid="true"`, as the legacy Field did.
+ * with `data-invalid="true"`.
  */
 function Field(props: ComponentProps<"div">) {
   const rest = omit(props, "class")
@@ -77,10 +46,9 @@ function Field(props: ComponentProps<"div">) {
 function FieldLabel(
   props: ComponentProps<typeof Label> & {
     required?: boolean
-    optional?: boolean
   },
 ) {
-  const rest = omit(props, "class", "children", "required", "optional")
+  const rest = omit(props, "class", "children", "required")
   return (
     <Label
       data-slot="field-label"
@@ -91,9 +59,12 @@ function FieldLabel(
       )}
       {...rest}
     >
-      <FieldHeaderContent required={props.required} optional={props.optional}>
-        {props.children}
-      </FieldHeaderContent>
+      <span class="flex min-w-0 items-baseline gap-0.5">
+        <span class="min-w-0">{props.children}</span>
+        <Show when={props.required}>
+          <FieldRequiredMarker />
+        </Show>
+      </span>
     </Label>
   )
 }

@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import {
   createDeferred,
   Errored,
@@ -12,6 +11,7 @@ import {
 import { ClipCardList } from "@/components/clip/clip-card-list"
 import { ContentEmptyState } from "@/components/feedback/empty-state"
 import { LoadErrorState } from "@/components/routes/load-error"
+import { t } from "@/i18n"
 import {
   createFeedList,
   feedFilterId,

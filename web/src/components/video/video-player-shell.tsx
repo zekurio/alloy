@@ -1,7 +1,7 @@
-import { t } from "@alloy/i18n"
 import type { JSX } from "@solidjs/web"
 import { Match, Switch } from "solid-js"
 
+import { t } from "@/i18n"
 import { Spinner } from "@/ui/components/spinner"
 import { CLIP_MEDIA_BACKGROUND_CLASS } from "@/ui/lib/media-frame"
 import { cn } from "@/ui/lib/utils"

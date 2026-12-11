@@ -1,11 +1,6 @@
 import type { ComponentProps, JSX } from "@solidjs/web"
 import { omit, Show } from "solid-js"
 
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/ui/components/tooltip"
 import { cn } from "@/ui/lib/utils"
 
 function AppSidebar(props: ComponentProps<"aside">) {
@@ -151,33 +146,12 @@ function AppSidebarSeparator(props: ComponentProps<"div">) {
   )
 }
 
-type AppSidebarItemTooltipProps = Omit<
-  ComponentProps<typeof TooltipContent>,
-  "children" | "side"
-> & {
-  label: JSX.Element
-  render: ComponentProps<typeof TooltipTrigger>["render"]
-}
-
-function AppSidebarItemTooltip(props: AppSidebarItemTooltipProps) {
-  const rest = omit(props, "label", "render")
-  return (
-    <Tooltip>
-      <TooltipTrigger render={props.render} />
-      <TooltipContent side="right" {...rest}>
-        {props.label}
-      </TooltipContent>
-    </Tooltip>
-  )
-}
-
 export {
   AppSidebar,
   AppSidebarGroup,
   AppSidebarItem,
   AppSidebarItemIcon,
   AppSidebarItemLabel,
-  AppSidebarItemTooltip,
   AppSidebarNav,
   AppSidebarSeparator,
 }

@@ -1,8 +1,8 @@
-import { message, t } from "@alloy/i18n"
 import { createSignal } from "solid-js"
 
 import type { PublicOidcConfig } from "@/api/schema.gen"
 import { OAuthButton } from "@/components/auth/oauth-button"
+import { message, t } from "@/i18n"
 import { startOAuthSignIn } from "@/lib/auth-client"
 import { authCallbackUrl, toastAuthAttemptFailure } from "@/lib/auth-flow"
 

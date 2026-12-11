@@ -1,4 +1,4 @@
-import { t } from "@alloy/i18n"
+import { t } from "@/i18n"
 
 /**
  * Explains a username the OIDC provider sets on every sign-in. The provider

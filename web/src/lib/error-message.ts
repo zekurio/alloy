@@ -1,13 +1,12 @@
-import { t } from "@alloy/i18n"
-
 import { isApiError, isNetworkError } from "@/api/client"
+import { t } from "@/i18n"
 
 /**
  * User-facing text for a failure, translated.
  *
  * - `ApiError`: the server's `message` is an English sentence that doubles as
  *   a catalog key, so `t()` localizes the known ones and passes the rest
- *   through unchanged (the same contract as the legacy client).
+ *   through unchanged.
  * - A request that never reached the server (`TypeError` from `fetch`): the
  *   catalog's "Failed to fetch" entry, which reads "the server is not
  *   reachable" in every locale, instead of the browser's own wording.

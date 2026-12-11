@@ -1,9 +1,9 @@
-import { tp } from "@alloy/i18n"
 import type { JSX } from "@solidjs/web"
 import { For, Show } from "solid-js"
 
 import { apiUrl } from "@/api/client"
 import type { Clip, GameListItem } from "@/api/schema.gen"
+import { tp } from "@/i18n"
 import { clipGameLabel } from "@/lib/clip-format"
 import { formatCount } from "@/lib/number-format"
 import type { UserListRow } from "@/lib/search-api"
@@ -75,8 +75,6 @@ function SearchMediaThumb(props: {
   blurHash?: string | null
   src?: string | null
   class?: string
-  viewportClassName?: string
-  imageClassName?: string
 }) {
   const image = useImageLoaded(() => props.src)
   const activeSrc = () =>
@@ -85,7 +83,7 @@ function SearchMediaThumb(props: {
   return (
     <div
       class={cn(
-        props.viewportClassName ?? CLIP_MEDIA_VIEWPORT_CLASS,
+        CLIP_MEDIA_VIEWPORT_CLASS,
         "shrink-0 rounded-sm bg-surface-sunken",
         props.class,
       )}
@@ -97,7 +95,7 @@ function SearchMediaThumb(props: {
             src={src()}
             alt=""
             loading="lazy"
-            class={props.imageClassName ?? CLIP_MEDIA_CLASS}
+            class={CLIP_MEDIA_CLASS}
             onError={image.markError}
           />
         )}

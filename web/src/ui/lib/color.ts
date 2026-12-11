@@ -140,7 +140,7 @@ export function rgbaToHsva({ r, g, b, a }: Rgba): Hsva {
   return { h: hue, s: max === 0 ? 0 : span / max, v: max, a }
 }
 
-export function hsvaToRgba({ h, s, v, a }: Hsva): Rgba {
+function hsvaToRgba({ h, s, v, a }: Hsva): Rgba {
   const chroma = v * s
   const secondary = chroma * (1 - Math.abs(((h / 60) % 2) - 1))
   const base = v - chroma

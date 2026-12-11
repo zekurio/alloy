@@ -358,7 +358,7 @@ function boxType(view: DataView, offset: number): string {
 }
 
 /** Server clips need the session cookie; blob previews take no credentials. */
-export function mediaRequestCredentials(mediaUrl: string): RequestCredentials {
+function mediaRequestCredentials(mediaUrl: string): RequestCredentials {
   const { protocol } = new URL(mediaUrl, window.location.href)
   return protocol === "http:" || protocol === "https:" ? "include" : "omit"
 }

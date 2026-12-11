@@ -1,9 +1,8 @@
-import { t } from "@alloy/i18n"
-
 import type {
   SaveMyThemeRequest as UserThemeInput,
   UserTheme,
 } from "@/api/schema.gen"
+import { t } from "@/i18n"
 import {
   isObjectRecord,
   isStringValue,

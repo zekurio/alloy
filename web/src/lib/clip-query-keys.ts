@@ -5,14 +5,6 @@
  *
  * Kept apart from `clip-queries.ts` so `user-queries.ts` can name the clip
  * family without an import cycle.
- *
- * | Legacy                         | New                                  |
- * | ------------------------------ | ------------------------------------ |
- * | `clipKeys.all` (array)         | `clipKeys.all` (`"clips/"`)          |
- * | `clipKeys.detail(id)`          | `getClip.keyFor(id)` (clip-queries)  |
- * | `clipKeys.details()`           | `clipKeys.detail`                    |
- * | `clipKeys.infinite()`/lists()  | `clipKeys.userClips`, `.profileMedia`|
- * | `clipKeys.queue()`             | gone: `uploadQueue()` in clip-queue-stream |
  */
 export const clipKeys = {
   all: "clips/",

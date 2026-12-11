@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import type { JSX } from "@solidjs/web"
 import { createMemo, createSignal, Match, Show, Switch } from "solid-js"
 
@@ -6,6 +5,7 @@ import { api } from "@/api/client"
 import type { SetupStatus } from "@/api/schema.gen"
 import { OAuthSignIn } from "@/components/routes/login/oauth-sign-in"
 import { PasskeySignUpForm } from "@/components/routes/sign-up/passkey-sign-up-form"
+import { t } from "@/i18n"
 import { errorMessage } from "@/lib/error-message"
 import { publicConfig } from "@/lib/public-config"
 import { AlloyLogo } from "@/ui/components/alloy-logo"

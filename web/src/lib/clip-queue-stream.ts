@@ -29,14 +29,6 @@ import { recheckSession } from "./session-recheck"
  *
  * Every queue change is also applied to mounted clip lists through
  * `clipListEdits`, and a finished encode refetches the clip caches.
- *
- * | Legacy                                       | New                                          |
- * | -------------------------------------------- | -------------------------------------------- |
- * | `useUploadQueueStream({ enabled })`          | `useUploadQueueStream()` (mount it where enabled) |
- * | `useUploadQueueQuery(...).data`              | `uploadQueue()`                              |
- * | `queryClient.getQueryData(clipKeys.queue())` | `uploadQueue()` / `uploadQueueLoaded()`      |
- * | `removeUploadQueueClip(rows, id)` (pure)     | `removeUploadQueueClip(id)` (updates the store) |
- * | `setQueryData(clipKeys.queue(), fn)`         | `updateUploadQueue(fn)`                      |
  */
 
 // Null until the first snapshot of the current connection's user arrives.

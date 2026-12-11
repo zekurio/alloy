@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import type { JSX } from "@solidjs/web"
 import { createMemo, Show, type Accessor } from "solid-js"
 
@@ -20,6 +19,7 @@ import {
   VideoPlayer,
   VolumeControl,
 } from "@/components/video/video-player"
+import { t } from "@/i18n"
 import { type ClipRow, setClipPoster } from "@/lib/clip-queries"
 import { canPlaySource } from "@/lib/media-capability"
 import { useMediaWaveform } from "@/lib/media-waveform"

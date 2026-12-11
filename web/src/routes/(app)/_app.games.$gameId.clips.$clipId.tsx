@@ -8,7 +8,7 @@ import { getClipForPermalink } from "@/lib/clip-navigation"
  * `/games/:gameId/clips/:clipId`: a clip's permalink, a modal over its game's
  * page. A clip the viewer can't see, or one that no longer exists, redirects
  * to the game page with a toast (`getClipForPermalink`) before the modal
- * opens, as the legacy loader did.
+ * opens.
  */
 export default function ClipModalRoute(
   props: RouteProps<"/games/:gameId/clips/:clipId">,

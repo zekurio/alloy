@@ -1,9 +1,9 @@
-import { t } from "@alloy/i18n"
 import { createMemo, Errored, For, Loading, Show } from "solid-js"
 
 import { ContentEmptyState } from "@/components/feedback/empty-state"
 import { GameCard } from "@/components/game/game-card"
 import { LoadErrorState } from "@/components/routes/load-error"
+import { t } from "@/i18n"
 import { getGamesList } from "@/lib/game-queries"
 import { LoadingState } from "@/ui/components/loading-state"
 

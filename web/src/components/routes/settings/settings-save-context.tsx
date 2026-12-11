@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import type { JSX } from "@solidjs/web"
 import type { Accessor } from "solid-js"
 import {
@@ -11,6 +10,7 @@ import {
   useContext,
 } from "solid-js"
 
+import { t } from "@/i18n"
 import { errorMessage } from "@/lib/error-message"
 
 /**
@@ -43,7 +43,7 @@ export interface SettingsSaveForm {
   isSubmitting?: () => boolean
 }
 
-export type SettingsSaveFeedback =
+type SettingsSaveFeedback =
   | { state: "idle" | "pending" | "success" }
   | { state: "error"; message: string }
 
@@ -162,21 +162,6 @@ function createSettingsSaveStore(): SettingsSaveStore {
     },
     dispose: clearResetTimer,
   }
-}
-
-/** Any registered form has unsaved edits. */
-export function selectSettingsDirty(state: SettingsSaveState): boolean {
-  return state.dirty()
-}
-
-/** Any registered form is saving. */
-export function selectSettingsSaving(state: SettingsSaveState): boolean {
-  return state.saving()
-}
-
-/** Every dirty registered form can currently be saved. */
-export function selectSettingsValid(state: SettingsSaveState): boolean {
-  return state.valid()
 }
 
 const SettingsSaveStoreContext = createContext<SettingsSaveStore>()

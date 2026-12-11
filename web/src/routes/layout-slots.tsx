@@ -30,9 +30,7 @@ import { animateWithMotionTokens } from "@/ui/lib/motion"
 /**
  * Context providers around the `(app)` layout: `AppSearchProvider`
  * (components/search/app-search) and `UploadFlowProvider`
- * (components/upload/upload-flow-controls). Legacy wraps the shell in both
- * and the dialogs in the search provider only; wrapping everything in both
- * is fine.
+ * (components/upload/upload-flow-controls).
  */
 export function AppProviders(props: { children: JSX.Element }) {
   return (
@@ -70,9 +68,7 @@ export function AppShellExtras(props: { session: boolean }) {
 }
 
 /**
- * Whether the upload editor covers the page: legacy
- * `useWebUploadActionContext().selected !== null`
- * (components/upload/upload-flow-context). Called inside `AppProviders`.
+ * Whether the upload editor covers the page. Called inside `AppProviders`.
  */
 export function useUploadEditorOpen(): Accessor<boolean> {
   const uploadAction = useWebUploadActionContext()
@@ -80,11 +76,10 @@ export function useUploadEditorOpen(): Accessor<boolean> {
 }
 
 /**
- * Hosts the page under the upload editor. Legacy renders
- * `<LibraryEditorPage uploadAction={...} />` (lazy) before the page while an
- * upload is selected, keeps the page mounted but hidden under it (so it
- * keeps its scroll position and state), and fades the page back in when the
- * editor closes (`animateWithMotionTokens` on the shell's main region).
+ * Hosts the page under the upload editor: renders the (lazy) editor before
+ * the page while an upload is selected, keeps the page mounted but hidden
+ * under it (so it keeps its scroll position and state), and fades the page
+ * back in when the editor closes.
  */
 export function UploadEditorHost(props: { children: JSX.Element }) {
   const uploadAction = useWebUploadActionContext()

@@ -32,13 +32,12 @@ stdenvNoCC.mkDerivation {
         ../tsconfig.base.json
         ../public
         ../web
-        ../packages/i18n
       ]
     );
   };
 
-  # Only the web app and its workspace dependencies.
-  pnpmWorkspaces = [ "@alloy/web..." ];
+  # Only the web app, not the root's lint and format tools.
+  pnpmWorkspaces = [ "@alloy/web" ];
 
   nativeBuildInputs = [
     nodejs_24

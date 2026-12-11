@@ -1,7 +1,7 @@
-import { t } from "@alloy/i18n"
 import type { JSX } from "@solidjs/web"
 import { createSignal } from "solid-js"
 
+import { t } from "@/i18n"
 import { Button } from "@/ui/components/button"
 import { Slider } from "@/ui/components/slider"
 import { MinusIcon, PlusIcon } from "@/ui/icons"

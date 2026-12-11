@@ -11,8 +11,6 @@ import type { ComponentProps, JSX } from "@solidjs/web"
  *   <DialogTrigger
  *     render={(props) => <Button {...props} variant="ghost" size="icon" />}
  *   />
- *
- * Legacy `render={<Button ... />}` and `asChild` become this form.
  */
 import {
   Dialog as DialogPrimitive,
@@ -24,7 +22,7 @@ import {
   DialogTrigger as DialogTriggerPrimitive,
 } from "@ui-sdk/solid/dialog"
 import type { DialogContentState } from "@ui-sdk/solid/dialog"
-import { createContext, omit, Show, useContext } from "solid-js"
+import { createContext, omit, useContext } from "solid-js"
 
 import {
   MODAL_FOOTER_BUTTON_CLASS_NAME,
@@ -101,28 +99,16 @@ type DialogContentProps = Omit<
   "class"
 > &
   ClassProp & {
-    showOverlay?: boolean
     disableZoom?: boolean
-    centered?: boolean
     variant?: "default" | "secondary"
   }
 
 function DialogContent(props: DialogContentProps) {
-  const rest = omit(
-    props,
-    "class",
-    "showOverlay",
-    "disableZoom",
-    "centered",
-    "variant",
-    "children",
-  )
+  const rest = omit(props, "class", "disableZoom", "variant", "children")
   const variant = (): DialogVariant => props.variant ?? "default"
   return (
     <>
-      <Show when={props.showOverlay ?? true}>
-        <DialogOverlay />
-      </Show>
+      <DialogOverlay />
       <DialogContentPrimitive
         data-variant={variant()}
         class={cn(
@@ -130,8 +116,7 @@ function DialogContent(props: DialogContentProps) {
           "data-[variant=secondary]:rounded-xl data-[variant=secondary]:border-border/80 data-[variant=secondary]:shadow-[0_28px_90px_-38px_rgba(0,0,0,0.82)]",
           DIALOG_MOTION_CLASS_NAME,
           "outline-none",
-          (props.centered ?? true) &&
-            "top-1/2 left-1/2 w-full max-w-[440px] -translate-x-1/2 -translate-y-1/2",
+          "top-1/2 left-1/2 w-full max-w-[440px] -translate-x-1/2 -translate-y-1/2",
           props.disableZoom
             ? "transition-opacity data-starting-style:opacity-0 data-ending-style:opacity-0"
             : "transition-[opacity,scale] data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0",
@@ -251,11 +236,9 @@ export {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogOverlay,
   DialogTitle,
   DialogTrigger,
   DialogViewportContent,
   DIALOG_MOTION_CLASS_NAME,
   DIALOG_OVERLAY_CLASS_NAME,
 }
-export type { DialogContentProps }

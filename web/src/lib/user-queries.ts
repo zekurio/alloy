@@ -19,18 +19,6 @@ import { createInfiniteList, type InfiniteList } from "./infinite-list"
 /**
  * Reads about users: profiles, the viewer's relation to them, their games,
  * user search, and the signed-in user's storage usage.
- *
- * | Legacy                                   | New                                         |
- * | ---------------------------------------- | ------------------------------------------- |
- * | `useUserProfileQuery(h)`, `userProfileQueryOptions(h)` | `getUserProfile(h)`           |
- * | `useUserProfileViewerQuery(h)`, `userProfileViewerQueryOptions(h)` | `getUserProfileViewer(h)` (v1 `getUserRelationship`) |
- * | `setProfileViewerInCache(qc, h, viewer)` | `setProfileViewerInCache(h, viewer)`        |
- * | `profileGamesQueryOptions(h)` (offset)   | `getProfileGamesPage(h, cursor)`, `createProfileGamesList(() => h)` |
- * | `useUserSearchQuery(q)`                  | `searchUsers(q)`                            |
- * | `invalidateStorageUsage(qc)`             | `invalidateStorageUsage()`                  |
- * | `invalidateProfileIdentityCaches(qc)`    | `invalidateProfileIdentityCaches()`         |
- * | `userKeys.storage()` (array)             | `userKeys.storage` (string; or `getStorageUsage.key`) |
- * | storage-quota's inline storage query     | `getStorageUsage()`                         |
  */
 
 /** `query` names of the user family; `all` is the shared prefix. */
@@ -100,7 +88,7 @@ export function setProfileViewerInCache(
 }
 
 /** One page of the games a user has clipped, newest clip first. */
-export const getProfileGamesPage = query(
+const getProfileGamesPage = query(
   (username: string, cursor: string | null): Promise<ProfileGamePage> =>
     api.listUserGames({
       path: { username },

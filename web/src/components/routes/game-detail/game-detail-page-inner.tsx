@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { useNavigate } from "@solidjs/router"
 import { createMemo, Loading, Show } from "solid-js"
 
@@ -10,6 +9,7 @@ import {
 import { MediaFilterControl } from "@/components/clip/media-filter-control"
 import { SortDropdown } from "@/components/clip/sort-dropdown"
 import { FeedSection } from "@/components/routes/home/feed-section"
+import { t } from "@/i18n"
 import { CLIP_SORT_OPTIONS } from "@/lib/clip-sort"
 import { feedFilterId } from "@/lib/feed-queries"
 import { getGame, getGameCreators } from "@/lib/game-queries"
@@ -39,7 +39,7 @@ type GameDetailPageInnerProps = {
 /**
  * The game's creators, or null when they could not be loaded: the rail and
  * the toolbar treat a failure like "not known yet" instead of failing the
- * page, as the legacy page did.
+ * page.
  */
 function readCreators(slug: string, media: MediaFilter) {
   return getGameCreators(slug, media).catch(() => null)
@@ -116,7 +116,7 @@ export function GameDetailPageInner(props: GameDetailPageInnerProps) {
       <div class="flex w-full flex-col">
         <GameHeader game={game()} />
         <div class="flex flex-col px-[var(--app-content-padding)]">
-          {/* Until the creators arrive the toolbar shows, as before. */}
+          {/* Until the creators arrive the toolbar shows. */}
           <Loading fallback={toolbar()}>
             <Show when={showToolbar()}>{toolbar()}</Show>
           </Loading>

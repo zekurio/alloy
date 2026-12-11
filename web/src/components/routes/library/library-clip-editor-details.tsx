@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { useNavigate } from "@solidjs/router"
 import { Dynamic } from "@solidjs/web"
 import { createSignal, Show, type Accessor } from "solid-js"
@@ -9,6 +8,7 @@ import {
   useClipMetadataDraft,
 } from "@/components/clip-editor/use-clip-metadata-draft"
 import { ClipMetadataEditor } from "@/components/clip/clip-metadata-editor"
+import { t } from "@/i18n"
 import { absoluteClipHref } from "@/lib/app-paths"
 import { type ClipRow, updateClip } from "@/lib/clip-queries"
 import { copyTextToClipboard } from "@/lib/clipboard"

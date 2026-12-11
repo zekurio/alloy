@@ -1,4 +1,3 @@
-import { t, tp } from "@alloy/i18n"
 import { createMemo, Errored, Loading, Match, Show, Switch } from "solid-js"
 
 import type { GameListItem } from "@/api/schema.gen"
@@ -10,7 +9,8 @@ import {
 import { EmptyState } from "@/components/feedback/empty-state"
 import { GameFilterRail } from "@/components/routes/game-filter-rail"
 import { LoadErrorState } from "@/components/routes/load-error"
-import { sanitizeTag } from "@/lib/clip-fields"
+import { t, tp } from "@/i18n"
+import { sanitizeTag } from "@/lib/contracts"
 import { formatCount } from "@/lib/number-format"
 import { useRouteSearch } from "@/lib/route-search"
 import { currentUser } from "@/lib/session"

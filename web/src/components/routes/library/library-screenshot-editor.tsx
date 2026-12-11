@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { createSignal, type Accessor } from "solid-js"
 
 import { apiUrl } from "@/api/client"
@@ -8,6 +7,7 @@ import {
   type ScreenshotEdit,
 } from "@/components/media/screenshot-edit"
 import { ScreenshotEditor } from "@/components/media/screenshot-editor"
+import { t } from "@/i18n"
 import { type ClipRow, updateClipImage } from "@/lib/clip-queries"
 import { errorMessage } from "@/lib/error-message"
 

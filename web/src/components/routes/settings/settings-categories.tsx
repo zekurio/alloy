@@ -1,12 +1,3 @@
-import {
-  getClientLocale,
-  LOCALE_LABELS,
-  normalizeLocale,
-  setClientLocale,
-  SUPPORTED_LOCALES,
-  t,
-  type Locale,
-} from "@alloy/i18n"
 import type { Accessor, Component } from "solid-js"
 import { createMemo, createSignal, For, lazy, Show } from "solid-js"
 
@@ -30,6 +21,15 @@ import {
   type SettingsSearchCategory,
 } from "@/components/routes/settings/settings-search"
 import { ThemeSettings } from "@/components/routes/settings/theme-settings"
+import {
+  getClientLocale,
+  LOCALE_LABELS,
+  normalizeLocale,
+  setClientLocale,
+  SUPPORTED_LOCALES,
+  t,
+  type Locale,
+} from "@/i18n"
 import { isAdmin } from "@/lib/auth-access"
 import { publicConfig } from "@/lib/public-config"
 import { currentUser } from "@/lib/session"

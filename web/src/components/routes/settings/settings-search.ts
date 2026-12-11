@@ -1,4 +1,4 @@
-import { getRuntimeLocale, message, translate, type Locale } from "@alloy/i18n"
+import { getRuntimeLocale, message, translate, type Locale } from "@/i18n"
 
 export type SettingsGroup = "account" | "admin"
 

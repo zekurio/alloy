@@ -1,7 +1,6 @@
 import type { ComponentProps } from "@solidjs/web"
 import {
   Menu,
-  MenuCheckboxItem,
   MenuContent,
   MenuItem,
   MenuItemIndicator,
@@ -10,7 +9,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@ui-sdk/solid/menu"
-import { createUniqueId, omit } from "solid-js"
+import { omit } from "solid-js"
 
 import {
   POPUP_MOTION_CLASS_NAME,
@@ -73,47 +72,22 @@ function DropdownMenuContent(
   )
 }
 
-/** Legacy (Base UI) names for selecting an item, kept for call sites. */
-type LegacyItemHandlers = {
-  /** Runs when the item is chosen, by pointer or keyboard. */
-  onClick?: (event: Event) => void
-  /** Whether choosing the item closes the menu. */
-  closeOnClick?: boolean
-}
-
+/** `onSelect` runs when the item is chosen, by pointer or keyboard. */
 function DropdownMenuItem(
   props: Omit<ComponentProps<typeof MenuItem>, "class" | "onClick"> &
-    ClassProp &
-    LegacyItemHandlers & {
-      inset?: boolean
+    ClassProp & {
       variant?: "default" | "destructive"
     },
 ) {
-  const rest = omit(
-    props,
-    "class",
-    "inset",
-    "variant",
-    "onClick",
-    "closeOnClick",
-    "closeOnSelect",
-    "onSelect",
-  )
+  const rest = omit(props, "class", "variant")
   return (
     <MenuItem
-      data-inset={props.inset || undefined}
       data-variant={props.variant ?? "default"}
       destructive={props.variant === "destructive"}
-      closeOnSelect={props.closeOnSelect ?? props.closeOnClick}
-      onSelect={(event) => {
-        props.onClick?.(event)
-        return props.onSelect?.(event)
-      }}
       class={cn(
         "group/dropdown-menu-item relative flex h-8 items-center gap-2.5 rounded-md px-3",
         "cursor-default text-sm leading-4 text-foreground-muted outline-none select-none",
         "data-highlighted:bg-foreground/6 data-highlighted:text-foreground",
-        "data-inset:pl-6",
         "data-disabled:pointer-events-none data-disabled:opacity-50",
         "data-[variant=destructive]:text-danger",
         "data-[variant=destructive]:data-highlighted:bg-danger-soft data-[variant=destructive]:data-highlighted:text-danger",
@@ -130,7 +104,6 @@ function DropdownMenuItem(
 const CHECK_ITEM_CLASS_NAME = cn(
   "relative flex h-8 cursor-default items-center gap-2.5 rounded-md pr-8 pl-3 text-sm leading-4 text-foreground-muted outline-none select-none",
   "data-highlighted:bg-foreground/6 data-highlighted:text-foreground",
-  "data-inset:pl-6",
   "data-disabled:pointer-events-none data-disabled:opacity-50",
   "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   "max-md:h-10 max-md:[&_svg:not([class*='size-'])]:size-[18px]",
@@ -149,60 +122,16 @@ function ItemCheck() {
   )
 }
 
-function DropdownMenuCheckboxItem(
-  props: Omit<
-    ComponentProps<typeof MenuCheckboxItem>,
-    "class" | "value" | "closeOnSelect"
-  > &
-    ClassProp & {
-      /** Identifies the item in the menu's `onCheckedChange`. */
-      value?: string
-      inset?: boolean
-      closeOnClick?: boolean
-    },
-) {
-  const fallbackValue = createUniqueId()
-  const rest = omit(
-    props,
-    "class",
-    "children",
-    "inset",
-    "value",
-    "closeOnClick",
-  )
-  return (
-    <MenuCheckboxItem
-      value={props.value ?? fallbackValue}
-      closeOnSelect={props.closeOnClick}
-      data-inset={props.inset || undefined}
-      class={cn(CHECK_ITEM_CLASS_NAME, props.class)}
-      {...rest}
-    >
-      <ItemCheck />
-      {props.children}
-    </MenuCheckboxItem>
-  )
-}
-
 function DropdownMenuRadioGroup(props: ComponentProps<typeof MenuRadioGroup>) {
   return <MenuRadioGroup {...props} />
 }
 
 function DropdownMenuRadioItem(
-  props: Omit<ComponentProps<typeof MenuRadioItem>, "class" | "closeOnSelect"> &
-    ClassProp & {
-      inset?: boolean
-      closeOnClick?: boolean
-    },
+  props: Omit<ComponentProps<typeof MenuRadioItem>, "class"> & ClassProp,
 ) {
-  const rest = omit(props, "class", "children", "inset", "closeOnClick")
+  const rest = omit(props, "class", "children")
   return (
-    <MenuRadioItem
-      closeOnSelect={props.closeOnClick}
-      data-inset={props.inset || undefined}
-      class={cn(CHECK_ITEM_CLASS_NAME, props.class)}
-      {...rest}
-    >
+    <MenuRadioItem class={cn(CHECK_ITEM_CLASS_NAME, props.class)} {...rest}>
       <ItemCheck />
       {props.children}
     </MenuRadioItem>
@@ -223,7 +152,6 @@ function DropdownMenuSeparator(
 
 export {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuRadioGroup,

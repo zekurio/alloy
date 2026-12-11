@@ -18,7 +18,7 @@ import {
 } from "@/ui/icons"
 import { cn } from "@/ui/lib/utils"
 
-import { filterLabelClass, ToolbarChipTrigger } from "./toolbar-controls"
+import { ToolbarChipTrigger } from "./toolbar-controls"
 
 export type SortDropdownOption<K extends string> = {
   key: K
@@ -31,13 +31,11 @@ export type SortDropdownOption<K extends string> = {
  *
  *   (props) => <a {...props} href={href} />
  */
-export type SortDropdownOptionRender = NonNullable<
+type SortDropdownOptionRender = NonNullable<
   ComponentProps<typeof DropdownMenuItem>["render"]
 >
 
 type SortDropdownProps<K extends string> = {
-  /** Optional uppercase label rendered before the trigger (e.g. "Sort"). */
-  label?: string
   value: K
   options: ReadonlyArray<SortDropdownOption<K>>
   contentClassName?: string
@@ -58,9 +56,6 @@ export function SortDropdown<K extends string>(props: SortDropdownProps<K>) {
 
   return (
     <div class="flex items-center gap-1.5">
-      <Show when={props.label}>
-        <span class={filterLabelClass}>{props.label}</span>
-      </Show>
       <DropdownMenu>
         <DropdownMenuTrigger
           render={(triggerProps) => (

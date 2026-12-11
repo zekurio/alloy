@@ -1,4 +1,3 @@
-import { t, tp } from "@alloy/i18n"
 import {
   createEffect,
   createMemo,
@@ -10,6 +9,7 @@ import {
 } from "solid-js"
 
 import type { CatalogGameSearchResult, GameRef } from "@/api/schema.gen"
+import { t, tp } from "@/i18n"
 import { errorMessage } from "@/lib/error-message"
 import { resolveGame, searchGames, searchLocalGames } from "@/lib/game-queries"
 import { useDebouncedValue } from "@/lib/use-debounced-value"
@@ -49,7 +49,7 @@ export type SearchResults<T> = {
  * memo: a search box must not hand its pending state to a `<Loading>`
  * boundary, which would swap the input for a fallback on every keystroke.
  * Answers to superseded queries are dropped. With `keepPrevious`, the last
- * results stay while the next query loads (TanStack's `keepPreviousData`).
+ * results stay while the next query loads.
  */
 export function useSearchResults<T>(
   query: Accessor<string>,
@@ -119,13 +119,10 @@ interface GameComboboxProps {
   onChange: (next: GameRef | null) => void
   /** Visually dim + block interaction. Used while the parent is saving. */
   disabled?: boolean
-  id?: string
   /** Optional placeholder for the unpicked state. */
   placeholder?: string
   allowClear?: boolean
   invalid?: boolean
-  required?: boolean
-  side?: "top" | "bottom"
   focusOnMount?: boolean
   /**
    * Extra classes on the wrapping element so callers can size the input
@@ -316,9 +313,9 @@ export function GameCombobox(props: GameComboboxProps) {
         items={visibleItems()}
         value={controlledValue()}
         onValueChange={handlePick}
-        inputValue={inputValue()}
-        onInputValueChange={setInputValue}
-        itemToStringLabel={(item) => item.name}
+        query={inputValue()}
+        onQueryChange={(query) => setInputValue(query)}
+        itemToLabel={(item) => item.name}
         itemToValue={(item) => item.id}
         isItemEqualToValue={(a, b) => a.id === b.id}
         // The server already narrowed the list.
@@ -327,7 +324,6 @@ export function GameCombobox(props: GameComboboxProps) {
         autoHighlight
       >
         <ComboboxInput
-          id={props.id}
           class={props.inputClassName}
           placeholder={props.placeholder ?? t("Search SteamGridDB…")}
           showTrigger={false}
@@ -340,7 +336,6 @@ export function GameCombobox(props: GameComboboxProps) {
               : undefined
           }
           aria-invalid={props.invalid ? "true" : undefined}
-          aria-required={props.required ? "true" : undefined}
         >
           <Show
             when={controlledValue()}
@@ -361,7 +356,7 @@ export function GameCombobox(props: GameComboboxProps) {
           </Show>
         </ComboboxInput>
         <ComboboxContent
-          side={props.side ?? "bottom"}
+          side="bottom"
           anchor={() => anchor}
           class="min-w-[360px]"
         >

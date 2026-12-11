@@ -22,26 +22,23 @@ const avatarRootSizeClasses = [
 
 type AvatarRootProps = WithClass<ComponentProps<typeof AvatarPrimitive>> & {
   size?: "sm" | "md" | "nav" | "lg" | "xl" | "2xl"
-  ring?: boolean
 }
 
 /**
  * UI SDK's Avatar keeps a loaded image on screen while a new `src` loads
- * and shows the fallback while nothing has loaded, so unlike the Base UI
- * version it needs no remount per image.
+ * and shows the fallback while nothing has loaded, so it needs no remount
+ * per image.
  */
 function AvatarRoot(props: AvatarRootProps) {
-  const rest = omit(props, "class", "size", "ring")
+  const rest = omit(props, "class", "size")
 
   return (
     <AvatarPrimitive
       data-size={props.size ?? "md"}
-      data-ring={props.ring || undefined}
       class={cn(
         "group/avatar relative inline-flex shrink-0 overflow-hidden select-none",
         "items-center justify-center rounded-full bg-neutral-200 text-foreground",
         ...avatarRootSizeClasses,
-        "data-[ring=true]:shadow-[0_0_0_1.5px_var(--background),0_0_0_3px_var(--accent)]",
         props.class,
       )}
       {...rest}

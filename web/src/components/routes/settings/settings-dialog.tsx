@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { useBeforeLeave } from "@solidjs/router"
 import type { JSX } from "@solidjs/web"
 import type { Accessor } from "solid-js"
@@ -31,6 +30,7 @@ import {
 import { searchSettingsCategories } from "@/components/routes/settings/settings-search"
 import { SettingsSectionNav } from "@/components/routes/settings/settings-section-nav"
 import { SettingsSectionsProvider } from "@/components/routes/settings/settings-sections-context"
+import { t } from "@/i18n"
 import { errorMessage } from "@/lib/error-message"
 import { currentUser } from "@/lib/session"
 import { userChipData } from "@/lib/user-display"
@@ -54,8 +54,7 @@ import { useIsMobile } from "@/ui/hooks/use-mobile"
 import { ArrowLeftIcon, SearchIcon, XIcon } from "@/ui/icons"
 import { cn } from "@/ui/lib/utils"
 
-// The phone close/back button of full-screen sheets (legacy
-// `components/app/mobile-close-button`, not ported as a module yet).
+// The phone close/back button of full-screen sheets.
 const mobileSurfaceCloseButtonClassName = cn(
   "inline-flex size-9 items-center justify-center rounded-md",
   "text-foreground-muted transition-colors hover:text-foreground",
@@ -456,7 +455,7 @@ function SettingsSectionView(props: {
         <ScrollArea
           render={(navProps) => <nav {...navProps} />}
           class="min-h-0 flex-1"
-          viewportClassName="flex flex-col gap-1 p-5"
+          viewportClass="flex flex-col gap-1 p-5"
         >
           {/* Level with the content pane's 57px header band, without its
             rule: the menu reads as one column under its own title. */}
@@ -572,7 +571,7 @@ function SettingsSectionView(props: {
         <ScrollArea
           class="flex-1"
           viewportRef={(element) => (scrollElement = element)}
-          viewportClassName="px-5 py-6 md:px-10 md:py-8 max-md:pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+          viewportClass="px-5 py-6 md:px-10 md:py-8 max-md:pb-[max(1.5rem,env(safe-area-inset-bottom))]"
         >
           {/* Keyed so each section fades in rather than snapping over the
               last one. */}

@@ -140,7 +140,7 @@ export function useSourceLoading(options: {
       options.markFrameRendered()
   }
 
-  // Runs after the element took the new `src`, like the legacy effect did.
+  // Runs after the element took the new `src`.
   // The reset itself runs in a microtask: it is handler work (it reads the
   // current props and calls back into the player), and a microtask still
   // lands before the element fires any media event for the new source.

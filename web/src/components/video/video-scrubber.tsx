@@ -1,7 +1,7 @@
-import { t } from "@alloy/i18n"
 import type { JSX } from "@solidjs/web"
 import { Show } from "solid-js"
 
+import { t } from "@/i18n"
 import { formatMediaDurationMs } from "@/lib/media-time"
 import { cn } from "@/ui/lib/utils"
 

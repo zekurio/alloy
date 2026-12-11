@@ -1,37 +1,3 @@
-/*
- * State attributes: Base UI (legacy) -> UI SDK. Overlay and form-control
- * wrappers style these, and the `data-open` / `data-closed` /
- * `data-checked` / `data-disabled` / `data-active` custom variants in
- * styles/shadcn-compat.css accept both spellings where they exist.
- *
- * - Popup content: `data-open`, `data-closed`, `data-starting-style`,
- *   `data-ending-style`, `data-side`, `data-align` are the same.
- * - Popup triggers: Base UI `data-popup-open` -> UI SDK `data-open` (and
- *   `data-closed` while closed). There is no `data-popup-open`.
- * - Items: `data-highlighted`, `data-disabled`, `data-selected`,
- *   `data-checked` / `data-unchecked`, `data-indeterminate`, `data-pressed`
- *   are the same; all are presence attributes.
- * - Drawer: Base UI `data-swiping` -> UI SDK `data-dragging`; Base UI's
- *   `data-swipe-dismiss` and the `--drawer-swipe-movement-*` /
- *   `--drawer-snap-point-offset` variables have no equivalent (UI SDK moves
- *   the drawer and fades its backdrop itself; it exposes `--drawer-progress`,
- *   `--drawer-dim` and `data-snap-point` instead).
- * - Tooltip: Base UI `data-instant` has no equivalent.
- * - Field: UI SDK adds `data-invalid`, `data-valid`, `data-focused`,
- *   `data-required` on every field part (presence attributes). The design
- *   system's Field is plain markup and keys off `data-invalid="true"` that
- *   callers set themselves.
- * - CSS variables `--anchor-width`, `--anchor-height`, `--available-height`,
- *   `--available-width` and `--transform-origin` keep their names.
- * - `data-slot`: a UI SDK part always keeps its own slot and ignores one
- *   passed in. Base UI-era names the wrappers set by hand change with it:
- *   `dialog-overlay` -> `dialog-backdrop`, `drawer-overlay` ->
- *   `drawer-backdrop`, `dropdown-menu-*` -> `menu-*`. `button`, `avatar*`,
- *   `progress*`, `separator`, `dialog-content`, `drawer-content`,
- *   `popover-content`, `select-*`, `tooltip-content`, `checkbox`, `switch`,
- *   `slider*` keep their names.
- */
-
 /** Anything `cn` accepts: strings, falsy values, nested arrays, and `{ class: on }` maps. */
 export type ClassValue =
   | string
@@ -43,7 +9,7 @@ export type ClassValue =
   | ClassDictionary
   | readonly ClassValue[]
 
-export interface ClassDictionary {
+interface ClassDictionary {
   [className: string]: boolean | null | undefined
 }
 
@@ -132,7 +98,7 @@ function isClassList(
  * `px-*` and `pt-*`; `size-*` covers `w-*` and `h-*`; `rounded-*` covers
  * `rounded-t-*`). Classes it doesn't recognise are always kept.
  */
-export function mergeClassTokens(tokens: readonly string[]): string[] {
+function mergeClassTokens(tokens: readonly string[]): string[] {
   const kept: string[] = []
   const taken = new Set<string>()
   for (let index = tokens.length - 1; index >= 0; index -= 1) {
@@ -360,17 +326,11 @@ const SIMPLE_PREFIXES = [
   "animation-duration",
   "fill-mode",
   "fade-in",
-  "fade-out",
   "zoom-in",
-  "zoom-out",
   "slide-in-from-top",
   "slide-in-from-bottom",
   "slide-in-from-left",
   "slide-in-from-right",
-  "slide-out-to-top",
-  "slide-out-to-bottom",
-  "slide-out-to-left",
-  "slide-out-to-right",
 ]
 
 type GroupResolver = (value: string) => string | null

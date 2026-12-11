@@ -1,8 +1,7 @@
-import { t } from "@alloy/i18n"
 import type { JSX } from "@solidjs/web"
 // The design system's `Progress` has no slot for a track class, the value
-// after the track, or an indeterminate sweep, which this bar needs to match
-// the legacy markup, so it composes UI SDK's parts directly.
+// after the track, or an indeterminate sweep, which this bar needs, so it
+// composes UI SDK's parts directly.
 import {
   Progress,
   ProgressIndicator,
@@ -12,6 +11,7 @@ import {
 import { Show } from "solid-js"
 
 import type { EncodeStage } from "@/api/schema.gen"
+import { t } from "@/i18n"
 import { useActionFeedback } from "@/lib/use-action-feedback"
 import { Button } from "@/ui/components/button"
 import { FeedbackButton } from "@/ui/components/feedback-button"

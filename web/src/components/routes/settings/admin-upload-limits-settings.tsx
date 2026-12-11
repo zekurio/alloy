@@ -1,9 +1,9 @@
-import { message, t } from "@alloy/i18n"
 import { revalidate } from "@solidjs/router"
 import { createMemo, For, Show } from "solid-js"
 
 import { api } from "@/api/client"
 import type { AdminConfig, LimitsConfig, UploadLimits } from "@/api/schema.gen"
+import { message, t } from "@/i18n"
 import {
   LimitsConfigSchema,
   UploadLimitsSchema,

@@ -1,6 +1,5 @@
-import { t } from "@alloy/i18n"
-
 import { EmptyState } from "@/components/feedback/empty-state"
+import { t } from "@/i18n"
 import { Button } from "@/ui/components/button"
 import { Callout } from "@/ui/components/callout"
 import { AlertCircleIcon, CircleAlertIcon, RefreshCcwIcon } from "@/ui/icons"

@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { createSignal, Show } from "solid-js"
 
 import type { ClipPrivacy } from "@/api/schema.gen"
@@ -26,6 +25,7 @@ import type {
   WebUploadMetadata,
 } from "@/components/upload/web-upload-action"
 import { VideoPlayer } from "@/components/video/video-player"
+import { t } from "@/i18n"
 import { CLIP_DESCRIPTION_MAX, formatTags } from "@/lib/clip-fields"
 import { useMediaWaveform } from "@/lib/media-waveform"
 import { Button } from "@/ui/components/button"

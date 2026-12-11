@@ -52,7 +52,7 @@ export function setCurrentUser(user: AuthUser): void {
  * code can tell whether a session probably exists without a request. Without
  * it there is nothing to ask the server about.
  */
-export function hasSessionCookie(): boolean {
+function hasSessionCookie(): boolean {
   return document.cookie
     .split(";")
     .some((part) => part.trim() === "alloy_is_authenticated=true")
@@ -62,8 +62,8 @@ let pending: Promise<Session | null> | null = null
 
 /**
  * Reads the session from the server and stores it. Concurrent callers share
- * one request. A failed read keeps the current state (at boot: signed out,
- * as the legacy client did) instead of blocking the app.
+ * one request. A failed read keeps the current state (at boot: signed out)
+ * instead of blocking the app.
  */
 export function loadSession(): Promise<Session | null> {
   pending ??= readSession()

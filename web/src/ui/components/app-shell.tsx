@@ -1,7 +1,7 @@
-import { t } from "@alloy/i18n"
 import type { ComponentProps } from "@solidjs/web"
 import { omit } from "solid-js"
 
+import { t } from "@/i18n"
 import { cn } from "@/ui/lib/utils"
 
 /** Target of the shell's skip link; every main variant carries it. */
@@ -49,18 +49,8 @@ function AppShell(props: ComponentProps<"div">) {
       {props.children}
       <span
         aria-hidden="true"
-        data-slot="app-bottom-left-anchor"
-        class="pointer-events-none fixed bottom-[var(--app-content-padding)] left-[calc(var(--sidebar-rail)+var(--app-popover-anchor-inset))] hidden size-0 md:block"
-      />
-      <span
-        aria-hidden="true"
         data-slot="app-top-right-anchor"
         class="pointer-events-none fixed top-[calc(var(--header-h)+var(--app-content-padding))] right-[var(--app-popover-anchor-inset)] size-0"
-      />
-      <span
-        aria-hidden="true"
-        data-slot="app-bottom-right-anchor"
-        class="pointer-events-none fixed right-[var(--app-popover-anchor-inset)] bottom-[var(--app-content-padding)] hidden size-0 md:block"
       />
     </div>
   )

@@ -13,8 +13,8 @@
     "start": "cd server && ALLOY_ENV=production WEB_DIST_DIR=../web/dist dist/alloy",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
-    "lint": "oxlint && pnpm --filter @alloy/i18n check:catalogs",
-    "typecheck": "pnpm -r --parallel typecheck && tsc -p tools/oxlint",
+    "lint": "oxlint && pnpm --filter @alloy/web check:catalogs",
+    "typecheck": "pnpm --filter @alloy/web typecheck && tsc -p tools/oxlint",
     "verify": "pnpm fmt:check && pnpm lint && pnpm typecheck"
   },
   "devDependencies": {

@@ -1,4 +1,3 @@
-import { t } from "@alloy/i18n"
 import { createSignal, Show } from "solid-js"
 
 import { MediaStage } from "@/components/clip-editor/media-stage"
@@ -7,6 +6,7 @@ import { TrimTimeline } from "@/components/clip-editor/trim-timeline"
 import type { TrimRange } from "@/components/clip-editor/use-trim-playback"
 import { useExternalVideoVolume } from "@/components/video/video-player"
 import { useInertOutside } from "@/hooks/use-inert-outside"
+import { t } from "@/i18n"
 import type { ClipRow } from "@/lib/clip-queries"
 import { useMediaFilmstrip } from "@/lib/media-filmstrip"
 import { formatTrimMs } from "@/lib/media-time"
