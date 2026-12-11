@@ -99,6 +99,33 @@ class InfoResponse(BaseModel):
     cacheFolder: str
 
 
+class PrepareRequest(BaseModel):
+    """Request body of `POST /models/prepare`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    modelName: str | None = None
+
+
+class PreparedModelConfig(BaseModel):
+    """The part of a bundle's `model_config.json` that `POST /models/prepare` reports."""
+
+    modelName: str
+    numClasses: int
+    trainedAt: str | None
+    architecture: str
+
+
+class PrepareResponse(BaseModel):
+    """Response payload for `POST /models/prepare`."""
+
+    version: str
+    modelName: str
+    state: Literal["loaded", "cached", "downloading", "failed"]
+    error: str | None
+    config: PreparedModelConfig | None
+
+
 class GamePrediction(BaseModel):
     """Single predicted game returned by `POST /predict`."""
 

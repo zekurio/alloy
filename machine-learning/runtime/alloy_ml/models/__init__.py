@@ -2,7 +2,8 @@
 
 from alloy_ml.models.game_classifier import (
     GameClassifier,
+    read_bundle_metadata,
     select_execution_providers,
 )
 
-__all__ = ["GameClassifier", "select_execution_providers"]
+__all__ = ["GameClassifier", "read_bundle_metadata", "select_execution_providers"]

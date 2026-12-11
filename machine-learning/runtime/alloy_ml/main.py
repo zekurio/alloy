@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
 
 import uvicorn
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import Body, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import PlainTextResponse
 from pydantic import ValidationError
 
@@ -17,6 +18,7 @@ from alloy_ml import __version__
 from alloy_ml.cache import ModelCache
 from alloy_ml.config import Settings
 from alloy_ml.errors import (
+    InvalidBundleError,
     InvalidImageError,
     InvalidModelNameError,
     ModelNotFoundError,
@@ -27,7 +29,11 @@ from alloy_ml.schemas import (
     ClassificationOptions,
     InfoResponse,
     PredictEntries,
+    PreparedModelConfig,
+    PrepareRequest,
+    PrepareResponse,
 )
+from alloy_ml.store import Clock
 
 logger = logging.getLogger("alloy_ml.main")
 
@@ -35,10 +41,17 @@ MAX_FRAMES_PER_REQUEST = 8
 MAX_FRAME_BYTES = 16 * 1024 * 1024
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
-    """Build a configured alloy-ml FastAPI application."""
+def create_app(
+    settings: Settings | None = None,
+    *,
+    clock: Clock = time.monotonic,
+) -> FastAPI:
+    """Build a configured alloy-ml FastAPI application.
+
+    `clock` times the hold after a failed download; tests replace it.
+    """
     runtime_settings = settings or Settings()
-    cache = ModelCache(runtime_settings)
+    cache = ModelCache(runtime_settings, clock=clock)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -75,6 +88,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             loadedModels=cache.loaded_models(),
             availableProviders=select_execution_providers(),
             cacheFolder=str(runtime_settings.machine_learning_cache_folder),
+        )
+
+    @api.post("/models/prepare", response_model=PrepareResponse)
+    async def prepare_model(
+        body: PrepareRequest | None = Body(default=None),
+    ) -> PrepareResponse:
+        model_name = (
+            body.modelName if body is not None else None
+        ) or runtime_settings.machine_learning_default_model
+        try:
+            status = await cache.prepare(model_name)
+        except InvalidModelNameError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        config = status.config
+        return PrepareResponse(
+            version=__version__,
+            modelName=status.model_name,
+            state=status.state,
+            error=status.error,
+            config=None
+            if config is None
+            else PreparedModelConfig(
+                modelName=config.model_name,
+                numClasses=config.num_classes,
+                trainedAt=config.trained_at,
+                architecture=config.architecture,
+            ),
         )
 
     @api.post("/predict")
@@ -132,7 +173,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except ModelNotFoundError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except ModelUnavailableError as exc:
+            # Includes ModelDownloadingError: the request does not wait.
             raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except InvalidBundleError as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
 
         return {"game-classification": result}
 
@@ -174,8 +218,20 @@ def _parse_entries(
 app = create_app()
 
 
+def _configure_logging() -> None:
+    """Print alloy-ml's own log lines. uvicorn only sets up its own loggers,
+    and without a handler Python drops everything below WARNING."""
+    handler = logging.StreamHandler()
+    handler.setFormatter(logging.Formatter("%(levelname)s:     %(message)s"))
+    package_logger = logging.getLogger("alloy_ml")
+    package_logger.addHandler(handler)
+    package_logger.setLevel(logging.INFO)
+    package_logger.propagate = False
+
+
 def run() -> None:
     """Start uvicorn using the configured host and port."""
+    _configure_logging()
     settings = Settings()
     uvicorn.run(
         "alloy_ml.main:app",

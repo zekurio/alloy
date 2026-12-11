@@ -19,7 +19,8 @@ ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     MACHINE_LEARNING_HOST="0.0.0.0" \
     MACHINE_LEARNING_PORT="3003" \
-    MACHINE_LEARNING_CACHE_FOLDER="/cache"
+    MACHINE_LEARNING_CACHE_FOLDER="/cache" \
+    HF_HOME="/cache/huggingface"
 
 RUN useradd --system --uid 10001 --create-home --shell /usr/sbin/nologin alloy \
     && mkdir -p /cache \

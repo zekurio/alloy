@@ -7,13 +7,14 @@ import json
 from collections.abc import Sequence
 from io import BytesIO
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
 import numpy as np
 import onnxruntime as ort
 from PIL import Image, ImageOps, UnidentifiedImageError
+from pydantic import BaseModel, ValidationError
 
-from alloy_ml.errors import InvalidImageError
+from alloy_ml.errors import InvalidBundleError, InvalidImageError, summarize
 from alloy_ml.schemas import LabelEntry, LabelsFile, ModelConfig
 
 PREFERRED_PROVIDERS: tuple[str, ...] = (
@@ -30,6 +31,8 @@ INTERPOLATION_MAP: dict[str, Image.Resampling] = {
     "bilinear": Image.Resampling.BILINEAR,
 }
 
+_Schema = TypeVar("_Schema", bound=BaseModel)
+
 
 def select_execution_providers() -> list[str]:
     """Return available ONNX Runtime execution providers in priority order."""
@@ -39,6 +42,39 @@ def select_execution_providers() -> list[str]:
         return selected
     fallback = list(ort.get_available_providers())
     return fallback if fallback else ["CPUExecutionProvider"]
+
+
+def _read_bundle_file(model_dir: Path, filename: str, schema: type[_Schema]) -> _Schema:
+    try:
+        raw = json.loads((model_dir / filename).read_text(encoding="utf-8"))
+        return schema.model_validate(raw)
+    except ValidationError as exc:
+        first = exc.errors(include_url=False)[0]
+        where = ".".join(str(part) for part in first["loc"])
+        reason = f"{where}: {first['msg']}" if where else first["msg"]
+    except OSError as exc:
+        reason = exc.strerror or summarize(exc)
+    except ValueError as exc:
+        reason = summarize(exc)
+    raise InvalidBundleError(model_dir, f"{filename}: {reason.rstrip('.')}.")
+
+
+def read_bundle_metadata(model_dir: Path) -> tuple[ModelConfig, list[LabelEntry]]:
+    """Read `model_config.json` and `labels.json`, with the labels in index order.
+
+    Raises InvalidBundleError when a file is missing, is not valid JSON, does
+    not match its schema, or the labels do not number 0..num_classes-1.
+    """
+    config = _read_bundle_file(model_dir, "model_config.json", ModelConfig)
+    labels_file = _read_bundle_file(model_dir, "labels.json", LabelsFile)
+    labels = sorted(labels_file.labels, key=lambda entry: entry.index)
+    if [entry.index for entry in labels] != list(range(config.num_classes)):
+        raise InvalidBundleError(
+            model_dir,
+            f"labels.json: the indices are not exactly 0..{config.num_classes - 1} "
+            f"(num_classes is {config.num_classes}).",
+        )
+    return config, labels
 
 
 class GameClassifier:
@@ -52,28 +88,11 @@ class GameClassifier:
         intra_op_threads: int = 2,
     ) -> None:
         self.model_dir = model_dir
-        config_path = model_dir / "model_config.json"
-        labels_path = model_dir / "labels.json"
         onnx_path = model_dir / "model.onnx"
+        if not onnx_path.is_file():
+            raise FileNotFoundError(f"Missing required model file: {onnx_path}")
 
-        for required in (onnx_path, config_path, labels_path):
-            if not required.is_file():
-                raise FileNotFoundError(f"Missing required model file: {required}")
-
-        self.config = ModelConfig.model_validate(
-            json.loads(config_path.read_text(encoding="utf-8"))
-        )
-        labels_file = LabelsFile.model_validate(
-            json.loads(labels_path.read_text(encoding="utf-8"))
-        )
-        sorted_labels = sorted(labels_file.labels, key=lambda entry: entry.index)
-        expected_indices = list(range(self.config.num_classes))
-        actual_indices = [entry.index for entry in sorted_labels]
-        if actual_indices != expected_indices:
-            raise ValueError(
-                f"labels.json indices {actual_indices} do not match 0..{self.config.num_classes - 1}"
-            )
-        self.labels: list[LabelEntry] = sorted_labels
+        self.config, self.labels = read_bundle_metadata(model_dir)
 
         self._mean = np.array(self.config.mean, dtype=np.float32).reshape(1, 1, 3)
         self._std = np.array(self.config.std, dtype=np.float32).reshape(1, 1, 3)

@@ -20,23 +20,16 @@ class Settings(BaseSettings):
     machine_learning_host: str = "0.0.0.0"
     machine_learning_port: int = Field(default=3003, ge=1, le=65535)
     machine_learning_cache_folder: Path = Path("./cache")
-    machine_learning_default_model: str = "alloy-game-v1"
+    machine_learning_default_model: str = "zekurio/alloy-game-classifier-v1"
     machine_learning_model_ttl: float = Field(default=300.0, ge=0.0)
     machine_learning_model_ttl_poll_s: float = Field(default=10.0, gt=0.0)
     machine_learning_request_threads: int = Field(default=4, ge=1)
     machine_learning_model_inter_op_threads: int = Field(default=1, ge=0)
     machine_learning_model_intra_op_threads: int = Field(default=2, ge=0)
     machine_learning_preload_model: str | None = None
-    machine_learning_hf_repo: str | None = None
-    machine_learning_model_url: str | None = None
     hf_hub_offline: bool = False
 
-    @field_validator(
-        "machine_learning_preload_model",
-        "machine_learning_hf_repo",
-        "machine_learning_model_url",
-        mode="before",
-    )
+    @field_validator("machine_learning_preload_model", mode="before")
     @classmethod
     def _empty_str_to_none(cls, value: object) -> object:
         if isinstance(value, str):
