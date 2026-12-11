@@ -51,6 +51,7 @@ import {
   PaletteIcon,
   Settings2Icon,
   ShieldUserIcon,
+  SparklesIcon,
   UserIcon,
   UsersIcon,
   WebhookIcon,
@@ -91,6 +92,9 @@ const AdminUploadLimitsPanel = lazy(loadAdminPanels, {
 })
 const AdminTranscodingPanel = lazy(loadAdminPanels, {
   export: "AdminTranscodingPanel",
+})
+const AdminGameSuggestionsPanel = lazy(loadAdminPanels, {
+  export: "AdminGameSuggestionsPanel",
 })
 const AdminUsersPanel = lazy(loadAdminPanels, { export: "AdminUsersPanel" })
 const AdminGamesPanel = lazy(loadAdminPanels, { export: "AdminGamesPanel" })
@@ -226,6 +230,10 @@ const CATEGORY_PANELS = {
     Panel: AdminUploadLimitsPanel,
   },
   "admin/transcoding": { icon: FilmIcon, Panel: AdminTranscodingPanel },
+  "admin/game-suggestions": {
+    icon: SparklesIcon,
+    Panel: AdminGameSuggestionsPanel,
+  },
   "admin/users": { icon: UsersIcon, Panel: AdminUsersPanel },
   "admin/games": { icon: Gamepad2Icon, Panel: AdminGamesPanel },
   "admin/webhooks": { icon: WebhookIcon, Panel: AdminWebhooksPanel },
