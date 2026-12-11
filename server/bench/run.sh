@@ -105,7 +105,9 @@ cleanup() {
   if [[ -n "$shell_pid" ]]; then
     wait "$shell_pid" 2>/dev/null || true
   fi
-  [[ -n "$build_dir" ]] && rm -rf "$build_dir"
+  if [[ -n "$build_dir" ]]; then
+    rm -rf "$build_dir"
+  fi
 }
 trap cleanup EXIT INT TERM
 
