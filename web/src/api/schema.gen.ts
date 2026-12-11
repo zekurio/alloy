@@ -905,12 +905,35 @@ export type LookupGamesResponse = {
   items: GameNameLookupResult[]
 }
 
+export type IdentifyGameRequest = {
+  frames: string[]
+}
+
+/**
+ * One classifier prediction and the game it was matched to.
+ */
+export type GameIdentifySuggestion = {
+  name: string
+  slug: string
+  confidence: number
+  steamAppId: number | null
+  game: GameRef | null
+  catalogMatch: CatalogGameSearchResult | null
+}
+
+export type IdentifyGameResponse = {
+  modelName: string
+  isOutOfDistribution: boolean
+  items: GameIdentifySuggestion[]
+}
+
 /**
  * Public, unauthenticated instance metadata.
  */
 export type InstanceInfo = {
   version: string
   uploadLimits: UploadLimits
+  gameIdentificationEnabled: boolean
 }
 
 /**
@@ -1920,6 +1943,11 @@ export interface Operations {
     body: LookupGamesRequest
     response: LookupGamesResponse
   }
+  /** Suggest the game shown in frames of an upload — `POST /games/identify` */
+  identifyGame: {
+    body: RawBody
+    response: IdentifyGameResponse
+  }
   /** Get a game by slug — `GET /games/{slug}` */
   getGame: {
     path: {
@@ -2259,6 +2287,7 @@ export const OPERATIONS: Readonly<
   searchGames: ["GET", "/games/search"],
   resolveGame: ["POST", "/games/resolve"],
   lookupGames: ["POST", "/games/lookup"],
+  identifyGame: ["POST", "/games/identify"],
   getGame: ["GET", "/games/{slug}"],
   listGameCreators: ["GET", "/games/{slug}/creators"],
   listUsers: ["GET", "/users"],

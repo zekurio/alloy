@@ -1,10 +1,11 @@
 name: nix
 
 # Runs only when packaging-relevant inputs change. `nix/server-package.nix`
-# builds the server from `server/**` and `api/**`, and `nix/web-package.nix`
-# the web app from `web/**` and the root `public/` directory. The builds in
-# the checks workflow do not run the Nix derivations, so those inputs are
-# listed here.
+# builds the server from `server/**` and `api/**`, `nix/web-package.nix` the
+# web app from `web/**` and the root `public/` directory, and
+# `nix/ml-package.nix` the classifier from `machine-learning/runtime/**`. The
+# builds in the checks workflow do not run the Nix derivations, so those
+# inputs are listed here.
 on:
   pull_request:
     paths:
@@ -13,6 +14,7 @@ on:
       - "api/**"
       - "web/**"
       - "public/**"
+      - "machine-learning/runtime/**"
       - "flake.nix"
       - "flake.lock"
       - "package.json"

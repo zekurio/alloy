@@ -39,6 +39,7 @@ import (
 	"github.com/zekurio/alloy/server/internal/identity"
 	"github.com/zekurio/alloy/server/internal/media"
 	"github.com/zekurio/alloy/server/internal/mediaqueue"
+	"github.com/zekurio/alloy/server/internal/ml"
 	"github.com/zekurio/alloy/server/internal/oidc"
 	"github.com/zekurio/alloy/server/internal/profiles"
 	"github.com/zekurio/alloy/server/internal/storage"
@@ -243,29 +244,35 @@ func (a *App) build(ctx context.Context) error {
 	})
 
 	admin := adminapi.New(adminapi.Deps{
-		Pool:             pool,
-		Config:           a.Config,
-		Sessions:         a.Sessions,
-		Games:            a.Games,
-		Storage:          a.Storage,
-		Media:            a.Media,
-		Logger:           a.scoped("admin"),
-		Version:          Version,
-		WithAdminAccess:  a.Identity.WithAdminAccess,
-		Lockout:          a.Identity.LockoutCheck(),
-		TranscodingHook:  mediaqueue.TranscodingHook,
-		PublicAuthConfig: func() any { return a.Identity.PublicAuthConfig() },
+		Pool:               pool,
+		Config:             a.Config,
+		Sessions:           a.Sessions,
+		Games:              a.Games,
+		Storage:            a.Storage,
+		Media:              a.Media,
+		Logger:             a.scoped("admin"),
+		Version:            Version,
+		GameIdentification: e.ML.URL != "",
+		WithAdminAccess:    a.Identity.WithAdminAccess,
+		Lockout:            a.Identity.LockoutCheck(),
+		TranscodingHook:    mediaqueue.TranscodingHook,
+		PublicAuthConfig:   func() any { return a.Identity.PublicAuthConfig() },
 	})
 	admin.Register(a.Router)
 	admin.RegisterInstanceAuth(a.Router)
 
 	webhooksapi.New(webhooksapi.Deps{Sessions: a.Sessions, Webhooks: a.Webhooks}).Register(a.Router)
+	var classifier *ml.Client
+	if e.ML.URL != "" {
+		classifier = ml.NewClient(ml.Options{URL: e.ML.URL, Model: e.ML.Model, Timeout: e.ML.Timeout})
+	}
 	discoveryapi.New(discoveryapi.Deps{
-		Config:   a.Config,
-		Sessions: a.Sessions,
-		Games:    a.Games,
-		Profiles: a.Profiles,
-		Logger:   a.scoped("discovery"),
+		Config:     a.Config,
+		Sessions:   a.Sessions,
+		Games:      a.Games,
+		Profiles:   a.Profiles,
+		Classifier: classifier,
+		Logger:     a.scoped("discovery"),
 	}).Register(a.Router)
 	mediaapi.New(mediaapi.Deps{
 		Clips:           a.Clips,

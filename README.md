@@ -101,6 +101,16 @@ keeps clips, thumbnails, and assets under `/data`; mount a volume there. You
 still need to provide PostgreSQL and the environment above. See
 [RELEASING.md](.github/RELEASING.md#container-images).
 
+#### Game suggestions
+
+The upload dialog can suggest the game from frames of the file. This is off
+unless `ALLOY_ML_URL` points at an `alloy-ml` classifier, a separate service
+described in
+[`machine-learning/runtime/README.md`](machine-learning/runtime/README.md).
+On NixOS, `services.alloy-server.machineLearning.enable` runs it next to the
+server; see [`nix/README.md`](nix/README.md#game-classifier). The model is not
+shipped with either and has to be placed by hand.
+
 #### Webhooks
 
 Admins can add webhooks under **Settings → Administration → Webhooks**. A
