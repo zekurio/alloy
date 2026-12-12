@@ -47,8 +47,6 @@ import {
   Trash2Icon,
 } from "@/ui/icons"
 
-export type { Passkey }
-
 /**
  * Applies a successful passkey write to the shown list. The owner refetches
  * in the background, so a failed refetch can't report the write as failed.

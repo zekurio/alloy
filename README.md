@@ -175,9 +175,10 @@ go vet ./...
 go test ./...                    # uses the dev shell's Postgres
 ```
 
-The web app has no automated tests; an E2E suite is planned but not
-configured yet. `nix flake check` builds the packages, runs the server tests,
-and boots the NixOS module in a VM.
+Run `pnpm test:e2e` to test the built web app against the Go server in
+Chromium. See [browser setup](web/README.md#browser-tests).
+`nix flake check` builds the packages, runs the server tests, and boots the
+NixOS module in a VM.
 
 Run `pnpm verify` and, for server changes, the Go checks before opening a
 pull request. The [contributing guide](.github/CONTRIBUTING.md) covers branch,

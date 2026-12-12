@@ -8,7 +8,6 @@ type ActionFeedback =
 
 interface ActionFeedbackControls {
   feedback: Accessor<ActionFeedback>
-  reset: () => void
   /**
    * Runs `action`, showing pending, then success (for `successDuration` ms)
    * or the error. An action that returns false was cancelled and goes back
@@ -45,7 +44,7 @@ export function useActionFeedback(
   }
 
   const run: ActionFeedbackControls["run"] = async (action, fallbackError) => {
-    reset()
+    clearTimer()
     setFeedback({ state: "pending" })
     try {
       const completed = await action()
@@ -65,7 +64,7 @@ export function useActionFeedback(
     }
   }
 
-  return { feedback, reset, run }
+  return { feedback, run }
 }
 
 export type { ActionFeedback }

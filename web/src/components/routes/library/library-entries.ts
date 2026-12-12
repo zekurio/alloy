@@ -1,46 +1,23 @@
-import type { ClipPrivacy, MediaFilter } from "@/api/schema.gen"
-import type { ClipRow } from "@/lib/clip-queries"
+import { createMemo, type Accessor } from "solid-js"
 
-import { gameNameKey, type LibraryGroupView } from "./library-data"
+import { useDeferredSearchQuery } from "@/components/search/app-search"
+import { createUserClipsList } from "@/lib/clip-queries"
+import { filterLibraryClips, type LibrarySearch } from "@/lib/library-search"
+import { currentUser } from "@/lib/session"
 
-/** Which uploads the library shows by who can see them. */
-export type LibraryVisibility = "any" | ClipPrivacy
+/** The grid and editor walk the same ordered, filtered sequence. Only a
+ * sort change requires starting over at the first page. */
+export function useLibraryEntries(search: Accessor<LibrarySearch>) {
+  const query = useDeferredSearchQuery()
+  const sort = createMemo(() => search().sort)
+  const list = createUserClipsList(() => ({
+    username: currentUser()?.username ?? "",
+    sort: sort(),
+  }))
 
-/**
- * The uploaded clips the library grid shows for its filters, in the server's
- * listing order.
- */
-export function filterLibraryClips(
-  rows: ClipRow[],
-  filters: {
-    active: LibraryGroupView | null
-    media: MediaFilter
-    visibility?: LibraryVisibility
-    query: string
-  },
-): ClipRow[] {
-  const { active, media } = filters
-  const visibility = filters.visibility ?? "any"
-  const query = filters.query.trim().toLowerCase()
-  return rows.filter((row) => {
-    if (media !== "all" && row.mediaKind !== media) return false
-    if (visibility !== "any" && row.privacy !== visibility) return false
-    if (active) {
-      const gameName = row.gameRef?.name ?? row.game
-      if (active.kind === "no-game") {
-        if (gameName) return false
-      } else if (active.nameKey !== gameNameKey(gameName ?? "")) {
-        return false
-      }
-    }
-    if (!query) return true
-    return [
-      row.title,
-      row.gameRef?.name ?? row.game ?? "",
-      row.description ?? "",
-    ]
-      .join(" ")
-      .toLowerCase()
-      .includes(query)
-  })
+  const rows = createMemo(() =>
+    filterLibraryClips(list.items(), search(), query()),
+  )
+
+  return { list, rows, query }
 }

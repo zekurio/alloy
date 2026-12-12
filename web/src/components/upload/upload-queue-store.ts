@@ -8,9 +8,9 @@ import {
   uploadQueueLoaded,
 } from "@/lib/clip-queue-stream"
 import { stableHue } from "@/lib/contracts"
+import { isAbortError } from "@/lib/error-message"
 import { randomId } from "@/lib/random-id"
 
-import { isAbortError } from "./clip-upload"
 import {
   type DeferredPublishPayload,
   isDeferredPublishPayload,

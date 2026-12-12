@@ -3,7 +3,7 @@ import type {
   ThemeMode,
   ThemePreferences as SyncedThemePreferences,
 } from "@/api/schema.gen"
-import { NO_THEME_ACCENTS, ThemeAccentsSchema } from "@/lib/contracts"
+import { NO_THEME_ACCENTS, parseThemeAccents } from "@/lib/contracts"
 import {
   normalizeThemeColor,
   THEME_APPEARANCES,
@@ -54,7 +54,6 @@ export interface ThemeState {
   customThemes: readonly CustomTheme[]
   /** Accents the server's admins chose for the Alloy theme. */
   serverAccents: ThemeAccents
-  systemAppearance: ThemeAppearance
   /** The appearance the page shows now. */
   appearance: ThemeAppearance
   light: ThemeVariant
@@ -344,7 +343,6 @@ function buildState(): ThemeState {
     themes,
     customThemes,
     serverAccents,
-    systemAppearance,
     appearance:
       preferences.mode === "system" ? systemAppearance : preferences.mode,
     light: resolve("light"),
@@ -403,10 +401,10 @@ function writeCssCache(css: string | null): void {
 
 function readServerAccentsCache(): ThemeAccents {
   try {
-    const cached = ThemeAccentsSchema.safeParse(
+    const cached = parseThemeAccents(
       JSON.parse(localStorage.getItem(SERVER_ACCENTS_CACHE_KEY) ?? "null"),
     )
-    return cached.success ? cached.data : NO_THEME_ACCENTS
+    return cached ?? NO_THEME_ACCENTS
   } catch {
     return NO_THEME_ACCENTS
   }

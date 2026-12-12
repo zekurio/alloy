@@ -31,9 +31,6 @@ function useAdminUsersQuery(search: Accessor<string>) {
     list,
     users: list.items,
     total: () => firstPage().total,
-    hasNextPage: list.hasMore,
-    isFetchingNextPage: list.loadingMore,
-    fetchNextPage: list.loadMore,
   }
 }
 

@@ -49,7 +49,7 @@ import {
   readElementSize,
 } from "./image-crop-utils"
 
-export interface ImageCropResult {
+interface ImageCropResult {
   blob: Blob
   /** Populated when the canvas can be sampled; null on capture failure. */
   blurHash: string | null

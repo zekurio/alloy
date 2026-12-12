@@ -1,19 +1,19 @@
 import { Errored, For, Loading, Show } from "solid-js"
 
 import { ContentEmptyState } from "@/components/feedback/empty-state"
+import { ListFooter } from "@/components/feedback/list-footer"
 import { GameCard } from "@/components/game/game-card"
 import { GamesGrid } from "@/components/routes/games/games-grid"
 import { LoadErrorState } from "@/components/routes/load-error"
 import { t } from "@/i18n"
 import { createProfileGamesList } from "@/lib/user-queries"
-import { Button } from "@/ui/components/button"
 import { LoadingState } from "@/ui/components/loading-state"
 
 function ProfileGamesBody(props: { username: string }) {
   const list = createProfileGamesList(() => props.username)
   return (
     <Show
-      when={list.items().length > 0}
+      when={list.items().length > 0 || list.hasMore()}
       fallback={
         <ContentEmptyState
           seed={`profile-games-${props.username}`}
@@ -36,16 +36,7 @@ function ProfileGamesBody(props: { username: string }) {
             )}
           </For>
         </GamesGrid>
-        <Show when={list.hasMore()}>
-          <Button
-            class="mt-6"
-            variant="secondary"
-            disabled={list.loadingMore()}
-            onClick={() => void list.loadMore()}
-          >
-            {t("Load more")}
-          </Button>
-        </Show>
+        <ListFooter list={list} errorTitle={t("Couldn't load more games")} />
       </section>
     </Show>
   )

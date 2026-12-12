@@ -35,7 +35,7 @@ interface VariantConfig<Schema extends VariantSchema> {
   compoundVariants?: readonly CompoundVariant<Schema>[]
 }
 
-export type VariantFunction<Schema extends VariantSchema> = (
+type VariantFunction<Schema extends VariantSchema> = (
   props?: VariantSelection<Schema> & ClassProps,
 ) => string
 

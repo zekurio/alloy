@@ -4,7 +4,7 @@ import { searchEnum, searchString } from "./route-search"
 
 const SORT_KEYS = ["top", "recent"] as const
 
-export type ClipListSort = NonNullable<
+type ClipListSort = NonNullable<
   NonNullable<Operations["listTagClips"]["query"]>["sort"]
 >
 

@@ -11,7 +11,7 @@ import {
 // all drive the same title/description/game/mentions/tags form. Tags are
 // canonical `string[]` here to match ClipMetadataEditor; callers that keep a
 // space-separated string convert at the edge.
-export interface ClipMetadataDraftValues {
+interface ClipMetadataDraftValues {
   title: string
   description: string
   game: GameRef | null
@@ -22,7 +22,7 @@ export interface ClipMetadataDraftValues {
 // Only the fields needed to tell a draft apart from what's saved. Callers whose
 // saved snapshot lives elsewhere (the query cache) pass it here so dirty
 // tracking follows the real source of truth without a shadow copy.
-export interface ClipMetadataBaseline {
+interface ClipMetadataBaseline {
   title: string
   description: string
   gameId: string | null

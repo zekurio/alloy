@@ -12,7 +12,7 @@ import {
 import { PencilIcon, Trash2Icon } from "@/ui/icons"
 
 /** Renders the menu's trigger; spread the props onto the element. */
-export type ClipActionsMenuTrigger = NonNullable<
+type ClipActionsMenuTrigger = NonNullable<
   ComponentProps<typeof DropdownMenuTrigger>["render"]
 >
 

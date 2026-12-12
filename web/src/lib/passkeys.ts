@@ -14,7 +14,7 @@ import type {
  */
 
 /** A credential in its JSON form, as the passkey verify operations take it. */
-export type CredentialJson = WebAuthnRegistrationVerifyRequest["response"]
+type CredentialJson = WebAuthnRegistrationVerifyRequest["response"]
 
 /** Runs a passkey registration ceremony for server-made creation options. */
 export async function createPasskeyCredential(

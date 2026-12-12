@@ -7,6 +7,9 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/zekurio/alloy/server/internal/httpx"
+	"github.com/zekurio/alloy/server/internal/media"
 )
 
 // Namespace names one of the three physical object stores. The values are
@@ -73,6 +76,40 @@ func ClipAssetDir(clipID string) string {
 	return shardedDir(clipID)
 }
 
+// Published assets belong to one encode run or upload attempt. A stale
+// worker must never overwrite or delete the next worker's files.
+
+// RunScopedSourceKey is the key a run publishes a clip's source under.
+func RunScopedSourceKey(clipID, runID string) string {
+	return ClipAssetDir(clipID) + "/source-" + runKeyStamp(runID)
+}
+
+// RunScopedThumbKey is the key a run publishes a clip's poster under.
+func RunScopedThumbKey(clipID, runID string) string {
+	return ClipAssetDir(clipID) + "/thumb-" + runKeyStamp(runID) + ".jpg"
+}
+
+// RunScopedCutKey is the key a run publishes a clip's exact cut under.
+func RunScopedCutKey(clipID, runID string) string {
+	return ClipAssetDir(clipID) + "/cut-" + runKeyStamp(runID) + ".mp4"
+}
+
+// RunScopedWaveformKey is the key a run publishes a clip's waveform audio
+// under.
+func RunScopedWaveformKey(clipID, runID string) string {
+	return ClipAssetDir(clipID) + "/waveform-" + runKeyStamp(runID) + ".m4a"
+}
+
+// RunScopedRenditionKey is the key a run publishes one rendition under.
+func RunScopedRenditionKey(clipID, runID, name string) string {
+	return ClipAssetDir(clipID) + "/rendition-" + name + "-" + runKeyStamp(runID) + ".mp4"
+}
+
+func runKeyStamp(runID string) string {
+	stamp := strings.ReplaceAll(runID, "-", "")
+	return stamp[:min(12, len(stamp))]
+}
+
 // VersionedAssetKey is the key of one version of a user or game asset:
 // aa/bb/<id>/<role>-<32 hex>.webp. User and game assets share the assets
 // root; which one a key belongs to lives in the URL prefix and the serving
@@ -105,26 +142,6 @@ func isLowerHex(s string, n int) bool {
 	return true
 }
 
-// ThumbnailWidths are the widths of the WebP variants written beside each
-// clip thumbnail.
-var ThumbnailWidths = [...]int{320, 640, 1280}
-
-// ThumbnailVariantKey is the key of a thumbnail's resized WebP variant.
-func ThumbnailVariantKey(thumbKey string, width int) string {
-	return thumbKey + ".w" + strconv.Itoa(width) + ".webp"
-}
-
-// ParseThumbnailWidth returns the width a string names exactly, if it is one
-// of ThumbnailWidths.
-func ParseThumbnailWidth(value string) (int, bool) {
-	for _, width := range ThumbnailWidths {
-		if strconv.Itoa(width) == value {
-			return width, true
-		}
-	}
-	return 0, false
-}
-
 // ThumbnailVariantBase returns the thumbnail a variant key was made from, or
 // false for any other key.
 func ThumbnailVariantBase(key string) (string, bool) {
@@ -137,10 +154,7 @@ func ThumbnailVariantBase(key string) (string, bool) {
 		return "", false
 	}
 	digits := rest[i+2:]
-	if digits == "" || strings.Trim(digits, "0123456789") != "" {
-		return "", false
-	}
-	if _, ok := ParseThumbnailWidth(digits); !ok {
+	if _, ok := media.ParseThumbnailWidth(digits); !ok {
 		return "", false
 	}
 	return key[:i], true
@@ -152,9 +166,9 @@ func ThumbnailVariantKeys(thumbKey string) []string {
 	if _, ok := ThumbnailVariantBase(thumbKey); ok {
 		return nil
 	}
-	keys := make([]string, 0, len(ThumbnailWidths))
-	for _, width := range ThumbnailWidths {
-		keys = append(keys, ThumbnailVariantKey(thumbKey, width))
+	keys := make([]string, 0, len(media.ThumbnailWidths))
+	for _, width := range media.ThumbnailWidths {
+		keys = append(keys, media.ThumbnailVariantKey(thumbKey, width))
 	}
 	return keys
 }
@@ -205,7 +219,7 @@ func clipKeyClipID(key string) (string, bool) {
 		return "", false
 	}
 	id := strings.ToLower(parts[2])
-	if !isUUID(id) {
+	if !httpx.IsUUID(id) {
 		return "", false
 	}
 	dir := strings.ToLower(parts[0] + "/" + parts[1] + "/" + parts[2])
@@ -213,24 +227,4 @@ func clipKeyClipID(key string) (string, bool) {
 		return "", false
 	}
 	return id, true
-}
-
-func isUUID(s string) bool {
-	if len(s) != 36 {
-		return false
-	}
-	for i := 0; i < len(s); i++ {
-		switch i {
-		case 8, 13, 18, 23:
-			if s[i] != '-' {
-				return false
-			}
-		default:
-			c := s[i]
-			if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
-				return false
-			}
-		}
-	}
-	return true
 }

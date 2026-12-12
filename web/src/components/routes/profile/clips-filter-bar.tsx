@@ -55,7 +55,7 @@ export function ClipsFilterBar(props: ClipsFilterBarProps) {
 
   return (
     <>
-      <Show when={props.gameOptions.length > 0}>
+      <Show when={props.gameOptions.length > 0 || props.gameSlug !== null}>
         <GameFilterRail
           games={props.gameOptions}
           gameKey={(game) => game.slug}

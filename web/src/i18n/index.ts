@@ -11,7 +11,7 @@ const DEFAULT_LOCALE: Locale = "en"
 const LOCALE_STORAGE_KEY = "alloy.locale"
 
 type TranslationValue = boolean | number | string | null | undefined
-export type TranslationValues = Record<string, TranslationValue>
+type TranslationValues = Record<string, TranslationValue>
 type PluralForm = "one" | "other"
 
 let runtimeLocale: Locale | null = null

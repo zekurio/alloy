@@ -2,9 +2,8 @@ import { useNavigate } from "@solidjs/router"
 import { createMemo, createSignal } from "solid-js"
 
 import { ClipViewerDialog } from "@/components/clip/clip-viewer-dialog"
-import { gameHref } from "@/lib/app-paths"
+import { clipHref, gameHref } from "@/lib/app-paths"
 import { goBackInBrowserHistory } from "@/lib/browser-url"
-import { clipPermalink } from "@/lib/clip-navigation"
 
 /**
  * The viewer dialog for a clip permalink. `gameId` is the route's game scope
@@ -32,9 +31,9 @@ export function ClipPermalinkModal(props: { clipId: string; gameId: string }) {
 
   // Each entry moves to its own game's permalink instead of inheriting this
   // route's game scope.
-  const handleNavigate = (entry: { id: string; gameId: string | null }) => {
-    setAhead({ route: props.clipId, id: entry.id })
-    navigate(clipPermalink(entry.id, entry.gameId), { replace: true })
+  const handleNavigate = (clipId: string, gameSlug: string | null) => {
+    setAhead({ route: props.clipId, id: clipId })
+    navigate(clipHref(gameSlug, clipId), { replace: true })
   }
 
   return (

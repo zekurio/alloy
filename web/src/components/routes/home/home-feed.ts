@@ -16,7 +16,7 @@ import { parseSearch } from "@/lib/route-search"
 /** Rows per feed page; the route preload and the page must agree on it. */
 export const FEED_PAGE_LIMIT = 20
 
-export interface HomeFeed {
+interface HomeFeed {
   filter: FeedFilter
   sort: ClipFeedSort
 }

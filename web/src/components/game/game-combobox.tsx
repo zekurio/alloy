@@ -34,7 +34,7 @@ type SearchState<T> = {
   error: unknown
 }
 
-export type SearchResults<T> = {
+type SearchResults<T> = {
   /** Results for the current query, or the last settled ones (see `keepPrevious`). */
   items: Accessor<readonly T[]>
   /** Why the current query failed, or null. */

@@ -1,20 +1,16 @@
 import { UNCATEGORISED_GAME_SLUG } from "@/lib/contracts"
 
-function encodedPathSegment(value: string): string {
-  return encodeURIComponent(value)
-}
-
 export function userProfileHref(username: string): string {
-  return `/u/${encodedPathSegment(username)}`
+  return `/u/${encodeURIComponent(username)}`
 }
 
 export function gameHref(gameSlug: string): string {
-  return `/games/${encodedPathSegment(gameSlug)}`
+  return `/games/${encodeURIComponent(gameSlug)}`
 }
 
 export function clipHref(gameSlug: string | null, clipId: string): string {
   // Clips without a game live under the uncategorised group.
-  return `${gameHref(gameSlug ?? UNCATEGORISED_GAME_SLUG)}/clips/${encodedPathSegment(clipId)}`
+  return `${gameHref(gameSlug ?? UNCATEGORISED_GAME_SLUG)}/clips/${encodeURIComponent(clipId)}`
 }
 
 export function absoluteClipHref(

@@ -1,6 +1,5 @@
 import { createMemo, createSignal, merge, Show } from "solid-js"
 
-import { apiUrl } from "@/api/client"
 import type { ClipRendition, ClipStatus, EncodeStage } from "@/api/schema.gen"
 import { ImageZoomControls, useImageZoom } from "@/components/media/image-zoom"
 import {
@@ -14,6 +13,11 @@ import {
 } from "@/components/video/video-media-engine"
 import { VideoPlayer } from "@/components/video/video-player"
 import { t } from "@/i18n"
+import {
+  clipSourceFileUrl,
+  clipRenditionFileUrl,
+  clipThumbnailUrl,
+} from "@/lib/clip-urls"
 import { compareRenditions } from "@/lib/contracts"
 import { Button } from "@/ui/components/button"
 import { MediaPlaceholder } from "@/ui/components/media-placeholder"
@@ -64,26 +68,6 @@ interface ClipPlayerProps {
 }
 
 const DEFAULT_ASPECT_RATIO = 16 / 9
-
-// The v1 media routes, versioned with `v` so a republish busts caches.
-function clipSourceFileUrl(clipId: string, version?: string): string {
-  return apiUrl("getClipSource", { path: { clipId }, query: { v: version } })
-}
-
-function clipRenditionFileUrl(
-  clipId: string,
-  name: string,
-  version?: string,
-): string {
-  return apiUrl("getClipRendition", {
-    path: { clipId, name },
-    query: { v: version },
-  })
-}
-
-function clipThumbnailUrl(clipId: string, version?: string): string {
-  return apiUrl("getClipThumbnail", { path: { clipId }, query: { v: version } })
-}
 
 function ClipPlayer(props: ClipPlayerProps) {
   const screenshotKey = () =>

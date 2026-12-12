@@ -1,5 +1,7 @@
 import { createEffect, createMemo, createSignal, type Accessor } from "solid-js"
 
+import { mediaEvent } from "./video-events"
+
 /** Frames sampled across the whole source. */
 const FRAME_COUNT = 14
 /** Rendered frame height; tiles are under 50 CSS px tall at 2x density. */
@@ -18,7 +20,7 @@ export interface FilmstripFrame {
 
 type MediaFilmstripStatus = "idle" | "loading" | "ready" | "error"
 
-export interface MediaFilmstripState {
+interface MediaFilmstripState {
   status: MediaFilmstripStatus
   /** Frames in time order; fills in while the strip loads. */
   frames: FilmstripFrame[]
@@ -138,7 +140,7 @@ async function loadFilmstrip(
 
   try {
     video.src = mediaUrl
-    await mediaEvent(video, "loadedmetadata", signal)
+    await mediaEvent(video, "loadedmetadata", SEEK_TIMEOUT_MS, signal)
     const width = video.videoWidth
     const height = video.videoHeight
     if (!width || !height) throw new Error("Source has no video track")
@@ -151,7 +153,7 @@ async function loadFilmstrip(
     for (let index = 0; index < FRAME_COUNT; index++) {
       const timeMs = (index + 0.5) * stepMs
       video.currentTime = timeMs / 1000
-      await mediaEvent(video, "seeked", signal)
+      await mediaEvent(video, "seeked", SEEK_TIMEOUT_MS, signal)
       context.drawImage(video, 0, 0, canvas.width, canvas.height)
       onFrame({ timeMs, url: canvas.toDataURL("image/jpeg", 0.72) })
     }
@@ -161,38 +163,6 @@ async function loadFilmstrip(
     video.load()
     canvas.width = canvas.height = 0
   }
-}
-
-/** Resolves on the media event; rejects on an error, a stall or an abort. */
-function mediaEvent(
-  video: HTMLVideoElement,
-  type: "loadedmetadata" | "seeked",
-  signal: AbortSignal,
-): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const timer = window.setTimeout(
-      () => finish(new Error("Media timed out")),
-      SEEK_TIMEOUT_MS,
-    )
-    const done = () => finish(null)
-    const failed = () => finish(new Error("Media failed to load"))
-    const aborted = () => finish(new Error("Aborted"))
-    function finish(error: Error | null) {
-      window.clearTimeout(timer)
-      video.removeEventListener(type, done)
-      video.removeEventListener("error", failed)
-      signal.removeEventListener("abort", aborted)
-      if (error) reject(error)
-      else resolve()
-    }
-    if (signal.aborted) {
-      aborted()
-      return
-    }
-    video.addEventListener(type, done, { once: true })
-    video.addEventListener("error", failed, { once: true })
-    signal.addEventListener("abort", aborted, { once: true })
-  })
 }
 
 function isCrossOriginHttp(mediaUrl: string): boolean {

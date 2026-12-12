@@ -29,8 +29,8 @@ Leave unrelated working-tree changes alone.
   run `gofmt -l .` (it must list nothing), `go vet ./...`, and `go test ./...`
   in `server/`, inside the dev shell: the tests use its Postgres and skip
   without a database.
-- The web app has no automated tests; E2E testing is planned but not
-  configured yet. Validate affected workflows manually.
+- `pnpm test:e2e` runs Playwright against the Go server and a test database.
+  See `web/README.md` for Chromium setup. Validate affected workflows manually.
 - For schema changes, add `server/migrations/NNNN_descriptive_name.sql` with
   the next number and its entry in `server/migrations/meta/_journal.json`, as
   `server/README.md` describes. Never edit a migration after it merges; add a

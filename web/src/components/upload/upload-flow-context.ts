@@ -21,7 +21,7 @@ export type PublishClipFn = (
   payload: PublishClipInput,
 ) => Promise<PublishClipResult>
 
-export interface UploadQueueState {
+interface UploadQueueState {
   /** Reactive: read it where it is used, not destructured up front. */
   readonly queue: QueueItem[]
 }

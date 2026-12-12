@@ -32,3 +32,6 @@ data/
 
 # plans
 plans/
+
+# Playwright failure traces and screenshots
+web/test-results/

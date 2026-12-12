@@ -3,6 +3,7 @@ package clipops
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/zekurio/alloy/server/internal/auth"
@@ -46,31 +47,11 @@ func ResolveViewer(session *auth.SessionData, cookie string) Viewer {
 		id := session.User.ID
 		return Viewer{Key: "user:" + id, UserID: &id}
 	}
-	if isLowerUUID(cookie) {
+	if httpx.IsUUID(cookie) && !strings.ContainsAny(cookie, "ABCDEF") {
 		return Viewer{Key: "anon:" + cookie}
 	}
 	fresh := httpx.NewUUID()
 	return Viewer{Key: "anon:" + fresh, CookieToSet: fresh}
-}
-
-func isLowerUUID(s string) bool {
-	if len(s) != 36 {
-		return false
-	}
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		switch i {
-		case 8, 13, 18, 23:
-			if c != '-' {
-				return false
-			}
-		default:
-			if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f') {
-				return false
-			}
-		}
-	}
-	return true
 }
 
 // recordViewSQL checks the engagement policy (clips.PolicyEngagement:

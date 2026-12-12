@@ -21,8 +21,6 @@ export {
   type VideoKeyCommand,
 } from "./video-keyboard"
 
-export type { LoadStatus } from "./video-player-store"
-
 type DivHandler<E extends Event> = JSX.EventHandler<HTMLDivElement, E>
 
 export function BareShell(props: {

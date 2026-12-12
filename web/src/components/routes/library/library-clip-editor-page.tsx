@@ -29,6 +29,7 @@ import {
   useClipEncodePolling,
 } from "@/lib/clip-queries"
 import { errorMessage } from "@/lib/error-message"
+import { librarySearchHref } from "@/lib/library-search"
 import { AppMain } from "@/ui/components/app-shell"
 import { Card } from "@/ui/components/card"
 import { LoadingState } from "@/ui/components/loading-state"
@@ -54,7 +55,6 @@ import {
 } from "./library-editor-shared"
 import {
   leaveEditorWithoutPrompt,
-  librarySearchHref,
   useLibraryEditorShortcuts,
   useLibraryEntryNavigation,
   useLibrarySearch,
@@ -317,6 +317,8 @@ function ClipEditorBody(props: {
               <Show when={`${props.row.id}:${props.row.sourceVersion}`} keyed>
                 {(_source) => (
                   <LibraryScreenshotEditor
+                    prevEntry={navigation.prevEntry()}
+                    nextEntry={navigation.nextEntry()}
                     state={screenshot}
                     disabled={!access.isOwner() || props.processing}
                   />

@@ -1,5 +1,6 @@
 import { api, ApiError, apiUrl, isApiError } from "@/api/client"
 import type { CreateClipResponse } from "@/api/schema.gen"
+import { isAbortError } from "@/lib/error-message"
 
 /**
  * The source transfer of the v1 upload protocol (see `createClip` in
@@ -31,13 +32,6 @@ class UploadTransportError extends Error {
 
 function abortError(message = "Upload aborted"): DOMException {
   return new DOMException(message, "AbortError")
-}
-
-export function isAbortError(cause: unknown): boolean {
-  return (
-    (cause instanceof DOMException || cause instanceof Error) &&
-    cause.name === "AbortError"
-  )
 }
 
 export function throwIfAborted(

@@ -2,11 +2,11 @@ import type { Accessor } from "solid-js"
 
 import type { ClipPrivacy } from "@/api/schema.gen"
 import { t } from "@/i18n"
+import { absoluteClipHref } from "@/lib/app-paths"
 import { shareUrlWithFallback } from "@/lib/browser-share"
-import { clipShareUrl } from "@/lib/contracts"
 import { useActionFeedback } from "@/lib/use-action-feedback"
 
-export interface ClipShareInput {
+interface ClipShareInput {
   clipId: string
   gameSlug: string | null
   title: string
@@ -21,7 +21,7 @@ export function useClipShare(input: Accessor<ClipShareInput>) {
     const { clipId, gameSlug, title, privacy } = input()
     await run(async () => {
       if (privacy === "private") throw new Error(t("Clip link is disabled"))
-      const url = clipShareUrl(clipId, gameSlug, window.location.origin)
+      const url = absoluteClipHref(gameSlug, clipId, window.location.origin)
       const result = await shareUrlWithFallback(url, {
         title,
         action: "share clip link",

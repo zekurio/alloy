@@ -17,9 +17,7 @@ export type TagClipsFilters = {
   gameId?: string
 }
 
-/** `query` names of the tag family; `all` is the shared prefix. */
 const tagKeys = {
-  all: "tags/",
   clips: "tags/clips",
   summary: "tags/summary",
   search: "tags/search",
@@ -46,7 +44,7 @@ export const getTagClipsPage = query(
   tagKeys.clips,
 )
 
-export interface TagClipsListInput {
+interface TagClipsListInput {
   tag: string
   filters: TagClipsFilters
 }

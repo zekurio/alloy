@@ -181,7 +181,7 @@ func BenchmarkReadProfile(b *testing.B) {
 	w.And("u.disabled_at is null")
 	MediaKind(&w, MediaAll)
 	benchPage(b, func() (httpx.Page[Clip], error) {
-		return rb.store.ListOffsetPage(ctx, w, ProfileOrderBy(ProfileSortRecent), "", 24)
+		return rb.store.ListProfilePage(ctx, w, ProfileSortRecent, "", 24)
 	})
 }
 

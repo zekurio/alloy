@@ -1,19 +1,12 @@
 import { clientLogger } from "./client-log"
 import { copyTextToClipboard } from "./clipboard"
+import { isAbortError } from "./error-message"
 
 type ShareResult = "shared" | "copied" | "cancelled" | "failed"
 
 interface ShareUrlOptions {
   title?: string
   action?: string
-}
-
-/** True for the AbortError that fetch, XHR wrappers and AbortSignal raise. */
-function isAbortError(cause: unknown): boolean {
-  return (
-    (cause instanceof DOMException || cause instanceof Error) &&
-    cause.name === "AbortError"
-  )
 }
 
 export async function shareUrlWithFallback(

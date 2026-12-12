@@ -1,6 +1,6 @@
-import { apiUrl } from "@/api/client"
 import type { QueueClip } from "@/api/schema.gen"
 import { t } from "@/i18n"
+import { clipThumbnailUrl, clipThumbnailSrcSet } from "@/lib/clip-urls"
 import { stableHue } from "@/lib/contracts"
 import { formatBytes } from "@/lib/storage-format"
 
@@ -117,28 +117,6 @@ interface ServerRowHandlers {
   onThumbLoad?: () => void
 }
 
-// The widths the server resizes thumbnails to.
-const THUMBNAIL_WIDTHS = [320, 640, 1280] as const
-
-function queueThumbnailUrl(row: QueueClip): string | null {
-  if (!row.hasThumb) return null
-  return apiUrl("getClipThumbnail", {
-    path: { clipId: row.id },
-    query: { v: row.thumbVersion ?? undefined },
-  })
-}
-
-function queueThumbnailSrcSet(row: QueueClip): string | null {
-  if (!row.hasThumb) return null
-  return THUMBNAIL_WIDTHS.map(
-    (width) =>
-      `${apiUrl("getClipThumbnail", {
-        path: { clipId: row.id },
-        query: { v: row.thumbVersion ?? undefined, w: width },
-      })} ${width}w`,
-  ).join(", ")
-}
-
 export function serverToQueueItem(
   row: QueueClip,
   handlers: ServerRowHandlers,
@@ -214,8 +192,10 @@ export function serverToQueueItem(
     label,
     detail,
     hue: stableHue(row.gameId ?? row.id),
-    thumbUrl: queueThumbnailUrl(row),
-    thumbSrcSet: queueThumbnailSrcSet(row),
+    thumbUrl: row.hasThumb ? clipThumbnailUrl(row.id, row.thumbVersion) : null,
+    thumbSrcSet: row.hasThumb
+      ? clipThumbnailSrcSet(row.id, row.thumbVersion)
+      : null,
     thumbBlurHash: row.thumbBlurHash,
     thumbFallbackUrl: handlers.thumbFallbackUrl,
     onThumbLoad: handlers.onThumbLoad,

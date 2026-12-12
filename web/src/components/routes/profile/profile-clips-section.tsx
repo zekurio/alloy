@@ -1,6 +1,9 @@
 import { createMemo, Errored, Loading, Show } from "solid-js"
 
-import { ClipSectionContent } from "@/components/clip/clip-section-content"
+import { ClipCardList } from "@/components/clip/clip-card-list"
+import { ContentEmptyState } from "@/components/feedback/empty-state"
+import { ListFooter } from "@/components/feedback/list-footer"
+import { LoadErrorState } from "@/components/routes/load-error"
 import {
   ClipsFilterBar,
   type GameOption,
@@ -14,7 +17,7 @@ import {
 import type { MediaFilter } from "@/lib/contracts"
 import type { ProfileClipSort } from "@/lib/profile-all-search"
 import { getUserProfileViewer } from "@/lib/user-queries"
-import { Button } from "@/ui/components/button"
+import { LoadingState } from "@/ui/components/loading-state"
 import { PageToolbar } from "@/ui/components/page-toolbar"
 
 type ProfileClipsSectionProps = {
@@ -56,28 +59,6 @@ function ClipsToolbar(
         gameOptions={props.gameOptions}
       />
     </PageToolbar>
-  )
-}
-
-function ClipsSectionFrame(props: {
-  section: ProfileClipsSectionProps
-  gameOptions: GameOption[]
-}) {
-  return (
-    <section>
-      <ClipsToolbar {...props.section} gameOptions={props.gameOptions} />
-      <ClipSectionContent
-        rows={null}
-        error={null}
-        errorTitle={props.section.errorTitle}
-        emptySeed={`${props.section.emptySeed}-${props.section.gameSlug ?? "none"}`}
-        emptyTitle={props.section.emptyTitle}
-        emptyHint={props.section.emptyHint}
-        listKey={`profile:${props.section.username}:${props.section.sort}:${props.section.gameSlug ?? ""}:${props.section.media}`}
-        isOwnedByViewer={() => false}
-        hide="author"
-      />
-    </section>
   )
 }
 
@@ -144,69 +125,61 @@ function ProfileClipsSectionBody(props: ProfileClipsSectionProps) {
       <Show when={showToolbar()}>
         <ClipsToolbar {...props} gameOptions={gameOptions()} />
       </Show>
-      <ClipSectionContent
-        rows={visible()}
-        error={null}
-        errorTitle={props.errorTitle}
-        emptySeed={`${props.emptySeed}-${props.gameSlug ?? "none"}`}
-        emptyTitle={
-          props.gameSlug
-            ? t("No clips for {game} yet", {
-                game: selectedGame()?.name ?? t("this game"),
-              })
-            : props.media === "image"
-              ? t("No screenshots yet")
-              : props.media === "video"
-                ? t("No clips uploaded yet")
-                : props.emptyTitle
+      <Show
+        when={visible().length > 0 || list.hasMore()}
+        fallback={
+          <ContentEmptyState
+            size="lg"
+            seed={`${props.emptySeed}-${props.gameSlug ?? "none"}`}
+            title={
+              props.gameSlug
+                ? t("No clips for {game} yet", {
+                    game: selectedGame()?.name ?? t("this game"),
+                  })
+                : props.media === "image"
+                  ? t("No screenshots yet")
+                  : props.media === "video"
+                    ? t("No clips uploaded yet")
+                    : props.emptyTitle
+            }
+            hint={
+              props.gameSlug
+                ? t("Try a different game or clear the filter.")
+                : props.emptyHint
+            }
+          />
         }
-        emptyHint={
-          props.gameSlug
-            ? t("Try a different game or clear the filter.")
-            : props.emptyHint
-        }
-        listKey={`profile:${props.username}:${props.sort}:${props.gameSlug ?? ""}:${props.media}`}
-        isOwnedByViewer={() => isSelf()}
-        hide="author"
-      />
-      <Show when={list.hasMore()}>
-        <Button
-          variant="secondary"
-          class="mt-6"
-          disabled={list.loadingMore()}
-          onClick={() => void list.loadMore()}
-        >
-          {list.loadingMore() ? t("Loading…") : t("Load more")}
-        </Button>
+      >
+        <ClipCardList
+          rows={visible()}
+          more={list}
+          isOwnedByViewer={isSelf}
+          hide="author"
+        />
       </Show>
-    </section>
-  )
-}
-
-function clipsFailure(section: ProfileClipsSectionProps) {
-  return (error: () => unknown) => (
-    <section>
-      <ClipsToolbar {...section} gameOptions={[]} />
-      <ClipSectionContent
-        rows={null}
-        error={error()}
-        errorTitle={section.errorTitle}
-        emptySeed={`${section.emptySeed}-${section.gameSlug ?? "none"}`}
-        emptyTitle={section.emptyTitle}
-        emptyHint={section.emptyHint}
-        listKey={`profile:${section.username}:${section.sort}:${section.gameSlug ?? ""}:${section.media}`}
-        isOwnedByViewer={() => false}
-        hide="author"
-      />
+      <ListFooter list={list} errorTitle={t("Couldn't load more posts")} />
     </section>
   )
 }
 
 export function ProfileClipsSection(props: ProfileClipsSectionProps) {
+  function failure(_error: () => unknown, reset: () => void) {
+    return (
+      <section>
+        <ClipsToolbar {...props} gameOptions={[]} />
+        <LoadErrorState title={props.errorTitle} onRetry={reset} />
+      </section>
+    )
+  }
   return (
-    <Errored fallback={clipsFailure(props)}>
+    <Errored fallback={failure}>
       <Loading
-        fallback={<ClipsSectionFrame section={props} gameOptions={[]} />}
+        fallback={
+          <section>
+            <ClipsToolbar {...props} gameOptions={[]} />
+            <LoadingState />
+          </section>
+        }
       >
         <ProfileClipsSectionBody {...props} />
       </Loading>

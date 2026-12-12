@@ -11,12 +11,7 @@ import { getClip } from "./clip-queries"
 import { clipKeys } from "./clip-query-keys"
 import type { SettingsHistoryState } from "./settings-location"
 
-/** Every clip lives under its game, or under the uncategorised group. */
-export function clipPermalink(clipId: string, gameSlug: string | null): string {
-  return clipHref(gameSlug, clipId)
-}
-
-export interface OpenClipDialogOptions {
+interface OpenClipDialogOptions {
   replace?: boolean
 }
 
@@ -37,7 +32,7 @@ export function useOpenClipDialog(): (
     const search = new URLSearchParams(location.search)
     search.set("clip", clipId)
     const state: SettingsHistoryState = {
-      settingsMask: clipPermalink(clipId, gameSlug),
+      settingsMask: clipHref(gameSlug, clipId),
     }
     navigate(`${location.pathname}?${search.toString()}${location.hash}`, {
       state,

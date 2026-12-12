@@ -6,7 +6,7 @@ export interface Rgba {
   a: number
 }
 
-export interface Hsva {
+interface Hsva {
   /** 0-360. */
   h: number
   /** 0-1. */

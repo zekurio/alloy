@@ -9,7 +9,7 @@ export type LoadStatus =
  * Playback state for one player. Store reads are per property, so the
  * per-frame clock updates the timeline rather than the whole player.
  */
-export type PlayerState = {
+type PlayerState = {
   status: LoadStatus
   buffering: boolean
   duration: number

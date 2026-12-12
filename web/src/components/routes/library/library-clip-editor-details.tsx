@@ -12,6 +12,7 @@ import { t } from "@/i18n"
 import { absoluteClipHref } from "@/lib/app-paths"
 import { type ClipRow, updateClip } from "@/lib/clip-queries"
 import { copyTextToClipboard } from "@/lib/clipboard"
+import { librarySearchHref } from "@/lib/library-search"
 import { useActionFeedback } from "@/lib/use-action-feedback"
 import { Button } from "@/ui/components/button"
 import { Callout } from "@/ui/components/callout"
@@ -39,7 +40,6 @@ import {
 } from "./library-clip-visibility"
 import {
   leaveEditorWithoutPrompt,
-  librarySearchHref,
   useLibrarySearch,
 } from "./library-entry-navigation"
 import { ClipFileLocation } from "./library-file-location"

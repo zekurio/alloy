@@ -8,24 +8,18 @@ import {
 } from "solid-js"
 
 import { t } from "@/i18n"
+import { type ClipRow, warmClipDetailCache } from "@/lib/clip-queries"
 import {
-  type ClipRow,
-  createUserClipsList,
-  warmClipDetailCache,
-} from "@/lib/clip-queries"
-import {
-  libraryMedia,
-  librarySort,
+  librarySearchHref,
   type LibrarySearch,
   parseLibrarySearch,
 } from "@/lib/library-search"
 import { useRouteSearch } from "@/lib/route-search"
-import { currentUser } from "@/lib/session"
 import { Button } from "@/ui/components/button"
 import { ChevronLeftIcon, ChevronRightIcon } from "@/ui/icons"
 import { cn } from "@/ui/lib/utils"
 
-import { filterLibraryClips } from "./library-entries"
+import { useLibraryEntries } from "./library-entries"
 
 // Set while a navigation leaves on purpose; the router asks its leave
 // handlers synchronously inside `navigate`, so the flag only covers that call.
@@ -57,15 +51,6 @@ export function useLibrarySearch(): Accessor<LibrarySearch> {
   return useRouteSearch(parseLibrarySearch)
 }
 
-/** A library path with the grid's filters as its query string. */
-export function librarySearchHref(path: string, search: LibrarySearch): string {
-  const params = new URLSearchParams()
-  if (search.sort) params.set("sort", search.sort)
-  if (search.media) params.set("media", search.media)
-  const query = params.toString()
-  return query ? `${path}?${query}` : path
-}
-
 /** The editor route of a library clip, keeping the grid's filters. */
 export function libraryClipHref(clipId: string, search: LibrarySearch): string {
   return librarySearchHref(
@@ -79,24 +64,7 @@ export function libraryClipHref(clipId: string, search: LibrarySearch): string {
  * the library's paged list, so read the result under a `<Loading>`.
  */
 export function useLibraryEntryNavigation(clipId: Accessor<string>) {
-  const search = useLibrarySearch()
-  const media = () => libraryMedia(search())
-  const sort = createMemo(() => librarySort(search()))
-  // The same paged list as the grid, so the pages it loaded carry over.
-  const list = createUserClipsList(() => ({
-    username: currentUser()?.username ?? "",
-    sort: sort(),
-  }))
-
-  // Editor navigation walks the same filtered, ordered list as the grid the
-  // clip was opened from, so it never crosses into a hidden media kind.
-  const entries = createMemo(() =>
-    filterLibraryClips(list.items(), {
-      active: null,
-      media: media(),
-      query: "",
-    }),
-  )
+  const { list, rows: entries } = useLibraryEntries(useLibrarySearch())
   const index = createMemo(() =>
     entries().findIndex((row) => row.id === clipId()),
   )
@@ -105,7 +73,12 @@ export function useLibraryEntryNavigation(clipId: Accessor<string>) {
   // A current clip that is already loaded but hidden by the grid's filters
   // has no neighbours to reach, so the remaining pages are not walked for it.
   const needsNextPage = createMemo(() => {
-    if (!list.hasMore() || list.loadingMore() || list.loadMoreError()) {
+    if (
+      !list.hasMore() ||
+      list.refreshing() ||
+      list.loadingMore() ||
+      list.loadMoreError()
+    ) {
       return false
     }
     const at = index()
@@ -113,9 +86,11 @@ export function useLibraryEntryNavigation(clipId: Accessor<string>) {
     return !list.items().some((row) => row.id === clipId())
   })
   createEffect(needsNextPage, (needed) => {
-    // A first page that is being refetched rejects the call (not ready);
-    // the list starts over when it lands and this runs again.
-    if (needed) list.loadMore().catch(() => undefined)
+    // Read the current cursor and filters after Solid commits this frame.
+    if (needed)
+      queueMicrotask(() => {
+        if (needsNextPage()) void list.loadMore()
+      })
   })
 
   return {
@@ -155,27 +130,33 @@ export function useNavigateToLibraryEntry() {
 export function LibraryEntryNavButton(props: {
   side: "left" | "right"
   target: ClipRow | null
+  inline?: boolean
 }) {
   const navigateToEntry = useNavigateToLibraryEntry()
   const label = () =>
     props.side === "left" ? t("Previous library item") : t("Next library item")
   return (
-    <Show when={props.target}>
-      {(target) => (
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={label()}
-          title={label()}
-          class={cn(
-            "absolute top-1/2 z-40 h-12 w-12 -translate-y-1/2 rounded-none border-transparent bg-transparent text-white/70 shadow-none drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] hover:border-transparent hover:bg-transparent hover:text-white hover:shadow-none hover:drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] [&_svg]:!size-8 [&_svg]:stroke-[2.5]",
-            props.side === "left" ? "left-2" : "right-2",
-          )}
-          onClick={() => navigateToEntry(target())}
-        >
-          {props.side === "left" ? <ChevronLeftIcon /> : <ChevronRightIcon />}
-        </Button>
-      )}
+    <Show when={props.inline || props.target}>
+      <Button
+        variant={props.inline ? "secondary" : "ghost"}
+        size="icon"
+        disabled={!props.target}
+        aria-label={label()}
+        title={label()}
+        class={
+          props.inline
+            ? "size-9"
+            : cn(
+                "absolute top-1/2 z-40 h-12 w-12 -translate-y-1/2 rounded-none border-transparent bg-transparent text-white/70 shadow-none drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] hover:border-transparent hover:bg-transparent hover:text-white hover:shadow-none hover:drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] [&_svg]:!size-8 [&_svg]:stroke-[2.5]",
+                props.side === "left" ? "left-2" : "right-2",
+              )
+        }
+        onClick={() => {
+          if (props.target) navigateToEntry(props.target)
+        }}
+      >
+        {props.side === "left" ? <ChevronLeftIcon /> : <ChevronRightIcon />}
+      </Button>
     </Show>
   )
 }

@@ -7,7 +7,6 @@ import { ContentEmptyState } from "@/components/feedback/empty-state"
 import { t } from "@/i18n"
 import { clipHref } from "@/lib/app-paths"
 import { clipGameLabel } from "@/lib/clip-format"
-import { clipPermalink } from "@/lib/clip-navigation"
 import type { ClipRow } from "@/lib/clip-queries"
 import { formatRelativeTime } from "@/lib/date-format"
 import { getRecommendedClips } from "@/lib/feed-queries"
@@ -22,18 +21,14 @@ import {
   clipBrowserDownloadActionSupported,
   ClipBrowserDownloadMenuItem,
 } from "./clip-download-button"
-import {
-  clipListEntry,
-  ClipListProvider,
-  type ClipListEntry,
-} from "./clip-list-context"
+import { ClipListProvider } from "./clip-list-context"
 import { ClipMeta } from "./clip-meta"
 
 export function ClipDetailsPanel(props: {
   row: ClipRow
   onRequestDelete: () => void
   deletePending: boolean
-  onNavigate?: ((entry: ClipListEntry) => void) | null
+  onNavigate: (row: ClipRow) => void
   /** Viewer dialog close button, level with the title. */
   closeAction?: JSX.Element
   /**
@@ -44,12 +39,6 @@ export function ClipDetailsPanel(props: {
 }) {
   const navigate = useNavigate()
   const viewerId = () => currentSession()?.user.id ?? null
-
-  const openClip = (recommended: ClipRow) => {
-    const entry = clipListEntry(recommended)
-    if (props.onNavigate) props.onNavigate(entry)
-    else navigate(clipPermalink(entry.id, entry.gameId))
-  }
 
   const retryRecommendations = (reset: () => void) => {
     revalidate(getRecommendedClips.keyFor(props.row.id, viewerId()))
@@ -119,7 +108,7 @@ export function ClipDetailsPanel(props: {
                 <Recommendations
                   clipId={props.row.id}
                   viewerId={viewerId()}
-                  onOpen={openClip}
+                  onOpen={props.onNavigate}
                 />
               </Loading>
             </Errored>
@@ -172,10 +161,10 @@ function Recommendations(props: {
   const recommendations = createMemo(() =>
     getRecommendedClips(props.clipId, props.viewerId),
   )
-  const entries = createMemo(() => recommendations().items.map(clipListEntry))
+  const rows = () => recommendations().items
   return (
     <Show
-      when={entries().length > 0}
+      when={rows().length > 0}
       fallback={
         <ContentEmptyState
           seed={`recommendations-${props.clipId}-empty`}
@@ -184,14 +173,11 @@ function Recommendations(props: {
         />
       }
     >
-      <ClipListProvider
-        listKey={`recommendations:${props.clipId}`}
-        entries={entries()}
-      >
-        <For each={entries()} keyed={(entry) => entry.id}>
-          {(entry) => (
+      <ClipListProvider rows={rows()}>
+        <For each={rows()} keyed={(row) => row.id}>
+          {(row) => (
             <ClipCardTrigger
-              row={entry().row}
+              row={row()}
               metaVariant="compact"
               onOpen={props.onOpen}
             />

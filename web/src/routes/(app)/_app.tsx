@@ -29,7 +29,6 @@ import {
   UploadEditorHost,
   useUploadEditorOpen,
   WelcomeDialogSlot,
-  type ClipViewerEntry,
 } from "../layout-slots"
 import { RouteBoundary } from "../route-boundary"
 
@@ -66,8 +65,8 @@ export default function AppLayout(props: { children?: JSX.Element }) {
   // Stepping to a neighbour replaces the entry and moves the masked address
   // to that clip's permalink.
   const openClipDialog = useOpenClipDialog()
-  const showClip = (entry: ClipViewerEntry) => {
-    openClipDialog(entry.id, entry.gameId, { replace: true })
+  const showClip = (clipId: string, gameSlug: string | null) => {
+    openClipDialog(clipId, gameSlug, { replace: true })
   }
 
   // Over a page, dropping the settings state and the mask leaves that page at

@@ -110,6 +110,17 @@ func NormalizeTags(values []string) []string {
 	return tags
 }
 
+// ListingTime is a clip's position in profile listings: its publish stamp,
+// or its upload time for owner uploads that were never published.
+const ListingTime = "coalesce(c.published_at, c.created_at)"
+
+// Profile listing orders (the sort parameter of listUserClips).
+const (
+	ProfileSortRecent = "recent"
+	ProfileSortOldest = "oldest"
+	ProfileSortViews  = "views"
+)
+
 // Sort is a keyset-paged listing order.
 type Sort string
 
@@ -120,11 +131,32 @@ const (
 	SortTop Sort = "top"
 )
 
+// Profile cursors are distinct even when the public sort name is the same.
+// Unpublished uploads participate in the profile order only.
+const (
+	profileRecent Sort = "profile:recent"
+	profileOldest Sort = "profile:oldest"
+	profileViews  Sort = "profile:views"
+)
+
+func (s Sort) profile() bool {
+	return s == profileRecent || s == profileOldest || s == profileViews
+}
+
+func (s Sort) byViews() bool { return s == SortTop || s == profileViews }
+
 // OrderBy returns the ORDER BY list of a sort. Public listings always have a
 // publish stamp and view_count is not null, so the NULLS placement never
 // changes the result; it is chosen to match the indexes each order uses.
 func (s Sort) OrderBy() string {
-	if s == SortTop {
+	switch s {
+	case profileOldest:
+		return ListingTime + " asc, c.id"
+	case profileRecent:
+		return ListingTime + " desc, c.id"
+	case profileViews:
+		return "c.view_count desc, " + ListingTime + " desc, c.id"
+	case SortTop:
 		return "c.view_count desc nulls last, c.published_at desc nulls last, c.id"
 	}
 	return "c.published_at desc, c.id"
@@ -132,16 +164,18 @@ func (s Sort) OrderBy() string {
 
 // ListCursor is the position after the last row of a keyset page.
 type ListCursor struct {
-	Sort        Sort
-	PublishedAt time.Time
-	ID          string
-	ViewCount   int64 // SortTop only
+	Sort         Sort
+	ListedAt     time.Time
+	ID           string
+	ViewCount    int64 // Only for view-count orders.
+	legacyOffset *int
 }
 
 type listCursorPayload struct {
 	V           int    `json:"v"`
 	Sort        Sort   `json:"sort"`
-	PublishedAt string `json:"publishedAt"`
+	PublishedAt string `json:"publishedAt,omitempty"`
+	ListedAt    string `json:"listedAt,omitempty"`
 	ID          string `json:"id"`
 	ViewCount   *int64 `json:"viewCount,omitempty"`
 }
@@ -157,6 +191,13 @@ func ParseListCursor(raw string, sort Sort) (*ListCursor, error) {
 	if err != nil {
 		return nil, err
 	}
+	if _, legacy := fields["offset"]; sort.profile() && legacy && len(fields) == 1 {
+		offset, err := fields.Offset()
+		if err != nil {
+			return nil, err
+		}
+		return &ListCursor{Sort: sort, legacyOffset: &offset}, nil
+	}
 	if err := fields.IntEquals("v", 1); err != nil {
 		return nil, err
 	}
@@ -164,7 +205,11 @@ func ParseListCursor(raw string, sort Sort) (*ListCursor, error) {
 	if err != nil || Sort(gotSort) != sort {
 		return nil, httpx.InvalidCursor()
 	}
-	publishedAt, err := fields.Time("publishedAt")
+	stamp := "publishedAt"
+	if sort.profile() {
+		stamp = "listedAt"
+	}
+	listedAt, err := fields.Time(stamp)
 	if err != nil {
 		return nil, err
 	}
@@ -172,8 +217,8 @@ func ParseListCursor(raw string, sort Sort) (*ListCursor, error) {
 	if err != nil || !httpx.IsUUID(id) {
 		return nil, httpx.InvalidCursor()
 	}
-	out := &ListCursor{Sort: sort, PublishedAt: publishedAt, ID: id}
-	if sort == SortTop {
+	out := &ListCursor{Sort: sort, ListedAt: listedAt, ID: id}
+	if sort.byViews() {
 		if out.ViewCount, err = fields.NonNegativeInt("viewCount"); err != nil {
 			return nil, err
 		}
@@ -183,44 +228,73 @@ func ParseListCursor(raw string, sort Sort) (*ListCursor, error) {
 
 // Encode returns the opaque cursor.
 func (c *ListCursor) Encode() string {
-	payload := listCursorPayload{
-		V: 1, Sort: c.Sort, PublishedAt: httpx.Time(c.PublishedAt).String(), ID: c.ID,
+	payload := listCursorPayload{V: 1, Sort: c.Sort, ID: c.ID}
+	if c.Sort.profile() {
+		// created_at retains PostgreSQL microseconds, unlike the public JSON dates.
+		payload.ListedAt = c.ListedAt.UTC().Format(time.RFC3339Nano)
+	} else {
+		payload.PublishedAt = httpx.Time(c.ListedAt).String()
 	}
-	if c.Sort == SortTop {
+	if c.Sort.byViews() {
 		viewCount := c.ViewCount
 		payload.ViewCount = &viewCount
 	}
 	return cursor.Encode(payload)
 }
 
-// Apply adds the keyset predicate selecting the rows after the cursor. A
-// nil cursor adds nothing.
-func (c *ListCursor) Apply(w *Where) {
+// apply resumes after the exact sort tuple, even if its row has gone.
+func (c *ListCursor) apply(q *Query) {
 	if c == nil {
 		return
 	}
-	published := w.Arg(c.PublishedAt)
-	afterPublished := "c.published_at < " + published +
-		" or (c.published_at = " + published + " and c.id > " + w.Arg(c.ID) + "::uuid)"
-	if c.Sort == SortTop {
-		views := w.Arg(c.ViewCount)
-		w.And("c.view_count < " + views + " or (c.view_count = " + views + " and (" + afterPublished + "))")
+	if c.legacyOffset != nil {
+		q.Offset = *c.legacyOffset
 		return
 	}
-	w.And(afterPublished)
+	w := &q.Where
+	column, op := "c.published_at", " < "
+	if c.Sort.profile() {
+		column = ListingTime
+	}
+	if c.Sort == profileOldest {
+		op = " > "
+	}
+	stamp := w.Arg(c.ListedAt)
+	afterTime := column + op + stamp + " or (" + column + " = " + stamp + " and c.id > " + w.Arg(c.ID) + "::uuid)"
+	if c.Sort.byViews() {
+		views := w.Arg(c.ViewCount)
+		w.And("c.view_count < " + views + " or (c.view_count = " + views + " and (" + afterTime + "))")
+		return
+	}
+	w.And(afterTime)
 }
 
-// cursorAfter returns the cursor positioned after clip, or "" when the clip
-// was never published (only possible outside public listings).
 func cursorAfter(clip *Clip, sort Sort) string {
-	if clip.PublishedAt == nil {
-		return ""
+	stamp := clip.PublishedAt
+	if stamp == nil {
+		if !sort.profile() {
+			return ""
+		}
+		stamp = &clip.CreatedAt
 	}
-	c := ListCursor{Sort: sort, PublishedAt: time.Time(*clip.PublishedAt), ID: clip.ID}
-	if sort == SortTop {
+	c := ListCursor{Sort: sort, ListedAt: time.Time(*stamp), ID: clip.ID}
+	if sort.byViews() {
 		c.ViewCount = int64(clip.ViewCount)
 	}
 	return c.Encode()
+}
+
+// ListProfilePage includes unpublished uploads, ordered by creation time
+// until they have a publication time.
+func (s *Store) ListProfilePage(ctx context.Context, where Where, order, rawCursor string, limit int) (httpx.Page[Clip], error) {
+	sort := profileRecent
+	switch order {
+	case ProfileSortOldest:
+		sort = profileOldest
+	case ProfileSortViews:
+		sort = profileViews
+	}
+	return s.ListPage(ctx, where, sort, rawCursor, limit)
 }
 
 // ListPage runs a keyset-paged listing: where (already holding the caller's
@@ -234,7 +308,7 @@ func (s *Store) ListPage(ctx context.Context, where Where, sort Sort, rawCursor 
 		return httpx.Page[Clip]{}, err
 	}
 	q := Query{Where: where.Clone(), OrderBy: sort.OrderBy(), Limit: limit + 1}
-	after.Apply(&q.Where)
+	after.apply(&q)
 	rows, err := s.List(ctx, &q)
 	if err != nil {
 		return httpx.Page[Clip]{}, err
@@ -422,51 +496,6 @@ func (s *Store) ListRecommended(ctx context.Context, where Where, viewerID, rawC
 		next = (&RecommendedCursor{
 			Score: scores[limit-1], PublishedAt: publishedAt, ID: tail.ID, AsOf: asOf,
 		}).Encode()
-	}
-	return httpx.NewPage(rows, next), nil
-}
-
-// ListingTime is a clip's position in profile listings: its publish stamp,
-// or its upload time for owner uploads that were never published.
-const ListingTime = "coalesce(c.published_at, c.created_at)"
-
-// Profile listing orders (the sort parameter of listUserClips).
-const (
-	ProfileSortRecent = "recent"
-	ProfileSortOldest = "oldest"
-	ProfileSortViews  = "views"
-)
-
-// ProfileOrderBy returns the ORDER BY list of a profile listing sort:
-// recent is listing time desc, oldest listing time asc, views viewCount desc
-// then listing time desc; each ends with id asc.
-func ProfileOrderBy(sort string) string {
-	switch sort {
-	case ProfileSortOldest:
-		return ListingTime + " asc, c.id"
-	case ProfileSortViews:
-		return "c.view_count desc, " + ListingTime + " desc, c.id"
-	}
-	return ListingTime + " desc, c.id"
-}
-
-// ListOffsetPage runs an offset-paged listing (profiles): rawCursor carries
-// the offset of the next row (cursor.EncodeOffset). It fetches one extra
-// row to know whether another page follows.
-func (s *Store) ListOffsetPage(ctx context.Context, where Where, orderBy, rawCursor string, limit int) (httpx.Page[Clip], error) {
-	offset, err := cursor.DecodeOffset(rawCursor)
-	if err != nil {
-		return httpx.Page[Clip]{}, err
-	}
-	q := Query{Where: where.Clone(), OrderBy: orderBy, Limit: limit + 1, Offset: offset}
-	rows, err := s.List(ctx, &q)
-	if err != nil {
-		return httpx.Page[Clip]{}, err
-	}
-	next := ""
-	if len(rows) > limit {
-		rows = rows[:limit]
-		next = cursor.EncodeOffset(offset + limit)
 	}
 	return httpx.NewPage(rows, next), nil
 }

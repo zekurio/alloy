@@ -25,8 +25,6 @@ import {
   UserKeyIcon,
 } from "@/ui/icons"
 
-export type { LinkedAccount }
-
 const OAUTH_LINKED_QUERY_KEY = "oauthLinked"
 /** Error target of a failed link, which has no account row yet. */
 const LINK_TARGET = "link"

@@ -2,7 +2,7 @@ import type { ComponentProps } from "@solidjs/web"
 import { children, createMemo, For, omit, Show } from "solid-js"
 
 import { t } from "@/i18n"
-import { messageFromUnknown } from "@/lib/contracts"
+import { messageFromUnknown } from "@/lib/error-message"
 import { Label } from "@/ui/components/label"
 import { cn } from "@/ui/lib/utils"
 

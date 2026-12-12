@@ -4896,8 +4896,12 @@ paths:
         - `oldest`: listing time asc, `id` asc.
         - `views`: `viewCount` desc, listing time desc, `id` asc.
 
-        **Cursor.** Opaque; today it encodes the offset of the next row.
-        `nextCursor` is `null` on the last page.
+        **Cursor.** Opaque. Continue with the same filters and sort. Each
+        page resumes after the last row's sort keys, so adding or deleting
+        earlier uploads does not shift the next page. Changes to a clip's
+        own sort keys can still move it between pages. A cursor for a
+        different sort returns `400 invalid_cursor`. Older offset cursors
+        are still accepted. `nextCursor` is `null` on the last page.
       security:
         - {}
         - sessionCookie: []

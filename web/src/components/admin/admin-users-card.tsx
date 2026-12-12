@@ -1,10 +1,10 @@
 import { createSignal, Errored, latest, Loading, Show } from "solid-js"
 
 import { ListEmpty } from "@/components/feedback/empty-state"
+import { ListFooter } from "@/components/feedback/list-footer"
 import { t, tp } from "@/i18n"
 import { publicConfig } from "@/lib/public-config"
 import { useDebouncedValue } from "@/lib/use-debounced-value"
-import { Button } from "@/ui/components/button"
 import {
   InputGroup,
   InputGroupAddon,
@@ -99,20 +99,10 @@ export function AdminUsersCard(props: { currentUserId: string }) {
                 onToggleStatus={adminUsers.onToggleStatus}
                 onDelete={adminUsers.onDelete}
               />
-              <Show when={adminUsers.hasNextPage()}>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  class="self-center"
-                  disabled={adminUsers.isFetchingNextPage()}
-                  onClick={() => void adminUsers.fetchNextPage()}
-                >
-                  {adminUsers.isFetchingNextPage()
-                    ? t("Loading…")
-                    : t("Load more")}
-                </Button>
-              </Show>
+              <ListFooter
+                list={adminUsers.list}
+                errorTitle={t("Couldn't load more users")}
+              />
             </Show>
           </Show>
         </Errored>

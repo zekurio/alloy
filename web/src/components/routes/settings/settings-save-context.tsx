@@ -17,7 +17,7 @@ import { errorMessage } from "@/lib/error-message"
  * What a settings card reports to the save bar. Accessors, so the bar
  * follows the card's form without the card pushing snapshots.
  */
-export interface SettingsFormSnapshot {
+interface SettingsFormSnapshot {
   /** The form has edits that differ from the saved values. */
   dirty: Accessor<boolean>
   /** A save is in flight. Defaults to `form.isSubmitting()` when the form has it. */
@@ -52,7 +52,7 @@ type SettingsSaveFeedback =
  * accessor; the rest are actions, so picking a member out of it is never a
  * reactive read.
  */
-export interface SettingsSaveState {
+interface SettingsSaveState {
   /** Any registered form has unsaved edits. */
   dirty: Accessor<boolean>
   /** Any registered form is saving. */

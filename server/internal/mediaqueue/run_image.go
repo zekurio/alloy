@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 
 	"github.com/zekurio/alloy/server/internal/media"
+	"github.com/zekurio/alloy/server/internal/storage"
 )
 
 // screenshotFingerprint marks a committed screenshot; screenshots have no
@@ -59,8 +60,8 @@ func (q *Queue) runImageProcessing(ctx context.Context, claim *Claim) error {
 		if err := q.ensureStillPresent(ctx, id, runID); err != nil {
 			return err
 		}
-		sourceKey := RunScopedSourceKey(id, runID)
-		thumbKey := RunScopedThumbKey(id, runID)
+		sourceKey := storage.RunScopedSourceKey(id, runID)
+		thumbKey := storage.RunScopedThumbKey(id, runID)
 		if err := w.uploads.reserve(ctx, sourceKey, thumbKey); err != nil {
 			return err
 		}

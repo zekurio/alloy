@@ -37,7 +37,7 @@ export function formatTags(tags: string[]): string {
   return tags.join(" ")
 }
 
-export interface PrivacyOption {
+interface PrivacyOption {
   value: ClipPrivacy
   label: string
   /** Render as `<Dynamic component={option.icon} class="size-4" />`. */

@@ -63,6 +63,7 @@ export const ADMIN_MESSAGES = {
   "Couldn't load SteamGridDB artwork":
     "SteamGridDB-Bilder konnten nicht geladen werden",
   "Couldn't load accounts": "Konten konnten nicht geladen werden",
+  "Couldn't load more users": "Weitere Nutzer konnten nicht geladen werden",
   "Couldn't load webhooks": "Webhooks konnten nicht geladen werden",
   "Couldn't load {model}": "{model} konnte nicht geladen werden",
   "Couldn't reach the classifier": "Klassifikator nicht erreichbar",

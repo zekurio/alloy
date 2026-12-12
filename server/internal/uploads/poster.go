@@ -92,7 +92,7 @@ func (s *Service) SetPoster(ctx context.Context, clipID string, viewer *auth.Use
 	}
 
 	attemptID := httpx.NewUUID()
-	thumbKey := runScopedThumbKey(clipID, attemptID)
+	thumbKey := storage.RunScopedThumbKey(clipID, attemptID)
 	thumb := []storage.ObjectRef{{Namespace: storage.NamespaceThumbnails, Key: thumbKey}}
 	var accepted bool
 	var queued int

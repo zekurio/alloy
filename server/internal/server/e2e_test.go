@@ -1468,7 +1468,7 @@ func TestEndToEnd(t *testing.T) {
 		if c := cookieOf(res, "alloy_account_reactivation"); c == nil || c.Path != "/api/v1/auth/reactivate" || c.MaxAge != 600 {
 			t.Fatalf("reactivation cookie: %+v", c)
 		}
-		res = spectest.Check(t, b.Do("POST", "/api/v1/auth/reactivate", nil).Expect(t, 200), "reactivateAccount")
+		spectest.Check(t, b.Do("POST", "/api/v1/auth/reactivate", nil).Expect(t, 200), "reactivateAccount")
 		if who := x.whoami(t, b); who == nil || who.User.Status != "active" {
 			t.Fatalf("session after reactivation: %+v", who)
 		}

@@ -1,6 +1,5 @@
 import { createSignal, type Accessor } from "solid-js"
 
-import { apiUrl } from "@/api/client"
 import {
   DEFAULT_SCREENSHOT_EDIT,
   exportScreenshot,
@@ -9,7 +8,11 @@ import {
 import { ScreenshotEditor } from "@/components/media/screenshot-editor"
 import { t } from "@/i18n"
 import { type ClipRow, updateClipImage } from "@/lib/clip-queries"
+import { clipSourceFileUrl } from "@/lib/clip-urls"
 import { errorMessage } from "@/lib/error-message"
+
+import { BackToLibraryButton } from "./library-editor-shared"
+import { LibraryEntryNavButton } from "./library-entry-navigation"
 
 export function useLibraryScreenshotEdit(options: {
   row: Accessor<ClipRow>
@@ -30,10 +33,7 @@ export function useLibraryScreenshotEdit(options: {
   const setEdit = (next: ScreenshotEdit) =>
     setDraft({ sourceVersion: sourceVersion(), edit: next })
   const mediaUrl = () =>
-    apiUrl("getClipSource", {
-      path: { clipId: options.row().id },
-      query: { v: sourceVersion() ?? undefined },
-    })
+    clipSourceFileUrl(options.row().id, sourceVersion() ?? undefined)
   const [saving, setSaving] = createSignal(false)
   // The last failure, for the source version it was made on.
   const [failure, setFailure] = createSignal<{
@@ -77,20 +77,27 @@ export function useLibraryScreenshotEdit(options: {
   return { edit, setEdit, mediaUrl, changed, saving, error, save }
 }
 
-export type LibraryScreenshotEditState = ReturnType<
-  typeof useLibraryScreenshotEdit
->
+type LibraryScreenshotEditState = ReturnType<typeof useLibraryScreenshotEdit>
 
 /**
  * The image stage of the screenshot editor. It reads the edit once, so mount
  * it again (keyed by the source version) when the image changes.
  */
 export function LibraryScreenshotEditor(props: {
+  prevEntry: ClipRow | null
+  nextEntry: ClipRow | null
   state: LibraryScreenshotEditState
   disabled: boolean
 }) {
   return (
     <section class="relative flex min-w-0 flex-col gap-3 lg:min-h-0">
+      <div class="flex shrink-0 items-center gap-2">
+        <div class="mr-auto">
+          <BackToLibraryButton />
+        </div>
+        <LibraryEntryNavButton inline side="left" target={props.prevEntry} />
+        <LibraryEntryNavButton inline side="right" target={props.nextEntry} />
+      </div>
       <ScreenshotEditor
         mediaUrl={props.state.mediaUrl()}
         value={props.state.edit()}

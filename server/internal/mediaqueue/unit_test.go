@@ -131,14 +131,3 @@ func TestParseGeneration(t *testing.T) {
 		}
 	}
 }
-
-func TestRunScopedKeys(t *testing.T) {
-	id := "0123abcd-0000-4000-8000-000000000000"
-	run := "fedcba98-7654-4321-8000-000000000000"
-	if got := RunScopedThumbKey(id, run); got != "01/23/"+id+"/thumb-fedcba987654.jpg" {
-		t.Errorf("thumb key = %s", got)
-	}
-	if got := RunScopedRenditionKey(id, run, "720p"); got != "01/23/"+id+"/rendition-720p-fedcba987654.mp4" {
-		t.Errorf("rendition key = %s", got)
-	}
-}
