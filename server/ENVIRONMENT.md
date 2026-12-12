@@ -144,3 +144,38 @@ Every other variable keeps its name and meaning. The first start
 applies the migrations the database has not seen, and they are not
 reversible: back up the database first if going back must stay possible.
 `nix/README.md` covers the NixOS module's side of the upgrade.
+
+## Backup and restore
+
+Keep the database and files together. The database holds accounts, access
+rules, settings and storage keys. Originals, edits, renditions, thumbnails
+and artwork live on disk. A database dump alone cannot recover them.
+
+1. Record the deployed version, configuration and storage paths. Keep a
+   protected copy of the secrets needed to run that version.
+2. Finish active uploads, then stop every Alloy server using the database
+   and storage. Leave PostgreSQL running. Keep Alloy stopped until both the
+   database dump and file copy or snapshot are complete.
+3. With PostgreSQL client tools configured for the Alloy database, take a
+   custom-format dump. Include every schema, including `drizzle`. For example,
+   with `PGHOST`, `PGUSER` and `PGDATABASE` set and a new private backup
+   directory as the working directory, run `pg_dump -Fc -f alloy.dump`.
+4. Copy the full trees at `ALLOY_STORAGE_FS_CLIPS_PATH`,
+   `ALLOY_STORAGE_FS_THUMBNAILS_PATH` and `ALLOY_STORAGE_FS_ASSETS_PATH`,
+   preserving relative paths and permissions. The NixOS defaults are under
+   `/var/lib/alloy/storage`. The container defaults are under `/data`.
+5. Restore into an **empty, separate database** owned by the Alloy role.
+   With the same PostgreSQL connection settings and `PGUSER` set to that
+   role, run `pg_restore --exit-on-error --single-transaction --no-owner
+   --no-privileges --dbname=alloy_restore alloy.dump`. Substitute the new
+   database name. Restore the three trees to separate paths writable by
+   the service account.
+6. Point an isolated instance at the restored database and files. Block
+   outbound deliveries so queued webhooks cannot reach real recipients.
+   Start the intended version, check the migration logs, sign in, and
+   verify playback, thumbnails and private links as both owner and visitor.
+
+To roll back an upgrade, stop the upgraded instance and restore the
+pre-upgrade dump, files and configuration together with the old binary.
+Keep the upgraded data separately. Writes since the backup will be absent
+from the restored instance.

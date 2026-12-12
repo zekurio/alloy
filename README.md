@@ -92,6 +92,10 @@ avatars, and 10 MiB for profile banners and game artwork. Screenshot limits
 also apply to edits and to queued screenshots when processing starts; the
 size limit covers the stored PNG as well as the original upload.
 
+Before upgrading an existing instance, [back up the database and media
+together](server/ENVIRONMENT.md#backup-and-restore). The first start runs
+irreversible migrations. See the [upgrade notes for 0.1.8 and earlier](server/ENVIRONMENT.md#upgrading-from-the-node-server).
+
 #### Container image
 
 The same server build is published as a container image at
