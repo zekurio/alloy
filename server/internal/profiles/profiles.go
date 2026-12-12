@@ -346,7 +346,7 @@ func (s *Service) ListUserClips(ctx context.Context, username string, viewer *au
 		w.And("g.slug = " + w.Arg(opts.Game))
 	}
 
-	page, err := s.clips.ListOffsetPage(ctx, w, clips.ProfileOrderBy(opts.Sort), opts.Cursor, opts.Limit)
+	page, err := s.clips.ListProfilePage(ctx, w, opts.Sort, opts.Cursor, opts.Limit)
 	if err != nil {
 		return page, err
 	}

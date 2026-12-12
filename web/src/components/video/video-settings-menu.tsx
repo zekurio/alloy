@@ -59,7 +59,7 @@ type SettingsRow = {
   value: string
 }
 
-export type VideoSettingsMenuProps = {
+type VideoSettingsMenuProps = {
   sheet: boolean
   sheetContainer: HTMLDivElement | null
   popoverContainer: HTMLDivElement | null | undefined

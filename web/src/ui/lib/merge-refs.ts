@@ -3,7 +3,7 @@
  * element form only exists in types; the compiler turns `ref={el}` into a
  * callback before a component sees it.
  */
-export type RefValue<T> =
+type RefValue<T> =
   | T
   | ((node: T) => void)
   | readonly RefValue<T>[]

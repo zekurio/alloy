@@ -1,10 +1,10 @@
 import type { JSX } from "@solidjs/web"
 import { For, Show } from "solid-js"
 
-import { apiUrl } from "@/api/client"
 import type { Clip, GameListItem } from "@/api/schema.gen"
 import { tp } from "@/i18n"
 import { clipGameLabel } from "@/lib/clip-format"
+import { clipThumbnailUrl } from "@/lib/clip-urls"
 import { formatCount } from "@/lib/number-format"
 import type { UserListRow } from "@/lib/search-api"
 import { TintedAvatar, userChipData } from "@/lib/user-display"
@@ -127,13 +127,11 @@ function SearchItemText(props: {
 export function ClipRowItem(props: RowProps & { row: Clip }) {
   const thumb = () =>
     props.row.thumbKey
-      ? apiUrl("getClipThumbnail", {
-          path: { clipId: props.row.id },
-          query: {
-            v: props.row.thumbVersion ?? undefined,
-            w: SEARCH_THUMBNAIL_WIDTH,
-          },
-        })
+      ? clipThumbnailUrl(
+          props.row.id,
+          props.row.thumbVersion,
+          SEARCH_THUMBNAIL_WIDTH,
+        )
       : null
   const label = () => clipGameLabel(props.row)
   const author = () =>

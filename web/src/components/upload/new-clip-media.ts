@@ -14,7 +14,7 @@ type VideoSession = {
   cleanup: () => void
 }
 
-export type ProbedFile = Omit<SelectedFile, "contentType">
+type ProbedFile = Omit<SelectedFile, "contentType">
 
 /** The instance's effective upload limits. */
 export async function fetchUploadLimits(): Promise<UploadLimits> {

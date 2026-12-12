@@ -22,7 +22,7 @@ export function parseHomeSearch(search: HomeSearchInput): HomeSearch {
 }
 
 /** The `listFeed` filter a home search selects. */
-export type HomeFeedFilter = { kind: "all" } | { kind: "game"; gameId: string }
+type HomeFeedFilter = { kind: "all" } | { kind: "game"; gameId: string }
 
 export function homeFeedFilter(search: HomeSearch): HomeFeedFilter {
   if (search.game) return { kind: "game", gameId: search.game }

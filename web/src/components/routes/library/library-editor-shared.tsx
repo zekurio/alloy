@@ -2,6 +2,7 @@ import { useBeforeLeave, type BeforeLeaveEventArgs } from "@solidjs/router"
 import { createEffect, createSignal } from "solid-js"
 
 import { t } from "@/i18n"
+import { librarySearchHref } from "@/lib/library-search"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,7 +18,6 @@ import { ArrowLeftIcon } from "@/ui/icons"
 
 import {
   isLeavingOnPurpose,
-  librarySearchHref,
   useLibrarySearch,
 } from "./library-entry-navigation"
 

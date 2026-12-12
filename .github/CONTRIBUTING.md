@@ -69,24 +69,24 @@ go vet ./...
 go test ./...
 ```
 
-The web app has no automated tests; an E2E suite is planned. Until it is
-available, manually validate affected workflows and describe that validation
-in the PR. The server has Go tests;
-[`server/README.md`](../server/README.md) describes how they are set up.
+Run `pnpm test:e2e` for [browser workflows](../web/README.md#browser-tests).
+Manually check affected workflows and describe the validation in the PR.
+See [the server README](../server/README.md) for Go test setup.
 
 ## Submitting a PR
 
-1. Make sure `pnpm verify` passes (fmt check, lint, and typecheck) and, for
-   server changes, the Go checks above.
+1. Run `pnpm verify` for formatting, lint and type checking. For
+   server changes, also run the Go checks above.
 2. Open the PR against `dev` and fill in the pull request template, including
    how you verified the change.
 3. The PR gets one `changelog:*` label, which picks its section in the
    release notes, or `changelog:skip` when it needs no release note. A
    maintainer adds it if you can't.
-4. CI audits dependencies, runs formatting, lint, typecheck, and a web build,
-   and for the server runs gofmt, `go vet`, a build, and `go test` against
-   Postgres. Changes that touch the server, the API spec, the web app, the
-   classifier runtime, Nix files, the lockfile, or the root manifests also
+4. CI audits dependencies, checks formatting, lint, types and the generated
+   API client, and runs browser tests against the built app. The server job
+   runs gofmt, `go vet`, a build, and `go test` against Postgres. Changes
+   that touch the server, the API spec, the web app, the classifier runtime,
+   Nix files, the lockfile, or the root manifests also
    run `nix flake check`, enter the development shell, and boot the
    container image.
 

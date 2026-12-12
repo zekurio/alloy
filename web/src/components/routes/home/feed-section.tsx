@@ -1,15 +1,8 @@
-import {
-  createDeferred,
-  Errored,
-  Loading,
-  Match,
-  Show,
-  Switch,
-  type Accessor,
-} from "solid-js"
+import { createDeferred, Errored, Loading, Show, type Accessor } from "solid-js"
 
 import { ClipCardList } from "@/components/clip/clip-card-list"
 import { ContentEmptyState } from "@/components/feedback/empty-state"
+import { ListFooter } from "@/components/feedback/list-footer"
 import { LoadErrorState } from "@/components/routes/load-error"
 import { t } from "@/i18n"
 import {
@@ -19,9 +12,7 @@ import {
   type ClipFeedSort,
   type FeedFilter,
 } from "@/lib/feed-queries"
-import { useInfiniteScrollSentinel } from "@/lib/use-infinite-scroll-sentinel"
 import { LoadingState } from "@/ui/components/loading-state"
-import { Spinner } from "@/ui/components/spinner"
 import { cn } from "@/ui/lib/utils"
 
 import { FEED_PAGE_LIMIT } from "./home-feed"
@@ -41,56 +32,6 @@ function emptyTitle(filter: FeedFilter): string {
     case "game":
       return t("No clips in this game yet")
   }
-}
-
-function emptyHint(filter: FeedFilter): string {
-  switch (filter.kind) {
-    case "all":
-      return t("Be the first to post one.")
-    case "game":
-      return t("Be the first to post one.")
-  }
-}
-
-function FeedSentinelStatus(props: {
-  isRefreshing: boolean
-  isFetchingNextPage: boolean
-  hasRows: boolean
-  error: unknown
-  onRetry: () => void
-}) {
-  return (
-    <Switch>
-      <Match
-        when={(props.isFetchingNextPage || props.isRefreshing) && props.hasRows}
-      >
-        <span
-          class={cn(
-            "inline-flex items-center gap-2 text-xs",
-            "tracking-wide text-foreground-faint uppercase",
-          )}
-        >
-          <Spinner class="size-3" />
-        </span>
-      </Match>
-      <Match when={Boolean(props.error) && props.hasRows}>
-        <div role="alert">
-          <span class="sr-only">{t("Couldn't load more clips")}</span>
-          <button
-            type="button"
-            onClick={() => props.onRetry()}
-            class={cn(
-              "rounded-md px-2 py-1 text-xs font-medium tracking-wide text-accent uppercase",
-              "hover:bg-accent-soft",
-              "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-            )}
-          >
-            {t("Retry")}
-          </button>
-        </div>
-      </Match>
-    </Switch>
-  )
 }
 
 /**
@@ -123,20 +64,8 @@ function FeedSectionBody(props: FeedSectionProps) {
     sort: props.sort,
     limit: FEED_PAGE_LIMIT,
   }))
-  const sentinel = useInfiniteScrollSentinel(
-    list.loadMore,
-    list.hasMore,
-    list.loadingMore,
-  )
-
   const hasRows = () => list.items().length > 0
   const isRefreshing = () => hasRows() && list.refreshing()
-  const showSentinel = () =>
-    list.hasMore() ||
-    list.loadingMore() ||
-    isRefreshing() ||
-    (Boolean(list.loadMoreError()) && hasRows())
-
   return (
     <section aria-busy={isRefreshing() ? "true" : undefined}>
       <div
@@ -146,40 +75,26 @@ function FeedSectionBody(props: FeedSectionProps) {
         )}
       >
         <Show
-          when={hasRows()}
+          when={hasRows() || list.hasMore()}
           fallback={
             <ContentEmptyState
               seed={`feed-${feedId()}-empty`}
               size="lg"
               title={emptyTitle(props.filter)}
-              hint={emptyHint(props.filter)}
+              hint={t("Be the first to post one.")}
             />
           }
         >
           <ClipCardList
             rows={list.items()}
             isOwnedByViewer={(row) => row.authorId === props.viewerId}
-            listKey={`home:feed:${feedId()}`}
             hide={props.filter.kind === "game" ? "game" : undefined}
             more={list}
           />
         </Show>
       </div>
 
-      <Show when={showSentinel()}>
-        <div
-          ref={sentinel}
-          class="mt-6 flex min-h-6 items-center justify-center"
-        >
-          <FeedSentinelStatus
-            isRefreshing={isRefreshing()}
-            isFetchingNextPage={list.loadingMore()}
-            hasRows={hasRows()}
-            error={list.loadMoreError()}
-            onRetry={() => void list.loadMore()}
-          />
-        </div>
-      </Show>
+      <ListFooter list={list} auto errorTitle={t("Couldn't load more clips")} />
     </section>
   )
 }

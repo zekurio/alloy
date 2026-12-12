@@ -32,6 +32,24 @@ jobs:
     if: github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    env:
+      CGO_ENABLED: "0"
+      GOFLAGS: -buildvcs=false
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+
     outputs:
       version: ${{ steps.release.outputs.version }}
       tag: ${{ steps.release.outputs.tag }}
@@ -54,42 +72,8 @@ jobs:
           node-version: 24
           cache: pnpm
 
-      - name: install dependencies
-        run: corepack pnpm install --frozen-lockfile
-
-      - name: check formatting
-        run: corepack pnpm fmt:check
-
-      - name: run lint
-        run: corepack pnpm lint
-
-      - name: run typecheck
-        run: corepack pnpm typecheck
-
-      - name: set up go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
-
-      # The static half of the checks workflow's go job; its tests need
-      # Postgres and ffmpeg and stay there.
-      - name: check go formatting and vet
-        working-directory: server
-        env:
-          CGO_ENABLED: "0"
-          GOFLAGS: -buildvcs=false
-        run: |
-          unformatted="$(go list -f '{{.Dir}}' ./... | xargs gofmt -l)"
-          if [ -n "$unformatted" ]; then
-            echo "gofmt -l lists files that need formatting:" >&2
-            echo "$unformatted" >&2
-            exit 1
-          fi
-          go vet ./...
-
       - id: release
-        name: resolve version, commit, and tag
+        name: prepare the release commit locally
         shell: bash
         env:
           INPUT_BUMP: ${{ inputs.bump }}
@@ -149,31 +133,66 @@ jobs:
               exit 1
             fi
             # Rebuild the pending release from the exact tagged commit.
-            ref="$(git rev-list -n 1 "$tag")"
+            git checkout --detach "refs/tags/$tag"
           else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
             if [[ "$version" != "$current" ]]; then
-              # The checks above change no tracked file, so the release
-              # commit holds only the stamped version files.
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
               node scripts/update-release-package-versions.mjs "$version"
-              git commit --all -m "chore: release $tag"
+              git commit -m "chore: release $tag" -- package.json
             fi
-
-            git tag "$tag"
-            # The checkout dropped its credentials, so authenticate this push
-            # with the job token (masked in logs) instead of the remote. A
-            # push with that token does not trigger the push workflows on dev.
-            git push --atomic "https://x-access-token:${GH_TOKEN}@${GITHUB_SERVER_URL#https://}/${GITHUB_REPOSITORY}.git" dev "refs/tags/$tag"
-            ref="$(git rev-parse HEAD)"
+            echo "push=true" >> "$GITHUB_OUTPUT"
           fi
 
           {
             echo "version=$version"
             echo "tag=$tag"
-            echo "ref=$ref"
+            echo "ref=$(git rev-parse HEAD)"
           } >> "$GITHUB_OUTPUT"
+
+      - name: set up go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      - name: install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends ffmpeg
+          corepack pnpm install --frozen-lockfile
+
+      - name: verify web and API types
+        run: |
+          corepack pnpm verify
+          corepack pnpm --filter @alloy/web gen:api
+          git diff --exit-code HEAD -- web/src/api/schema.gen.ts
+
+      - name: verify server and upgrade path
+        working-directory: server
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "$unformatted" >&2
+            exit 1
+          fi
+          go vet -tags=browser ./...
+          go test -count=1 ./...
+
+      - name: build web app and run browser workflows
+        run: corepack pnpm test:e2e
+
+      - name: push verified commit and tag
+        if: steps.release.outputs.push == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          RELEASE_REF: ${{ steps.release.outputs.ref }}
+        run: |
+          git diff --exit-code "$RELEASE_REF"
+          git tag "$RELEASE_TAG" "$RELEASE_REF"
+          git push --atomic "https://x-access-token:${GH_TOKEN}@${GITHUB_SERVER_URL#https://}/${GITHUB_REPOSITORY}.git" \
+            "$RELEASE_REF:refs/heads/dev" "refs/tags/$RELEASE_TAG"
 
   image:
     name: publish container image

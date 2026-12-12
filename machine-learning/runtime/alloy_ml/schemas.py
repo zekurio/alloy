@@ -124,13 +124,3 @@ class PrepareResponse(BaseModel):
     state: Literal["loaded", "cached", "downloading", "failed"]
     error: str | None
     config: PreparedModelConfig | None
-
-
-class GamePrediction(BaseModel):
-    """Single predicted game returned by `POST /predict`."""
-
-    slug: str
-    name: str
-    steamAppId: int | None
-    score: float
-    aliases: list[str]

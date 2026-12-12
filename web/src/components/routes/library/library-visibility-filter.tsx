@@ -3,6 +3,7 @@ import { For, Show } from "solid-js"
 
 import { ToolbarChipTrigger } from "@/components/clip/toolbar-controls"
 import { t } from "@/i18n"
+import type { LibraryVisibility } from "@/lib/library-search"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,8 +11,6 @@ import {
   DropdownMenuTrigger,
 } from "@/ui/components/dropdown-menu"
 import { CheckIcon, EyeIcon, GlobeIcon, Link2Icon, LockIcon } from "@/ui/icons"
-
-import type { LibraryVisibility } from "./library-entries"
 
 const OPTIONS: ReadonlyArray<{
   key: LibraryVisibility

@@ -3,7 +3,7 @@ import type { Accessor } from "solid-js"
 import type { GameRef, UserSummary } from "@/api/schema.gen"
 
 /** The draft fields `ClipMetadataEditor` edits, as `useClipMetadataDraft` returns them. */
-export type LibraryMetadataDraft = {
+type LibraryMetadataDraft = {
   title: Accessor<string>
   setTitle: (value: string) => void
   description: Accessor<string>

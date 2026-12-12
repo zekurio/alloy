@@ -577,7 +577,7 @@ func TestTagAndMentionFilters(t *testing.T) {
 
 }
 
-func TestProfileOffsetPaging(t *testing.T) {
+func TestProfilePaging(t *testing.T) {
 	pool := testutil.DB(t)
 	ctx := context.Background()
 	store := NewStore(pool)
@@ -598,7 +598,7 @@ func TestProfileOffsetPaging(t *testing.T) {
 	var got []string
 	cursor := ""
 	for {
-		page, err := store.ListOffsetPage(ctx, w, ProfileOrderBy(ProfileSortOldest), cursor, 2)
+		page, err := store.ListProfilePage(ctx, w, ProfileSortOldest, cursor, 2)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -614,8 +614,82 @@ func TestProfileOffsetPaging(t *testing.T) {
 	if strings.Join(got, ",") != strings.Join(want, ",") {
 		t.Errorf("oldest order = %v, want %v", got, want)
 	}
-	if _, err := store.ListOffsetPage(ctx, w, ProfileOrderBy(ProfileSortRecent), "garbage!", 2); !isCode(err, "invalid_cursor") {
-		t.Errorf("bad offset cursor: %v", err)
+	if _, err := store.ListProfilePage(ctx, w, ProfileSortRecent, "garbage!", 2); !isCode(err, "invalid_cursor") {
+		t.Errorf("bad profile cursor: %v", err)
+	}
+}
+
+func TestProfilePagingAcrossChanges(t *testing.T) {
+	pool := testutil.DB(t)
+	ctx := t.Context()
+	store := NewStore(pool)
+	base := time.Date(2026, 5, 1, 10, 0, 0, 0, time.UTC)
+	for _, order := range []string{ProfileSortRecent, ProfileSortOldest, ProfileSortViews} {
+		t.Run(order, func(t *testing.T) {
+			user := testutil.CreateUser(t, pool, testutil.UserOptions{})
+			var w Where
+			w.And("c.author_id = " + w.Arg(user.ID))
+			read := func(raw string, limit int) httpx.Page[Clip] {
+				t.Helper()
+				page, err := store.ListProfilePage(ctx, w, order, raw, limit)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return page
+			}
+			for i, views := range []int{9, 9, 1, 7, 9, 9} {
+				// Include tied rows and pending uploads within the same millisecond.
+				created := base.Add(time.Duration(i/2+1) * time.Microsecond)
+				insertClip(t, pool, seedClip{Author: user.ID, ViewCount: views, CreatedAt: &created, Unpublished: true, Status: StatusProcessing})
+			}
+			all := read("", 10).Items
+			first := read("", 2)
+			if first.NextCursor == nil {
+				t.Fatal("missing continuation")
+			}
+			legacy := read(encodeRaw(`{"offset":2}`), 1)
+			if len(legacy.Items) != 1 || legacy.Items[0].ID != all[2].ID || legacy.NextCursor == nil {
+				t.Fatal("could not resume an older offset cursor")
+			}
+			other := ProfileSortRecent
+			if order == other {
+				other = ProfileSortOldest
+			}
+			if _, err := store.ListProfilePage(ctx, w, other, *first.NextCursor, 2); !isCode(err, "invalid_cursor") {
+				t.Fatalf("reused %s cursor for %s: %v", order, other, err)
+			}
+			// Insert a row before the page boundary. It should not push the
+			// last row of the previous page onto this one.
+			published := base.Add(time.Second)
+			if order == ProfileSortOldest {
+				published = base.Add(-time.Second)
+			}
+			inserted := insertClip(t, pool, seedClip{Author: user.ID, ViewCount: 10, PublishedAt: &published})
+			continued := read(*first.NextCursor, 1)
+			if len(continued.Items) != 1 || continued.Items[0].ID != all[2].ID {
+				t.Fatal("page shifted after insertion")
+			}
+			if _, err := pool.Exec(ctx, "delete from clip where id in ($1,$2)", inserted, first.Items[1].ID); err != nil {
+				t.Fatal(err)
+			}
+			next := *first.NextCursor
+			for i := 2; i < len(all); i++ {
+				page := read(next, 1)
+				if len(page.Items) != 1 || page.Items[0].ID != all[i].ID {
+					t.Fatalf("lost row %d after deleting the page boundary", i)
+				}
+				if i == len(all)-1 {
+					if page.NextCursor != nil {
+						t.Fatal("unexpected continuation")
+					}
+				} else {
+					if page.NextCursor == nil {
+						t.Fatal("early end")
+					}
+					next = *page.NextCursor
+				}
+			}
+		})
 	}
 }
 

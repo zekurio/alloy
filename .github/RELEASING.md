@@ -14,13 +14,14 @@ Dispatch the **publish** workflow from the Actions tab (it only runs on
 `dev`). Pick a `bump` of `patch`, `minor`, or `major`, or set an exact
 `version` override. The workflow then:
 
-1. Runs formatting, lint, and typecheck, then gofmt and `go vet` on the
-   server, against the current `dev` head. The server's tests run in the
-   **checks** workflow, not here.
-2. Stamps the new version into `package.json` with
-   `scripts/update-release-package-versions.mjs`.
-3. Commits `chore: release vX.Y.Z` to `dev` and tags that commit `vX.Y.Z`
-   (pushed atomically).
+1. Prepares the version commit locally on `dev`. When resuming an unpublished
+   tag, it checks out the existing tagged commit.
+2. Checks formatting, lint, types and the generated API client. It runs Go vet,
+   the server tests against PostgreSQL, and the Chromium workflows against the
+   production web build on that same commit.
+3. For a new tag, pushes the verified commit and tag `vX.Y.Z` atomically.
+   If `dev` moved ahead during testing, the push fails and the next dispatch
+   tests the new head.
 4. Builds and pushes the server container image tagged with the release
    version, then publishes the GitHub Release with categorized generated notes.
 5. Moves the `latest` container image tag to the new release.
@@ -68,8 +69,8 @@ the container image tag use it.
 The workflow converges on finishing a pending release instead of duplicating
 it:
 
-- Preflight validation fails: nothing is committed or tagged. Fix `dev` and
-  dispatch again.
+- If validation fails, the workflow leaves the remote branch and tags
+  unchanged. Fix `dev` and dispatch again.
 - A run fails after the release commit and tag were pushed: dispatch again.
   Preflight detects that the checked-in version has no published release and
   rebuilds it from the exact tagged commit instead of bumping again.

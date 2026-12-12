@@ -1,6 +1,7 @@
 package accounts
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -10,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/zekurio/alloy/server/internal/httpx"
+	"github.com/zekurio/alloy/server/internal/media"
 	"github.com/zekurio/alloy/server/internal/storage"
 )
 
@@ -125,7 +127,7 @@ func ArchiveEntryName(clipID, title, contentType string) string {
 	if base == "" {
 		base = clipID
 	}
-	return base + "." + extensionForContentType(contentType)
+	return base + cmp.Or(media.SourceExtension(contentType), ".bin")
 }
 
 func replaceUnsafeRuns(s string) string {
@@ -144,20 +146,6 @@ func replaceUnsafeRuns(s string) string {
 		b.WriteRune(r)
 	}
 	return b.String()
-}
-
-func extensionForContentType(contentType string) string {
-	switch contentType {
-	case "image/png":
-		return "png"
-	case "image/jpeg":
-		return "jpg"
-	case "image/webp":
-		return "webp"
-	case "video/mp4":
-		return "mp4"
-	}
-	return "bin"
 }
 
 // ArchiveFilename is the download name for the archive on a UTC date.

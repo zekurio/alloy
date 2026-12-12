@@ -116,23 +116,8 @@ func retryTransient(ctx context.Context, fn func() error) error {
 	}
 }
 
-// DatabaseURL creates an isolated, migrated database and returns its URL.
-// The database is dropped when the test ends.
-func DatabaseURL(t testing.TB) string {
+func migratedTemplate(t testing.TB, ctx context.Context, admin *pgx.Conn, base string) string {
 	t.Helper()
-	base := baseURL(t)
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
-	defer cancel()
-
-	var admin *pgx.Conn
-	if err := retryTransient(ctx, func() (err error) {
-		admin, err = pgx.Connect(ctx, base)
-		return err
-	}); err != nil {
-		t.Fatalf("connect to test database server: %v", err)
-	}
-	defer admin.Close(context.Background())
-
 	template := templateName(t)
 	// One process at a time builds the template; everyone else waits and
 	// then finds it.
@@ -161,6 +146,41 @@ func DatabaseURL(t testing.TB) string {
 	}
 	if _, err := admin.Exec(ctx, `select pg_advisory_unlock(hashtext('alloy_test_template'))`); err != nil {
 		t.Fatalf("unlock template: %v", err)
+	}
+	return template
+}
+
+// DatabaseURL creates an isolated, migrated database and returns its URL.
+// The database is dropped when the test ends.
+func DatabaseURL(t testing.TB) string {
+	t.Helper()
+	return databaseURL(t, true)
+}
+
+// EmptyDatabaseURL creates a disposable database without Alloy tables for upgrade tests.
+func EmptyDatabaseURL(t testing.TB) string {
+	t.Helper()
+	return databaseURL(t, false)
+}
+
+func databaseURL(t testing.TB, migrated bool) string {
+	t.Helper()
+	base := baseURL(t)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+
+	var admin *pgx.Conn
+	if err := retryTransient(ctx, func() (err error) {
+		admin, err = pgx.Connect(ctx, base)
+		return err
+	}); err != nil {
+		t.Fatalf("connect to test database server: %v", err)
+	}
+	defer admin.Close(context.Background())
+
+	template := "template0"
+	if migrated {
+		template = migratedTemplate(t, ctx, admin, base)
 	}
 
 	name := randomName("alloy_test_")

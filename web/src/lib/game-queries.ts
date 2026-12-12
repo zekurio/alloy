@@ -89,5 +89,3 @@ export const getGameCreators = query(
     api.listGameCreators({ path: { slug }, query: { media } }),
   gameKeys.creators,
 )
-
-export type { GameListItem }

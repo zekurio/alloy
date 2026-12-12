@@ -11,6 +11,7 @@ import (
 	"github.com/zekurio/alloy/server/internal/blurhash"
 	"github.com/zekurio/alloy/server/internal/clips"
 	"github.com/zekurio/alloy/server/internal/media"
+	"github.com/zekurio/alloy/server/internal/storage"
 )
 
 // trim is a source-time cut in milliseconds.
@@ -282,7 +283,7 @@ func (q *Queue) resolveSourceAsset(ctx context.Context, claim *Claim, w *runWork
 		}
 		return *row.SourceKey, info.Size(), nil
 	}
-	key := RunScopedSourceKey(claim.ID, claim.RunID)
+	key := storage.RunScopedSourceKey(claim.ID, claim.RunID)
 	// Reserve before any IO, so a failing write cannot leave an untracked
 	// partial object. Deleting a key that was never created is harmless.
 	if err := w.uploads.reserve(ctx, key); err != nil {
@@ -302,7 +303,7 @@ func (q *Queue) publishWaveform(ctx context.Context, claim *Claim, w *runWorkspa
 	if err := q.tools.ExtractWaveformAudio(ctx, sourcePath, out, durationMs); err != nil {
 		return "", err
 	}
-	key := RunScopedWaveformKey(claim.ID, claim.RunID)
+	key := storage.RunScopedWaveformKey(claim.ID, claim.RunID)
 	if err := w.uploads.reserve(ctx, key); err != nil {
 		return "", err
 	}
@@ -342,7 +343,7 @@ func (q *Queue) encodeAndPublishCut(ctx context.Context, claim *Claim, w *runWor
 	if err != nil {
 		return nil, err
 	}
-	key := RunScopedCutKey(claim.ID, claim.RunID)
+	key := storage.RunScopedCutKey(claim.ID, claim.RunID)
 	if err := w.uploads.reserve(ctx, key); err != nil {
 		return nil, err
 	}
@@ -393,7 +394,7 @@ func (q *Queue) encodeAndUploadRenditions(ctx context.Context, claim *Claim, w *
 		if err != nil {
 			return nil, err
 		}
-		key := RunScopedRenditionKey(claim.ID, claim.RunID, step.Name)
+		key := storage.RunScopedRenditionKey(claim.ID, claim.RunID, step.Name)
 		if err := w.uploads.reserve(ctx, key); err != nil {
 			return nil, err
 		}
@@ -446,7 +447,7 @@ func (q *Queue) extractPosterBestEffort(ctx context.Context, mediaPath, workDir 
 
 // publishRunThumbnail publishes a poster under a run-scoped key.
 func (q *Queue) publishRunThumbnail(ctx context.Context, claim *Claim, w *runWorkspace, poster *media.Poster) (*thumbPatch, error) {
-	key := RunScopedThumbKey(claim.ID, claim.RunID)
+	key := storage.RunScopedThumbKey(claim.ID, claim.RunID)
 	if err := w.uploads.reserve(ctx, key); err != nil {
 		return nil, err
 	}

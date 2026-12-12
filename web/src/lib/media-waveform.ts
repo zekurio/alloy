@@ -32,7 +32,6 @@ interface MediaWaveformData {
 
 export interface MediaWaveformState extends MediaWaveformData {
   status: MediaWaveformStatus
-  error: unknown | null
 }
 
 const EMPTY_WAVEFORM_DATA: MediaWaveformData = {
@@ -46,16 +45,14 @@ const EMPTY_WAVEFORM_DATA: MediaWaveformData = {
  * page's content security policy does not let scripts fetch `blob:` URLs,
  * so a picked file cannot be read through its object URL.
  */
-export type WaveformSource = string | Blob
+type WaveformSource = string | Blob
 
 type WaveformRequest = {
   source: WaveformSource
   key: string
   durationMs: number
 }
-type WaveformOutcome =
-  | { key: string; data: MediaWaveformData }
-  | { key: string; error: unknown }
+type WaveformOutcome = { key: string; data: MediaWaveformData | null }
 
 /**
  * Loads a waveform for an editor source. A cache key should include the
@@ -88,35 +85,23 @@ export function useMediaWaveform(
   return createMemo(() => {
     const hintMs = durationHintMs()
     const current = request()
-    let state: MediaWaveformState
-    if (!current) {
-      state = emptyWaveform(hintMs)
-    } else {
-      const settled = outcome()
-      const data =
-        finishedWaveforms.get(current.key) ??
-        (settled?.key === current.key && "data" in settled
-          ? settled.data
-          : null)
-      if (data) {
-        state = {
-          ...data,
-          status: data.hasAudio ? "ready" : "empty",
-          error: null,
-        }
-      } else if (settled?.key === current.key && "error" in settled) {
-        state = {
-          ...EMPTY_WAVEFORM_DATA,
-          durationMs: current.durationMs,
-          status: "error",
-          error: settled.error,
-        }
-      } else {
-        state = loadingWaveform(current.durationMs)
+    if (!current)
+      return { ...EMPTY_WAVEFORM_DATA, durationMs: hintMs, status: "empty" }
+    const settled = outcome()
+    const result = settled?.key === current.key ? settled.data : undefined
+    const data = finishedWaveforms.get(current.key) ?? result
+    if (!data) {
+      return {
+        ...EMPTY_WAVEFORM_DATA,
+        durationMs: current.durationMs || Math.max(0, hintMs),
+        status: data === null ? "error" : "loading",
       }
     }
-    if (state.durationMs > 0 || hintMs <= 0) return state
-    return { ...state, durationMs: hintMs }
+    return {
+      ...data,
+      durationMs: data.durationMs > 0 || hintMs <= 0 ? data.durationMs : hintMs,
+      status: data.hasAudio ? "ready" : "empty",
+    }
   })
 }
 
@@ -174,8 +159,8 @@ function subscribeWaveform(
     (data) => {
       if (active) onOutcome({ key, data })
     },
-    (error: unknown) => {
-      if (active) onOutcome({ key, error })
+    () => {
+      if (active) onOutcome({ key, data: null })
     },
   )
   return () => {
@@ -369,22 +354,4 @@ function finiteDurationMs(durationMs: number): number {
 
 function clampAmplitude(value: number): number {
   return Number.isFinite(value) ? Math.min(1, Math.max(-1, value)) : 0
-}
-
-function loadingWaveform(durationMs: number): MediaWaveformState {
-  return {
-    ...EMPTY_WAVEFORM_DATA,
-    durationMs,
-    status: "loading",
-    error: null,
-  }
-}
-
-function emptyWaveform(durationMs: number): MediaWaveformState {
-  return {
-    ...EMPTY_WAVEFORM_DATA,
-    durationMs,
-    status: "empty",
-    error: null,
-  }
 }

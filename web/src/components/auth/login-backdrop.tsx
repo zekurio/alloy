@@ -1,7 +1,8 @@
 import { query } from "@solidjs/router"
 import { createMemo, Errored, For, Loading, Show } from "solid-js"
 
-import { api, apiUrl } from "@/api/client"
+import { api } from "@/api/client"
+import { clipThumbnailUrl } from "@/lib/clip-urls"
 import { useMediaQuery } from "@/ui/hooks/use-media-query"
 import { cssVariables } from "@/ui/lib/css-properties"
 
@@ -123,10 +124,7 @@ function BackdropWall(props: { blurPx: number; darkenOpacity: number }) {
   const backdrops = createMemo(() => getLoginBackdrops())
   const urls = createMemo(() =>
     backdrops().items.map((clip) =>
-      apiUrl("getClipThumbnail", {
-        path: { clipId: clip.id },
-        query: { v: clip.thumbVersion, w: TILE_THUMBNAIL_WIDTH },
-      }),
+      clipThumbnailUrl(clip.id, clip.thumbVersion, TILE_THUMBNAIL_WIDTH),
     ),
   )
   const rows = createMemo(() => buildRows(urls(), ROW_COUNT))

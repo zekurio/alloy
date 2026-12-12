@@ -7,6 +7,7 @@ import {
   type SortDropdownOption,
 } from "@/components/clip/sort-dropdown"
 import { EmptyState } from "@/components/feedback/empty-state"
+import { ListFooter } from "@/components/feedback/list-footer"
 import { GameFilterRail } from "@/components/routes/game-filter-rail"
 import { LoadErrorState } from "@/components/routes/load-error"
 import { t, tp } from "@/i18n"
@@ -20,13 +21,10 @@ import {
   type TagClipsFilters,
 } from "@/lib/tag-queries"
 import { parseTagSearch, tagFilters, type TagSearch } from "@/lib/tag-search"
-import { useInfiniteScrollSentinel } from "@/lib/use-infinite-scroll-sentinel"
 import { AppMain } from "@/ui/components/app-shell"
-import { Button } from "@/ui/components/button"
 import { LoadingState } from "@/ui/components/loading-state"
 import { PageToolbar } from "@/ui/components/page-toolbar"
-import { Spinner } from "@/ui/components/spinner"
-import { AlertCircleIcon, HashIcon, TagIcon } from "@/ui/icons"
+import { HashIcon, TagIcon } from "@/ui/icons"
 
 import { tagPageHref } from "./tag-page-search"
 
@@ -205,18 +203,9 @@ function TagClipsList(props: TagClipsSectionProps) {
     tag: props.tag,
     filters: props.filters,
   }))
-  const paginationError = () =>
-    Boolean(list.loadMoreError()) && list.items().length > 0
-
-  const sentinel = useInfiniteScrollSentinel(
-    list.loadMore,
-    () => list.hasMore() && !paginationError(),
-    list.loadingMore,
-  )
-
   return (
     <Show
-      when={list.items().length > 0}
+      when={list.items().length > 0 || list.hasMore()}
       fallback={
         <EmptyState
           icon={TagIcon}
@@ -237,38 +226,13 @@ function TagClipsList(props: TagClipsSectionProps) {
         <ClipCardList
           rows={list.items()}
           isOwnedByViewer={(row) => row.authorId === props.viewerId}
-          listKey={`tag:${props.tag}`}
           more={list}
         />
-        <Show when={list.hasMore() || list.loadingMore() || paginationError()}>
-          <div
-            ref={sentinel}
-            class="mt-6 flex min-h-6 items-center justify-center"
-          >
-            <Switch>
-              <Match when={list.loadingMore()}>
-                <Spinner class="size-3" />
-              </Match>
-              <Match when={paginationError()}>
-                <div
-                  role="alert"
-                  class="text-foreground-muted flex items-center gap-2 text-xs"
-                >
-                  <AlertCircleIcon class="text-destructive size-4" />
-                  <span>{t("Couldn't load more clips")}</span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => void list.loadMore()}
-                  >
-                    {t("Retry")}
-                  </Button>
-                </div>
-              </Match>
-            </Switch>
-          </div>
-        </Show>
+        <ListFooter
+          list={list}
+          auto
+          errorTitle={t("Couldn't load more clips")}
+        />
       </section>
     </Show>
   )

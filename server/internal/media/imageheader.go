@@ -8,13 +8,6 @@ import (
 	"os"
 )
 
-// Image content types the pipeline accepts.
-const (
-	ContentTypeJPEG = "image/jpeg"
-	ContentTypePNG  = "image/png"
-	ContentTypeWebP = "image/webp"
-)
-
 // MaxImagePixels caps avatars, banners and game assets, checked from the
 // header before any decode.
 const MaxImagePixels = 24_000_000

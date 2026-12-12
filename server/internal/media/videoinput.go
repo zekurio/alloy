@@ -10,7 +10,7 @@ import (
 // manifest, HLS playlist or concat script and follows the file references
 // inside it, so another local file ends up in the uploader's published clip.
 // The only video type the product accepts is video/mp4
-// (uploads.ContentTypeMP4, the contentType enum in api/openapi.yaml), and
+// (ContentTypeMP4, the contentType enum in api/openapi.yaml), and
 // the media queue refuses any other, so every video input is opened with the
 // ISO base media (MOV/MP4) demuxer forced:
 //

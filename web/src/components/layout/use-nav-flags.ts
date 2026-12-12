@@ -1,7 +1,7 @@
 import { useLocation } from "@solidjs/router"
 import { createMemo, type Accessor } from "solid-js"
 
-export interface NavFlags {
+interface NavFlags {
   isScreenshots: boolean
   isHome: boolean
   isGames: boolean

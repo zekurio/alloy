@@ -89,11 +89,6 @@ interface FormState<Values> {
   submitError: unknown
 }
 
-interface ResetOptions {
-  /** Keep the current defaults (dirty state compares with them). */
-  keepDefaultValues?: boolean
-}
-
 export interface Form<Values> {
   /** The current values (a read-only store; read properties to track). */
   readonly values: Values
@@ -109,18 +104,11 @@ export interface Form<Values> {
   shownErrors(name: FieldName<Values>): string[] | undefined
   /** The first shown error. */
   shownError(name: FieldName<Values>): string | undefined
-  touched(name: FieldName<Values>): boolean
-  /** Whether the field's value differs from its default. */
-  dirty(name: FieldName<Values>): boolean
   /** Whether any value differs from its default. */
   isDirty(): boolean
-  /** No field has an error. */
-  isValid(): boolean
-  isValidating(): boolean
   isSubmitting(): boolean
   /** Valid, not validating, not submitting. */
   canSubmit(): boolean
-  submissionAttempts(): number
   submitError(): unknown
   /**
    * Validates everything and calls `onSubmit`. Usable directly as a form's
@@ -129,7 +117,7 @@ export interface Form<Values> {
    */
   handleSubmit(event?: Event): Promise<boolean>
   /** Back to the defaults, or to `values` (which become the defaults). */
-  reset(values?: Values, options?: ResetOptions): void
+  reset(values?: Values): void
 }
 
 const DEFAULT_ASYNC_DEBOUNCE_MS = 300
@@ -308,17 +296,12 @@ export function createForm<Values extends object>(
 
     shownError: (name) => form.shownErrors(name)?.[0],
 
-    touched: (name) => state.meta[name]?.touched ?? false,
-
-    dirty: (name) => !sameValue(state.values[name], state.defaults[name]),
-
-    isDirty: () => names().some((name) => form.dirty(name)),
-
-    isValid,
-    isValidating: () => state.validating > 0,
+    isDirty: () =>
+      names().some(
+        (name) => !sameValue(state.values[name], state.defaults[name]),
+      ),
     isSubmitting: () => state.submitting,
     canSubmit: () => isValid() && state.validating === 0 && !state.submitting,
-    submissionAttempts: () => state.attempts,
     submitError: () => state.submitError,
 
     async handleSubmit(event) {
@@ -363,13 +346,12 @@ export function createForm<Values extends object>(
       }
     },
 
-    reset(values, resetOptions) {
+    reset(values) {
       for (const name of names()) cancelAsync(name)
       const next = structuredClone(values ?? snapshot(state.defaults))
       setState((draft) => {
         Object.assign(draft.values, next)
-        if (values && !resetOptions?.keepDefaultValues)
-          Object.assign(draft.defaults, structuredClone(values))
+        if (values) Object.assign(draft.defaults, structuredClone(values))
         draft.meta = {}
         draft.attempts = 0
         draft.submitError = null

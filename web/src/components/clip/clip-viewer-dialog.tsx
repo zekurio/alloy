@@ -8,7 +8,7 @@ import {
   Show,
 } from "solid-js"
 
-import { apiUrl, isApiError } from "@/api/client"
+import { isApiError } from "@/api/client"
 import { mediaAspectRatio } from "@/components/clip-editor/media-stage"
 import { DeleteClipDialog } from "@/components/routes/library/library-delete-dialog"
 import { ownsKeyboardInput } from "@/components/video/video-keyboard"
@@ -20,6 +20,7 @@ import {
   warmClipDetailCache,
   type ClipRow,
 } from "@/lib/clip-queries"
+import { clipThumbnailUrl } from "@/lib/clip-urls"
 import { recordClipViewBestEffort } from "@/lib/clip-view-tracking"
 import { errorMessage } from "@/lib/error-message"
 import { Button } from "@/ui/components/button"
@@ -41,7 +42,6 @@ import {
   setActiveClipList,
   useActiveClipList,
   type ClipListContextValue,
-  type ClipListEntry,
 } from "./clip-list-context"
 import { ClipPlayer } from "./clip-player"
 import { MobileClipViewerBody } from "./clip-viewer-mobile"
@@ -64,7 +64,7 @@ interface ClipViewerDialogProps {
   clipId: string | null
   /** How to dismiss — typically clears the search param or navigates back. */
   onClose: () => void
-  onNavigate: (entry: ClipListEntry) => void
+  onNavigate: (clipId: string, gameSlug: string | null) => void
 }
 
 // Prev/next sit on the dimmed backdrop beside the sheet as bare chevrons,
@@ -115,9 +115,9 @@ export function ClipViewerDialog(props: ClipViewerDialogProps) {
     return clipId ? (list()?.nextOf(clipId) ?? null) : null
   })
 
-  const navigateTo = (entry: ClipListEntry) => {
-    if (entry.row) seedClipDetailInCache(entry.row)
-    props.onNavigate(entry)
+  const navigateTo = (row: ClipRow) => {
+    seedClipDetailInCache(row)
+    props.onNavigate(row.id, row.gameRef?.slug ?? null)
   }
 
   const onKey = (event: KeyboardEvent) => {
@@ -137,18 +137,16 @@ export function ClipViewerDialog(props: ClipViewerDialogProps) {
 
   // Neighbours load ahead, so stepping to one renders at once. Compared by
   // id: a list refresh hands out new entry objects for the same clips.
-  const neighbours = createMemo<(ClipListEntry | null)[]>(
+  const neighbours = createMemo<(ClipRow | null)[]>(
     () => (open() ? [prev(), next()] : []),
     {
       equals: (a, b) =>
         a.length === b.length && a.every((entry, i) => entry?.id === b[i]?.id),
     },
   )
-  createEffect(neighbours, (entries) => {
-    for (const entry of entries) {
-      if (!entry) continue
-      if (entry.row) warmClipDetailCache(entry.row)
-      else getClip(entry.id).catch(() => undefined)
+  createEffect(neighbours, (rows) => {
+    for (const row of rows) {
+      if (row) warmClipDetailCache(row)
     }
   })
 
@@ -226,9 +224,9 @@ function isEditableKeyTarget(target: EventTarget | null): boolean {
 interface ClipViewerBodyProps {
   /** Fires after the clip is deleted — used to dismiss the dialog. */
   onDeleted?: () => void
-  prev?: ClipListEntry | null
-  next?: ClipListEntry | null
-  onNavigate: (entry: ClipListEntry) => void
+  prev?: ClipRow | null
+  next?: ClipRow | null
+  onNavigate: (row: ClipRow) => void
 }
 
 /**
@@ -278,10 +276,7 @@ function ClipViewerContent(
 function ClipViewerDialogBody(props: ClipViewerBodyProps & { row: ClipRow }) {
   const thumbnail = () =>
     props.row.thumbKey
-      ? apiUrl("getClipThumbnail", {
-          path: { clipId: props.row.id },
-          query: { v: props.row.thumbVersion ?? undefined },
-        })
+      ? clipThumbnailUrl(props.row.id, props.row.thumbVersion)
       : null
   let initialFocus: HTMLDivElement | undefined
   const deleteFlow = useClipViewerDelete({

@@ -1,7 +1,12 @@
-import { apiUrl } from "@/api/client"
 import type { Clip, ClipPrivacy, GameRef } from "@/api/schema.gen"
 import { t } from "@/i18n"
 
+import {
+  clipSourceFileUrl,
+  clipRenditionFileUrl,
+  clipThumbnailUrl,
+  clipThumbnailSrcSet,
+} from "./clip-urls"
 import { formatRelativeTime } from "./date-format"
 import { canPlaySource } from "./media-capability"
 import { formatMediaDurationMs } from "./media-time"
@@ -12,13 +17,11 @@ interface ClipCardData {
   clipId: string
   title: string
   game: string
-  gameSlug: string | null
   gameRef: GameRef | null
   /** Display label for the author. */
   author: string
   /** Lowercase handle (`user.username`) — always use this for profile links. */
   authorUsername: string
-  authorId: string
   /** Uploader's avatar image URL when set — `null` when none is available. */
   authorImage: string | null
   authorAvatar: UserAvatar
@@ -35,43 +38,10 @@ interface ClipCardData {
   streamUrl: string
   /** Stored privacy setting — whether the card surfaces it is up to the caller. */
   privacy: ClipPrivacy
-  description: string | null
 }
 
 export function clipGameLabel(row: Pick<Clip, "gameRef" | "game">): string {
   return row.gameRef?.name ?? row.game ?? t("Uncategorised")
-}
-
-const THUMBNAIL_WIDTHS = [320, 640, 1280] as const
-
-// The v1 client builds asset URLs itself, so these stay relative to the page.
-function clipSourceFileUrl(clipId: string, version?: string): string {
-  return apiUrl("getClipSource", { path: { clipId }, query: { v: version } })
-}
-
-function clipRenditionFileUrl(
-  clipId: string,
-  name: string,
-  version?: string,
-): string {
-  return apiUrl("getClipRendition", {
-    path: { clipId, name },
-    query: { v: version },
-  })
-}
-
-function clipThumbnailUrl(clipId: string, version?: string): string {
-  return apiUrl("getClipThumbnail", { path: { clipId }, query: { v: version } })
-}
-
-function clipThumbnailSrcSet(clipId: string, version?: string): string {
-  return THUMBNAIL_WIDTHS.map(
-    (width) =>
-      `${apiUrl("getClipThumbnail", {
-        path: { clipId },
-        query: { v: version, w: width },
-      })} ${width}w`,
-  ).join(", ")
 }
 
 /**
@@ -103,30 +73,27 @@ export function toClipCardData(row: Clip, now?: number): ClipCardData {
     clipId: row.id,
     title: row.title,
     game,
-    gameSlug: row.gameRef?.slug ?? null,
     gameRef: row.gameRef,
     author: displayName({
       username: row.authorUsername,
       displayName: row.authorDisplayName,
     }),
     authorUsername: row.authorUsername,
-    authorId: row.authorId,
     authorImage: authorAvatar.src ?? null,
     authorAvatar,
     views: formatCount(row.viewCount),
     viewCount: row.viewCount,
     postedAt: formatRelativeTime(row.publishedAt ?? row.createdAt, now),
     thumbnail: row.thumbKey
-      ? clipThumbnailUrl(row.id, row.thumbVersion ?? undefined)
+      ? clipThumbnailUrl(row.id, row.thumbVersion)
       : undefined,
     thumbnailSrcSet: row.thumbKey
-      ? clipThumbnailSrcSet(row.id, row.thumbVersion ?? undefined)
+      ? clipThumbnailSrcSet(row.id, row.thumbVersion)
       : undefined,
     thumbnailBlurHash: row.thumbBlurHash,
     fallbackSeed: row.gameId ?? row.id,
     streamUrl: previewStreamUrl(row),
     privacy: row.privacy,
-    description: row.description,
   }
 }
 

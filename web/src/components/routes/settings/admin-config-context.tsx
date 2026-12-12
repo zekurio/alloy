@@ -59,7 +59,7 @@ export function useAdminConfigContext(): AdminConfigContextValue {
   return useContext(AdminConfigContext)
 }
 
-export interface AdminConfigMutation<TVariables> {
+interface AdminConfigMutation<TVariables> {
   /** Saves; a failure lands in `error()`. */
   mutate: (variables: TVariables) => void
   /** Saves and resolves with the saved config; rejects on failure. */
@@ -115,7 +115,7 @@ export function useAdminConfigMutation<TVariables>(
   }
 }
 
-export interface SavedForm<Values> {
+interface SavedForm<Values> {
   /** The current form; a new one replaces it when the saved slice changes. */
   form: Accessor<Form<Values>>
   /** A stable handle on the current form, for `useSettingsSaveBar`. */
@@ -159,5 +159,3 @@ function refreshAuthConfig(): void {
     await reloadPublicConfig()
   })
 }
-
-export type { AdminConfigContextValue }

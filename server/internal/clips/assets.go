@@ -1,9 +1,12 @@
 package clips
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"strings"
+
+	"github.com/zekurio/alloy/server/internal/media"
 )
 
 // AssetVersion is the cache-busting version of a clip asset URL: the first
@@ -81,20 +84,6 @@ func playbackAsset(sourceKey, sourceContentType, cutKey *string) (Asset, bool) {
 	return Asset{}, false
 }
 
-func extensionForContentType(contentType string) string {
-	switch contentType {
-	case "image/png":
-		return "png"
-	case "image/jpeg":
-		return "jpg"
-	case "image/webp":
-		return "webp"
-	case "video/mp4":
-		return "mp4"
-	}
-	return "bin"
-}
-
 var filenameUnsafe = strings.NewReplacer(
 	"/", "-", `\`, "-", "?", "-", "%", "-", "*", "-", ":", "-", "|", "-", `"`, "-", "<", "-", ">", "-",
 )
@@ -107,11 +96,7 @@ func DownloadFilename(clipID, title string, sourceContentType *string) string {
 	if base == "" {
 		base = clipID
 	}
-	contentType := ""
-	if sourceContentType != nil {
-		contentType = *sourceContentType
-	}
-	return base + "." + extensionForContentType(contentType)
+	return base + cmp.Or(media.SourceExtension(deref(sourceContentType)), ".bin")
 }
 
 // ContentDisposition builds an attachment header with an ASCII fallback name

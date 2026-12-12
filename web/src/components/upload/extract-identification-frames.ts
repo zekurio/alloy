@@ -1,5 +1,5 @@
 import { requireObjectUrl, revokeObjectUrl } from "@/lib/object-url"
-import { teardownVideoElement } from "@/lib/video-events"
+import { mediaEvent, teardownVideoElement } from "@/lib/video-events"
 
 const MAX_FRAME_DIMENSION = 512
 const FRAME_JPEG_QUALITY = 0.85
@@ -77,39 +77,6 @@ function sampleTimes(durationSeconds: number): number[] {
         ? [0.25, 0.75]
         : VIDEO_SAMPLE_FRACTIONS
   return fractions.map((fraction) => Math.min(durationSeconds * fraction, last))
-}
-
-/** Resolves on the media event; rejects on an error, a stall or an abort. */
-function mediaEvent(
-  video: HTMLVideoElement,
-  type: "loadedmetadata" | "loadeddata" | "seeked",
-  timeoutMs: number,
-  signal: AbortSignal,
-): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const timer = window.setTimeout(
-      () => finish(new Error(`Timed out waiting for ${type}`)),
-      timeoutMs,
-    )
-    const done = () => finish(null)
-    const failed = () => finish(new Error("Could not decode the video"))
-    const aborted = () => finish(signal.reason)
-    function finish(error: unknown) {
-      window.clearTimeout(timer)
-      video.removeEventListener(type, done)
-      video.removeEventListener("error", failed)
-      signal.removeEventListener("abort", aborted)
-      if (error) reject(error)
-      else resolve()
-    }
-    if (signal.aborted) {
-      aborted()
-      return
-    }
-    video.addEventListener(type, done, { once: true })
-    video.addEventListener("error", failed, { once: true })
-    signal.addEventListener("abort", aborted, { once: true })
-  })
 }
 
 async function renderJpeg(

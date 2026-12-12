@@ -1,46 +1,82 @@
-import type { MediaFilter } from "@/api/schema.gen"
+import type { Clip, ClipPrivacy, MediaFilter } from "@/api/schema.gen"
 
 import { MEDIA_FILTERS } from "./contracts"
 
 export type LibrarySort = "recent" | "oldest"
+export type LibraryVisibility = "any" | ClipPrivacy
 
 export type LibrarySearch = {
-  sort?: LibrarySort
-  /** The default (every upload) stays out of the URL. */
-  media?: Exclude<MediaFilter, "all">
-}
-
-export interface LibrarySearchInput {
-  sort?: unknown
-  media?: unknown
-}
-
-export function parseLibrarySearch(search: LibrarySearchInput): LibrarySearch {
-  const parsed: LibrarySearch = {}
-  // The defaults (newest first, every upload) stay out of the URL.
-  if (search.sort === "oldest") parsed.sort = "oldest"
-  const media = MEDIA_FILTERS.find((value) => value === search.media)
-  if (media && media !== "all") parsed.media = media
-  return parsed
-}
-
-interface LibraryFilters {
   sort: LibrarySort
   media: MediaFilter
+  visibility: LibraryVisibility
+  group: string | null
 }
 
-/** The URL form of a filter set, with the defaults left out. */
-export function toLibrarySearch(filters: LibraryFilters): LibrarySearch {
-  const search: LibrarySearch = {}
-  if (filters.sort !== "recent") search.sort = filters.sort
-  if (filters.media !== "all") search.media = filters.media
-  return search
+export function parseLibrarySearch(search: {
+  sort?: unknown
+  media?: unknown
+  visibility?: unknown
+  group?: unknown
+}): LibrarySearch {
+  const { visibility, group } = search
+  return {
+    sort: search.sort === "oldest" ? "oldest" : "recent",
+    media: MEDIA_FILTERS.find((value) => value === search.media) ?? "all",
+    visibility:
+      visibility === "private" ||
+      visibility === "public" ||
+      visibility === "unlisted"
+        ? visibility
+        : "any",
+    group:
+      typeof group === "string" &&
+      (group === "none" || (group.startsWith("game:") && group.length > 5))
+        ? group
+        : null,
+  }
 }
 
-export function librarySort(search: LibrarySearch): LibrarySort {
-  return search.sort ?? "recent"
+/** Defaults stay out of the URL. Free text belongs to the shell's search box. */
+export function librarySearchHref(path: string, search: LibrarySearch): string {
+  const params = new URLSearchParams()
+  if (search.sort !== "recent") params.set("sort", search.sort)
+  if (search.media !== "all") params.set("media", search.media)
+  if (search.visibility !== "any") params.set("visibility", search.visibility)
+  if (search.group) params.set("group", search.group)
+  const query = params.toString()
+  return query ? `${path}?${query}` : path
 }
 
-export function libraryMedia(search: LibrarySearch): MediaFilter {
-  return search.media ?? "all"
+type LibraryItem = Pick<
+  Clip,
+  "title" | "description" | "privacy" | "mediaKind" | "game" | "gameRef"
+>
+
+/** Group by name so a legacy upload and a linked game share one chip. */
+export function libraryGroupKey(
+  row: Pick<LibraryItem, "game" | "gameRef">,
+): string {
+  const name = (row.gameRef?.name ?? row.game)?.trim()
+  return name ? `game:${name.toLowerCase()}` : "none"
+}
+
+export function filterLibraryClips<T extends LibraryItem>(
+  rows: T[],
+  search: LibrarySearch,
+  query: string,
+): T[] {
+  const { media, visibility, group } = search
+  const text = query.trim().toLowerCase()
+  return rows.filter((row) => {
+    if (media !== "all" && row.mediaKind !== media) return false
+    if (visibility !== "any" && row.privacy !== visibility) return false
+    if (group && group !== libraryGroupKey(row)) return false
+    return (
+      !text ||
+      [row.title, row.gameRef?.name ?? row.game ?? "", row.description ?? ""]
+        .join(" ")
+        .toLowerCase()
+        .includes(text)
+    )
+  })
 }

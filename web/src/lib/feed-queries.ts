@@ -25,9 +25,7 @@ export type FeedFilter = { media?: MediaFilter } & (
 export type ClipListSort = "top" | "recent"
 export type ClipFeedSort = ClipListSort | "recommended"
 
-/** `query` names of the feed family; `all` is the shared prefix. */
 const feedKeys = {
-  all: "feed/",
   page: "feed/page",
   chips: "feed/chips",
   recommended: "feed/recommended",
@@ -76,7 +74,7 @@ export const getFeedPage = query(
   feedKeys.page,
 )
 
-export interface FeedListInput {
+interface FeedListInput {
   filter: FeedFilter
   sort: ClipFeedSort
   limit?: number

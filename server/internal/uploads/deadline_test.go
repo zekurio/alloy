@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/zekurio/alloy/server/internal/config"
+	"github.com/zekurio/alloy/server/internal/media"
 	"github.com/zekurio/alloy/server/internal/storage"
 )
 
@@ -64,14 +65,14 @@ func TestStagedKeys(t *testing.T) {
 	if got := StagedSourceKey(id, "image/webp", "a"); got != "uploads/"+id+"/a/source.webp" {
 		t.Errorf("StagedSourceKey = %s", got)
 	}
-	if got := storage.ContentType(StagedSourceKey(id, ContentTypeMP4, "a")); got != ContentTypeMP4 {
+	if got := storage.ContentType(StagedSourceKey(id, media.ContentTypeMP4, "a")); got != media.ContentTypeMP4 {
 		t.Errorf("staged mp4 reads back as %s", got)
 	}
-	thumb := runScopedThumbKey(id, "12345678-9abc-4def-8000-000000000000")
+	thumb := storage.RunScopedThumbKey(id, "12345678-9abc-4def-8000-000000000000")
 	if thumb != storage.ClipAssetDir(id)+"/thumb-123456789abc.jpg" || storage.ClipKeyNamespace(thumb) != storage.NamespaceThumbnails {
 		t.Errorf("thumb key = %s", thumb)
 	}
-	if storage.ClipKeyNamespace(runScopedSourceKey(id, "x")) != storage.NamespaceClips {
+	if storage.ClipKeyNamespace(storage.RunScopedSourceKey(id, "x")) != storage.NamespaceClips {
 		t.Error("source key namespace")
 	}
 

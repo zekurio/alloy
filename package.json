@@ -14,6 +14,7 @@
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
     "lint": "oxlint && pnpm --filter @alloy/web check:catalogs",
+    "test:e2e": "pnpm build:web && cd server && go test -tags=browser -run '^TestBrowser$' -count=1 -v ./internal/server",
     "typecheck": "pnpm --filter @alloy/web typecheck && tsc -p tools/oxlint",
     "verify": "pnpm fmt:check && pnpm lint && pnpm typecheck"
   },

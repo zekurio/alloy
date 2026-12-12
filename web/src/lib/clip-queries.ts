@@ -44,8 +44,6 @@ import { invalidateStorageUsage, userKeys } from "./user-queries"
 /** A clip as lists, cards and the viewer hold it. */
 export type ClipRow = Clip
 
-export type { Clip, ClipPage }
-
 /**
  * In-place edits for every mounted clip list (feeds, tags, profiles, the
  * library). Pass it as `edits` to `createInfiniteList`; emit after a write:
@@ -143,7 +141,7 @@ function applyClipRow(row: Clip): void {
 const USER_CLIPS_PAGE_LIMIT = 50
 const PROFILE_MEDIA_PAGE_LIMIT = 30
 
-export type UserClipsSort = "recent" | "oldest"
+type UserClipsSort = "recent" | "oldest"
 
 /** Filters of a profile's media tabs. */
 export interface ProfileMediaParams {
@@ -175,7 +173,7 @@ const getProfileMediaPage = query(
   clipKeys.profileMedia,
 )
 
-export interface ProfileMediaListInput {
+interface ProfileMediaListInput {
   username: string
   params: ProfileMediaParams
 }
@@ -216,7 +214,7 @@ export const getUserClipsPage = query(
   clipKeys.userClips,
 )
 
-export interface UserClipsListInput {
+interface UserClipsListInput {
   username: string
   sort?: UserClipsSort
 }

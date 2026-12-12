@@ -35,3 +35,11 @@ export function messageFromUnknown(cause: unknown): string | null {
   const message = typeof raw === "string" ? raw.trim() : ""
   return message ? message : null
 }
+
+/** True for the AbortError that fetch, XHR wrappers and AbortSignal raise. */
+export function isAbortError(cause: unknown): boolean {
+  return (
+    (cause instanceof DOMException || cause instanceof Error) &&
+    cause.name === "AbortError"
+  )
+}

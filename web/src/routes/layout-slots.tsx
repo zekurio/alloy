@@ -121,12 +121,6 @@ export function UploadEditorHost(props: { children: JSX.Element }) {
 
 const LibraryEditorPage = lazy(loadLibraryEditorPage)
 
-/** A clip the viewer moves to (prev/next), as the viewer reports it. */
-export interface ClipViewerEntry {
-  id: string
-  gameId: string | null
-}
-
 /**
  * The clip viewer over any `(app)` page, opened by `?clip=<id>`:
  * `ClipViewerDialog` (components/clip/clip-viewer-dialog).
@@ -134,7 +128,7 @@ export interface ClipViewerEntry {
 export function ClipViewerSlot(props: {
   clipId: string | null
   onClose: () => void
-  onNavigate: (entry: ClipViewerEntry) => void
+  onNavigate: (clipId: string, gameSlug: string | null) => void
 }) {
   // Loaded on first open, then kept so it can animate out and keep its
   // place between clips. Neither its loading nor a failure to load touches

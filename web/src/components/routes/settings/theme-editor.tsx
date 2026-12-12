@@ -13,10 +13,10 @@ import { message, t } from "@/i18n"
 import { saveAccountTheme } from "@/lib/account-themes"
 import {
   MAX_THEME_VARIANTS,
-  messageFromUnknown,
   THEME_NAME_MAX_LENGTH,
   THEME_VARIANT_NAME_MAX_LENGTH,
 } from "@/lib/contracts"
+import { messageFromUnknown } from "@/lib/error-message"
 import { Button } from "@/ui/components/button"
 import {
   DropdownMenu,

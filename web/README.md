@@ -14,7 +14,8 @@ pnpm --filter @alloy/web dev        # http://localhost:5173, proxies /api
 pnpm --filter @alloy/web build      # writes web/dist
 pnpm --filter @alloy/web typecheck
 pnpm --filter @alloy/web gen:api    # after api/openapi.yaml changes
-pnpm verify                         # format, lint, typecheck; must pass
+pnpm verify                         # format, lint, typecheck
+pnpm test:e2e                       # production build and Chromium workflows
 ```
 
 The dev server proxies `/api` to `VITE_SERVER_URL` (default
@@ -22,6 +23,30 @@ The dev server proxies `/api` to `VITE_SERVER_URL` (default
 `http://localhost:5173`, in `TRUSTED_ORIGINS`; the dev shell and
 `.env.example` set it. `pnpm dev` from the root starts the server and this
 dev server together.
+
+## Browser tests
+
+Run `pnpm test:e2e` with PostgreSQL, FFmpeg and Chromium available. In the
+Nix dev shell, use a Nix build of Chromium for this command only.
+
+```sh
+nix shell nixpkgs#chromium -c bash -c 'CHROMIUM_PATH="$(command -v chromium)" pnpm test:e2e'
+```
+
+Outside Nix, Playwright uses Google Chrome by default. Set `CHROMIUM_PATH`
+to use another Chromium executable with H.264 and AAC support.
+The [Go test setup](../server/README.md) describes the database requirements.
+
+The Go fixture builds a fresh database from the migrated test template,
+uses temporary media storage, and serves the production build on a free
+loopback port. It creates an account through the setup API and shares its
+session with Playwright. SteamGridDB is stubbed. The browser uses the real
+API, including uploads and media processing.
+
+Add workflows in [e2e](e2e). Drive them through visible controls, and check
+the result a user sees. Failure screenshots and traces are in
+`web/test-results/`. Run `pnpm --filter @alloy/web exec playwright show-trace`
+with the absolute path to a trace zip to inspect it locally.
 
 ## Dependencies
 
@@ -225,9 +250,11 @@ const rename = action(function* (title: string) {
 })
 ```
 
-**Lists** with "load more" use `createInfiniteList` from
-`@/lib/infinite-list`; `useInfiniteScrollSentinel` loads the next page as
-the end scrolls into view:
+**Lists** use `createInfiniteList` from `@/lib/infinite-list` and
+`ListFooter` from `@/components/feedback/list-footer`. The footer offers
+a button and shows failures with a retry action. Add `auto` to fetch the
+next page as the footer approaches the viewport. Automatic loading pauses
+on failure.
 
 ```tsx
 const list = createInfiniteList({
@@ -235,19 +262,16 @@ const list = createInfiniteList({
   id: (clip) => clip.id,
   edits: clipListEdits,
 })
-const sentinel = useInfiniteScrollSentinel(
-  list.loadMore,
-  list.hasMore,
-  list.loadingMore,
-)
 // <For each={list.items()} keyed={(c) => c.id}>…</For>
-// <Show when={list.hasMore()}><div ref={sentinel} /></Show>
+// <ListFooter list={list} auto errorTitle={t("Couldn't load more clips")} />
 ```
 
 A changed input or a revalidated first page starts the list over from page
-one; show `list.refreshing()` meanwhile. To change an item in place after a
-write (a like, a rename) without refetching, emit on the feature's channel;
-every mounted list holding that item applies it:
+one. An older request cannot replace the new pages or report an error on
+the new list. Show `list.refreshing()` while the first page loads again.
+
+To change an item in place after a write, emit on the feature's channel.
+Every mounted list holding that item applies the change.
 
 ```ts
 export const clipListEdits = createChannel<ListEdit<ClipRow>>()

@@ -2,7 +2,7 @@ import { createSignal, type Accessor } from "solid-js"
 
 import { createLocalStorageDriver } from "@/ui/lib/local-storage"
 
-export type PlayerVolumeState = {
+type PlayerVolumeState = {
   volume: number
   muted: boolean
 }

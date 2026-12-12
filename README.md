@@ -92,6 +92,10 @@ avatars, and 10 MiB for profile banners and game artwork. Screenshot limits
 also apply to edits and to queued screenshots when processing starts; the
 size limit covers the stored PNG as well as the original upload.
 
+Before upgrading an existing instance, [back up the database and media
+together](server/ENVIRONMENT.md#backup-and-restore). The first start runs
+irreversible migrations. See the [upgrade notes for 0.1.8 and earlier](server/ENVIRONMENT.md#upgrading-from-the-node-server).
+
 #### Container image
 
 The same server build is published as a container image at
@@ -175,9 +179,10 @@ go vet ./...
 go test ./...                    # uses the dev shell's Postgres
 ```
 
-The web app has no automated tests; an E2E suite is planned but not
-configured yet. `nix flake check` builds the packages, runs the server tests,
-and boots the NixOS module in a VM.
+Run `pnpm test:e2e` to test the built web app against the Go server in
+Chromium. See [browser setup](web/README.md#browser-tests).
+`nix flake check` builds the packages, runs the server tests, and boots the
+NixOS module in a VM.
 
 Run `pnpm verify` and, for server changes, the Go checks before opening a
 pull request. The [contributing guide](.github/CONTRIBUTING.md) covers branch,

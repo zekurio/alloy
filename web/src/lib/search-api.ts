@@ -3,16 +3,6 @@ import { query } from "@solidjs/router"
 import { api } from "@/api/client"
 import type { SearchResults, UserListItem } from "@/api/schema.gen"
 
-/**
- * The global search popover's read.
- */
-
-/** `query` names of the search family; `all` is the shared prefix. */
-const searchKeys = {
-  all: "search/",
-  results: "search/results",
-} as const
-
 const EMPTY_RESULTS: SearchResults = { clips: [], games: [], users: [] }
 
 /**
@@ -25,7 +15,7 @@ export const getSearchResults = query(
     if (!trimmed) return EMPTY_RESULTS
     return api.search({ query: { q: trimmed, limit } })
   },
-  searchKeys.results,
+  "search/results",
 )
 
 export type UserListRow = UserListItem

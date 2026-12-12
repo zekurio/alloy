@@ -10,8 +10,9 @@ import {
   MAX_USER_THEMES,
   THEME_NAME_MAX_LENGTH,
   THEME_VARIANT_NAME_MAX_LENGTH,
-  UserThemeIdSchema,
-  UserThemeVariantIdSchema,
+  HEX_COLOR_RE,
+  USER_THEME_ID_RE,
+  USER_THEME_VARIANT_ID_RE,
   type ContractJsonValue,
 } from "@/lib/contracts"
 import { createLocalStorageDriver } from "@/ui/lib/local-storage"
@@ -42,8 +43,6 @@ export const CUSTOM_THEMES_STORAGE_KEY = "alloy.themes"
 const THEME_FILE_VERSION = 2
 const THEME_SOURCE_MAX_BYTES = 256 * 1024
 
-const HEX_COLOR_RE = /^#[0-9a-f]{6}$/
-
 export interface CustomThemeVariant {
   /** Unique within its theme; the theme choice stores `<theme id>:<id>`. */
   id: string
@@ -53,7 +52,7 @@ export interface CustomThemeVariant {
   colors: ThemeColors
 }
 
-export interface ThemeDraft {
+interface ThemeDraft {
   name: string
   /** At least one, in the order the theme's card shows them. */
   variants: CustomThemeVariant[]
@@ -84,7 +83,7 @@ interface ThemeFileVariant {
   colors: ThemeColors
 }
 
-export interface ThemeImport {
+interface ThemeImport {
   themes: ThemeDraft[]
   errors: string[]
 }
@@ -356,7 +355,7 @@ function normalizeCustomThemes(value: unknown): CustomTheme[] {
 function normalizeCustomTheme(value: unknown): CustomTheme | null {
   if (!isObjectRecord(value)) return null
   const { id, name } = value
-  if (!isStringValue(id) || !UserThemeIdSchema.safeParse(id).success) {
+  if (!isStringValue(id) || !USER_THEME_ID_RE.test(id)) {
     return null
   }
   if (!isStringValue(name) || !name.trim()) return null
@@ -385,7 +384,7 @@ function normalizeStoredVariants(
     const colors = normalizeStoredColors(entry.colors)
     if (
       !isStringValue(id) ||
-      !UserThemeVariantIdSchema.safeParse(id).success ||
+      !USER_THEME_VARIANT_ID_RE.test(id) ||
       variants.some((existing) => existing.id === id) ||
       !appearance ||
       !colors

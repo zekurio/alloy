@@ -13,7 +13,7 @@ export type ListEdit<Item> =
   | { id: string; patch: Partial<Item> }
   | { id: string; remove: true }
 
-export interface InfiniteListOptions<Item> {
+interface InfiniteListOptions<Item> {
   /**
    * Fetches one page: `null` for the first, then each `nextCursor`. The
    * first call runs in a memo, so whatever it reads (props, search params)
@@ -52,8 +52,6 @@ export interface InfiniteList<Item> {
   loadMore: () => Promise<void>
   /** Merges `changes` into the item with this id, wherever it is loaded. */
   patch: (id: string, changes: Partial<Item>) => void
-  /** Drops the item with this id. */
-  remove: (id: string) => void
 }
 
 /** A read's value, or undefined while it is pending or failed. */
@@ -66,48 +64,64 @@ function settled<T>(read: () => T): T | undefined {
 }
 
 /**
- * A cursor-paged list with "load more":
- *
- *   const list = createInfiniteList({
- *     page: (cursor) => getFeedPage(props.sort, cursor),
- *     id: (clip) => clip.id,
- *     edits: clipListEdits,
- *   })
- *   const sentinel = useInfiniteScrollSentinel(list.loadMore, list.hasMore, list.loadingMore)
- *
- *   <Loading fallback={<GridSkeleton />}>
- *     <For each={list.items()} keyed={(clip) => clip.id}>{(clip) => <ClipCard clip={clip()} />}</For>
- *     <Show when={list.hasMore()}><div ref={sentinel} /></Show>
- *   </Loading>
- *
- * How it stays simple: the first page is an async memo, and everything added
- * on top of it (further pages, in-place edits) is stored with the first page
- * it continued from. When the first page is replaced, because an input
- * changed or its query was revalidated, those additions no longer match and
- * fall away: the list resets without any reset code.
+ * A first page owns its continuations, including pending requests and errors.
+ * Replacing the first page detaches the old state. A late response can only
+ * settle the request that started it, even when two filters share a cursor.
  */
+function createPagination<Item>(
+  head: Page<Item>,
+  fetchPage: InfiniteListOptions<Item>["page"],
+) {
+  const [pages, setPages] = createSignal([head])
+  const [loading, setLoading] = createSignal(false)
+  const [error, setError] = createSignal<unknown>(null)
+  let inflight: Promise<void> | null = null
+
+  async function append(cursor: string) {
+    setLoading(true)
+    setError(null)
+    try {
+      const next = await fetchPage(cursor)
+      // A repeated cursor would keep an in-view sentinel fetching forever.
+      if (
+        next.nextCursor &&
+        pages().some((page) => page.nextCursor === next.nextCursor)
+      )
+        throw new Error("Repeated pagination cursor")
+      setPages((previous) => [...previous, next])
+    } catch (cause) {
+      setError(cause)
+    }
+  }
+
+  function loadMore() {
+    if (inflight) return inflight
+    const cursor = pages().at(-1)?.nextCursor
+    if (!cursor) return Promise.resolve()
+    inflight = append(cursor).finally(() => {
+      // A filtered page may immediately request another. Release the
+      // shared promise before telling reactive callers they can continue.
+      inflight = null
+      setLoading(false)
+    })
+    return inflight
+  }
+
+  return { pages, loading, error, loadMore }
+}
+
 export function createInfiniteList<Item>(
   options: InfiniteListOptions<Item>,
 ): InfiniteList<Item> {
   const first = createMemo(() => options.page(null))
 
-  const [more, setMore] = createSignal<{
-    after: Page<Item>
-    pages: Page<Item>[]
-  } | null>(null)
+  const pagination = createMemo(() => createPagination(first(), options.page))
+  const pages = () => pagination().pages()
   const [edits, setEdits] = createSignal<{
     after: Page<Item>
     patches: ReadonlyMap<string, Partial<Item>>
     removed: ReadonlySet<string>
   } | null>(null)
-  const [loadingMore, setLoadingMore] = createSignal(false)
-  const [loadMoreError, setLoadMoreError] = createSignal<unknown>(null)
-
-  const pages = createMemo(() => {
-    const head = first()
-    const extra = more()
-    return extra && extra.after === head ? [head, ...extra.pages] : [head]
-  })
 
   const items = createMemo(() => {
     const head = first()
@@ -129,37 +143,6 @@ export function createInfiniteList<Item>(
 
   const hasMore = createMemo(() => Boolean(pages().at(-1)?.nextCursor))
   const refreshing = () => isPending(first)
-
-  let inflight: Promise<void> | null = null
-
-  const loadMore = (): Promise<void> => {
-    inflight ??= (async () => {
-      // Nothing to continue from while the first page is still on its way.
-      const loaded = settled(pages)
-      const cursor = loaded?.at(-1)?.nextCursor
-      if (!loaded || !cursor) return
-      const head = loaded[0]
-      setLoadingMore(true)
-      setLoadMoreError(null)
-      try {
-        const next = await options.page(cursor)
-        setMore((previous) => ({
-          after: head,
-          pages: [
-            ...(previous && previous.after === head ? previous.pages : []),
-            next,
-          ],
-        }))
-      } catch (cause) {
-        setLoadMoreError(cause)
-      } finally {
-        setLoadingMore(false)
-      }
-    })().finally(() => {
-      inflight = null
-    })
-    return inflight
-  }
 
   const edit = (
     update: (patches: Map<string, Partial<Item>>, removed: Set<string>) => void,
@@ -199,10 +182,9 @@ export function createInfiniteList<Item>(
     items,
     hasMore,
     refreshing,
-    loadingMore,
-    loadMoreError,
-    loadMore,
+    loadingMore: () => pagination().loading(),
+    loadMoreError: () => pagination().error(),
+    loadMore: () => settled(pagination)?.loadMore() ?? Promise.resolve(),
     patch,
-    remove,
   }
 }

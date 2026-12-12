@@ -58,8 +58,6 @@ import {
   type IconProps,
 } from "@/ui/icons"
 
-export type { SettingsGroup } from "@/components/routes/settings/settings-search"
-
 type SettingsIcon = Component<IconProps>
 
 type SettingsPanelComponent = Component & {

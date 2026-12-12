@@ -46,7 +46,7 @@ func (s *Service) ReplaceImage(ctx context.Context, clipID string, viewer *auth.
 	if row.EncodeRunID != nil || clips.AssetVersion(*row.SourceKey) != edit.SourceVersion {
 		return nil, clipSourceChanged()
 	}
-	if mediaType, _, err := mime.ParseMediaType(edit.ContentType); err != nil || mediaType != ContentTypePNG {
+	if mediaType, _, err := mime.ParseMediaType(edit.ContentType); err != nil || mediaType != media.ContentTypePNG {
 		return nil, httpx.UnsupportedMediaType("Expected an image/png request body")
 	}
 	sizeMessage := "Expected a PNG image up to " + mib(limits.ScreenshotMaxBytes) + " MiB"
@@ -76,7 +76,7 @@ func (s *Service) ReplaceImage(ctx context.Context, clipID string, viewer *auth.
 		return nil, httpx.PayloadTooLarge(sizeMessage)
 	}
 
-	image, err := s.tools.PrepareScreenshot(ctx, inPath, ContentTypePNG, dir, media.ScreenshotLimits{
+	image, err := s.tools.PrepareScreenshot(ctx, inPath, media.ContentTypePNG, dir, media.ScreenshotLimits{
 		MaxBytes:  limits.ScreenshotMaxBytes,
 		MaxPixels: limits.ScreenshotMaxPixels,
 	})
@@ -95,8 +95,8 @@ func (s *Service) ReplaceImage(ctx context.Context, clipID string, viewer *auth.
 	}
 
 	attemptID := httpx.NewUUID()
-	sourceKey := runScopedSourceKey(clipID, attemptID)
-	thumbKey := runScopedThumbKey(clipID, attemptID)
+	sourceKey := storage.RunScopedSourceKey(clipID, attemptID)
+	thumbKey := storage.RunScopedThumbKey(clipID, attemptID)
 	writes := []storage.ObjectRef{
 		{Namespace: storage.NamespaceClips, Key: sourceKey},
 		{Namespace: storage.NamespaceThumbnails, Key: thumbKey},

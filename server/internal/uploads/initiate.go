@@ -13,6 +13,7 @@ import (
 	"github.com/zekurio/alloy/server/internal/config"
 	"github.com/zekurio/alloy/server/internal/db"
 	"github.com/zekurio/alloy/server/internal/httpx"
+	"github.com/zekurio/alloy/server/internal/media"
 	"github.com/zekurio/alloy/server/internal/storage"
 )
 
@@ -85,7 +86,7 @@ func (r *InitiateRequest) Validate(limits config.UploadLimits) (*Initiate, error
 	switch {
 	case !r.ContentType.Set || r.ContentType.Null:
 		v.Add("contentType", "Required")
-	case sourceExtension(r.ContentType.Value) == "":
+	case media.SourceExtension(r.ContentType.Value) == "":
 		v.Add("contentType", "Must be one of: video/mp4, image/jpeg, image/png, image/webp")
 	default:
 		out.ContentType = r.ContentType.Value

@@ -64,7 +64,7 @@ export function userAvatar(user: DisplayUser | null | undefined): UserAvatar {
   }
 }
 
-export type UserChipData = {
+type UserChipData = {
   name: string
   avatar: UserAvatar
 }
@@ -77,7 +77,7 @@ export function userChipData(
 
 type AvatarSize = "sm" | "md" | "nav" | "lg" | "xl" | "2xl"
 
-export interface TintedAvatarProps {
+interface TintedAvatarProps {
   avatar: UserAvatar
   alt?: string
   size?: AvatarSize
@@ -97,7 +97,7 @@ export function TintedAvatar(props: TintedAvatarProps) {
   )
 }
 
-export interface UserBannerProps {
+interface UserBannerProps {
   user: DisplayUser | null | undefined
   fit?: "cover" | "contain"
   class?: string

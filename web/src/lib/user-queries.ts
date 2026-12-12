@@ -125,5 +125,3 @@ export const searchUsers = query(async (q: string): Promise<UserSummary[]> => {
 export function invalidateProfileIdentityCaches(): void {
   revalidate([userKeys.all, clipKeys.all, FEED_KEY, GAME_KEY, SEARCH_KEY])
 }
-
-export type { ProfileViewer, UserProfile, UserRelationship }

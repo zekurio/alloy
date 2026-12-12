@@ -21,6 +21,7 @@ import {
 } from "@/components/video/video-player"
 import { t } from "@/i18n"
 import { type ClipRow, setClipPoster } from "@/lib/clip-queries"
+import { clipRenditionFileUrl, clipThumbnailUrl } from "@/lib/clip-urls"
 import { canPlaySource } from "@/lib/media-capability"
 import { useMediaWaveform } from "@/lib/media-waveform"
 import { useActionFeedback } from "@/lib/use-action-feedback"
@@ -62,10 +63,11 @@ export function useClipEditorMedia(
             canPlaySource("video/mp4", rendition.codecs),
           )
     return playableRendition
-      ? apiUrl("getClipRendition", {
-          path: { clipId: clip.id, name: playableRendition.name },
-          query: { v: playableRendition.version },
-        })
+      ? clipRenditionFileUrl(
+          clip.id,
+          playableRendition.name,
+          playableRendition.version,
+        )
       : null
   })
   // The preview timeline spans the uncut source.
@@ -90,10 +92,7 @@ export function useClipEditorMedia(
   const serverPoster = () => {
     const clip = row()
     return clip.thumbKey
-      ? apiUrl("getClipThumbnail", {
-          path: { clipId: clip.id },
-          query: { v: clip.thumbVersion ?? undefined },
-        })
+      ? clipThumbnailUrl(clip.id, clip.thumbVersion)
       : undefined
   }
   // While the server still owes us a thumbnail, the upload queue may hold a
@@ -128,7 +127,7 @@ export function useClipEditorMedia(
 
 export type ClipEditorMediaState = ReturnType<typeof useClipEditorMedia>
 export type ClipEditorPlaybackState = TrimPlayback
-export type EditorPlayerVolume = ReturnType<typeof useExternalVideoVolume>
+type EditorPlayerVolume = ReturnType<typeof useExternalVideoVolume>
 
 /** The trim editor's volume control, bound to the preview player's volume. */
 export function EditorVolumeControl(props: {

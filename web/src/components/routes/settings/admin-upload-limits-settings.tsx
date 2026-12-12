@@ -5,8 +5,6 @@ import { api } from "@/api/client"
 import type { AdminConfig, LimitsConfig, UploadLimits } from "@/api/schema.gen"
 import { message, t } from "@/i18n"
 import {
-  LimitsConfigSchema,
-  UploadLimitsSchema,
   UPLOAD_MAX_BYTES,
   UPLOAD_MAX_PIXELS,
   UPLOAD_TTL_MAX_SEC,
@@ -104,6 +102,14 @@ function limitsFromDraft(draft: UploadLimitsDraft): UploadLimits {
   }
 }
 
+function validField(value: number, max: number): boolean {
+  return Number.isSafeInteger(value) && value > 0 && value <= max
+}
+
+function validUploadLimits(limits: UploadLimits): boolean {
+  return FIELDS.every(({ key, max }) => validField(limits[key], max))
+}
+
 export function UploadLimitsSettingsContent(props: { config: AdminConfig }) {
   const saved = () => props.config.uploadLimits
   const saveLimits = useAdminConfigMutation((body: UploadLimits) =>
@@ -114,10 +120,10 @@ export function UploadLimitsSettingsContent(props: { config: AdminConfig }) {
     () => draftFromLimits(saved()),
     {
       onSubmit: async (value, current) => {
-        const result = UploadLimitsSchema.safeParse(limitsFromDraft(value))
-        if (!result.success)
+        const limits = limitsFromDraft(value)
+        if (!validUploadLimits(limits))
           throw new Error(t("Fix the invalid settings before saving."))
-        const updated = await saveLimits.mutateAsync(result.data)
+        const updated = await saveLimits.mutateAsync(limits)
         // Upload screens read the effective limits from the instance info.
         revalidate(getInstanceInfo.key)
         current.reset(draftFromLimits(updated.uploadLimits))
@@ -125,8 +131,8 @@ export function UploadLimitsSettingsContent(props: { config: AdminConfig }) {
     },
   )
 
-  const validation = createMemo(() =>
-    UploadLimitsSchema.safeParse(limitsFromDraft(form().values)),
+  const valid = createMemo(() =>
+    validUploadLimits(limitsFromDraft(form().values)),
   )
   const dirty = () =>
     FIELDS.some(
@@ -136,7 +142,7 @@ export function UploadLimitsSettingsContent(props: { config: AdminConfig }) {
   useSettingsSaveBar(saveForm, {
     dirty,
     saving,
-    valid: () => validation().success,
+    valid,
   })
 
   function renderFields(fields: readonly (typeof FIELDS)[number][]) {
@@ -144,12 +150,8 @@ export function UploadLimitsSettingsContent(props: { config: AdminConfig }) {
       <SettingRows>
         <For each={fields}>
           {(field) => {
-            const invalid = () => {
-              const value = fieldValue(form().values, field)
-              return (
-                !Number.isSafeInteger(value) || value <= 0 || value > field.max
-              )
-            }
+            const invalid = () =>
+              !validField(fieldValue(form().values, field), field.max)
             return (
               <SettingRow
                 title={t(field.label)}
@@ -199,7 +201,7 @@ export function UploadLimitsSettingsContent(props: { config: AdminConfig }) {
       >
         {renderFields(FIELDS.slice(2))}
       </SettingsSubsection>
-      <Show when={!validation().success}>
+      <Show when={!valid()}>
         <Callout tone="destructive">
           {t("Enter positive limits up to {size} MiB or {pixels} megapixels.", {
             size: UPLOAD_MAX_BYTES / MIB,
@@ -233,6 +235,16 @@ function limitsFromStorageDraft(draft: StorageLimitsDraft): LimitsConfig {
   }
 }
 
+function validStorageLimits(limits: LimitsConfig): boolean {
+  const { defaultStorageQuotaBytes: quota, uploadTtlSec: ttl } = limits
+  return (
+    (quota === null || validField(quota, Number.MAX_SAFE_INTEGER)) &&
+    Number.isSafeInteger(ttl) &&
+    ttl >= UPLOAD_TTL_MIN_SEC &&
+    ttl <= UPLOAD_TTL_MAX_SEC
+  )
+}
+
 function StorageLimitsSettings(props: { config: AdminConfig }) {
   const saved = () => props.config.limits
   const saveLimits = useAdminConfigMutation((body: LimitsConfig) =>
@@ -243,18 +255,16 @@ function StorageLimitsSettings(props: { config: AdminConfig }) {
     () => storageDraft(saved()),
     {
       onSubmit: async (value, current) => {
-        const result = LimitsConfigSchema.safeParse(
-          limitsFromStorageDraft(value),
-        )
-        if (!result.success)
+        const limits = limitsFromStorageDraft(value)
+        if (!validStorageLimits(limits))
           throw new Error(t("Fix the invalid settings before saving."))
-        const updated = await saveLimits.mutateAsync(result.data)
+        const updated = await saveLimits.mutateAsync(limits)
         current.reset(storageDraft(updated.limits))
       },
     },
   )
   const next = createMemo(() => limitsFromStorageDraft(form().values))
-  const validation = createMemo(() => LimitsConfigSchema.safeParse(next()))
+  const valid = createMemo(() => validStorageLimits(next()))
   const dirty = () =>
     next().defaultStorageQuotaBytes !== saved().defaultStorageQuotaBytes ||
     next().uploadTtlSec !== saved().uploadTtlSec
@@ -262,7 +272,7 @@ function StorageLimitsSettings(props: { config: AdminConfig }) {
   useSettingsSaveBar(saveForm, {
     dirty,
     saving,
-    valid: () => validation().success,
+    valid,
   })
 
   return (
@@ -312,7 +322,7 @@ function StorageLimitsSettings(props: { config: AdminConfig }) {
             step="any"
             value={form().values.uploadTtlMinutes}
             disabled={saving()}
-            aria-invalid={validation().success ? undefined : "true"}
+            aria-invalid={valid() ? undefined : "true"}
             class="w-32"
             onInput={(event) =>
               form().setValue("uploadTtlMinutes", event.currentTarget.value)
@@ -320,7 +330,7 @@ function StorageLimitsSettings(props: { config: AdminConfig }) {
           />
         </SettingRow>
       </SettingRows>
-      <Show when={!validation().success}>
+      <Show when={!valid()}>
         <Callout tone="destructive" class="mt-3">
           {t(
             "Enter a positive quota, or leave it empty, and an upload link lifetime from {min} to {max} minutes.",

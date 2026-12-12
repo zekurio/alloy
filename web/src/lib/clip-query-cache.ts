@@ -15,7 +15,7 @@ import { query, revalidate } from "@solidjs/router"
  */
 
 /** A router `query` function (`query(fn, name)`), as these helpers need it. */
-export interface CachedQuery<Args extends unknown[], Value> {
+interface CachedQuery<Args extends unknown[], Value> {
   (...args: Args): Promise<Value>
   keyFor: (...args: Args) => string
 }

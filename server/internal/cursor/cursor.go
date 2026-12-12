@@ -157,7 +157,12 @@ func DecodeOffset(raw string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	n, err := fields.NonNegativeInt("offset")
+	return fields.Offset()
+}
+
+// Offset reads an offset from an already decoded cursor.
+func (f Fields) Offset() (int, error) {
+	n, err := f.NonNegativeInt("offset")
 	if err != nil || n > math.MaxInt32 {
 		return 0, httpx.InvalidCursor()
 	}

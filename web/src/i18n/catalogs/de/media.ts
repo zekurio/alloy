@@ -56,6 +56,8 @@ export const MEDIA_MESSAGES = {
   "Couldn't load games": "Spiele konnten nicht geladen werden",
   "Couldn't load image": "Bild konnte nicht geladen werden",
   "Couldn't load more clips": "Weitere Clips konnten nicht geladen werden",
+  "Couldn't load more games": "Weitere Spiele konnten nicht geladen werden",
+  "Couldn't load more posts": "Weitere Beiträge konnten nicht geladen werden",
   "Couldn't load posts": "Beiträge konnten nicht geladen werden",
   "Couldn't load recommendations": "Empfehlungen konnten nicht geladen werden",
   "Couldn't load screenshot": "Screenshot konnte nicht geladen werden",

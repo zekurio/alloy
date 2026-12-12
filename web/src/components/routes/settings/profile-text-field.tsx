@@ -14,7 +14,7 @@ import { Input } from "@/ui/components/input"
  * show: undefined until the field was touched or a submit was tried, so a
  * fresh form doesn't open full of complaints.
  */
-export type ProfileFieldController = {
+type ProfileFieldController = {
   name: string
   value: string
   errors: string[] | undefined

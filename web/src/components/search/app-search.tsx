@@ -17,9 +17,8 @@ function updateQuery(next: string, nextOpen?: boolean) {
   debounceTimer = setTimeout(() => setDebouncedQuery(next), SEARCH_DEBOUNCE_MS)
 }
 
-export interface AppSearchState {
+interface AppSearchState {
   query: Accessor<string>
-  debouncedQuery: Accessor<string>
   open: Accessor<boolean>
   setQuery: (next: string) => void
   clear: () => void
@@ -29,7 +28,6 @@ export interface AppSearchState {
 
 const appSearchState: AppSearchState = {
   query,
-  debouncedQuery,
   open,
   setQuery: (next) => updateQuery(next, next.length > 0 ? true : undefined),
   clear: () => updateQuery("", false),

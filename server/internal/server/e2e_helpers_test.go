@@ -59,6 +59,11 @@ type e2e struct {
 // X-Forwarded-For and the per-IP auth buckets stay per user.
 func newE2E(t *testing.T, overrides map[string]string) *e2e {
 	t.Helper()
+	return startE2E(t, testutil.DatabaseURL(t), overrides)
+}
+
+func startE2E(t *testing.T, databaseURL string, overrides map[string]string) *e2e {
+	t.Helper()
 	requireFFmpeg(t)
 	vars := map[string]string{
 		"WEB_DIST_DIR":                 webDist(t),
@@ -71,7 +76,7 @@ func newE2E(t *testing.T, overrides map[string]string) *e2e {
 	for k, v := range overrides {
 		vars[k] = v
 	}
-	e := testutil.Env(t, testutil.DatabaseURL(t), vars)
+	e := testutil.Env(t, databaseURL, vars)
 	t.Cleanup(server.SetSteamGridDBBaseURL(fakeSteamGridDB(t)))
 	app, err := server.New(context.Background(), e, logx.Discard())
 	if err != nil {

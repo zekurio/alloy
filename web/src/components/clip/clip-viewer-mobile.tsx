@@ -2,7 +2,6 @@ import { useNavigate } from "@solidjs/router"
 import type { JSX } from "@solidjs/web"
 import { createEffect, createSignal, onSettled, Show } from "solid-js"
 
-import { apiUrl } from "@/api/client"
 import { DeleteClipDialog } from "@/components/routes/library/library-delete-dialog"
 import { t } from "@/i18n"
 import { gameHref } from "@/lib/app-paths"
@@ -12,6 +11,7 @@ import {
 } from "@/lib/browser-storage"
 import { clipGameLabel } from "@/lib/clip-format"
 import { reannounceClip, type ClipRow } from "@/lib/clip-queries"
+import { clipThumbnailUrl } from "@/lib/clip-urls"
 import { recordClipViewBestEffort } from "@/lib/clip-view-tracking"
 import { exitFullscreenBestEffort } from "@/lib/fullscreen"
 import { userAvatar } from "@/lib/user-display"
@@ -25,7 +25,6 @@ import {
   clipBrowserDownloadActionSupported,
   startClipDownload,
 } from "./clip-download-button"
-import type { ClipListEntry } from "./clip-list-context"
 import { ClipMentionsRow } from "./clip-mentions-row"
 import { ClipTitleWithVisibility, ClipVisibilityBadge } from "./clip-meta"
 import { ClipPlayer } from "./clip-player"
@@ -50,9 +49,9 @@ const FADE_WITH_PLAYER_CHROME = cn(
 interface MobileClipViewerBodyProps {
   row: ClipRow
   onDeleted?: () => void
-  prev?: ClipListEntry | null
-  next?: ClipListEntry | null
-  onNavigate: (entry: ClipListEntry) => void
+  prev?: ClipRow | null
+  next?: ClipRow | null
+  onNavigate: (entry: ClipRow) => void
 }
 
 function MobileClipViewerBody(props: MobileClipViewerBodyProps) {
@@ -147,7 +146,7 @@ function MobileClipViewerBody(props: MobileClipViewerBodyProps) {
         >
           {/* ---- Page track: neighbours wait above and below the clip ---- */}
           <div ref={paging.trackRef} class="absolute inset-0">
-            <Show when={props.prev?.row}>
+            <Show when={props.prev}>
               {(row) => (
                 <NeighbourPage
                   row={row()}
@@ -208,7 +207,7 @@ function MobileClipViewerBody(props: MobileClipViewerBodyProps) {
               }
             />
 
-            <Show when={props.next?.row}>
+            <Show when={props.next}>
               {(row) => (
                 <NeighbourPage
                   row={row()}
@@ -338,12 +337,7 @@ function MobileClipViewerBody(props: MobileClipViewerBodyProps) {
 }
 
 function clipThumbnail(row: ClipRow): string | null {
-  return row.thumbKey
-    ? apiUrl("getClipThumbnail", {
-        path: { clipId: row.id },
-        query: { v: row.thumbVersion ?? undefined },
-      })
-    : null
+  return row.thumbKey ? clipThumbnailUrl(row.id, row.thumbVersion) : null
 }
 
 function clipPageAspectRatio(row: ClipRow): number {

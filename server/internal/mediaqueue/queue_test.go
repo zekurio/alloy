@@ -33,7 +33,7 @@ func TestVideoToReady(t *testing.T) {
 	if s.PublishedAt == nil {
 		t.Error("public clip has no published_at")
 	}
-	if !hasPrefix(s.SourceKey, RunScopedSourceKey(id, "")[:len(RunScopedSourceKey(id, ""))]) || s.CutKey != nil {
+	if !hasPrefix(s.SourceKey, storage.RunScopedSourceKey(id, "")) || s.CutKey != nil {
 		t.Errorf("source = %v cut = %v", deref(s.SourceKey), deref(s.CutKey))
 	}
 	if s.Width == nil || *s.Width != 256 || *s.Height != 144 || deref(s.SourceFPS) != 10 {
